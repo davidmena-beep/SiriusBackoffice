@@ -354,18 +354,27 @@
   function nombresLector(id) { var out = {}; if (!id) return out;   // nombres legibles de los datos de un lector (Administración › Motores de IA)
     var D = window.SIRIUS_DATOS_IA || MEZCLA.SIRIUS_DATOS_IA || {}, l = (Array.isArray(D.lectores) ? D.lectores : []).filter(function (x) { return x && x.id === id; })[0];
     if (l) { out.__lector = l.nombre || id; (l.datos || []).forEach(function (d) { if (d && d.id) out[d.id] = d.nombre || d.id; }); } return out; }
+  var NOMBRE_TIPO_OCR = { matricula: 'Matrícula', licencia: 'Licencia', placa: 'Placa', km: 'Kilometraje', vin: 'VIN' };
+  function tipoLectura(o, nom) {   // «IA · gemini-3.1-flash-lite · Matrícula de maquinaria · 12,4 s» u «OCR · PP-OCRv4 (navegador del Back-office) · Matrícula»
+    var ia = o.tipo === 'ia' || o.tipo === 'tablero' || /gemini|\bIA\b/i.test(String(o.motor || ''));
+    var t = ia ? 'IA · ' + (/^gemini-/i.test(String(o.motor || '')) ? o.motor : 'Gemini') : 'OCR · ' + (o.motor || 'PP-OCRv4') + ' (navegador del Back-office)';
+    var que = (nom && nom.__lector) || (o.tipo === 'tablero' ? 'Testigos del tablero' : NOMBRE_TIPO_OCR[o.tipo]); if (que) t += ' · ' + que;
+    if (o.ms) t += ' · ' + (Math.round(o.ms / 100) / 10).toString().replace('.', ',') + ' s';
+    return t; }
   function lecturasVista(e) { var L = e.lecturas || {}, o = L.ocr, r = {};
     if (o && typeof o === 'object') {
+      var nom = nombresLector(o.lector);   // 28/11/2026 · LP-2: con lector (SIRIUS_DATOS_IA), el nombre de cada dato es el del lector
+      r['Tipo de lectura'] = { valor: tipoLectura(o, nom) };   // qué leyó la foto: IA (modelo, lector, tiempo) u OCR del navegador
       if (o.error) r['Lectura automática'] = { valor: 'no se pudo leer (' + o.error + ')' };
-      else { var cs = o.campos || {}, nom = nombresLector(o.lector);   // 28/11/2026 · LP-2: con lector (SIRIUS_DATOS_IA), el nombre de cada dato es el del lector
-        if (o.lector && nom.__lector) r['Lector'] = { valor: nom.__lector + (o.motor ? ' · ' + o.motor : '') };
+      else { var cs = o.campos || {};
         if (o.coincide === false) r['Documento'] = { valor: 'no corresponde al paso' + (o.documento_detectado ? ' · parece: ' + o.documento_detectado : '') };
         Object.keys(cs).forEach(function (k) { var c = cs[k] || {}; r[nom[k] || NOMBRE_LECTURA[k] || k] = { valor: (Array.isArray(c.valor) ? c.valor.join(', ') : String(c.valor == null ? '' : c.valor)) + (c.dudoso ? ' (por confirmar)' : '') + (c.alerta ? ' · ' + c.alerta : ''), conf: c.conf }; });
         if (o.resumen) r['Resumen (IA)'] = { valor: String(o.resumen) };
         if (Array.isArray(o.hallazgos) && o.hallazgos.length) r['Hallazgos (IA)'] = { valor: o.hallazgos.map(function (h) { return (h.severidad || 'Informativa') + ': ' + h.texto; }).join(' · ') };
         if (!Object.keys(cs).length && !o.resumen && o.coincide !== false && o.tipo && o.tipo !== 'otro') r['Lectura automática'] = { valor: 'sin datos legibles' }; }
     } else if (L.ocr_en_proceso) r['Lectura automática'] = { valor: (Date.now() - new Date(L.ocr_en_proceso).getTime() < 120000) ? 'leyendo…' : 'en cola' };   // la reserva dura 2 minutos (SQL 96)
-    Object.keys(L).forEach(function (k) { if (k === 'ocr' || k === 'ocr_en_proceso') return; var x = L[k] || {}; if (o && typeof o === 'object') return; if (x.valor == null || x.valor === '' || (x.conf === 0 && String(x.valor).length < 4)) return; r[k] = x; });
+    // la validación que hace la app en el celular (DEC-285) se muestra siempre, con su nombre (antes se ocultaba al llegar la lectura automática)
+    Object.keys(L).forEach(function (k) { if (/^ocr/.test(k)) return; var x = L[k] || {}; if (x.valor == null || x.valor === '' || (x.conf === 0 && String(x.valor).length < 4)) return; r[k === 'lectura' ? 'Validación en el celular' : 'Validación en el celular · ' + k] = x; });
     return r; }
   var FIRMAS = {}, FIRMADO = 0;
   function cargarEvidencias(idPorCaso) {

@@ -112,7 +112,7 @@
     const posOf = (s) => usaV ? U.posDe(ver.mapaPos || {}, tipo, s.id, idsF) : s.auto.pos ? px(tipo, s.auto.pos) : null; /* L-7: la posición guardada por carrocería (mapaPos) o la sugerida, como el editor */
     const mapa = L.filter(s => s.auto.seccion === 'Mapa').map((s, k) => ({ s, k, pos: posOf(s) })).filter(x => x.pos).map((x, i) => ({ paso: x.s.id, nombre: x.s.name, pos: x.pos, n: usaV ? x.k + 1 : i + 1 /* L-7: el número de su fila (un paso sin ubicar no corre la numeración, como en el editor) */, guia: x.s.guia, ocr: x.s.auto.ocr }));
     const interior = L.filter(s => s.auto.seccion === 'Interior').map(s => ({ paso: s.id, nombre: s.name, texto: s.auto.texto || (s.guia || {}).texto || '' }));
-    const docs = L.filter(s => s.auto.seccion === 'Documentos').map(s => ({ paso: s.id, nombre: s.name }));
+    const docs = (steps || []).filter(s => s.req && s.req.A && s.auto && s.auto.seccion === 'Documentos').map(s => ({ paso: s.id, nombre: s.name })); /* AU-2 · DEC-312: los documentos, en el orden de Pasos de foto (no en el del recorrido) */
     const conExtras = L.some(s => s.auto.seccion === 'Extras'), extras = conExtras ? extrasDe(tipo) : [];
     const des = (steps || []).filter(s => s.autoDes).map(s => ({ paso: s.id, nombre: s.name, motivo: s.autoDes.motivo }));
     return { tipo, mapa, interior, docs, extras, conExtras, des, total: mapa.length + interior.length }; }
@@ -191,7 +191,7 @@
 
   // Etapa AU-1 · DEC-311: en Equipo y maquinaria la lista de la pestaña Autoinspección sale de los PASOS DEL FORMULARIO, como el Mapa de captura, la base y la app:
   // activos = pasos con la columna Autoinspección (req.A) fuera de Documentos, en el orden del recorrido de Autoinspección (ordenA, con la regla de ordenModo);
-  // documentos = los del grupo Documentos con req.A; desactivados = los pasos con foto sin req.A (no se borran). La posición la pone modelo() con posDe, igual que el Mapa.
+  // documentos = los del grupo Documentos con req.A, en el orden de Pasos de foto (AU-2 · DEC-312); desactivados = los pasos con foto sin req.A (no se borran). La posición la pone modelo() con posDe, igual que el Mapa.
   // SIRIUS_AUTOINSPECCION.pasos.maquinaria ya no arma esta lista (se conserva para las otras lecturas). Un paso sin «auto» (p. ej. el asiento que trae la base) se muestra
   // con su configuración por defecto, sin escribirla en el paso hasta que se edite.
   const esDocP = (s) => !!s && (s.group === 'Documentos' || /^documentos_|^eq_doc/.test(String(s.id || '')));
@@ -200,7 +200,7 @@
     return Object.assign({}, s, { guia: g, auto: Object.assign(defecto(s, form), s.auto || {}, { seccion: esDocP(s) ? 'Documentos' : 'Mapa' }) }); }
   function listaForm(steps, form, ordenA) { const U = window.SiriusSiluetasUI, L = steps || [], byId = {}; L.forEach(s => { byId[s.id] = s; });
     const O = U && U.ordenModo ? U.ordenModo(L, ordenA || null, 'A') : L.filter(s => s.req && s.req.A).map(s => s.id), A = O.map(id => byId[id]).filter(Boolean);
-    const act = A.filter(s => !esDocP(s)).map(s => conAuto(s, form)), docs = A.filter(esDocP).map(s => conAuto(s, form));
+    const act = A.filter(s => !esDocP(s)).map(s => conAuto(s, form)), docs = L.filter(s => esDocP(s) && s.req && s.req.A).map(s => conAuto(s, form)); /* AU-2 · DEC-312: los documentos salen en el orden de Pasos de foto (el de la lista de pasos); el recorrido (ordenA) solo ordena las fotos */
     const desRec = L.filter(s => !esDocP(s) && !(s.req && s.req.A)).map(s => s.autoDes ? s : Object.assign({}, s, { autoDes: { motivo: 'Sin la columna Autoinspección en el formulario' } }));
     const desDoc = L.filter(s => esDocP(s) && !(s.req && s.req.A) && s.autoDes);
     return { act, docs, desRec, desDoc, orden: O }; }

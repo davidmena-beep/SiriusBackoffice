@@ -4,6 +4,33 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO AU-2 · Los documentos de la autoinspección en el orden de Pasos de foto (DEC-312)
+
+Publiqué la versión 434 de SIRIUS. Los archivos subieron en la 433 y esta versión cierra el registro con el tiempo de la etapa.
+
+En Autoinspección, los documentos (pasos del grupo Documentos con la columna Autoinspección) ya salen en el orden en que están en Pasos de foto, igual que los entrega la base a la app. Reordenarlos en Pasos de foto cambia ese orden en la pestaña Autoinspección y en «Simular portal». El recorrido del Mapa de captura y el orden de las fotos no cambian.
+
+### Mapa de impacto
+
+- **`sirius-autoinspeccion.js`:** `listaForm()` (Equipo y maquinaria) toma los documentos de la lista de pasos de la versión, en su orden, y ya no del orden del recorrido (`ordenA`); `modelo()` hace lo mismo para Vehículos livianos y Motos. Lo usan la pestaña «Documentos y extras», el «Simular portal» y el portal del prototipo.
+- **Sin cambios:** el Mapa de captura (`sirius-siluetas-ui.js`), la base, la app, la conexión (`sirius-conexion.js`, 70 bytes), `datos-motores-ia.js`; `sirius-lectura.js` y `sirius-lectura-worker.js` no existen. La propiedad «lectura» de los pasos no se toca.
+
+### Verificación
+
+- **Equipo y maquinaria:** «Documentos (5)» y «Simular portal» muestran el mismo orden que Pasos de foto: Matrícula del propietario, Matrícula de la máquina, Licencia (frente), Licencia (reverso) y Ficha técnica.
+- **Reproducción del problema:** en la escena formautomapa (con un orden de Autoinspección guardado que invierte la lista) antes salían Ficha técnica, Licencia (reverso), Licencia (frente), Matrícula de la máquina y Matrícula del propietario; ahora salen en el orden de Pasos de foto.
+- **Mover la Ficha técnica** arriba de la Licencia (reverso) en un borrador (Alt + flecha arriba en Pasos de foto) la mueve igual en la pestaña Autoinspección y en «Simular portal».
+- **Vehículos livianos (5 versiones), Motos (2) y Pesados (2):** con el orden del recorrido invertido, sus documentos siguen el orden de Pasos de foto. Pesados no tiene configuración de autoinspección en la pestaña (0 documentos, como antes).
+- **Regresión:** el texto completo de las escenas formautoform, formautomapapasos, autopasos, autopasosmoto, autopasosem y autotallerdocs es idéntico al de la copia anterior; en formautoform y formautomapa el recorrido, los puntos y el orden del Mapa de captura también (en formautomapa solo cambia el orden de los documentos).
+
+### Escenas
+
+- Sin escenas nuevas (877).
+
+Tiempo de la etapa: inicio 28/11/2026 14:32 · fin 28/11/2026 14:42 · 10 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO EQ-1 · Nueva solicitud de Equipo y maquinaria con datos básicos y cantidad (DEC-309)
 
 Publiqué la versión 432 de SIRIUS. Los archivos subieron en la 431 y esta versión cierra el registro con el tiempo de la etapa.
