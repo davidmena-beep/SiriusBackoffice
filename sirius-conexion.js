@@ -333,7 +333,7 @@
         .catch(function (e) { return { ok: false, mensaje: e.message }; }); };
       cargarSug(); setInterval(cargarSug, 300000);
       (window.ort ? Promise.resolve() : cargarScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.wasm.min.js'))
-        .then(function () { return window.SiriusLectura ? null : cargarScript(BASE_JS + 'sirius-lectura.js?v=102'); })
+        .then(function () { return window.SiriusLectura ? null : cargarScript(BASE_JS + 'sirius-lectura.js?v=103'); })
         .then(function () { CX.recargar = function () { return cargarCasos().then(function (c) { if (c) avisar(); }).catch(function () {}); };   // 26/11/2026 · al terminar una lectura, el informe y los controles se refrescan
           CX.lecturas = window.SiriusLectura.cola(CX, { carpeta: BASE_JS }); })   // SQL 96: la lectura corre en un Web Worker (sirius-lectura-worker.js)
         .catch(function (e) { console.warn('[SIRIUS] lecturas automáticas no disponibles:', e.message); });
@@ -351,11 +351,19 @@
     cilindraje: 'Cilindraje', pasajeros: 'Pasajeros', combustible: 'Combustible', pais: 'País de origen', ramv: 'RAMV / CPN', identificacion: 'Identificación', propietario: 'Propietario',
     provincia: 'Provincia', canton: 'Cantón', anio_matricula: 'Año de la matrícula', uso: 'Uso (clase de transporte)', fecha_emision: 'Fecha de emisión', fecha_caduca: 'Fecha de caducidad', titular: 'Titular', categoria: 'Categoría', vigencia: 'Vigente hasta',
     tablero_encendido: 'Tablero encendido', check_engine: 'Check engine', abs: 'ABS', airbag: 'Airbag', presion_aceite: 'Presión de aceite', bateria: 'Batería', temperatura: 'Temperatura', frenos: 'Frenos', otros: 'Otros testigos encendidos' };
+  function nombresLector(id) { var out = {}; if (!id) return out;   // nombres legibles de los datos de un lector (Administración › Motores de IA)
+    var D = window.SIRIUS_DATOS_IA || MEZCLA.SIRIUS_DATOS_IA || {}, l = (Array.isArray(D.lectores) ? D.lectores : []).filter(function (x) { return x && x.id === id; })[0];
+    if (l) { out.__lector = l.nombre || id; (l.datos || []).forEach(function (d) { if (d && d.id) out[d.id] = d.nombre || d.id; }); } return out; }
   function lecturasVista(e) { var L = e.lecturas || {}, o = L.ocr, r = {};
     if (o && typeof o === 'object') {
       if (o.error) r['Lectura automática'] = { valor: 'no se pudo leer (' + o.error + ')' };
-      else { var cs = o.campos || {}; Object.keys(cs).forEach(function (k) { var c = cs[k] || {}; r[NOMBRE_LECTURA[k] || k] = { valor: (Array.isArray(c.valor) ? c.valor.join(', ') : String(c.valor == null ? '' : c.valor)) + (c.dudoso ? ' (por confirmar)' : '') + (c.alerta ? ' · ' + c.alerta : ''), conf: c.conf }; });
-        if (!Object.keys(cs).length && o.tipo && o.tipo !== 'otro') r['Lectura automática'] = { valor: 'sin datos legibles' }; }
+      else { var cs = o.campos || {}, nom = nombresLector(o.lector);   // 28/11/2026 · LP-2: con lector (SIRIUS_DATOS_IA), el nombre de cada dato es el del lector
+        if (o.lector && nom.__lector) r['Lector'] = { valor: nom.__lector + (o.motor ? ' · ' + o.motor : '') };
+        if (o.coincide === false) r['Documento'] = { valor: 'no corresponde al paso' + (o.documento_detectado ? ' · parece: ' + o.documento_detectado : '') };
+        Object.keys(cs).forEach(function (k) { var c = cs[k] || {}; r[nom[k] || NOMBRE_LECTURA[k] || k] = { valor: (Array.isArray(c.valor) ? c.valor.join(', ') : String(c.valor == null ? '' : c.valor)) + (c.dudoso ? ' (por confirmar)' : '') + (c.alerta ? ' · ' + c.alerta : ''), conf: c.conf }; });
+        if (o.resumen) r['Resumen (IA)'] = { valor: String(o.resumen) };
+        if (Array.isArray(o.hallazgos) && o.hallazgos.length) r['Hallazgos (IA)'] = { valor: o.hallazgos.map(function (h) { return (h.severidad || 'Informativa') + ': ' + h.texto; }).join(' · ') };
+        if (!Object.keys(cs).length && !o.resumen && o.coincide !== false && o.tipo && o.tipo !== 'otro') r['Lectura automática'] = { valor: 'sin datos legibles' }; }
     } else if (L.ocr_en_proceso) r['Lectura automática'] = { valor: (Date.now() - new Date(L.ocr_en_proceso).getTime() < 120000) ? 'leyendo…' : 'en cola' };   // la reserva dura 2 minutos (SQL 96)
     Object.keys(L).forEach(function (k) { if (k === 'ocr' || k === 'ocr_en_proceso') return; var x = L[k] || {}; if (o && typeof o === 'object') return; if (x.valor == null || x.valor === '' || (x.conf === 0 && String(x.valor).length < 4)) return; r[k] = x; });
     return r; }
