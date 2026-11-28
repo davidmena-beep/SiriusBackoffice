@@ -4,6 +4,64 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO EQ-1 · Nueva solicitud de Equipo y maquinaria con datos básicos y cantidad (DEC-309)
+
+Publiqué la versión 432 de SIRIUS. Los archivos subieron en la 431 y esta versión cierra el registro con el tiempo de la etapa.
+
+La Nueva solicitud de Equipo y maquinaria ya acepta lo que suele llegar: «Excavadora Caterpillar» o «3 excavadoras». Por equipo basta el tipo o una referencia; la cantidad crea un bien por equipo y lo demás (marca, modelo, año, serie, motor, suma) es opcional. Vehículos y Ramos Generales no cambian.
+
+### Mapa de impacto
+
+- **`sirius-solicitud-equipos.js`:** formulario de un equipo con «Tipo de equipo», «Referencia» y «Cantidad»; reglas nuevas en `errores()` (las mismas en el formulario y en la carga); marca y modelo de CATALOGOS_MAESTROS.marcasMaquinaria; `unidad`, `total` y `totalLista` con «Sin suma»; carga por Excel con las columnas Referencia y Cantidad y solo «Tipo o Referencia» obligatorio; plantilla con la lista de todos los tipos, cantidad validada de 1 a 50 y una fila de ejemplo con referencia y cantidad.
+- **`NuevaSolicitud.dc.html`:** el riesgo de Equipo envía tipo (solo el del catálogo), categoria, referencia, cantidad, marca, modelo, anio, serie (vacía con cantidad > 1), motor, suma por equipo (null si no hay) y descripcion (la referencia o «Tipo · serie X»). Revisión y totales con «Sin suma». Escenas emsolicitud (nueva forma) y emsolicitudcompleta.
+- **`SIRIUS Back-office.dc.html`:** en modo demostración, un bien por equipo según la cantidad («Referencia · 1 de 3»…); en Riesgos, «Sin suma» en lugar de «USD 0,00»; escena emsolicitudcompleta.
+- **`datos-cx-fases.js` (base simulada):** crearCaso como SQL 109 para Equipo: tipo o referencia, cantidad 1 a 50, un bien por equipo, suma opcional, deduce tipo y marca de la referencia con los catálogos, y guarda tipo de equipo, categoría, serie, motor, referencia y formulario en el bien.
+- **`datos-escenas.js`:** emsolicitud, emsolicitudcompleta y embulk.
+- **Sin cambios:** la base, la app, el PDF, Vehículos, Ramos Generales, la propiedad «lectura» de los pasos, `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js`. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Qué cambió
+
+- **Formulario de un equipo:** primero «Tipo de equipo», «Referencia» y «Cantidad», con la nota «Obligatorio: el tipo de equipo o una referencia (uno de los dos). Lo demás es opcional: se completa en la inspección.». Categoría, marca, modelo, año, serie, motor y «Suma asegurada por equipo» sin asterisco. Elegir un tipo sin categoría fija su categoría (Montacargas → Izaje y montacargas).
+- **Marcas:** CATERPILLAR, KOMATSU, JOHN DEERE, TOYOTA, VOLVO y JCB (catálogo maestro), en lugar de las de SIRIUS_EQUIPOS.marcasModelos.
+- **Lista y revisión:** «3 excavadoras Caterpillar × 3 · Serie: se toma en la inspección · Sin suma»; «Total del caso · 3 equipos: Sin suma». Con sumas, el total suma solo las que existen (× cantidad).
+- **Caso registrado:** 3 bienes «3 excavadoras Caterpillar · 1 de 3», «· 2 de 3», «· 3 de 3», con «Datos por completar en la inspección» y «Sin suma».
+
+### Prueba
+
+- **emsolicitud (sin conexión):** «3 excavadoras Caterpillar», cantidad 3 y sin suma se registra; el caso 20197 muestra en Riesgos los 3 bienes «· 1 de 3», «· 2 de 3» y «· 3 de 3» con «Sin suma».
+- **emsolicitudcompleta:** CATERPILLAR 416F2 con implemento y TOYOTA 8FD30, con serie y suma, se registra como antes (USD 110.500,00 y USD 36.500,00; total USD 147.000,00). En el formulario, un Montacargas con TOYOTA 8FGU25, serie y suma se guarda sin errores.
+- **Errores en el formulario:** sin tipo ni referencia, «Indica el tipo de equipo o una referencia»; cantidad 0, «La cantidad debe ser un número entero de 1 a 50»; cantidad 2 con serie, «Con cantidad mayor que 1, la serie se toma en la inspección: déjala vacía» (y sin serie el campo queda deshabilitado con «Se toma en la inspección»); suma −500, «La suma asegurada debe ser mayor que 0».
+- **Excel:** un .xlsx con solo «Referencia» y «Cantidad» (3 filas, una sin cantidad) se carga con «3 filas válidas» y sin errores; se agregan «3 excavadoras Caterpillar × 3», «Generador portátil» (1) y «Montacargas Toyota × 2». La plantilla descargada trae Referencia y Cantidad al inicio y las hojas Equipos, Catálogos e Instrucciones.
+- **Base simulada (crearCaso):** 3 excavadoras crea 3 bienes con tipo Excavadora y marca CATERPILLAR deducidos de la referencia y suma null; el Montacargas completo, 1 bien con su suma; y rechaza sin tipo ni referencia, cantidad 0, cantidad 2 con serie y suma negativa con su mensaje.
+- **1440×900 y 1280×720:** sin `[object Object]`, `undefined` ni vacíos y sin errores de consola. cxnuevaflota tiene desplazamiento horizontal igual que antes (no es de esta etapa).
+
+### Regresión (línea base contra la nueva, 1440×900 y 1280×720)
+
+- ns3v, nsbulk, ns3g, ns4, cxnuevaveh, cxnuevaflota, cxnuevarg, resumenequipo, emflota, emflotains y equiposcat: mismo texto.
+- emsolicitud, embulk y emotro: cambian el formulario y la lista de Equipo (marcas en MAYÚSCULAS, Referencia y Cantidad, campos opcionales sin asterisco).
+
+### No verificado
+
+- **Base real (SQL 109):** los mensajes de error de la base salvo «Indica el tipo de equipo o una referencia» (los demás los redacté igual en la pantalla y en la base simulada); la deducción real de tipo y marca de la referencia.
+- **Registro con la conexión desde la pantalla:** probé la base simulada directamente y la pantalla en modo demostración.
+- **La plantilla abierta en Excel:** la leí con openpyxl (encabezados, hojas y validaciones), no en Excel.
+- Firefox y Safari.
+
+### Diferencias
+
+- **Implementos con cantidad:** se cuentan por equipo, igual que la suma (el total de la línea es suma más implementos, por la cantidad).
+- **Ejemplos de las escenas con marcas en MAYÚSCULAS** (las del catálogo maestro): CATERPILLAR, TOYOTA y VOLVO.
+- **embulk:** la vista previa trae 2 filas nuevas de ejemplo (solo referencia) y una sin tipo ni referencia: 6 válidas y 2 con error (antes 4 y 1).
+- **Bienes del caso en la base simulada:** el tipo, la categoría, la serie, el motor y la referencia van en `datos` del bien (`tipoEquipo`, `categoria`, `serie`, `motor`, `referenciaEquipo`), porque `datos.referencia` ya es la referencia del lugar.
+- **Errores en la carga por Excel:** «Indica el tipo de equipo o una referencia» aparece una vez por fila (no se repite por las dos columnas).
+
+### Escenas
+
+- **emsolicitud** (actualizada) y **emsolicitudcompleta** (nueva); **embulk** con Referencia y Cantidad; 877 escenas.
+
+Tiempo de la etapa: inicio 28/11/2026 11:48 · fin 28/11/2026 12:14 · 26 min
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO CT-1 · Campos vinculados a los catálogos maestros: Países y Marcas y modelos de maquinaria (DEC-308)
 
 Publiqué la versión 430 de SIRIUS. Los archivos subieron en la 429 y esta versión cierra el registro con el tiempo de la etapa.
