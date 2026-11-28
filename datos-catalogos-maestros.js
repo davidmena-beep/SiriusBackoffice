@@ -1,10 +1,10 @@
-// SIRIUS · Catálogos maestros (etapa 10a) · v1.3 · PROVISIONAL (v1.3: motivos de no inspección de un vehículo, etapa R-0 · v1.1: Sail, Soluto y CX-30, etapa 16g · v1.2: catálogo Colores, etapa C2-7b)
+// SIRIUS · Catálogos maestros (etapa 10a) · v1.3 · PROVISIONAL (CT-1 · DEC-308: Países y Marcas y modelos de maquinaria, SQL 108; versión de datos 1.1 · v1.3: motivos de no inspección de un vehículo, etapa R-0 · v1.1: Sail, Soluto y CX-30, etapa 16g · v1.2: catálogo Colores, etapa C2-7b)
 // Preparado en asesoría el 31/10/26. Solo datos: la interfaz los lee de aquí. Fuente única de cada catálogo; nada se duplica en otro archivo.
 // Todo el contenido es provisional (insumos del negocio por conseguir: Suscripción, ANT, catálogo WMI completo, fuentes oficiales de mapas).
 // Decisiones: DEC-077 a DEC-082. Los resultados ya guardados de los casos no se recalculan.
 
 window.SIRIUS_CATALOGOS_MAESTROS = {
-  version: "1",
+  version: "1.1", // CT-1 · DEC-308: la versión de la base (SIRIUS_CATALOGOS_MAESTROS 1.1, SQL 108); manda la base
   historial: { fecha: "18/10/2026 20:20", persona: "Andrea Salazar", motivo: "Carga de los catálogos maestros (etapa 10a)" },
 
   // 1 · Catálogo de seguimientos: valores por código (DEC-077). Reemplazan norma, prioridad y evidencia de la lista de datos-ejemplo.js
@@ -124,6 +124,45 @@ window.SIRIUS_CATALOGOS_MAESTROS = {
     {lista: "Cliente", nombre: "Otro", detalle: "Sí"}
   ],
   historialMotivosnoinsp: { fecha: "18/10/2026 20:30", persona: "Andrea Salazar", motivo: "Motivos de no inspección de un vehículo en una visita (etapa R-0 · DEC-245)" },
+
+  // 9 · Países (etapa CT-1 · DEC-308 · SQL 108, copia exacta de lo publicado en la base): 197 países ISO en español, MAYÚSCULAS y sin tildes.
+  //     Catálogo de origen de em_pais (Equipo y maquinaria) y veh_pais_origen (Vehículos livianos); se administra en Catálogos › Países.
+  paises: [
+    "AFGANISTAN", "ALBANIA", "ALEMANIA", "ANDORRA", "ANGOLA", "ANTIGUA Y BARBUDA", "ARABIA SAUDITA", "ARGELIA", "ARGENTINA", "ARMENIA",
+    "AUSTRALIA", "AUSTRIA", "AZERBAIYAN", "BAHAMAS", "BANGLADES", "BARBADOS", "BAREIN", "BELGICA", "BELICE", "BENIN",
+    "BIELORRUSIA", "BIRMANIA", "BOLIVIA", "BOSNIA Y HERZEGOVINA", "BOTSUANA", "BRASIL", "BRUNEI", "BULGARIA", "BURKINA FASO", "BURUNDI",
+    "BUTAN", "CABO VERDE", "CAMBOYA", "CAMERUN", "CANADA", "CATAR", "CHAD", "CHILE", "CHINA", "CHIPRE",
+    "COLOMBIA", "COMORAS", "CONGO", "COREA DEL NORTE", "COREA DEL SUR", "COSTA DE MARFIL", "COSTA RICA", "CROACIA", "CUBA", "DINAMARCA",
+    "DOMINICA", "ECUADOR", "EGIPTO", "EL SALVADOR", "EMIRATOS ARABES UNIDOS", "ERITREA", "ESLOVAQUIA", "ESLOVENIA", "ESPANA", "ESTADOS UNIDOS",
+    "ESTONIA", "ESUATINI", "ETIOPIA", "FILIPINAS", "FINLANDIA", "FIYI", "FRANCIA", "GABON", "GAMBIA", "GEORGIA",
+    "GHANA", "GRANADA", "GRECIA", "GUATEMALA", "GUINEA", "GUINEA ECUATORIAL", "GUINEA-BISAU", "GUYANA", "HAITI", "HONDURAS",
+    "HONG KONG", "HUNGRIA", "INDIA", "INDONESIA", "IRAK", "IRAN", "IRLANDA", "ISLANDIA", "ISLAS MARSHALL", "ISLAS SALOMON",
+    "ISRAEL", "ITALIA", "JAMAICA", "JAPON", "JORDANIA", "KAZAJISTAN", "KENIA", "KIRGUISTAN", "KIRIBATI", "KUWAIT",
+    "LAOS", "LESOTO", "LETONIA", "LIBANO", "LIBERIA", "LIBIA", "LIECHTENSTEIN", "LITUANIA", "LUXEMBURGO", "MACEDONIA DEL NORTE",
+    "MADAGASCAR", "MALASIA", "MALAUI", "MALDIVAS", "MALI", "MALTA", "MARRUECOS", "MAURICIO", "MAURITANIA", "MEXICO",
+    "MICRONESIA", "MOLDAVIA", "MONACO", "MONGOLIA", "MONTENEGRO", "MOZAMBIQUE", "NAMIBIA", "NAURU", "NEPAL", "NICARAGUA",
+    "NIGER", "NIGERIA", "NORUEGA", "NUEVA ZELANDA", "OMAN", "PAISES BAJOS", "PAKISTAN", "PALAOS", "PANAMA", "PAPUA NUEVA GUINEA",
+    "PARAGUAY", "PERU", "POLONIA", "PORTUGAL", "PUERTO RICO", "REINO UNIDO", "REPUBLICA CENTROAFRICANA", "REPUBLICA CHECA", "REPUBLICA DEMOCRATICA DEL CONGO", "REPUBLICA DOMINICANA",
+    "RUANDA", "RUMANIA", "RUSIA", "SAMOA", "SAN CRISTOBAL Y NIEVES", "SAN MARINO", "SAN VICENTE Y LAS GRANADINAS", "SANTA LUCIA", "SANTO TOME Y PRINCIPE", "SENEGAL",
+    "SERBIA", "SEYCHELLES", "SIERRA LEONA", "SINGAPUR", "SIRIA", "SOMALIA", "SRI LANKA", "SUDAFRICA", "SUDAN", "SUDAN DEL SUR",
+    "SUECIA", "SUIZA", "SURINAM", "TAILANDIA", "TAIWAN", "TANZANIA", "TAYIKISTAN", "TIMOR ORIENTAL", "TOGO", "TONGA",
+    "TRINIDAD Y TOBAGO", "TUNEZ", "TURKMENISTAN", "TURQUIA", "TUVALU", "UCRANIA", "UGANDA", "URUGUAY", "UZBEKISTAN", "VANUATU",
+    "VATICANO", "VENEZUELA", "VIETNAM", "YEMEN", "YIBUTI", "ZAMBIA", "ZIMBABUE"
+  ],
+  historialPaises: {"fecha": "28/11/2026 01:03", "motivo": "DEC-308: catálogo de países (ISO, en español, MAYÚSCULAS sin tildes)", "persona": "Asesoría SIRIUS (SQL 108)"},
+
+  // 10 · Marcas y modelos de maquinaria (etapa CT-1 · DEC-308 · SQL 108): [{ marca, modelos: [{ modelo }] }] en MAYÚSCULAS, desde SIRIUS_EQUIPOS.marcasModelos.
+  //      Catálogos de origen «Marcas de maquinaria» (marcasMaquinaria → em_marca) y «Modelos de maquinaria» (modelosMaquinaria → em_modelo, depende de em_marca).
+  //      Se administra en Catálogos › Marcas y modelos de equipo. Nueva solicitud de Equipo sigue con SIRIUS_EQUIPOS.marcasModelos hasta la etapa EQ-1.
+  marcasMaquinaria: [
+    {"marca": "CATERPILLAR", "modelos": [{"modelo": "966M XE"}, {"modelo": "950 GC"}, {"modelo": "320 GX"}, {"modelo": "416F2"}, {"modelo": "140 GC"}]},
+    {"marca": "KOMATSU", "modelos": [{"modelo": "PC210LC-11"}, {"modelo": "WA380-8"}, {"modelo": "D61PX-24"}]},
+    {"marca": "JOHN DEERE", "modelos": [{"modelo": "310L"}, {"modelo": "624P"}, {"modelo": "6125J"}]},
+    {"marca": "TOYOTA", "modelos": [{"modelo": "8FGU25"}, {"modelo": "8FD30"}]},
+    {"marca": "VOLVO", "modelos": [{"modelo": "L120H"}, {"modelo": "EC220E"}]},
+    {"marca": "JCB", "modelos": [{"modelo": "3CX"}, {"modelo": "540-170"}]}
+  ],
+  historialMarcasMaquinaria: {"fecha": "28/11/2026 01:03", "motivo": "DEC-308: marcas y modelos de maquinaria (desde SIRIUS_EQUIPOS)", "persona": "Asesoría SIRIUS (SQL 108)"},
 
   // 6 · Ajuste VL-F1 de la plantilla "Vehículos livianos" v1 (mismo mecanismo que F1 a F3 de RG). Solo cambia de dónde salen las opciones:
   //     no cambia campos, obligatoriedad ni etiquetas. "Elegible para IA" y "Cédula o RUC" siguen en el backlog.

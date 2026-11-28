@@ -74,15 +74,18 @@
   function plantilla() {
     var Q = D(), C = Q.categorias || [], MM = Q.marcasModelos || [], SINO = ['Sí', 'No'], VM = { k: 'em_matricula', v: 'Sí' };
     var F = function (k, l, t, o) { return Object.assign({ k: k, l: l, t: t }, o || {}); };
-    var tipos = [].concat.apply([], C.map(function (c) { return c.tipos; })), marcas = MM.map(function (m) { return m.marca; }), modelos = [].concat.apply([], MM.map(function (m) { return m.modelos; }));
+    var tipos = [].concat.apply([], C.map(function (c) { return c.tipos; }));
+    // Etapa CT-1 · DEC-308: Marca, Modelo, Color y País de origen salen de los catálogos maestros (catalogo y dependeDe en el propio campo); las opciones son su copia, en MAYÚSCULAS.
+    var CMq = window.SIRIUS_CATALOGOS_MAESTROS || {}, MQ = (CMq.marcasMaquinaria && CMq.marcasMaquinaria.length) ? CMq.marcasMaquinaria : MM.map(function (m) { return { marca: String(m.marca).toUpperCase(), modelos: (m.modelos || []).map(function (x) { return { modelo: String(x).toUpperCase() }; }) }; });
+    var marcas = MQ.map(function (m) { return m.marca; }), modelos = [].concat.apply([], MQ.map(function (m) { return (m.modelos || []).map(function (x) { return typeof x === 'string' ? x : x.modelo; }); }));
     var campos = {
       eqi: [F('em_categoria', 'Categoría', 'Catálogo', { req: 'PV', opts: C.map(function (c) { return c.nombre; }), help: 'Catálogos maestros › Categorías y tipos de equipo.' }),
         F('em_tipo', 'Tipo', 'Catálogo', { req: 'PV', opts: tipos, help: 'Lista según la categoría elegida.' }),
         F('em_tipo_descripcion', 'Descripción del equipo', 'Texto', { req: 'PV', vis: { k: 'em_tipo', v: 'Otro (describir)' }, minLen: 5, help: 'Obligatoria si el tipo es «Otro (describir)»: mínimo 5 caracteres. El PDF muestra esta descripción y el caso queda en Conflictos como «Valor fuera de catálogo».' }),
-        F('em_marca', 'Marca', 'Catálogo', { req: 'PV', opts: marcas, src: ['Extracción automática'], help: 'Catálogos maestros › Marcas y modelos de equipo.' }),
-        F('em_modelo', 'Modelo', 'Catálogo', { req: 'PV', opts: modelos, src: ['Extracción automática'], help: 'Catálogo según la marca elegida.' }),
-        F('em_color', 'Color', 'Texto'), F('em_anio_fabricacion', 'Año de fabricación', 'Número', { req: 'PV', src: ['Extracción automática'], help: 'Placa del fabricante.' }),
-        F('em_anio_servicio', 'Año de puesta en servicio', 'Número', { req: 'PV', help: (Q.identificacion || {}).anios || '' }), F('em_pais', 'País de origen', 'Texto'),
+        F('em_marca', 'Marca', 'Catálogo', { req: 'PV', opts: marcas, catalogo: 'marcasMaquinaria', src: ['Extracción automática'], help: 'Catálogos maestros › Marcas y modelos de equipo.' }),
+        F('em_modelo', 'Modelo', 'Catálogo', { req: 'PV', opts: modelos, catalogo: 'modelosMaquinaria', dependeDe: 'em_marca', src: ['Extracción automática'], help: 'Catálogo según la marca elegida.' }),
+        F('em_color', 'Color', 'Catálogo', { opts: (CMq.colores || []).slice(), catalogo: 'colores' }), F('em_anio_fabricacion', 'Año de fabricación', 'Número', { req: 'PV', src: ['Extracción automática'], help: 'Placa del fabricante.' }),
+        F('em_anio_servicio', 'Año de puesta en servicio', 'Número', { req: 'PV', help: (Q.identificacion || {}).anios || '' }), F('em_pais', 'País de origen', 'Catálogo', { opts: (CMq.paises || []).slice(), catalogo: 'paises' }),
         F('em_serie_chasis', 'Número de serie o chasis', 'Texto', { req: 'PV', src: ['Extracción automática'], help: 'Número de serie o de chasis de la máquina, tal como figura en la placa del fabricante, grabado en el bastidor o en la matrícula. Sin formato fijo: se escribe en mayúsculas, sin espacios.' }),
         F('em_numero_motor', 'Número de motor', 'Texto'), F('em_marca_motor', 'Marca del motor', 'Texto', { src: ['Extracción automática'] }), F('em_potencia', 'Potencia (HP)', 'Número', { src: ['Extracción automática'] }), F('em_capacidad', 'Capacidad', 'Texto', { help: 'Valor y unidad: t, kg, kW o m³.' }), F('em_peso_operativo', 'Peso operativo (kg)', 'Número', { src: ['Extracción automática'] }),
         F('em_horometro', 'Horómetro (h)', 'Número', { req: 'PV', src: ['Extracción automática'], help: (Q.identificacion || {}).horometro || '' }),

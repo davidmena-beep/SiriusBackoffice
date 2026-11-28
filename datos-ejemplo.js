@@ -661,7 +661,7 @@
           {k: 'veh_tipo_carroceria', l: 'Tipo de Vehículo', t: 'Catálogo', code: 'VEH_CARROCERIA', req: 'PVAD', src: ['Servicio de placas'], opts: ['Sedán', 'Hatchback', 'SUV', 'Camioneta cabina simple', 'Camioneta doble cabina', 'Otros']},
           {k: 'veh_clase', l: 'Clase de Vehículo', t: 'Catálogo', req: 'PV', src: ['Servicio de placas'], opts: ['Automóvil', 'Jeep', 'Camioneta', 'Furgoneta']},
           {k: 'veh_color', l: 'Color', t: 'Catálogo', req: 'PV', src: ['Servicio de placas', 'Extracción automática'], opts: ['Blanco', 'Negro', 'Gris', 'Plata', 'Rojo', 'Azul']},
-          {k: 'veh_pais_origen', l: 'País de origen', t: 'Catálogo', src: ['Servicio de placas'], opts: ['Ecuador', 'Colombia', 'Corea del Sur', 'Japón', 'China', 'Brasil']},
+          {k: 'veh_pais_origen', l: 'País de origen', t: 'Catálogo', src: ['Servicio de placas'], opts: ['Ecuador', 'Colombia', 'Corea del Sur', 'Japón', 'China', 'Brasil'], catalogo: 'paises' /* CT-1 · DEC-308: catálogo de origen en el campo; las opts quedan como copia */},
           {k: 'veh_cilindraje', l: 'Cilindraje', t: 'Número', src: ['Servicio de placas'], min: 50, max: 8000, help: 'En centímetros cúbicos.'},
           {k: 'veh_pasajeros', l: 'Pasajeros', t: 'Número', src: ['Servicio de placas'], min: 1, max: 60},
           {k: 'veh_combustible', l: 'Combustible', t: 'Opción única', opts: ['Gasolina', 'Diésel', 'Híbrido', 'Eléctrico']},

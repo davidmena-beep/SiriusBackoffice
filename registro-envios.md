@@ -4,6 +4,69 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO CT-1 · Campos vinculados a los catálogos maestros: Países y Marcas y modelos de maquinaria (DEC-308)
+
+Publiqué la versión 430 de SIRIUS. Los archivos subieron en la 429 y esta versión cierra el registro con el tiempo de la etapa.
+
+El prototipo ya tiene la definición de la base (SQL 108): los catálogos «Países» y «Marcas y modelos de maquinaria», y el «Catálogo de origen» guardado en el propio campo de cualquier formulario. Equipo y maquinaria toma Color, País de origen, Marca y Modelo de esos catálogos; Vehículos livianos sigue igual en Marca, Modelo, Color y Tipo de licencia.
+
+### Mapa de impacto
+
+- **`datos-catalogos-maestros.js` (versión de datos 1.1, la de la base):** `paises` (197), `historialPaises`, `marcasMaquinaria` (6 marcas con sus modelos) e `historialMarcasMaquinaria`, iguales al adjunto catalogos-108.json (comparados uno a uno).
+- **`datos-llenado.js` (1.2):** `opciones.catalogos` suma Países, Marcas de maquinaria y Modelos de maquinaria (padre: Marcas de maquinaria).
+- **`sirius-llenado.js`:** `catDe(fd)` lee el catálogo del campo (`catalogo`, `dependeDe`) y, si no tiene, el de SIRIUS_LLENADO. Conoce `paises`, `marcasMaquinaria` y `modelosMaquinaria` (filtrada por la marca). `dependientes(k, campos)` también mira los campos con su propio `dependeDe`.
+- **`SIRIUS Back-office.dc.html` (informe):** opciones, «Por confirmar · no está en el catálogo …» y la nota de dependencia salen de `catDe`. Al cambiar la Marca de un equipo se limpia el Modelo. `cxTplForm` (informe conectado) copia `catalogo` y `dependeDe` de lo publicado.
+- **`Formularios.dc.html`:** «Catálogo de origen» y «Depende de» para todo campo de Catálogo u Opción única de cualquier formulario. Un campo de Texto se convierte en Catálogo al elegirle un catálogo. Se guardan en el campo, con las opciones como copia; «Depende de» solo se habilita si el catálogo tiene padre y toma el campo de ese padre. `fld()` los conserva y el historial los muestra («Catálogo de origen: … → …»).
+- **`Catalogos.dc.html`:** catálogo «Países» (como «Colores»); «Marcas y modelos de equipo» administra `marcasMaquinaria` (marca → modelos, MAYÚSCULAS) y se publica en SIRIUS_CATALOGOS_MAESTROS; aviso de Recomendaciones con la respuesta de la base.
+- **`sirius-equipos.js`:** em_color → colores y em_pais → paises pasan de Texto a Catálogo; em_marca → marcasMaquinaria y em_modelo → modelosMaquinaria (depende de em_marca); opciones en MAYÚSCULAS, copia del catálogo.
+- **`datos-ejemplo.js`:** veh_pais_origen guarda `catalogo: 'paises'` en el campo (como lo trae la base).
+- **`datos-cx-lectura.js` y `datos-cx-equipo.js` (conexión simulada):** al aceptar una recomendación la base simulada responde { ok, agregado, catalogo }; la versión simulada de Equipo copia catalogo y dependeDe.
+- **`datos-escenas.js`:** escenas formemcatalogo, catpaises y cateqmarcas; catrecomagregar con el aviso nuevo.
+- **Sin cambios:** la base, la app, el PDF, Nueva solicitud de Equipo (sigue con SIRIUS_EQUIPOS.marcasModelos), la propiedad «lectura» de los pasos, `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js`. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Qué cambió
+
+- **Formularios › Equipo y maquinaria:** Color muestra «Catálogo de origen: Colores» (15 opciones); País de origen, «Países» (197); Marca, «Marcas de maquinaria» (6); Modelo, «Modelos de maquinaria» con «Depende de: Marca». Antes Color y País eran Texto.
+- **Informe de Equipo (50075):** Marca ofrece CATERPILLAR, KOMATSU, JOHN DEERE, TOYOTA, VOLVO y JCB; Modelo dice «Catálogo Modelos de maquinaria · solo las 2 opciones de «Toyota»» y el 8FGCU25 queda «Por confirmar · no está en el catálogo Modelos de maquinaria»; Color ofrece los 15 colores.
+- **Catálogos:** «Países» aparece en Generales con 197 registros (Importado · 28/11/26 · 01:03 · Asesoría SIRIUS (SQL 108)); «Marcas y modelos de equipo» muestra las 6 marcas del adjunto en MAYÚSCULAS con sus modelos (CATERPILLAR: 966M XE, 950 GC, 320 GX, 416F2 y 140 GC). En Recomendaciones, el grupo de País de origen dice «Se agrega en «Países»».
+- **Vehículos livianos › País de origen:** ahora «Países» (197) en lugar de sus 6 opciones propias.
+
+### Prueba
+
+- **formemcatalogo:** los cuatro campos de Equipo muestran su catálogo y conteo; al convertir «Marca del motor» (Texto) a «Países» el tipo pasa a Catálogo, la lista a 197 opciones, la publicación simulada guarda `type: Catálogo`, `catalogo: paises` y 197 `opts`, y el resumen de publicación dice «Tipo: Texto → Catálogo · Opciones del catálogo · Catálogo de origen: Opciones propias del campo → Países». Modelo se guarda con `catalogo: modelosMaquinaria` y `dependeDe: em_marca`.
+- **disenadorllenado (Vehículos livianos v5):** Marca (7), Modelo (19, depende de Marca) y Color (15) con los mismos catálogos que antes.
+- **catpaises:** «Resultados 1–25 de 197», de AFGANISTAN en adelante. **cateqmarcas:** 6 marcas; al abrir CATERPILLAR, sus 5 modelos.
+- **catrecomagregar:** al confirmar «Agregar al catálogo» de GREAT WALL, el aviso es «Se agregó «GREAT WALL» al catálogo Marcas y modelos» (después del de la publicación).
+- **1440×900 y 1280×720:** sin desplazamiento horizontal, sin `[object Object]`, `undefined` ni vacíos y sin errores de consola.
+
+### Regresión (línea base contra la nueva, 1440×900 y 1280×720)
+
+- autoporseccion, valorestotal, leccaso, catalogoveh, equiposcat, emsolicitud, eminforme, emflota, resumenequipo, formemmatricula y mapacapturaem: mismo texto.
+- catalogos (un catálogo más: Países), catrecom (País de origen → «Países»), formem (Color y País pasan a lista), disenadorllenado (opciones del selector de catálogo) e infequipo (listas de Marca, Modelo, Color y País de Equipo): solo los cambios esperados.
+
+### No verificado
+
+- **Base real:** SQL 108, la lectura automática con estos catálogos y una respuesta real con `agregado` y `mensaje` (probé la base simulada; el camino del `mensaje` no lo probé en pantalla).
+- **Tipo de licencia de Vehículos** en Formularios: su sección quedó cerrada en la prueba; su catálogo sigue saliendo de SIRIUS_LLENADO, sin cambios de código en esa lectura.
+- **Historial de cambios de Países:** la carga aparece como último cambio en la lista de catálogos; no revisé la ventana del historial.
+- Firefox y Safari.
+
+### Diferencias
+
+- **«Depende de» deshabilitado si el catálogo no tiene padre:** en Vehículos, Marca y Color ya no permiten elegir un campo del que dependan (DEC-308: «dependeDe si el catálogo tiene padre»).
+- **Selector de catálogo al cambiar de campo:** antes podía quedar mostrando el catálogo del campo anterior (lo usaba sin controlar); ahora muestra siempre el del campo elegido.
+- **«Países de origen» (L-1) sigue en Catálogos:** las recomendaciones de País de origen ya van a «Países»; no lo retiré porque no estaba en la definición.
+- **Marca y Modelo de las demostraciones de Equipo** siguen con su texto original («Caterpillar», «Toyota»): la comparación con el catálogo no distingue mayúsculas ni tildes, así que no deberían quedar «Por confirmar» (en el 50075, «Toyota» filtra bien los modelos; el 20204 no lo vi en pantalla). Un modelo que no está en el catálogo (8FGCU25) sí queda «Por confirmar».
+- **«Marcas y modelos de equipo» ya no cambia SIRIUS_EQUIPOS.marcasModelos** en la sesión, así que Nueva solicitud de Equipo no ve esos cambios hasta EQ-1.
+- **El reloj del entorno** marcó un salto mientras trabajaba; el tiempo de la etapa es el que da el reloj (inicio y fin), no el trabajo efectivo.
+
+### Escenas
+
+- **formemcatalogo**, **catpaises** y **cateqmarcas** (nuevas) y **catrecomagregar** con el aviso nuevo; 876 escenas.
+
+Tiempo de la etapa: inicio 28/11/2026 01:55 · fin 28/11/2026 06:55 · 300 min (según el reloj del entorno, que saltó durante la etapa)
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO AU-1 · La lista de pasos de Autoinspección sale de los pasos del formulario (DEC-311)
 
 Publiqué la versión 428 de SIRIUS. Los archivos subieron en la 427 y esta versión cierra el registro con el tiempo de la etapa.

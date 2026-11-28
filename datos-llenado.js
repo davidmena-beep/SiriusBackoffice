@@ -1,10 +1,10 @@
-// SIRIUS · Cómo se llena cada campo del informe (v1.1 · provisional · etapa C2-7 · 09/11/2026; v1.1: catálogo de origen y dependencia, etapa C2-7b) · DEC-186
+// SIRIUS · Cómo se llena cada campo del informe (v1.2 · CT-1 · DEC-308: Países y Marcas y modelos de maquinaria como catálogos de origen; v1.1 · provisional · etapa C2-7 · 09/11/2026; v1.1: catálogo de origen y dependencia, etapa C2-7b) · DEC-186
 // La plantilla define, campo por campo: «Cómo se llena» (Automático del sistema con su fuente, Precargado de la solicitud para confirmar, Lectura de foto
 // o documento con su paso y umbral de confianza, o Captura con su forma), «Dónde se captura» (Campo, Oficina o Ambos) y «Obligatorio para» (Terminar la
 // visita, Completar el informe o No obligatorio). La app del inspector, el informe del back-office y el PDF lo respetan. Reemplaza la marca de «captura
 // en campo» que la etapa C2-4 dejó en datos-app-inspector.js (terminarVisita.informacionClave). Solo datos; la lógica está en sirius-llenado.js.
 window.SIRIUS_LLENADO = {
-  version: '1.1', vigencia: 'Provisional', decision: 'DEC-186',
+  version: '1.2', vigencia: 'Provisional', decision: 'DEC-186', // v1.2 (CT-1 · DEC-308): Países, Marcas de maquinaria y Modelos de maquinaria como catálogos de origen
   // Versión de la plantilla «Vehículos livianos» que trae estos atributos (13 secciones · 96 campos).
   plantilla: 'Vehículos livianos', versionPlantilla: 2, desde: '2026-10-18', motivo: 'DEC-186: cómo se llena, dónde se captura y para qué es obligatorio cada campo.',
   // Etapa C2-7b (amplía DEC-186): «Catálogo de origen» (catalogo) y «Depende de» (dependeDe) llegan con la versión 3 de la plantilla.
@@ -35,6 +35,10 @@ window.SIRIUS_LLENADO = {
       { id: 'verif', nombre: 'Resultados de verificación externa', admin: 'Resultados de verificación externa' },
       { id: 'sucursales', nombre: 'Sucursales', admin: 'Sucursales' },
       { id: 'provincias', nombre: 'Provincias', admin: 'Provincia → región' },
+      // Etapa CT-1 · DEC-308 (SQL 108, catalogosDeOrigenNuevos): catálogos maestros nuevos. El catálogo de un campo se guarda en el propio campo (catalogo, dependeDe).
+      { id: 'paises', nombre: 'Países', admin: 'Países' },
+      { id: 'marcasMaquinaria', nombre: 'Marcas de maquinaria', admin: 'Marcas y modelos de equipo', nivel: 'Marca' },
+      { id: 'modelosMaquinaria', nombre: 'Modelos de maquinaria', admin: 'Marcas y modelos de equipo', nivel: 'Modelo', padre: 'marcasMaquinaria' },
     ],
   },
   // Etapa C2-7b: la lista de colores pasó al catálogo maestro «Colores» (datos-catalogos-maestros.js · colores).

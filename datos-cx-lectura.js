@@ -59,7 +59,10 @@
   CC.resolverSugerenciaCatalogo = function (X, id, estado) { const s = ((X && X.catalogoSugerencias) || []).find((x) => String(x.id) === String(id));
     if (!s) return Promise.resolve({ ok: false, mensaje: 'La recomendación no existe en la base' }); if (['Agregada', 'Descartada'].indexOf(estado) < 0) return Promise.resolve({ ok: false, mensaje: 'Estado no válido' });
     if (s.estado !== 'Pendiente') return Promise.resolve({ ok: true, yaResuelta: true, estado: s.estado });
-    s.estado = estado; s.resueltoPor = ((X.usuario || {}).nombre) || ''; s.resuelta = '2026-11-26T09:00'; return Promise.resolve({ ok: true, estado }); };
+    s.estado = estado; s.resueltoPor = ((X.usuario || {}).nombre) || ''; s.resuelta = '2026-11-26T09:00';
+    // CT-1 · DEC-308 (SQL 108): al aceptar, la base agrega el valor al catálogo maestro del campo y lo dice en la respuesta { ok, agregado, catalogo, mensaje }.
+    const CAT = { veh_marca: 'marcas', veh_modelo: 'modelos', veh_color: 'colores', veh_pais_origen: 'paises', em_pais: 'paises', em_color: 'colores', em_marca: 'marcasMaquinaria', em_modelo: 'modelosMaquinaria' }[s.campo];
+    return Promise.resolve(estado === 'Agregada' && CAT ? { ok: true, estado, agregado: true, catalogo: CAT } : { ok: true, estado, agregado: false }); };
   const baseCC = CC.cxSim.bind(CC);
   CC.cxSim = function (escena) { return ESC[escena] ? datos(escena) : baseCC(escena); };
   CC.cxLectura = { escenas: Object.keys(ESC), lecturas: LECT.map((x) => x[0]) };
