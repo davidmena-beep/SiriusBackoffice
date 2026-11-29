@@ -1,4 +1,7 @@
-// SIRIUS · Motor vectorial de los PDF de Vehículos (v1.1 · etapa P-1f · DEC-273 · 22/11/2026; v1.0 · etapa P-1c1 · DEC-272 · 21/11/2026)
+// SIRIUS · Motor vectorial de los PDF de Vehículos y de Equipo y maquinaria (v1.2 · etapa PE-2a · DEC-310 · 29/11/2026; v1.1 · etapa P-1f · DEC-273 · 22/11/2026; v1.0 · etapa P-1c1 · DEC-272 · 21/11/2026)
+// PE-2a: una tabla con menos columnas en la cabecera que en sus filas completa la cabecera; listas en «tarjetas» (de dos en dos); mapa del lugar (teselas
+// de OpenStreetMap o, si no cargan, un recuadro con el pie); la tarjeta de identificación reduce la letra (hasta 2 líneas) para que nada se salga; ningún
+// texto se dibuja sin posición (se cuenta en sinPosicion).
 // P-1f: paginación sin cortes (el alto de cada fila de fotos sale de la proporción 4:3 y de su respaldo; un subtítulo de grupo va con su primera fila; una sección
 // corta no se parte), firmas de quien actuó (con su cabecera y la firma de quien atiende), las 4 fotos exteriores del resumen en una fila y fotos más livianas.
 // Dibuja con jsPDF (Helvetica, texto que se puede buscar y copiar) el contenido que arma sirius-documentos-pdf.js.
@@ -46,7 +49,13 @@
       if (sp && /border-radius:\s*3px/.test(ss) && limpio(td.textContent) === limpio(sp.textContent)) return { chip: limpio(sp.textContent), bg: fondoDe(ss), fg: colorDe(ss) };
       return { runs: runsDe(td, { c: colorDe(s), b: negrita(s, 'td') }), der: /text-align:\s*right/.test(s) }; }));
     const total = rows.length > 1 && /^total$/i.test(limpio(textoRuns((rows[rows.length - 1][0] || {}).runs || [])));
+    const nc = Math.max(head.length, ...rows.map((r) => r.length)); while (head.length < nc) head.push({ t: '', der: false }); /* PE-2a: la cabecera con menos columnas que las filas se completa */
+    rows.forEach((r) => { while (r.length < nc) r.push({ runs: [], der: false }); });
     return { k: 'tabla', head, rows, anchos: anchos.length === head.length && anchos.every((x) => x > 0) ? anchos : null, total }; }
+  // PE-2a: una tarjeta de lista (título, chip de novedades y filas dato | valor; en rojo lo desfavorable).
+  function tarjetaDe(c) { const cab = c.firstElementChild, b = cab ? cab.querySelector('b') : null, ch = cab ? cab.querySelector('span') : null, cs = sty(ch);
+    return { t: limpio(b ? b.textContent : ''), chip: ch ? { t: limpio(ch.textContent), bg: fondoDe(cs), fg: colorDe(cs) } : null,
+      filas: Array.from(c.querySelectorAll('tr')).map((tr) => { const td = tr.querySelectorAll('td'); return { l: limpio(td[0] ? td[0].textContent : ''), v: limpio(td[1] ? td[1].textContent : ''), malo: !!(td[1] && /#b42318|#9e1b0e/i.test(sty(td[1]))) }; }).filter((x) => x.l || x.v) }; }
   function clasificar(n, out) {
     const tag = n.tagName.toLowerCase(), s = sty(n);
     if (tag === 'h2') { const sp = n.querySelector('span'), num = sp ? limpio(sp.textContent) : '', t = limpio(n.textContent).slice(num.length).trim(); out.push({ k: 'cap', n: num, t }); return; }
@@ -60,6 +69,8 @@
         if (num) { out.push({ k: 'cap', n: num, t: lab, dosPuntos: true }); out.push({ k: 'parr', runs }); } else out.push({ k: 'frase', l: lab, runs }); return; }
       const cP = colorDe(s), chico = /font-size:\s*8\.5pt/.test(s) && cP; out.push({ k: 'parr', runs: runsDe(n, { c: cP, b: negrita(s, 'p') }), chico, estado: !chico && cP && cP.toLowerCase() !== '#14263f' ? cP : '' }); return; }
     if (tag === 'div' || tag === 'section' || tag === 'span') {
+      if (n.hasAttribute('data-pv-mapa')) { const pt = String(n.getAttribute('data-pv-mapa') || '').split(',').map(Number); out.push({ k: 'mapa', lat: pt[0], lng: pt[1], con: pt.length === 2 && isFinite(pt[0]) && isFinite(pt[1]), pie: n.getAttribute('data-pie') || '', titulo: n.getAttribute('data-titulo') || '' }); return; } /* PE-2a */
+      if (n.hasAttribute('data-tarjeta') || (n.children.length && Array.from(n.children).every((h) => h.hasAttribute('data-tarjeta')))) { out.push({ k: 'tarjetas', items: (n.hasAttribute('data-tarjeta') ? [n] : Array.from(n.children)).map(tarjetaDe) }); return; } /* PE-2a: listas en tarjetas */
       if (!limpio(n.textContent) && !n.querySelector('svg,img')) return;
       if (n.querySelector(':scope > svg[data-carroceria]')) { const sv = n.querySelector(':scope > svg[data-carroceria]'), vb = String(sv.getAttribute('viewBox') || '0 0 700 300').split(/\s+/).map(Number);
         const lg = Array.from(n.children).find((x) => x.tagName.toLowerCase() !== 'svg'), ley = lg ? Array.from(lg.children).map((sp) => ({ t: limpio(sp.textContent), c: sp.querySelector('i') ? fondoDe(sty(sp.querySelector('i'))) : '' })).filter((x) => x.t) : []; out.push({ k: 'diag', svg: sv.outerHTML, vw: vb[2], vh: vb[3], ley }); return; }
@@ -75,11 +86,12 @@
           return { url: img ? img.getAttribute('src') : '', alt: img ? img.getAttribute('alt') : '', ph: ph ? limpio(ph.textContent) : '', ov: ov ? ov.outerHTML : '', cap: limpio(b.textContent), meta }; }) }); return; }
       if (hijos.length && hijos[0].tagName.toLowerCase() === 'b' && /:$/.test(limpio(hijos[0].textContent)) && n.querySelector(':scope > table')) { out.push({ k: 'frase', l: limpio(hijos[0].textContent).replace(/:$/, ''), runs: [] }); out.push(tablaDe(n.querySelector(':scope > table'))); return; }
       if (!hijos.length) { out.push({ k: 'parr', runs: runsDe(n, { c: colorDe(s), b: negrita(s, tag) }) }); return; }
+      if (Array.from(n.childNodes).some((x) => x.nodeType === 3 && limpio(x.textContent)) && hijos.every((h) => /^(b|strong|i|em|span|a|br)$/i.test(h.tagName))) { out.push({ k: 'parr', runs: runsDe(n, { c: colorDe(s), b: negrita(s, tag) }) }); return; } /* PE-2a: texto mezclado (negrita y texto) en un div */
       hijos.forEach((h) => clasificar(h, out)); return; }
     if (limpio(n.textContent)) out.push({ k: 'parr', runs: runsDe(n) }); }
   function piezas(html) { const root = document.createElement('div'); root.innerHTML = html; const out = []; Array.from(root.children).forEach((h) => clasificar(h, out));
     // Galerías seguidas (filas de la vista previa) se unen para volver a armarlas de 3 por fila.
-    const m = []; out.forEach((x) => { const l = m[m.length - 1]; if (x.k === 'fotos' && l && l.k === 'fotos') l.items = l.items.concat(x.items); else m.push(x); }); return m; }
+    const m = []; out.forEach((x) => { const l = m[m.length - 1]; if ((x.k === 'fotos' || x.k === 'tarjetas') && l && l.k === x.k) l.items = l.items.concat(x.items); else m.push(x); }); return m; }
   // Recuadro del resultado: título, líneas (cada <br> es una línea) y si es negativo/positivo/pendiente.
   function resultadoDe(html) { const root = document.createElement('div'); root.innerHTML = html; const g = root.querySelector('[role=group]') || root, b = g.querySelector('b'), meta = b ? b.nextElementSibling : null;
     const lineas = []; let cur = []; if (meta) runsDe(meta).forEach((r) => { if (r.t === '\n') { lineas.push(cur); cur = []; } else cur.push(r); }); if (cur.length) lineas.push(cur);
@@ -87,6 +99,23 @@
 
   // ---------- Imágenes ----------
   const cargarImg = (src) => new Promise((ok) => { if (!src) return ok(null); const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => ok(im.naturalWidth ? im : null); im.onerror = () => ok(null); im.src = src; });
+  // PE-2a · DEC-310: mapa del lugar con las teselas de OpenStreetMap (zoom 12, una ventana de 3 × 2 teselas con el punto al centro, un pin y
+  // la atribución «© OpenStreetMap»). Si alguna tesela no carga (sin red o bloqueada), devuelve null y el PDF dibuja el recuadro con el pie.
+  const MAPAS = {};
+  function mapaData(lat, lng) { const key = Number(lat).toFixed(5) + ',' + Number(lng).toFixed(5); if (key in MAPAS) return Promise.resolve(MAPAS[key]);
+    const Z = 12, T = 256, W = 3 * T, H = 2 * T, n = Math.pow(2, Z), la = Math.max(-85, Math.min(85, Number(lat))) * Math.PI / 180;
+    const px = (Number(lng) + 180) / 360 * n * T, py = (1 - Math.log(Math.tan(la) + 1 / Math.cos(la)) / Math.PI) / 2 * n * T, x0 = px - W / 2, y0 = py - H / 2;
+    const tx0 = Math.floor(x0 / T), tx1 = Math.floor((x0 + W - 1) / T), ty0 = Math.floor(y0 / T), ty1 = Math.floor((y0 + H - 1) / T), L = [];
+    for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) L.push({ tx, ty, src: 'https://tile.openstreetmap.org/' + Z + '/' + (((tx % n) + n) % n) + '/' + ty + '.png' });
+    const espera = new Promise((ok) => setTimeout(() => ok('tiempo'), 8000));
+    const tarea = Promise.all(L.map((t) => cargarImg(t.src).then((im) => Object.assign(t, { im })))).then((R) => { if (R.some((t) => !t.im)) return null;
+      try { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.fillStyle = '#E6ECF1'; g.fillRect(0, 0, W, H);
+        R.forEach((t) => g.drawImage(t.im, Math.round(t.tx * T - x0), Math.round(t.ty * T - y0), T, T));
+        const cx = W / 2, cy = H / 2; g.save(); g.translate(cx, cy); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-4, -10, -15, -20, -15, -33); g.arc(0, -33, 15, Math.PI, 0); g.bezierCurveTo(15, -20, 4, -10, 0, 0); g.closePath();
+        g.fillStyle = '#011E41'; g.strokeStyle = '#FFFFFF'; g.lineWidth = 3; g.fill(); g.stroke(); g.beginPath(); g.arc(0, -33, 5.5, 0, 2 * Math.PI); g.fillStyle = '#00AEEF'; g.fill(); g.restore();
+        g.font = '12px Helvetica, Arial, sans-serif'; const at = '© OpenStreetMap', aw = g.measureText(at).width + 10; g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(W - aw, H - 18, aw, 18); g.fillStyle = '#333333'; g.fillText(at, W - aw + 5, H - 5);
+        return cv.toDataURL('image/jpeg', 0.86); } catch (e) { return null; } });
+    return Promise.race([tarea, espera]).then((r) => { const v = r && r !== 'tiempo' ? r : null; MAPAS[key] = v; return v; }); }
   // Foto: recorte al formato del recuadro, lado mayor 1000 px (P-1f: unos 400 ppp en el ancho impreso de una foto), JPEG 0,78.
   async function fotoData(url, aspecto) { const im = await cargarImg(url); if (!im) return null; try { const W0 = im.naturalWidth, H0 = im.naturalHeight; let sw = W0, sh = W0 / aspecto; if (sh > H0) { sh = H0; sw = H0 * aspecto; }
     const k = Math.min(1, 1000 / Math.max(sw, sh)), cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(sw * k)); cv.height = Math.max(1, Math.round(sh * k)); const g = cv.getContext('2d'); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, cv.width, cv.height);
@@ -108,7 +137,7 @@
   LP.reg = function (t, diseno) { const s = limpio(t); if (s) this.log.push({ sec: this.sec, t: s, d: !!diseno, pg: this.doc.getNumberOfPages(), y: Math.round(this.y * 10) / 10 }); };
   LP.f = function (s, b, c, fam) { this.doc.setFont(fam || 'helvetica', b ? 'bold' : 'normal'); this.doc.setFontSize(s); this.doc.setTextColor(c || K.ink); };
   LP.w = function (t, s, b, fam) { this.f(s, b, null, fam); return this.doc.getTextWidth(san(t)); };
-  LP.t = function (t, x, y, o) { o = o || {}; this.f(o.s || 9, o.b, o.c, o.fam); const op = {}; if (o.a) op.align = o.a; if (o.cs) op.charSpace = o.cs; if (o.ang) op.angle = o.ang; this.doc.text(san(t), x, y, op); };
+  LP.t = function (t, x, y, o) { if (!isFinite(x) || !isFinite(y)) { this.sinPos = (this.sinPos || 0) + 1; return; } /* PE-2a: nunca un texto sin posición */ o = o || {}; this.f(o.s || 9, o.b, o.c, o.fam); const op = {}; if (o.a) op.align = o.a; if (o.cs) op.charSpace = o.cs; if (o.ang) op.angle = o.ang; this.doc.text(san(t), x, y, op); };
   LP.nueva = function () { this.doc.addPage('a4', 'portrait'); this.y = this.top; };
   LP.libre = function () { return LIM_PIE - this.y; };
   LP.cabe = function (h) { if (this.y + h > LIM_PIE && this.y > this.top + 0.5) { this.nueva(); return false; } return true; };
@@ -148,7 +177,8 @@
     this.rects.lineas = []; (P.derLineas || []).forEach((t, i) => { const yb = Y0 + 11 + (i ? 9.4 : 4.7), sz = i ? 8 : 10; this.t(t, R, yb, { s: sz, b: !i, c: i ? K.muted : this.cp, a: 'right' }); this.rects.lineas.push({ x: R - this.w(t, sz, !i), x2: R, y2: yb + 0.9 }); this.reg(t, true); });
     // Título, placa, caso y vehículo.
     this.t(P.titulo, M, 34.3, { s: 9, c: this.ca, cs: 0.25 }); this.reg(P.titulo, true);
-    this.t(P.placa, M, 45.7, { s: 27, b: true, c: this.cp }); const wp = this.w(P.placa, 27, true); this.reg(P.placa, true);
+    let sPl = 27; while (sPl > 16 && this.w(P.placa, sPl, true) + 3 + this.w(P.casoTxt, 12.5) > 148) sPl -= 0.5; /* PE-2a: un título largo (marca y modelo) se achica para no llegar al sello */
+    this.t(P.placa, M, 45.7, { s: sPl, b: true, c: this.cp }); const wp = this.w(P.placa, sPl, true); this.reg(P.placa, true);
     this.t(P.casoTxt, M + wp + 3, 45.7, { s: 12.5, c: this.ca }); this.reg(P.casoTxt, true); this.rects.caso = { x: M + wp + 3, x2: M + wp + 3 + this.w(P.casoTxt, 12.5) };
     const vl = this.lineasTxt(P.vehLinea, 128, 8.5); this.t(vl[0] || '', M, 51.3, { s: 8.5, c: K.muted }); this.reg(P.vehLinea, true);
     // Sello circular de 27 mm (anillo de 1,1 mm): estado del vehículo (DEC-271) y su veredicto; el texto cabe dentro del anillo.
@@ -173,8 +203,17 @@
     d.setFillColor('#FFFFFF'); d.setDrawColor(K.line); d.setLineWidth(0.3); d.roundedRect(M, y0, w1, h, 2.4, 2.4, 'FD');
     d.setDrawColor(this.cp); d.setLineWidth(0.6); d.roundedRect(M + 4.2, y0 + 4.6, w1 - 8.4, 17, 1.8, 1.8, 'S');
     if (I.pais) { this.t(I.pais, M + w1 / 2, y0 + 8.6, { s: 5.8, c: this.ca, a: 'center', cs: 0.45 }); this.reg(I.pais); }
-    let sp = 19.5; while (sp > 11 && this.w(I.placa, sp, true) + I.placa.length * 0.9 > w1 - 12) sp -= 0.5; this.t(I.placa, M + w1 / 2, y0 + 17.4, { s: sp, b: true, c: this.cp, a: 'center', cs: 0.9 }); this.reg(I.placa);
-    (I.filas || []).slice(0, 4).forEach((f, k) => { const yy = y0 + 27 + k * 4.6; this.t(f.l, M + 4.2, yy, { s: 7.4, c: K.muted }); this.t(f.v, M + 14.5, yy, { s: 7.6, c: K.ink, fam: 'courier', b: false }); this.reg(f.l); this.reg(f.v); });
+    /* PE-2a: la letra se reduce para que la placa o la serie quepan en el recuadro; si a 11 pt no cabe, va en 2 líneas (hasta 7 pt) */
+    const anchoP = (t, s, cs) => this.w(t, s, true) + t.length * cs; let sp = 19.5; while (sp > 11 && anchoP(I.placa, sp, 0.9) > w1 - 12) sp -= 0.5;
+    let cs1 = 0.9; if (anchoP(I.placa, sp, cs1) > w1 - 12) { cs1 = 0.3; sp = 11; while (sp > 8.5 && anchoP(I.placa, sp, cs1) > w1 - 12) sp -= 0.25; } /* una serie larga: primero menos espacio entre letras y letra más chica, en una línea */
+    const centro = (t, s, cs, y) => this.t(t, M + w1 / 2 - (this.w(t, s, true) + (t.length - 1) * cs) / 2, y, { s, b: true, c: this.cp, cs }); /* centrado con el espacio entre letras (jsPDF no lo cuenta al centrar) */
+    if (cs1 === 0.9 && anchoP(I.placa, sp, cs1) <= w1 - 12) { this.t(I.placa, M + w1 / 2, y0 + 17.4, { s: sp, b: true, c: this.cp, a: 'center', cs: 0.9 }); }
+    else if (anchoP(I.placa, sp, cs1) <= w1 - 12) centro(I.placa, sp, cs1, y0 + 16.6);
+    else { const t = I.placa, mid = Math.ceil(t.length / 2), cut = [mid, mid - 1, mid + 1, mid - 2, mid + 2].find((i) => /[-\s]/.test(t.charAt(i - 1))) || mid, a = t.slice(0, cut).replace(/\s+$/, ''), b = t.slice(cut).replace(/^\s+/, ''); let s2 = 11; while (s2 > 7 && Math.max(anchoP(a, s2, 0.4), anchoP(b, s2, 0.4)) > w1 - 12) s2 -= 0.25;
+      centro(a, s2, 0.4, y0 + 12.9); centro(b, s2, 0.4, y0 + 12.9 + s2 * 0.42); }
+    this.reg(I.placa);
+    const FI = (I.filas || []).slice(0, 4), vx = M + 4.2 + Math.max(10.3, ...FI.map((f) => this.w(f.l, 7.4) + 2)), vmax = M + w1 - 3 - vx; /* PE-2a: el valor empieza después de la etiqueta más larga y se achica para no salirse */
+    FI.forEach((f, k) => { const yy = y0 + 27 + k * 4.6; let sv = 7.6; while (sv > 5.2 && this.w(f.v, sv, false, 'courier') > vmax) sv -= 0.2; this.t(f.l, M + 4.2, yy, { s: 7.4, c: K.muted }); this.t(f.v, vx, yy, { s: sv, c: K.ink, fam: 'courier', b: false }); this.reg(f.l); this.reg(f.v); });
     const fw = (PAG.W - M - (M + w1 + 4) - 3.2) / 2;
     (I.fotos || []).slice(0, 2).forEach((f, k) => { const x = M + w1 + 4 + k * (fw + 3.2); this.foto(f, x, y0, fw, 35); if (f.F) { this.t(f.F, x, y0 + 38.6, { s: 7, b: true, c: K.ink }); this.t(' · ' + f.nombre, x + this.w(f.F, 7, true), y0 + 38.6, { s: 7, c: K.muted }); } else this.t(f.nombre, x, y0 + 38.6, { s: 7, c: K.muted }); this.t(f.at, x, y0 + 41.8, { s: 6, c: K.muted }); this.reg(f.F ? f.F + ' · ' + f.nombre : f.nombre, true); this.reg(f.at, true); });
     this.y = y0 + h + 5; };
@@ -196,7 +235,7 @@
   // ---------- Cuerpo ----------
   LP.altoMin = function (p) { if (!p) return 0; switch (p.k) {
     case 'tabla': { const m = this.medirTabla(p); return m.altoTot <= 70 ? m.altoTot : 7.2 + m.filas.slice(0, 2).reduce((a, f) => a + f.h, 0); } case 'datos': return this.altoDatos(p, 1); case 'frase': return 8; case 'hall': return 7; case 'parr': return 10;
-    case 'diag': return this.altoDiag(p); case 'tiempo': return 18; case 'firmas': return this.altoFirmas(p, 1); case 'fotos': return this.altoFotos(p, 1); case 'sub': return 7.4 + (p.sigP && p.sigP.k === 'fotos' ? this.altoFotos(p.sigP, 1) : 8); case 'caja': return 14; default: return 8; } };
+    case 'diag': return this.altoDiag(p); case 'tiempo': return 18; case 'firmas': return this.altoFirmas(p, 1); case 'fotos': return this.altoFotos(p, 1); case 'sub': return 7.4 + (p.sigP && p.sigP.k === 'fotos' ? this.altoFotos(p.sigP, 1) : 8); case 'caja': return 14; case 'mapa': return this.altoMapa(p); case 'tarjetas': return this.altoTarjetas(p, 1); default: return 8; } };
   // P-1f · DEC-273: alto de las filas (datos, fotos y firmas) con la misma medida con que se dibujan, y el alto total de una pieza (para no partir una sección corta).
   LP.altoDatos = function (p, filas) { const n = 3, gap = 6, cw = (this.CW - (n - 1) * gap) / n; let h = 0; for (let i = 0, k = 0; i < p.campos.length && (!filas || k < filas); i += n, k++) { const nl = Math.max.apply(null, p.campos.slice(i, i + n).map((c) => this.lineasTxt(c.v, cw - 1, 8.8).length)); h += 4.6 + nl * 4 + 1.8 + 1.6; } return h ? h - 0.1 : 0; }; /* la última fila no necesita su espacio de abajo (como en datos(): cabe(h + 1,5)) */
   LP.altoFotos = function (p, filas) { const n = 3, gap = 4, cw = (this.CW - (n - 1) * gap) / n, ih = cw * 0.75; let h = 0; for (let i = 0, k = 0; i < p.items.length && (!filas || k < filas); i += n, k++) { const nm = Math.max(1, ...p.items.slice(i, i + n).map((f) => this.lineas(f.meta, cw - 1, 6.2, K.muted).slice(0, 4).length)); h += ih + 5.2 + nm * 2.85 + 2.4; } return h + (filas ? 0 : 1); };
@@ -206,7 +245,7 @@
     case 'frase': { const nl = Math.max(this.lineasTxt(p.l, 37, 8.2, true).length, this.lineas(p.runs, this.CW - 40, 8.4, K.ink).length || 0); return 3 + nl * 4.1 + 2.2; }
     case 'hall': return p.items.reduce((a, h) => a + Math.max(5.8, this.lineas(h.runs, this.CW - 18, 8.6, K.ink).length * 4.2 + 1.8) + 0.4, 0) + 0.6;
     case 'parr': { if (p.chico) return this.lineas(p.runs, this.CW, 7.4, p.chico).length * 3.6 + 2; if (p.estado) return this.lineas(p.runs, this.CW, 8.8, p.estado).length * 4.3 + 3.5; return this.lineas(p.runs, this.CW - 10, 8.8, K.ink).length * 4.3 + 8.4; }
-    case 'caja': return 13 + this.lineas(p.runs, this.CW - 10, 8.4, K.ink).length * 4.1; case 'sub': return 7.4; default: return 8; } };
+    case 'caja': return 13 + this.lineas(p.runs, this.CW - 10, 8.4, K.ink).length * 4.1; case 'sub': return 7.4; case 'mapa': return this.altoMapa(p); case 'tarjetas': return this.altoTarjetas(p); default: return 8; } };
   LP.cap = function (p, sig) { const arriba = this.y <= this.top + 0.5; if (!arriba) this.y += 2.6; const tot = (p.seg || []).reduce((a, x) => a + this.alto(x), 0); this.cabe(10 + (p.seg && p.seg.length && tot <= 95 ? tot : this.altoMin(sig))); /* P-1f: una sección corta va entera */
     if (this.y > this.top + 0.5 && this.y - 2.6 <= this.top) this.y = this.top; const y = this.y, M = this.M; let x = M;
     if (p.n) { this.t(p.n, x, y + 4.6, { s: 11, b: true, c: this.ca }); x += this.w(p.n, 11, true) + 2.6; this.reg(p.n); }
@@ -279,10 +318,32 @@
         let xx = x; if (m[1]) { this.t(m[1], xx, this.y + ih + 4, { s: 7.2, b: true, c: K.ink }); xx += this.w(m[1], 7.2, true); this.t(' · ' + m[3], xx, this.y + ih + 4, { s: 7.2, c: K.ink }); } else this.t(f.cap, xx, this.y + ih + 4, { s: 7.2, c: K.ink });
         this.reg(f.cap); this.pintaLineas(metas[k], x, this.y + ih + 7.2, 6.2, 2.85); this.reg(textoRuns(f.meta)); });
       this.y += h; } this.y += 1; };
+  // PE-2a · DEC-310: listas en tarjetas, de dos en dos (título, chip de novedades y filas dato | valor; una tarjeta no se parte).
+  LP.medirTarjeta = function (c, cw) { const lw = (cw - 6) * 0.55, vw = cw - 6 - lw - 1.5; let h = 8.6; const F = (c.filas || []).map((f) => { const L1 = this.lineasTxt(f.l, lw - 1, 7.4), L2 = this.lineasTxt(f.v, vw, 7.6, true), hh = Math.max(L1.length, L2.length) * 3.5 + 1.6; h += hh; return { f, L1, L2, hh }; });
+    return { h: h + 2, F, lw }; };
+  LP.altoTarjetas = function (p, filas) { const cw = (this.CW - 4) / 2; let h = 0; for (let i = 0, k = 0; i < p.items.length && (!filas || k < filas); i += 2, k++) h += Math.max(...p.items.slice(i, i + 2).map((c) => this.medirTarjeta(c, cw).h)) + 3; return h; };
+  LP.tarjetas = function (p) { const M = this.M, cw = (this.CW - 4) / 2, d = this.doc;
+    for (let i = 0; i < p.items.length; i += 2) { const par = p.items.slice(i, i + 2), MM = par.map((c) => this.medirTarjeta(c, cw)), h = Math.max(...MM.map((m) => m.h)); this.cabe(h + 1); const y = this.y;
+      par.forEach((c, k) => { const x = M + k * (cw + 4), m = MM[k]; d.setDrawColor(K.line); d.setLineWidth(0.3); d.setFillColor('#FFFFFF'); d.roundedRect(x, y, cw, h, 2, 2, 'FD');
+        this.t(c.t, x + 3, y + 5.6, { s: 9, b: true, c: this.cp }); this.reg(c.t);
+        if (c.chip && c.chip.t) { const pw = this.w(c.chip.t, 6.6, true) + 5; d.setFillColor(c.chip.bg || K.soft); d.roundedRect(x + cw - 3 - pw, y + 2.4, pw, 4.4, 2.2, 2.2, 'F'); this.t(c.chip.t, x + cw - 3 - pw / 2, y + 5.5, { s: 6.6, b: true, c: c.chip.fg || K.muted, a: 'center' }); this.reg(c.chip.t); }
+        let yy = y + 8.6; m.F.forEach((r) => { r.L1.forEach((t, j) => this.t(t, x + 3, yy + 3 + j * 3.5, { s: 7.4, c: K.muted })); r.L2.forEach((t, j) => this.t(t, x + 3 + m.lw, yy + 3 + j * 3.5, { s: 7.6, b: true, c: r.f.malo ? K.bad : K.ink }));
+          this.reg(r.f.l); this.reg(r.f.v); yy += r.hh; this.lineaPunteada(x + 3, yy - 0.4, x + cw - 3); }); });
+      this.y = y + h + 3; } };
+  // PE-2a · DEC-310: mapa del lugar (imagen de las teselas) con su pie; sin imagen, un recuadro con el mismo pie (o «Sin ubicación de la inspección»).
+  const MAPA_W = 150, MAPA_H = 100;
+  LP.altoMapa = function (p) { const im = p.con ? this.img['mapa:' + p.lat + ',' + p.lng] : null, nl = this.lineasTxt(p.pie || '', im ? this.CW : this.CW - 16, 7.4).length; return im ? MAPA_H + 4 + nl * 3.5 + 3 : 12 + nl * 3.5 + 4; };
+  LP.mapa = function (p) { const M = this.M, d = this.doc, im = p.con ? this.img['mapa:' + p.lat + ',' + p.lng] : null, h = this.altoMapa(p); this.cabe(h); const y = this.y;
+    if (im) { d.addImage(im, 'JPEG', M, y, MAPA_W, MAPA_H, undefined, 'FAST'); d.setDrawColor(K.line); d.setLineWidth(0.3); d.roundedRect(M, y, MAPA_W, MAPA_H, 1.6, 1.6, 'S');
+      this.lineasTxt(p.pie || '', this.CW, 7.4).forEach((t, j) => this.t(t, M, y + MAPA_H + 4.4 + j * 3.5, { s: 7.4, c: K.muted })); this.reg('Mapa del lugar · © OpenStreetMap', true); this.reg(p.pie); this.y = y + h; return; }
+    const L = this.lineasTxt(p.pie || '', this.CW - 16, 7.4), hb = 12 + L.length * 3.5; d.setFillColor(K.soft); d.setDrawColor(K.line); d.setLineWidth(0.3); d.roundedRect(M, y, this.CW, hb, 2, 2, 'FD');
+    d.setFillColor(this.cp); d.circle(M + 6.5, y + 6, 2.2, 'F'); d.setFillColor('#FFFFFF'); d.circle(M + 6.5, y + 6, 0.8, 'F');
+    const tt = p.con ? 'Mapa del lugar no disponible' : 'Sin ubicación de la inspección'; this.t(tt, M + 12, y + 6.8, { s: 8.6, b: true, c: K.ink }); this.reg(tt, true);
+    L.forEach((t, j) => this.t(t, M + 12, y + 11 + j * 3.5, { s: 7.4, c: K.muted })); this.reg(p.pie); this.y = y + hb + 4; };
   // Recorre las piezas de los bloques; sig: la pieza que sigue (para no dejar un capítulo solo al pie).
   LP.pieza = function (p, sig, o) { switch (p.k) { case 'cap': this.cap(p, sig); break; case 'sub': this.sub(p, sig); break; case 'datos': this.datos(p); break; case 'frase': this.frase(p); break;
     case 'hall': this.hall(p); break; case 'parr': this.parr(p); break; case 'caja': this.caja(p); break; case 'tabla': this.tabla(p); break; case 'diag': this.diag(p); break; case 'tiempo': this.tiempo(p); break;
-    case 'firmas': this.firmas(o && o.firmas ? o.firmas(p) : p); break; case 'fotos': this.fotos(p, 3); break; default: break; } };
+    case 'firmas': this.firmas(o && o.firmas ? o.firmas(p) : p); break; case 'fotos': this.fotos(p, 3); break; case 'mapa': this.mapa(p); break; case 'tarjetas': this.tarjetas(p); break; default: break; } };
   LP.piezas = function (L, o) { L.forEach((p, i) => this.pieza(p, L[i + 1], o)); };
   // Salto de página del modelo: se respeta si la página ya tiene más de la mitad ocupada (la portada nueva ocupa más que la anterior).
   LP.salto = function () { if (this.y - this.top > (LIM_PIE - this.top) / 2) this.nueva(); };
@@ -300,12 +361,13 @@
     items.forEach((p) => { if (p.k === 'firmas') (p.L || []).forEach((f) => { if (f.firma) tareas.push(logoData(f.firma).then((r) => { if (r) L.img['firma:' + f.firma] = r; })); }); /* P-1f: firma de quien atiende */
       if (p.k === 'fotos') p.items.forEach((f) => { if (f.url) tareas.push(fotoData(f.url, 4 / 3).then((r) => { if (r) L.img[f.url] = r; }));
       if (f.ov) tareas.push(svgData(f.ov, 232, 160, 2).then((r) => { if (r) L.img['ov:' + f.ov] = r; })); });
-      if (p.k === 'diag') tareas.push(svgData(p.svg, p.vw, p.vh, 2).then((r) => { if (r) L.img['svg:' + p.svg] = r; })); });
+      if (p.k === 'diag') tareas.push(svgData(p.svg, p.vw, p.vh, 2).then((r) => { if (r) L.img['svg:' + p.svg] = r; }));
+      if (p.k === 'mapa' && p.con) tareas.push(mapaData(p.lat, p.lng).then((r) => { if (r) L.img['mapa:' + p.lat + ',' + p.lng] = r; })); });
     await Promise.all(tareas); }
   // Carga jsPDF si la pantalla no lo trae (la misma versión de la liquidación).
   const JSPDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
   async function listo() { if (window.jspdf && window.jspdf.jsPDF) return true; const P = window.SiriusPdf; if (P && P.cargar) { await P.cargar(JSPDF); return !!(window.jspdf && window.jspdf.jsPDF); } return false; }
   function guardar(doc, nombre) { const u = URL.createObjectURL(doc.output('blob')), a = document.createElement('a'); a.href = u; a.download = nombre; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 
-  window.SiriusPdfVector = { version: '1.1', K, san, piezas, resultadoDe, textosHtml, textoRuns, runsDe, lienzo: (o) => new Lienzo(o), precargar, fotoData, logoData, svgData, listo, guardar };
+  window.SiriusPdfVector = { version: '1.2', mapaData, K, san, piezas, resultadoDe, textosHtml, textoRuns, runsDe, lienzo: (o) => new Lienzo(o), precargar, fotoData, logoData, svgData, listo, guardar };
 })();

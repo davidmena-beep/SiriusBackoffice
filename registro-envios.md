@@ -4,6 +4,96 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO PE-2a · PDF de Equipo y maquinaria: diseño de la maqueta aprobada, portada propia, mapa del lugar y corrección del motor (DEC-310)
+
+Publiqué la versión 452 de SIRIUS. Los archivos subieron en la 451 y esta versión cierra el registro con el tiempo de la etapa.
+
+El Informe de inspección de equipo sale ahora con el motor vectorial y el diseño de la maqueta aprobada (SIRIUS_PE-1_maqueta_informe_equipo.pdf). La portada es propia del equipo (marca y modelo, tarjetas y recuadro «Serie o chasis»). «Uso y lugar de operación» lleva el mapa del lugar. El motor ya no se rompe con tablas de encabezado corto ni con tarjetas. El PDF de Vehículos genera los mismos textos que antes.
+
+### Mapa de impacto
+
+- **`datos-documentos-pdf.js` (v1.6):**
+  - `em-informe` con el orden de la maqueta: encabezado, tarjeta, Resultado, Hallazgos relevantes, Valores, Asegurabilidad.
+  - Siguen Identificación del equipo (15 campos en 3 columnas) y Matrícula y propietario (10 campos en 3 columnas), y Datos de la inspección sin capacidad, número de motor ni país.
+  - Tras el salto: Estado por componentes, Uso y lugar de operación (mapa y luego Dato / Valor), Mantenimiento, Seguridad, Documentos del operador, Implementos y accesorios, Averías, Seguimientos, Observaciones del inspector, Trazabilidad y firmas.
+  - Tras otro salto: Registro fotográfico y Documentos.
+  - Las listas van en tabla Dato / Valor y todo se edita en el diseñador.
+  - `em-resumen` con la misma portada, Resultado, Hallazgos, Valores, Asegurabilidad e Identificación.
+  - La lista suma la propiedad `mapa`.
+- **`sirius-documentos-pdf.js`:**
+  - Retira `migrarEmPE2b` (ya no hay secciones duplicadas).
+  - Portada del equipo:
+    - Título con marca y modelo, «Caso N · equipo i de n», y la línea tipo · año · «Serie …» · color.
+    - Tarjetas Equipo (tipo; categoría · año), Horómetro (h; h/año), Suma asegurada (monto; «VRN … · %») y Resultado.
+    - Recuadro «SERIE O CHASIS» con Marca, Modelo y Serie o chasis debajo.
+  - `mapaHtml`: el mapa de `em_ubicacion_inspeccion` con su pie (dirección · cantón · provincia · coordenadas · origen · «por confirmar»).
+  - Formatos: moneda con el formato de la compañía (USD 82.090,00); opción múltiple separada por «, »; «m³» como «m3».
+  - Equipo usa `documentoVector`, y con la conexión el código lo registra la base, como en PE-2b.
+- **`sirius-pdf-vector.js` (v1.2):**
+  - Mapa:
+    - Teselas de OpenStreetMap (zoom 12, 3×2, el punto al centro con el pin y «© OpenStreetMap») y el pie debajo.
+    - Si las teselas no cargan, un recuadro «Mapa del lugar no disponible» con el mismo pie; sin ubicación, «Sin ubicación de la inspección».
+  - Tablas: una tabla con menos columnas en el encabezado que en sus filas se completa con columnas vacías.
+  - Tarjetas: se dibujan de dos en dos.
+  - Textos:
+    - Un texto sin posición no llega a jsPDF (se cuenta en `sinPosicion`).
+    - Un texto que no cabe en su celda se parte en líneas.
+    - Un div con negrita y texto mezclados conserva el texto (antes se perdía la explicación del infraseguro).
+  - Serie larga: el recuadro reduce el espaciado y la letra y la parte en hasta 2 líneas, centradas.
+- **`SalidaVeh.dc.html`:**
+  - Equipo con el motor vectorial.
+  - «equipo i de n» se toma por el riesgo (antes una vista previa abierta por escena podía decir «1 de 3»).
+  - Escenas empdfserielarga y empdfsinubicacion; empdftarjetas muestra Mantenimiento, Seguridad y Documentos del operador en tarjetas.
+- **`DocumentoPdf.dc.html`:** propiedad «Mapa del lugar» en las listas de Equipo.
+- **`sirius-equipos.js`:**
+  - `em_ubicacion_inspeccion` es obligatoria en Presencial (como SQL 118).
+  - Datos de ejemplo de 20204 completados para la maqueta: E1 con ubicación por fotos; E2 con serie larga, matrícula y ubicación por confirmar; E3 sin ubicación.
+  - `asegurar` rehace las plantillas de Equipo si el runtime recarga el ejemplo.
+- **`sirius-salida-veh.js`:** `asegEq` en `tpl` y `vehiculo`.
+- **`datos-cx-equipo.js`:** la ubicación no se cuenta entre los datos aplicables de la visita.
+- **`SIRIUS Back-office.dc.html`:** escenas nuevas y `ejV` asegura los datos de Equipo.
+- **`datos-escenas.js`:** escenas nuevas (899) y descripciones de empdf, empdfaps y empdftarjetas.
+- **`inventario-proyecto.md`:** filas de los 10 archivos.
+- No se tocaron `sirius-conexion.js` (70 bytes), `datos-motores-ia.js` ni la base. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **20204-E1 Informe:** se genera sin error (7 páginas; 8 con las teselas de prueba) y sigue la maqueta.
+  - Portada: CATERPILLAR 966M XE, «Cargadora de ruedas · 2017 · Serie CAT0966MXP7A04521 · Amarillo».
+  - Tarjetas 12.480 h (1.560 h/año) y USD 100.000,00 (VRN USD 385.000,00 · 26 %).
+  - Debajo: el recuadro de serie, infraseguro con su explicación, Asegurabilidad e Identificación en 3 columnas.
+  - Mapa con las teselas de prueba: pin al centro, «© OpenStreetMap» y el pie «… Francisco de Orellana · Orellana · –0,46340, –76,98420 · Origen: Fotos (mediana del GPS de 19 fotos)».
+  - Sin teselas: el recuadro con el mismo pie.
+- **Sin posición:** `sinPosicion` 0 en los 6 documentos de 20204 (E1, E2 y E3, Informe y Resumen) y en 50084.
+- **Serie larga (20204-E2):** «KMTPC210LC11 / A55101488-EC» en dos líneas, dentro del recuadro.
+  - «Caso 20204 · equipo 2 de 3».
+  - Avalúo de matrícula USD 82.090,00.
+  - Ubicación con «por confirmar».
+- **Sin ubicación (20204-E3):** recuadro «Sin ubicación de la inspección» con «El informe no tiene la ubicación de la inspección.»
+- **Tarjetas:** empdftarjetas dibuja Mantenimiento y Seguridad en una fila y Documentos del operador debajo, sin error.
+- **Resumen 20204-E1:** 2 páginas con la portada, Resultado, Hallazgos, Valores, Asegurabilidad e Identificación.
+- **Vehículos igual:** los textos de 20196-V1 y V2 (Informe y Resumen) y de 50091-V1 y V2 con la conexión son idénticos antes y después (8 documentos, mismo JSON de textos y mismos códigos); pdftotext de 20196 también idéntico.
+- **Equipo conectado:** pdfeqcx (50084-E1) genera su vista previa (7 páginas, código IV-50084-E1-… de la base). pdfeqcxfinal y pdfeqcxflota («Caso 50085 · equipo 1 de 2») también generan.
+- **Vistas previas:** sin errores en consola en empdf, empdfaps, empdftarjetas, empdfserielarga, empdfsinubicacion y pdfeqcx*.
+- **Campo obligatorio:** la plantilla «Equipo y maquinaria v1» lleva `em_ubicacion_inspeccion` de tipo Ubicación con obligatoriedad «P».
+
+### Diferencias
+
+- **Mapa real:** el sandbox y el artifact bloquean las teselas de OpenStreetMap, así que en la vista previa sale el recuadro de respaldo. El mapa con teselas lo probé con una tesela simulada; con red, el PDF las carga.
+- **Modelo:** la maqueta dice 950 GC; el ejemplo de 20204-E1 sigue siendo 966M XE, con los mismos datos de la base de ejemplo.
+- **Resumen:** conserva su aviso «Este resumen no reemplaza las condiciones de la póliza».
+- **empdftarjetas:** las tarjetas se aplican solo en la sesión de esa escena; el modelo usa tablas.
+- **Datos de ejemplo:** se completaron campos de 20204 (marca del motor, potencia, peso, uso, operador, matrícula, ubicación) para que el informe muestre todas las secciones.
+- **Escenas empdf:** ya abren la vista previa. Antes de la etapa no abrían porque el runtime recargaba el ejemplo sin los equipos.
+
+### Escenas
+
+- empdfserielarga y empdfsinubicacion (899); empdf, empdfaps, empdftarjetas, pdfeqcx, pdfeqcxfinal y pdfeqcxflota.
+
+Tiempo de la etapa: inicio 29/11/2026 06:30 · fin 29/11/2026 07:00 · 30 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO PE-2b · PDF de Equipo y maquinaria con los casos reales (conexión) (DEC-310)
 
 Publiqué la versión 450 de SIRIUS. Los archivos subieron en la 449 y esta versión cierra el registro con el tiempo de la etapa.

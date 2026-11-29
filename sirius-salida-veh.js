@@ -7,7 +7,8 @@
 (function () {
   const RAYA = '—';
   const E = () => window.SIRIUS_EJEMPLO || {}, SV = () => window.SIRIUS_SALIDA_VEH || {}, IV = () => (window.SIRIUS_INFORME_VEH || {}).complementos || {};
-  const tpl = (v) => ((E().plantillas || {})[(v && v.formulario) || 'Vehículos livianos v1']) || null;
+  const asegEq = () => { const SE = window.SiriusEquipos; if (SE && SE.asegurar) SE.asegurar(); }; /* PE-2a: el caso de ejemplo de Equipo, aunque datos-ejemplo.js se haya vuelto a cargar */
+  const tpl = (v) => { const k = (v && v.formulario) || 'Vehículos livianos v1'; if (!(E().plantillas || {})[k] && /Equipo/.test(k)) asegEq(); return ((E().plantillas || {})[k]) || null; };
   const vacio = (x) => x == null || x === '' || (Array.isArray(x) && !x.length);
   const ICON = { ok: ['M20 6 9 17l-5-5', '#4C8C1E'], no: ['M18 6 6 18 M6 6l12 12', '#9E1B0E'], pend: ['M12 7v5l3 2 M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z', '#C99A06'] };
   const COL = { fav: { bg: '#DCEFC6' }, des: { bg: '#F8DAD5' }, aten: { bg: '#FBEFCB' }, gris: { bg: '#F4F4F4' } };
@@ -20,7 +21,7 @@
   // Etiqueta del selector: placa o «Marca, modelo, año» si no tiene placa (SIRIUS_SALIDA_VEH.generacion.selectorVehiculo).
   function etiqueta(v) { return placaDe(v) || v.label || descripcion(v); }
   // Etapa 8b · también los equipos de Equipo y maquinaria (SIRIUS_EJEMPLO.equipos, mismo armado: un informe por riesgo).
-  function vehiculo(rid) { return (E().vehiculos || []).find(x => x.riesgo === rid) || (E().equipos || []).find(x => x.riesgo === rid) || null; }
+  function vehiculo(rid) { const b = () => (E().vehiculos || []).find(x => x.riesgo === rid) || (E().equipos || []).find(x => x.riesgo === rid) || null; let v = b(); if (!v && /-E\d+$/.test(String(rid))) { asegEq(); v = b(); } return v; }
   function anioHoy() { const e = E(); return e.hoy ? e.hoy().getFullYear() : 2026; }
 
   function miles(n) { const neg = n < 0, a = Math.abs(n), s = Number.isInteger(a) ? String(a) : String(Math.round(a * 10) / 10).replace('.', ','); const m = /^(\d+)(,\d+)?$/.exec(s); return (neg ? '−' : '') + (m ? m[1].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (m[2] || '') : s); }

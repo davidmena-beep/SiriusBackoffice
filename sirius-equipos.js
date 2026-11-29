@@ -195,7 +195,7 @@
         F('em_ficha_tecnica', 'Ficha técnica o catálogo', 'Sí/No', { opts: SINO }), F('em_contrato_arrendamiento', 'Contrato de arrendamiento', 'Sí/No', { opts: SINO, vis: { k: 'em_uso', v: 'Alquiler a terceros' } })],
       equ: [F('em_uso', 'Uso', 'Opción única', { req: 'PV', opts: ['Propio', 'Alquiler a terceros', 'Contratista'] }), F('em_actividad', 'Actividad', 'Catálogo', { req: 'PV', opts: ['Construcción', 'Minería', 'Petrolera', 'Agrícola', 'Portuaria', 'Industrial', 'Otra'] }),
         F('em_horas_dia', 'Horas promedio por día', 'Número'), F('em_turnos', 'Turnos por día', 'Número'), F('em_operador', 'Operador', 'Opción única', { opts: ['Propio', 'Tercero'] }), F('em_experiencia_operador', 'Experiencia del operador (años)', 'Número'),
-        F('em_ubicacion_inspeccion', 'Ubicación de la inspección', 'Ubicación'), /* UB-1 · DEC-319: como en la base (SQL 118): mapa con el punto, la dirección, cantón y provincia; arranca con la mediana del GPS de las fotos */
+        F('em_ubicacion_inspeccion', 'Ubicación de la inspección', 'Ubicación', { req: 'P' }), /* UB-1 · DEC-319: como en la base (SQL 118): mapa con el punto, la dirección, cantón y provincia; arranca con la mediana del GPS de las fotos. PE-2a: obligatorio en Presencial */
         F('em_lugar_trabajo', 'Lugar de trabajo actual', 'Texto'), F('em_pernocta', 'Lugar donde pasa la noche', 'Opción única', { req: 'PV', opts: ['Patio cerrado', 'Obra', 'Vía pública'] }),
         F('em_traslados', 'Traslados entre obras', 'Opción única', { opts: ['Cama baja', 'Por sus medios', 'No se traslada'] })],
       eqm: [F('em_bitacora', 'Bitácora', 'Sí/No', { req: 'PV', opts: SINO }), F('em_preventivo', 'Mantenimiento preventivo', 'Sí/No', { req: 'PV', opts: SINO }), F('em_frecuencia', 'Frecuencia (cada N horas)', 'Número', { vis: { k: 'em_preventivo', v: 'Sí' } }),
@@ -243,6 +243,18 @@
   }
 
   // ---------- Caso de ejemplo 20204 ----------
+  // PE-2a · DEC-310: datos de ejemplo que también capturó la inspección del caso 20204 (FICTICIOS): marca del motor, potencia y peso, matrícula y propietario
+  // (E2, con matrícula), lugar de trabajo, traslados, turnos y experiencia, cobertura, condiciones y observación, y la ubicación de la inspección
+  // (E1 desde las fotos; E2 elegida en el mapa y por confirmar; E3 sin ubicación). E2 trae una serie larga (24 caracteres) para la tarjeta del PDF.
+  var UB_COCA = { direccion: 'Vía Coca–Lago Agrio km 4, patio de maquinaria', ciudad: '2201', canton: 'Francisco de Orellana', provincia: 'Orellana' };
+  var EXTRA_PE2A = {
+    '20204-E1': { em_marca_motor: 'Caterpillar', em_potencia: 188, em_peso_operativo: 18500, em_lugar_trabajo: 'Obra vía El Coca – Loreto, km 12', em_traslados: 'Cama baja', em_turnos: 1, em_experiencia_operador: 8, em_permiso_operacion: 'Sí', em_ficha_tecnica: 'Sí',
+      em_cobertura: 'Todo riesgo de equipo y maquinaria', em_condiciones: 'Instalar dispositivo de rastreo GPS, Actualizar la suma asegurada al VRN', em_condiciones_plazo: 30, em_observacion_general: 'Equipo en operación normal; se recomienda instalar rastreo GPS antes de emitir.',
+      em_ubicacion_inspeccion: Object.assign({ punto: [-0.4634, -76.9842], precision: 6, origen: 'Fotos', fotos: 19, porConfirmar: false }, UB_COCA) },
+    '20204-E2': { em_serie_chasis: 'KMTPC210LC11A55101488-EC', em_marca_motor: 'Komatsu', em_potencia: 165, em_peso_operativo: 22100, em_anio_matricula: 2026, em_vigencia_matricula: '31/12/2026', em_especie_matricula: 'B-0000001', em_documento_propiedad: 'Factura',
+      em_propietario: 'CONSTRUCTORA AMAZONÍA SACHA S.A.', em_identificacion_propietario: '1791234567001', em_avaluo_matricula: 82090, em_condicion_matricula: 'RESERVA DE DOMINIO', em_lugar_trabajo: 'Bloque 61, plataforma Auca Sur', em_traslados: 'Cama baja', em_turnos: 2, em_experiencia_operador: 12,
+      em_cobertura: 'Todo riesgo de equipo y maquinaria', em_ubicacion_inspeccion: Object.assign({ punto: [-0.4651, -76.9861], precision: null, origen: 'Mapa', fotos: 17, porConfirmar: true }, UB_COCA) },
+    '20204-E3': { em_marca_motor: 'Toyota', em_potencia: 60, em_peso_operativo: 4200, em_lugar_trabajo: 'Bodega de repuestos, El Coca', em_traslados: 'No se traslada', em_turnos: 1, em_experiencia_operador: 5, em_cobertura: 'Incendio y robo' } };
   function construir() {
     var e = E(), Q = D(), X = Q.ejemplo; if (!e || !X || !Q.formulario) return;
     e.plantillas = e.plantillas || {}; if (!e.plantillas[PL]) e.plantillas[PL] = plantilla();
@@ -259,6 +271,7 @@
         em_extintor: seg.extintor, em_vigencia_extintor: seg.vigenciaExtintor ? fecha(seg.vigenciaExtintor) : '', em_gps: seg.gps, em_gps_proveedor: seg.proveedor || '', em_alarma_retroceso: seg.alarmaRetroceso, em_rops: seg.rops, em_vigilancia: uso.vigilancia,
         em_suma_asegurada: q.sumaAsegurada, em_vrn: q.vrn, em_vrn_fuente: SE.fuenteDe(q.vrnFuente), em_vrn_evidencia: q.vrnFuente, em_decision_inspector: 'Enviar a calificación', em_motivos_envio_calificacion: SE.motivosDeReglas(envio).join(', ') /* AS-1: los motivos de las reglas que se cumplieron */ };
       var campos = {}; Object.keys(cm).forEach(function (k) { if (cm[k] !== undefined && cm[k] !== '') campos[k] = { v: cm[k] }; });
+      var ex = EXTRA_PE2A[q.id] || {}; Object.keys(ex).forEach(function (k) { campos[k] = { v: ex[k] }; }); /* PE-2a · DEC-310: lo que también capturó la inspección (motor, matrícula, uso, asegurabilidad y la ubicación) */
       var grillas = { em_componentes: Object.keys(q.componentes || {}).map(function (k) { return { componente: k, estado: q.componentes[k], obs: '', foto: q.componentes[k] !== 'No aplica' }; }), em_averias: (q.averias || []).map(function (a) { return { pieza: a.pieza, desc: a.descripcion || '', tipo: a.tipo, grav: a.gravedad, sup: a.superficie != null ? String(a.superficie).replace('.', ',') : '', prof: a.profundidad || '', foto: a.foto || '', estado: 'aceptada', by: X.visita.inspector, at: insp[i] || carga }; }),   // etapa 12a-b
         em_implementos: (q.implementos || []).map(function (x) { return { desc: x[0], marca: x[1], serie: x[2], valor: x[3] }; }) };
       var label = q.marca + ' ' + q.modelo, ev = [['15/10/26 · 16:00', envio.length ? 'Enviado a calificación por regla: ' + envio.map(function (r) { return r.regla + (r.pct ? ' (' + r.pct + ')' : ''); }).join(', ') : 'Enviado a calificación', 'Sistema'], [carga, 'Informe de inspección registrado · ' + label, X.visita.inspector]];
@@ -284,6 +297,8 @@
       events: [['15/10/26 · 16:00', 'Informes de los ' + X.equipos.length + ' equipos enviados · pasa a calificación', 'Sistema'], [carga, 'Informes de inspección registrados · ' + X.equipos.length + ' equipos', V.inspector], [fecha(V.fecha) + ' · ' + V.franja[0], 'Visita presencial realizada · ' + V.inspector + ' (Eurosurvey) · ' + (V.nota || ''), V.inspector], ['13/10/26 · 10:20', 'Solicitud registrada · ' + X.equipos.length + ' equipos', 'Andrea Salazar']] };
   }
   SE.construir = construir;
+  // PE-2a: si datos-ejemplo.js se volvió a cargar (un SIRIUS_EJEMPLO nuevo, sin el caso 20204), se vuelve a armar.
+  SE.asegurar = function () { var e = E(); if (SE.listo() && e && e.plantillas && !e.plantillas[PL]) construir(); };
   window.SiriusEquipos = SE;
   // Los scripts pueden cargar en cualquier orden: se arma cuando SIRIUS_EJEMPLO y SIRIUS_EQUIPOS ya existen (las pantallas llaman también a construir()).
   SE.listo = function () { return !!(window.SIRIUS_EJEMPLO && window.SIRIUS_EJEMPLO.casos && window.SIRIUS_EQUIPOS && window.SIRIUS_EQUIPOS.ejemplo); };

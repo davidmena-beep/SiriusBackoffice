@@ -7,7 +7,9 @@
 // html2canvas y el PDF se vean iguales. Etapa DP2: el modelo de la sesión (versiones, borradores, estilo, logos e historial) y la
 // migración de Ramos Generales (rg-informe y rg-resumen como secciones; CalificacionRG los arma con su composición de siempre).
 // Etapa P-1f · DEC-273: el Informe y el Resumen para el APS de Vehículos imprimen todo lo capturado (secciones de migrarVeh273, sin tocar el modelo del archivo).
-// Etapa PE-2b · DEC-310: Equipo y maquinaria con la conexión: secciones «Asegurabilidad» y «Ubicación de la inspección» (migrarEmPE2b), BORRADOR y código de la base.
+// Etapa PE-2b · DEC-310: Equipo y maquinaria con la conexión: BORRADOR y código de la base. Etapa PE-2a · DEC-310: portada de Equipo (marca y modelo, tarjetas
+// Equipo, Horómetro y Suma asegurada, recuadro «SERIE O CHASIS»), el mapa del lugar al inicio de «Uso y lugar de operación» (lista con mapa) y los formatos
+// de Equipo (dinero de la compañía, opciones múltiples con «, », «m3»); las secciones viven en el modelo (v1.6).
 (function () {
   const RAYA = '—';
   const DP = () => window.SIRIUS_DOCUMENTOS_PDF || {}, E = () => window.SIRIUS_EJEMPLO || {}, SV = () => window.SIRIUS_SALIDA_VEH || {};
@@ -467,7 +469,11 @@
   // SiriusEquipos.valores (con el VRN ajustado en calificación), hallazgos de SIRIUS_EQUIPOS.hallazgos y las grillas del informe.
   const REM = {};
   const labE = (d, k) => ((d.def[k] || {}).l) || k;
-  const txtE = (d, k) => { const x = d.val[k]; if (vacio(x)) return null; if (typeof x === 'number') return /anio/.test(k) ? String(x) : k === 'em_horometro' ? miles(x) + ' h' : k === 'em_frecuencia' ? 'cada ' + miles(x) + ' h' : miles(x); return /fecha|vigencia|ultimo_mant/.test(k) ? f4(x) : String(x); };
+  /* PE-2a · DEC-310: Moneda con el formato de dinero de la compañía, opción múltiple separada por «, », «m³» como «m3» (Helvetica no lo tiene); un objeto (la ubicación) va en su sección */
+  const txtE = (d, k) => { const x = d.val[k]; if (vacio(x)) return null; const t0 = ((d.def || {})[k] || {}).t; if (t0 === 'Moneda' && num(x) != null) return usd(num(x));
+    if (t0 === 'Opción múltiple') return (Array.isArray(x) ? x : String(x).split(',')).map(z => String(z).trim()).filter(Boolean).join(', ') || null; if (typeof x === 'object') return null;
+    if (typeof x === 'string') { const s0 = /fecha|vigencia|ultimo_mant/.test(k) ? f4(x) : x; return String(s0).replace(/m³/g, 'm3').replace(/m²/g, 'm2'); }
+    if (typeof x === 'number') return /anio/.test(k) ? String(x) : k === 'em_horometro' ? miles(x) + ' h' : k === 'em_frecuencia' ? 'cada ' + miles(x) + ' h' : miles(x); return /fecha|vigencia|ultimo_mant/.test(k) ? f4(x) : String(x); };
   const MALO_NO = ['em_matricula', 'em_licencia', 'em_bitacora', 'em_preventivo', 'em_extintor', 'em_gps', 'em_alarma_retroceso', 'em_rops', 'em_chequeo_previo'];
   const vencida = (x) => { const f = fecha(x); return !!f && f < hoy(); };
   function hallEM(d, ids) { const L = (d.hall || []).filter(h => !ids || ids.includes(h.id)).map((h, i) => ({ id: h.id, texto: h.texto, sev: h.severidad, ord: i }));
@@ -514,17 +520,17 @@
     return { k, l: uc1(labE(d, k).replace(/ \(cada N horas\)$/, '')), v: venc ? t + ' (vencida)' : t, malo }; });
   const filaDV = (x) => '<tr><td style="padding:1.5px 8px 1.5px 0;border-bottom:1px dotted ' + C.line + ';font-size:9pt;line-height:1.25;color:' + C.muted + ';width:60%;vertical-align:top">' + esc(x.l) + '</td><td style="padding:1.5px 0;border-bottom:1px dotted ' + C.line + ';font-size:9pt;line-height:1.25;vertical-align:top;font-weight:700;color:' + (x.malo ? C.bad : C.ink) + '">' + (x.malo ? ICO_MALO : '') + esc(x.v) + '</td></tr>';
   const tablaDV = (L) => '<table style="width:100%;table-layout:fixed;border-collapse:collapse"><tbody>' + L.map(filaDV).join('') + '</tbody></table>';
-  REM.lista = (d, s, n) => { const ks = (s.campos || []).filter(k => !vacio(d.val[k])); if (!ks.length) return '';
+  REM.lista = (d, s, n) => { const ks = (s.campos || []).filter(k => !vacio(d.val[k])), MP = s.mapa ? mapaHtml(d, s) : ''; if (!ks.length && !MP) return ''; if (!ks.length) return H2(n, s.titulo) + MP; /* PE-2a: la lista con mapa empieza con él */
     const pres = PRES(s);
     if (pres !== 'frase') { const L = datosLista(d, s), nov = L.filter(x => x.malo).length;
       if (pres === 'tarjetas') { const chip = nov ? '<span style="display:inline-block;font-size:8pt;line-height:1.5;font-weight:800;border-radius:999px;padding:0 8px;white-space:nowrap;background:' + C.badbg + ';color:' + C.bad + '">' + nov + (nov === 1 ? ' novedad' : ' novedades') + '</span>' : '<span style="display:inline-block;font-size:8pt;line-height:1.5;font-weight:700;border-radius:999px;padding:0 8px;white-space:nowrap;background:' + C.okbg + ';color:' + C.ok + '">Sin novedades</span>';
         const card = '<div data-tarjeta="1" style="break-inside:avoid;page-break-inside:avoid;border:1px solid ' + C.line + ';border-radius:6px;padding:5px 10px 3px;background:#fff;min-width:0"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px"><b style="font-size:10pt;font-weight:800;color:' + C.brand + '">' + esc(s.titulo || '') + '</b>' + chip + '</div>' + tablaDV(L) + '</div>';
         return s._grupo ? { compact: true, html: card, tarjeta: true } : { html: '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' + card + '</div>' }; }
       const t = TABLE(TH('Dato') + TH('Valor'), L.map(x => '<tr>' + TD(esc(x.l), ';color:' + C.muted + ';width:46%') + TD((x.malo ? ICO_MALO : '') + esc(x.v), ';font-weight:700;color:' + (x.malo ? C.bad : C.ink)) + '</tr>').join(''));
-      return s._grupo ? { compact: true, html: '<div style="padding:0 0 5px;border-bottom:1px dotted ' + C.line + '"><b style="display:block;margin-bottom:4px;font-size:10pt;font-weight:800;color:' + C.brand + '">' + esc(s.titulo) + ':</b>' + t + '</div>' } : H2(n, s.titulo) + t; }
+      return s._grupo ? { compact: true, html: '<div style="padding:0 0 5px;border-bottom:1px dotted ' + C.line + '"><b style="display:block;margin-bottom:4px;font-size:10pt;font-weight:800;color:' + C.brand + '">' + esc(s.titulo) + ':</b>' + t + '</div>' } : H2(n, s.titulo) + MP + t; }
     const partes = ks.map(k => { const t = txtE(d, k), x = d.val[k], malo = (MALO_NO.includes(k) && (x === 'No' || x === 'En trámite')) || (/vigencia/.test(k) && vencida(x));
       const v = /vigencia/.test(k) && vencida(x) ? t + ' (vencida)' : t, lb = labE(d, k).replace(/ \(cada N horas\)$/, ''); return (lc1(lb) === lc1(s.titulo || '') ? '' : esc(lc1(lb)) + ': ') + (malo ? '<span style="color:' + C.bad + ';font-weight:700">' + esc(v) + '</span>' : '<b style="font-weight:700">' + esc(v) + '</b>'); });
-    return RUN(n, s.titulo, uc1(partes.join(' · ').replace(/^([a-záéíóúñ])/, (m) => m)) + '.'); };
+    return (MP ? H2(n, s.titulo) + MP + P(uc1(partes.join(' · ')) + '.') : RUN(n, s.titulo, uc1(partes.join(' · ').replace(/^([a-záéíóúñ])/, (m) => m)) + '.')); };
   REM.tabla = (d, s, n) => { const G = d.grillas || {}, L = G[s.grilla] || [];
     if (s.grilla === 'em_componentes') { if (!L.length) return ''; const ex = s.porExcepcion || ['Regular', 'Malo'], mal = L.filter(r => ex.includes(r.estado)), bien = L.filter(r => r.estado === 'Bueno').map(r => lc1(r.componente)), na = L.filter(r => r.estado === 'No aplica').map(r => lc1(r.componente));
       if (!mal.length) return RUN(n, s.titulo, '<span style="color:' + C.ok + ';font-weight:700">' + esc(String(s.textoTodosNormales || 'Todos en buen estado ({n} revisados).').replace('{n}', L.length - na.length)) + '</span>' + (na.length ? ' No aplica: ' + esc(unir(na)) + '.' : ''));
@@ -541,33 +547,19 @@
   // PE-2b · DEC-310: «Asegurabilidad» del equipo (lo que dejó el informe: decisión, cobertura sugerida, motivos con su detalle y condiciones con su plazo)
   // y las reglas de envío que se cumplen con los valores del informe.
   const listaE = (x) => Array.isArray(x) ? x.map(String).filter(Boolean) : String(x == null ? '' : x).split(',').map(t => t.trim()).filter(Boolean);
+  /* PE-2a · DEC-310: mapa del lugar (la lista que lo pide empieza con él): el motor vectorial lo arma con las teselas de OpenStreetMap; su pie: dirección · cantón · provincia · coordenadas · origen */
+  function mapaHtml(d, s) { const k = s.mapa, u0 = k === 'em_ubicacion_inspeccion' && d.ubicacion ? d.ubicacion : d.val[k], u = u0 && typeof u0 === 'object' && Array.isArray(u0.punto) && isFinite(Number(u0.punto[0])) && isFinite(Number(u0.punto[1])) ? u0 : null, caja = ';margin:0 0 8px;padding:10px 12px;border:1px solid ' + C.line + ';border-radius:6px;background:' + C.soft + ';font-size:8.5pt;color:' + C.muted;
+    if (!u) { const t = 'El informe no tiene la ubicación de la inspección.'; return '<div data-pv-mapa="" data-pie="' + esc(t) + '" style="' + caja.slice(1) + '"><b style="color:' + C.ink + '">Sin ubicación de la inspección</b> · ' + esc(t) + '</div>'; }
+    const p = [Number(u.punto[0]), Number(u.punto[1])], co = gpsTxt({ gps: { lat: p[0], lng: p[1] } }, 5), pie = [u.direccion || '', u.canton || '', u.provincia || '', co, 'Origen: ' + (u.origen || RAYA) + (u.origen === 'Fotos' && u.fotos ? ' (mediana del GPS de ' + u.fotos + ' fotos)' : '') + (u.porConfirmar ? ' · por confirmar' : '')].filter(Boolean).join(' · ');
+    return '<div data-pv-mapa="' + p[0] + ',' + p[1] + '" data-pie="' + esc(pie) + '" style="' + caja.slice(1) + '"><b style="color:' + C.ink + '">Mapa del lugar</b> · ' + esc(pie) + '</div>'; }
   REM.asegurabilidad = (d, s, n) => { const val = d.val, L = [], dec = String(val.em_decision_inspector || '');
     if (dec) L.push({ l: 'Decisión del inspector', v: dec }); if (!vacio(val.em_cobertura)) L.push({ l: 'Cobertura sugerida', v: String(val.em_cobertura) });
-    if (dec === 'Determinar como no asegurable') { const m = listaE(val.em_motivos_no_asegurable); if (m.length) L.push({ l: 'Motivos de no asegurable', v: m.join(' · ') }); if (!vacio(val.em_motivo_no_asegurable_detalle)) L.push({ l: 'Detalle del motivo', v: String(val.em_motivo_no_asegurable_detalle) }); }
-    if (dec === 'Enviar a calificación') { const m = listaE(val.em_motivos_envio_calificacion); if (m.length) L.push({ l: 'Motivos de envío a calificación', v: m.join(' · ') }); if (!vacio(val.em_motivo_envio_detalle)) L.push({ l: 'Detalle del envío', v: String(val.em_motivo_envio_detalle) }); }
-    const cn = listaE(val.em_condiciones), pz = num(val.em_condiciones_plazo); if (cn.length) L.push({ l: 'Condiciones y recomendaciones', v: cn.join(' · ') + (pz != null ? ' · plazo ' + miles(pz) + (pz === 1 ? ' día' : ' días') : '') });
+    if (dec === 'Determinar como no asegurable') { const m = listaE(val.em_motivos_no_asegurable); if (m.length) L.push({ l: 'Motivos de no asegurable', v: m.join(', ') }); if (!vacio(val.em_motivo_no_asegurable_detalle)) L.push({ l: 'Detalle del motivo', v: String(val.em_motivo_no_asegurable_detalle) }); }
+    if (dec === 'Enviar a calificación') { const m = listaE(val.em_motivos_envio_calificacion); if (m.length) L.push({ l: 'Motivos de envío a calificación', v: m.join(', ') }); if (!vacio(val.em_motivo_envio_detalle)) L.push({ l: 'Detalle del envío', v: String(val.em_motivo_envio_detalle) }); }
+    const cn = listaE(val.em_condiciones), pz = num(val.em_condiciones_plazo); if (cn.length) L.push({ l: 'Condiciones y recomendaciones', v: cn.join(', ') + (pz != null ? ' · plazo ' + miles(pz) + (pz === 1 ? ' día' : ' días') : '') });
     if (!vacio(val.em_condiciones_detalle)) L.push({ l: 'Detalle de las condiciones', v: String(val.em_condiciones_detalle) });
     const RG = (d.reglasEq || []).map(r => r.regla + (r.pct ? ' (' + r.pct + ')' : '')); if (RG.length) L.push({ l: 'Reglas de envío que se cumplen', v: RG.join(' · ') });
     if (!L.length) return ''; return H2(n, s.titulo) + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px">' + L.map(x => campoHtml(x.l, x.v)).join('') + '</div>'; };
-  // PE-2b · DEC-310 · DEC-319: «Ubicación de la inspección» (em_ubicacion_inspeccion): dirección, cantón y provincia, coordenadas, origen y un esquema del lugar
-  // con el punto y las fotos con GPS (sin mapa base: el PDF no depende de servicios de teselas). Sin ubicación, la sección no aparece.
-  function mapaEsquema(p, fotos) { const W = 250, Hh = 170, cx = W / 2, cy = Hh / 2 + 6, la0 = p[0] * Math.PI / 180, mx = (q) => (q[1] - p[1]) * Math.cos(la0) * 111320, my = (q) => (q[0] - p[0]) * 110540;
-    const F = (fotos || []).filter(q => q && isFinite(q[0]) && isFinite(q[1])), lejos = F.reduce((a, q) => Math.max(a, Math.abs(mx(q)), Math.abs(my(q))), 0), span = Math.max(300, lejos * 2.6), mpp = span / (Hh - 30);
-    const esc0 = [50, 100, 200, 500, 1000, 2000, 5000].find(m => m / mpp >= 40) || 5000, bar = esc0 / mpp, X = (q) => cx + mx(q) / mpp, Y = (q) => cy - my(q) / mpp;
-    let g = ''; for (let x = 25; x < W; x += 50) g += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + Hh + '" stroke="#D3DCE5" stroke-width="1"/>'; for (let y = 20; y < Hh; y += 50) g += '<line x1="0" y1="' + y + '" x2="' + W + '" y2="' + y + '" stroke="#D3DCE5" stroke-width="1"/>';
-    const pts = F.map(q => '<circle cx="' + X(q).toFixed(1) + '" cy="' + Y(q).toFixed(1) + '" r="3" fill="#0B5CAD" fill-opacity="0.55" stroke="#FFFFFF" stroke-width="1"/>').join('');
-    const pin = '<path transform="translate(' + (cx - 11) + ',' + (cy - 30) + ')" d="M11 29s9-10.5 9-17A9 9 0 1 0 2 12c0 6.5 9 17 9 17Z" fill="#011E41" stroke="#FFFFFF" stroke-width="2"/><circle cx="' + cx + '" cy="' + (cy - 18) + '" r="3.5" fill="#00AEEF"/>';
-    const norte = '<g transform="translate(' + (W - 18) + ',16)"><path d="M0 -9 L5 5 L0 2 L-5 5 Z" fill="#14263f"/><text x="0" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="#14263f" font-family="Arial">N</text></g>';
-    const escala = '<g transform="translate(10,' + (Hh - 12) + ')"><rect x="0" y="-3" width="' + bar.toFixed(1) + '" height="4" fill="#14263f"/><text x="0" y="-6" font-size="7.5" fill="#14263f" font-family="Arial">' + (esc0 >= 1000 ? esc0 / 1000 + ' km' : esc0 + ' m') + '</text></g>';
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" role="img" aria-label="Esquema del lugar: el punto de la inspección' + (F.length ? ' y ' + F.length + ' fotos con GPS' : '') + '" data-ub-esquema="1" style="display:block;border:1px solid ' + C.line + ';border-radius:6px;background:#E6ECF1">' + g + pts + pin + norte + escala + '</svg>'; }
-  REM.ubicacion = (d, s, n) => { const u = d.ubicacion || (d.val.em_ubicacion_inspeccion && typeof d.val.em_ubicacion_inspeccion === 'object' ? d.val.em_ubicacion_inspeccion : null); if (!u || !Array.isArray(u.punto)) return '';
-    const p = [Number(u.punto[0]), Number(u.punto[1])]; if (!isFinite(p[0]) || !isFinite(p[1])) return '';
-    const co = gpsTxt({ gps: { lat: p[0], lng: p[1] } }, 5), lugar = [u.canton, u.provincia].filter(x => !vacio(x)).join(' · ');
-    const L = [{ l: 'Dirección', v: u.direccion ? String(u.direccion) : 'Sin dirección: ' + co }, { l: 'Cantón · Provincia', v: lugar || RAYA }, { l: 'Coordenadas', v: co },
-      { l: 'Origen', v: String(u.origen || RAYA) + (u.origen === 'Fotos' && u.fotos ? ' · mediana del GPS de ' + u.fotos + ' fotos' : '') + (u.precision ? ' · precisión ±' + u.precision + ' m' : '') + (u.porConfirmar ? ' · por confirmar' : '') }];
-    const fotos = (d.fotos || []).filter(x => x.f && x.f.gps).map(x => [x.f.gps.lat, x.f.gps.lng]);
-    return H2(n, s.titulo) + '<div data-ub-pdf="1" style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;min-width:0">' + L.map(x => campoHtml(x.l, x.v)).join('') + '</div><div>' + mapaEsquema(p, fotos)
-      + '<div style="font-size:7pt;color:' + C.muted + ';margin-top:3px">Esquema sin mapa base: el punto de la inspección' + (fotos.length ? ' y las fotos con GPS' : '') + '.</div></div></div>'; };
   REM.seguimientos = (d, s, n) => { const L = (d.ov.seg || []).filter(x => !s.soloAceptados || x.estado === 'Aceptado'); if (!L.length) return '';
     return H2(n, s.titulo) + '<ul style="list-style:none;margin:0;padding:0">' + L.map(x => '<li style="display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dotted ' + C.line + ';font-size:9.5pt;color:' + C.ink + '">' + tag(String(x.tipo || 'Seguimiento').toUpperCase(), C.soft, C.muted) + '<span>' + esc(x.texto) + '</span></li>').join('') + '</ul>'; };
   REM.firmas = (d, s) => { const val = d.val, mod = val.em_modalidad_realizada || '', L = ((s.segunModalidad || {})[mod]) || [], sep = (s.espacio || {}).separacion || '16mm', esp = (s.espacio || {}).firma || '20mm'; if (!L.length) return '';
@@ -687,14 +679,7 @@
       const viejo = doc.id === 'veh-informe' ? doc.secciones.some(x => x.tipo === 'texto' && /veh_observacion_general/.test(String(x.contenido || ''))) : doc.secciones.some(x => /preexist/i.test(String(x.titulo || ''))); if (!viejo) return;
       doc.secciones = fn(doc.secciones).filter(x => x && x.tipo); if (doc.id === 'veh-resumen') delete doc.paginas; doc.dec273 = true; if (doc.versiones && doc.versiones.length === 1) doc.versiones[0].secciones = clone(doc.secciones); ok = true; });
     return ok; }
-  // PE-2b · DEC-310: el Informe de inspección de equipo suma «Asegurabilidad» (después de Valores) y «Ubicación de la inspección» (al inicio de la página que sigue a Datos de la inspección), sin tocar el modelo del archivo.
-  const TIPOS_PE2B = [{ id: 'ubicacion', nombre: 'Ubicación de la inspección', opciones: [], nota: 'PE-2b · DEC-310 · DEC-319: dirección, cantón y provincia, coordenadas, origen y el esquema del lugar (Equipo y maquinaria).' }];
-  function migrarEmPE2b(D) { let ok = false; TIPOS_PE2B.forEach(t => { if (D.tiposSeccion && !D.tiposSeccion.some(x => x.id === t.id)) D.tiposSeccion.push(Object.assign({}, t)); });
-    (D.documentos || []).forEach(doc => { if (doc.id !== 'em-informe' || doc.pe2b || !Array.isArray(doc.secciones)) return; const S = doc.secciones;
-      if (!S.some(x => x.tipo === 'asegurabilidad')) { const i = S.findIndex(x => x.tipo === 'valores'); S.splice(i >= 0 ? i + 1 : S.length, 0, { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' }); }
-      if (!S.some(x => x.tipo === 'ubicacion')) { let j = S.findIndex(x => x.tipo === 'campos'); if (j >= 0 && S[j + 1] && S[j + 1].tipo === 'salto') j++; S.splice(j >= 0 ? j + 1 : S.length, 0, { tipo: 'ubicacion', titulo: 'Ubicación de la inspección' }); }
-      doc.pe2b = true; if (doc.versiones && doc.versiones.length === 1) doc.versiones[0].secciones = clone(doc.secciones); ok = true; });
-    return ok; }
+  // PE-2a · DEC-310: las secciones de Equipo viven en el modelo (datos-documentos-pdf.js v1.6); se retiró la migración en código del PE-2b (migrarEmPE2b).
   function prepararDoc(d) { d.estiloDoc = d.estiloDoc || estiloBase(); if (d.secciones && !d.versiones) d.versiones = [{ n: d.version || 1, secciones: clone(d.secciones), estiloDoc: clone(d.estiloDoc), fecha: '', por: '', motivo: 'Base del modelo (' + (DP().version ? 'v' + DP().version : '') + ')' }];
     d.borrador = d.borrador || null; d.generados = d.generados || {}; d.actualizado = d.actualizado || ''; d.por = d.por || ''; }
   // Logos (DEC-127): cada logo de la biblioteca declara su fondo. Los de assets se clasificaron mirando cada archivo.
@@ -721,7 +706,6 @@
         window.__SIRIUS_DOCPDF_SES = { version: D.version, documentos: D.documentos, logos: D.logos, historial: D.historial, tiposSeccion: D.tiposSeccion, get rev() { return D.rev; } }; } }
     if (D.documentos.some(x => !x.secciones) && migrarRG(D)) D.rev = (D.rev || 0) + 1;
     if (migrarVeh273(D)) D.rev = (D.rev || 0) + 1; /* P-1f · DEC-273 */
-    if (migrarEmPE2b(D)) D.rev = (D.rev || 0) + 1; /* PE-2b · DEC-310 */
     D.documentos.forEach(prepararDoc); logosMeta(D); return D; }
   const tocar = () => { const D = DP(); D.rev = (D.rev || 0) + 1; (oyentes || []).forEach(f => { try { f(); } catch (e) {} }); };
   let oyentes = [];
@@ -828,6 +812,14 @@
     const sT = (def.secciones || []).find(s => s.tipo === 'tarjeta' && !s.oculta) || {}, cT = (sT.campos || []).filter(x => !/veh_(marca|modelo|anio_modelo)$/.test(x)).map(x => campo(d, x, 'conValor')).filter(Boolean);
     const I = { pais: d.placa ? 'ECUADOR' : '', placa: d.placa || 'Sin placa', filas: cT.filter(c => !['Color', 'Uso', 'Kilometraje'].includes(c.l)).map(c => c.l === 'VIN o chasis' ? { l: 'VIN', v: c.v } : c), soloFotos: !!sT.soloFotos /* P-1f: resumen, las 4 fotos exteriores en una fila */,
       fotos: (sT.fotosReferencia || []).map(fid => { const f = d.fotos.find(x => x.p.id === fid), nom = f ? f.p.name : (sT.sinFoto || 'Sin foto'); return f ? { F: f.F, nombre: nom, at: sinPunto(f4(f.f.at)), url: f.f.url || '', ph: (f.f.cx ? 'Sin imagen · ' : '') + nom } : { F: '', nombre: nom, at: '', url: '', ph: nom }; }).filter(f => !sT.soloFotos || f.F) };
+    // PE-2a · DEC-310: portada de Equipo y maquinaria: título = marca y modelo; línea = tipo · año · «Serie <serie>» · color; tarjetas Equipo (tipo; categoría · año),
+    // Horómetro (h; h/año) y Suma asegurada (monto; «VRN <monto> · <%>»), y la de Resultado. Identificación: recuadro «SERIE O CHASIS» y Marca, Modelo y Serie o chasis.
+    if (ctx.em) { const EV = d.eqv || {}, tipoE = txtE(d, 'em_tipo') || ((d.eq || {}).tipo) || '', anioE = txtE(d, 'em_anio_fabricacion') || '', serie = String(val.em_serie_chasis || (d.eq || {}).pin || '').trim(), marcaE = txtE(d, 'em_marca') || '', modeloE = txtE(d, 'em_modelo') || '', hor = num(val.em_horometro);
+      Object.assign(P, { placa: [marcaE, modeloE].filter(Boolean).join(' ').toUpperCase() || 'EQUIPO', casoTxt: 'Caso ' + d.caso.numero + (d.total > 1 ? ' · equipo ' + (d.idx + 1) + ' de ' + d.total : ''),
+        vehLinea: [tipoE, anioE, serie ? 'Serie ' + serie : '', txtE(d, 'em_color')].filter(x => !vacio(x)).join(' · '),
+        tarjetas: [{ l: 'Equipo', v: tipoE || RAYA, sub: [txtE(d, 'em_categoria'), anioE].filter(x => !vacio(x)).join(' · ') }, { l: 'Horómetro', v: hor != null ? miles(hor) + ' h' : RAYA, sub: EV.hAnio != null ? miles(EV.hAnio) + ' h/año' : '' },
+          { l: 'Suma asegurada', v: EV.sa ? usd(EV.sa) : RAYA, sub: EV.vrn ? 'VRN ' + usd(EV.vrn) + (EV.relR != null ? ' · ' + EV.relR + ' %' : '') : '' }, null] });
+      Object.assign(I, { pais: 'SERIE O CHASIS', placa: serie || 'Sin serie', filas: [{ l: 'Marca', v: marcaE || RAYA }, { l: 'Modelo', v: modeloE || RAYA }, { l: 'Serie o chasis', v: serie || RAYA }] }); }
     // Piezas de los bloques, en el orden de documento(); las galerías seguidas de una misma sección se unen (3 por fila).
     const plano = []; cd.blocks.forEach(b => { const sec = (b.sis || []).join(',');
       if (b.tipo === 'tarjeta') plano.push({ k: '_ident', sec }); else if (b.tipo === 'resultado') plano.push({ k: '_res', sec, R: V.resultadoDe(b.html) });
@@ -859,7 +851,7 @@
     const pie = es.pie || {}, pieIzq = 'Documento generado por SIRIUS · ' + empresa + (pie.codigo === false ? '' : ' · Código de verificación ' + cod) + (pie.generado === false ? '' : ' · Generado el ' + (registro && registro.generadoEn ? fechaHoraIso(registro.generadoEn) : fmtAhora()) + ((registro && registro.por) || usr ? ' por ' + ((registro && registro.por) || usr) : '')); /* P-1c2: con la conexión, cuándo y quién según la base */
     L.sec = 'pie'; const np = L.cerrar({ pieIzq, pagina: pie.pagina !== false, marca: borrador ? 'BORRADOR' : '' });
     const html = {}; cd.blocks.forEach(b => { const k = (b.sis || []).join(','); html[k] = (html[k] || []).concat(V.textosHtml(b.html)); });
-    return { ok: true, registro, doc: L.doc, archivo: cd.archivo, paginas: np, codigo: cod, estado: est, borrador, textos: L.log, html, bloques: cd.blocks.map(b => ({ sec: (b.sis || []).join(','), tipo: b.tipo || '' })), titulos: (def.secciones || []).map(s => s.titulo || s.tipo) };
+    return { ok: true, registro, doc: L.doc, archivo: cd.archivo, paginas: np, sinPosicion: L.sinPos || 0 /* PE-2a: textos sin posición (deben ser 0) */, codigo: cod, estado: est, borrador, textos: L.log, html, bloques: cd.blocks.map(b => ({ sec: (b.sis || []).join(','), tipo: b.tipo || '' })), titulos: (def.secciones || []).map(s => s.titulo || s.tipo) };
   }
 
   window.SiriusDocumentosPdf = { documento, documentoVector, estadoVeh, hallazgos: (ctx, ids, opts) => hallazgos(preparar(ctx, opts), ids), diagrama: (ctx, opts) => diagrama(preparar(ctx, opts)), averias: (ctx, opts) => averias(preparar(ctx, opts)), codigo, modelos: MODELOS,

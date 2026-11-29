@@ -1,4 +1,6 @@
-// SIRIUS · Documentos PDF de los formularios (v1.3 · provisional · etapa DP · 02/11/2026)
+// SIRIUS · Documentos PDF de los formularios (v1.6 · provisional · etapa PE-2a · 29/11/2026; v1.3 · etapa DP · 02/11/2026)
+// v1.6 (PE-2a · DEC-310): Informe y Resumen de Equipo y maquinaria como la maqueta aprobada: Asegurabilidad, Identificación del equipo, Matrícula y
+//       propietario, «Uso y lugar de operación» con el mapa del lugar, Documentos del operador y las listas en tabla (Dato | Valor).
 // v1.3: las listas compactas se agrupan en un capítulo «Estado del vehículo»; la lista de equipamiento incluye las opciones
 //       que indican presencia (radio fijo, aros de aluminio); grupos de fotos completos.
 // v1.2: diagrama en un solo lienzo con las 5 vistas a escala común y siluetas detalladas; tabla de averías debajo, a todo el ancho.
@@ -10,7 +12,7 @@
 // Bases: Vehículos (diseño nuevo de SIRIUS a partir de SIAERP, Eurosurvey y el formulario físico antiguo) y Ramos Generales
 // (el diseño vigente del bloque S, expresado en este modelo sin cambiar su resultado).
 window.SIRIUS_DOCUMENTOS_PDF = {
-  version: '1.5', vigencia: 'Provisional',
+  version: '1.6', vigencia: 'Provisional',
 
   // ---------- Principios del diseño de SIRIUS (DEC-125) ----------
   principios: [
@@ -40,7 +42,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
     { id: 'resultado', nombre: 'Resultado', opciones: ['mostrarOrigen', 'mostrarEmision', 'mostrarReglas'] },
     { id: 'hallazgos', nombre: 'Hallazgos relevantes', opciones: ['reglas', 'textoSinHallazgos'], nota: 'Se arma solo con las reglas de hallazgo' },
     { id: 'campos', nombre: 'Datos', opciones: ['campos', 'columnas', 'modoPorDefecto'] },
-    { id: 'lista', nombre: 'Lista compacta', opciones: ['campos', 'textoTodosNormales', 'agruparEn', 'presentacion'], nota: 'Presentación: Frase, Tabla (dato | valor) o Tarjetas (2×2, una por grupo, con el chip «N novedades»; no se parten entre páginas). Equipo y maquinaria usa Tarjetas; Vehículos se queda en Frase. Convierte un grupo de Sí/No, de estados o de opciones en una frase: «Tiene: …» o «Todos apagados». Una opción cuenta como presente si no es «No», «No tiene» ni «Ninguno» (radio «Fijo» → «radio fijo»; aros «Aluminio» → «aros de aluminio»). Las listas seguidas con el mismo agruparEn forman un solo capítulo con una línea por lista.' },
+    { id: 'lista', nombre: 'Lista compacta', opciones: ['campos', 'textoTodosNormales', 'agruparEn', 'presentacion', 'mapa'], nota: 'Presentación: Frase, Tabla (dato | valor) o Tarjetas (2×2, una por grupo, con el chip «N novedades»; no se parten entre páginas). Equipo y maquinaria usa Tabla (PE-2a); Vehículos se queda en Frase. Mapa (PE-2a): la clave de un campo «Ubicación»; la lista empieza con el mapa del lugar y su pie. Convierte un grupo de Sí/No, de estados o de opciones en una frase: «Tiene: …» o «Todos apagados». Una opción cuenta como presente si no es «No», «No tiene» ni «Ninguno» (radio «Fijo» → «radio fijo»; aros «Aluminio» → «aros de aluminio»). Las listas seguidas con el mismo agruparEn forman un solo capítulo con una línea por lista.' },
     { id: 'tabla', nombre: 'Tabla', opciones: ['grilla', 'columnas', 'totales', 'resumirSiUniforme'] },
     { id: 'valores', nombre: 'Valores', opciones: ['mostrarDiferencias', 'mostrarAlertas'] },
     { id: 'diagrama', nombre: 'Diagrama de daños', opciones: ['vistas', 'siluetaSegunCarroceria'], nota: 'Siluetas de la biblioteca SIRIUS_SILUETAS (estilo «pdf») en 5 vistas, según la carrocería o el tipo de equipo, con las averías numeradas en su zona y en su color de gravedad; solo si hay averías (etapa 12a)' },
@@ -126,6 +128,11 @@ window.SIRIUS_DOCUMENTOS_PDF = {
     // ===== Equipo y maquinaria · Informe de inspección de equipo (etapa 8b · uno por equipo) =====
     // Mismos principios: primero lo que decide; componentes por excepción (solo Regular y Malo); listas compactas; sin silueta (llega en 12a).
     // Hallazgos: reglas de SIRIUS_EQUIPOS.hallazgos. Valores: SiriusEquipos.valores (con el VRN ajustado en calificación, si lo hay).
+    // ===== Equipo y maquinaria · Informe de inspección de equipo (etapa 8b · uno por equipo; v1.6 · etapa PE-2a · DEC-310: la maqueta aprobada) =====
+    // Mismos principios: primero lo que decide; componentes por excepción (solo Regular y Malo); las listas en tabla (Dato | Valor).
+    // Hallazgos: reglas de SIRIUS_EQUIPOS.hallazgos. Valores: SiriusEquipos.valores (con el VRN ajustado en calificación, si lo hay).
+    // PE-2a: Asegurabilidad (antes la agregaba el código del PE-2b), Identificación del equipo, Matrícula y propietario y Documentos del operador;
+    // «Uso y lugar de operación» empieza con el mapa del lugar (mapa: em_ubicacion_inspeccion) y reemplaza a «Ubicación de la inspección» del PE-2b.
     { id: 'em-informe', plantilla: 'Equipo y maquinaria v1', nombre: 'Informe de inspección de equipo', destino: 'Uso interno y emisión', estado: 'Vigente', version: 1, base: true,
       secciones: [
         { tipo: 'encabezado', logos: ['compania', 'proveedor'], titulo: 'Informe de inspección de equipo', datosCabecera: ['Caso {caso.numero}', 'Inspección {em_fecha_hora_inspeccion}', 'Código {documento.codigo}'] },
@@ -134,15 +141,17 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'hallazgos', titulo: 'Hallazgos relevantes', reglas: 'SIRIUS_EQUIPOS.hallazgos', textoSinHallazgos: 'Sin hallazgos relevantes: valores en rango, documentación al día y seguridad completa.' },
         { tipo: 'valores', titulo: 'Valores', mostrarValorReal: true, mostrarFuente: true, mostrarExplicacion: true, ejemploDanio: 50000,
           explicacion: 'La suma asegurada cubre el {pct} % del VRN. En un siniestro parcial se aplica la regla proporcional: la indemnización se reduce en la misma proporción. Por un daño de {danio} se pagarían {pago}.' },
-        { tipo: 'campos', titulo: 'Datos de la inspección', columnas: 3, campos: [['em_modalidad_realizada', 'siempre'], ['em_fecha_hora_inspeccion', 'siempre'], ['inspección.lugar (ciudad y coordenadas)', 'conValor'], ['inspector o agencia', 'siempre'], ['caso.sucursal', 'conValor'], ['broker.nombre', 'conValor'], ['em_capacidad', 'conValor'], ['em_numero_motor', 'conValor'], ['em_pais', 'conValor']] },
+        { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' },
+        { tipo: 'campos', titulo: 'Identificación del equipo', columnas: 3, campos: [['em_categoria', 'conValor'], ['em_tipo', 'conValor'], ['em_marca', 'conValor'], ['em_modelo', 'conValor'], ['em_anio_fabricacion', 'conValor'], ['em_anio_servicio', 'conValor'], ['em_serie_chasis', 'conValor'], ['em_numero_motor', 'conValor'], ['em_marca_motor', 'conValor'], ['em_potencia', 'conValor'], ['em_capacidad', 'conValor'], ['em_peso_operativo', 'conValor'], ['em_horometro', 'conValor'], ['em_color', 'conValor'], ['em_pais', 'conValor']] },
+        { tipo: 'campos', titulo: 'Matrícula y propietario', columnas: 3, campos: [['em_matricula', 'conValor'], ['em_numero_matricula', 'conValor'], ['em_anio_matricula', 'conValor'], ['em_vigencia_matricula', 'conValor'], ['em_especie_matricula', 'conValor'], ['em_documento_propiedad', 'conValor'], ['em_propietario', 'conValor'], ['em_identificacion_propietario', 'conValor'], ['em_avaluo_matricula', 'conValor'], ['em_condicion_matricula', 'conValor']] },
+        { tipo: 'campos', titulo: 'Datos de la inspección', columnas: 3, campos: [['em_modalidad_realizada', 'siempre'], ['em_fecha_hora_inspeccion', 'siempre'], ['inspección.lugar (ciudad y coordenadas)', 'conValor'], ['inspector o agencia', 'siempre'], ['caso.sucursal', 'conValor'], ['broker.nombre', 'conValor']] },
         { tipo: 'salto' },
         { tipo: 'tabla', titulo: 'Estado por componentes', grilla: 'em_componentes', porExcepcion: ['Regular', 'Malo'], columnas: ['Componente', 'Estado', 'Observación'], textoTodosNormales: 'Todos los componentes en buen estado ({n} revisados).', restoTexto: 'Resto en buen estado: {lista}.' },
-        { tipo: 'lista', agruparEn: 'Documentación, mantenimiento, uso y seguridad', presentacion: 'tarjetas', titulo: 'Documentación', campos: ['em_matricula', 'em_numero_matricula', 'em_fecha_tramite', 'em_licencia', 'em_tipo_licencia', 'em_vigencia_licencia'] },
-        { tipo: 'lista', agruparEn: 'Documentación, mantenimiento, uso y seguridad', presentacion: 'tarjetas', titulo: 'Mantenimiento', campos: ['em_bitacora', 'em_preventivo', 'em_frecuencia', 'em_ultimo_mantenimiento', 'em_mantenimiento_quien', 'em_chequeo_previo'] },
-        { tipo: 'lista', agruparEn: 'Documentación, mantenimiento, uso y seguridad', presentacion: 'tarjetas', titulo: 'Uso', campos: ['em_uso', 'em_actividad', 'em_horas_dia', 'em_operador', 'em_pernocta', 'em_vigilancia'] },
-        { tipo: 'lista', agruparEn: 'Documentación, mantenimiento, uso y seguridad', presentacion: 'tarjetas', titulo: 'Seguridad', campos: ['em_extintor', 'em_vigencia_extintor', 'em_gps', 'em_gps_proveedor', 'em_alarma_retroceso', 'em_rops'] },
+        { tipo: 'lista', presentacion: 'tabla', titulo: 'Uso y lugar de operación', mapa: 'em_ubicacion_inspeccion', campos: ['em_uso', 'em_actividad', 'em_lugar_trabajo', 'em_pernocta', 'em_traslados', 'em_horas_dia', 'em_turnos', 'em_operador', 'em_experiencia_operador', 'em_vigilancia'] },
+        { tipo: 'lista', presentacion: 'tabla', titulo: 'Mantenimiento', campos: ['em_bitacora', 'em_preventivo', 'em_frecuencia', 'em_ultimo_mantenimiento', 'em_mantenimiento_quien', 'em_chequeo_previo'] },
+        { tipo: 'lista', presentacion: 'tabla', titulo: 'Seguridad', campos: ['em_extintor', 'em_vigencia_extintor', 'em_gps', 'em_gps_proveedor', 'em_alarma_retroceso', 'em_rops'] },
+        { tipo: 'lista', presentacion: 'tabla', titulo: 'Documentos del operador', campos: ['em_licencia', 'em_tipo_licencia', 'em_vigencia_licencia', 'em_permiso_operacion', 'em_ficha_tecnica'] },
         { tipo: 'tabla', titulo: 'Implementos y accesorios', grilla: 'em_implementos', columnas: ['Descripción', 'Marca', 'Serie', 'Valor (USD)'], totales: true, condicion: 'hay implementos' },
-        // Etapa 12a · DEC-133: diagrama de averías con la silueta del tipo de equipo (SIRIUS_SILUETAS.siluetaEquipo); la tabla va debajo.
         { tipo: 'diagrama', titulo: 'Averías', vistas: ['Lateral izquierdo', 'Lateral derecho', 'Frente', 'Superior', 'Posterior'], siluetaSegun: 'Tipo de equipo (SIRIUS_SILUETAS.siluetaEquipo)', condicion: 'hay averías' },
         { tipo: 'tabla', titulo: null, grilla: 'em_averias', columnas: ['#', 'Pieza', 'Tipo de daño', 'Gravedad', 'Profundidad', 'Superficie', 'Foto'], anchos: ['7%', '27%', '16%', '13%', '14%', '12%', '11%'], condicion: 'hay averías', textoSinAverias: 'Sin averías registradas.' },
         { tipo: 'seguimientos', titulo: 'Seguimientos del caso', soloAceptados: true, nota: 'Los aceptados en la calificación para este equipo.' },
@@ -153,16 +162,16 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'fotos', titulo: 'Registro fotográfico', grupos: ['Exteriores', 'Cabina', 'Identificación', 'Equipamiento', 'Seguridad', 'Daños'], porFila: 3, leyenda: 'paso · fecha hora · GPS · dispositivo' },
         { tipo: 'fotos', titulo: 'Documentos', grupos: ['Documentos'], porFila: 2, nota: 'Ocultar datos personales según LOPDP (pendiente de definir)' },
       ] },
-    // ===== Equipo y maquinaria · Resumen para el APS (sin valor real ni reglas de envío) =====
-    { id: 'em-resumen', plantilla: 'Equipo y maquinaria v1', nombre: 'Resumen de inspección de equipo', destino: 'Bróker (APS) y cliente', estado: 'Vigente', version: 1, base: true, paginas: 'Una',
+    // ===== Equipo y maquinaria · Resumen para el APS (sin valor real ni reglas de envío; v1.6 · PE-2a: la misma portada, Resultado, Hallazgos, Valores, Asegurabilidad e Identificación) =====
+    { id: 'em-resumen', plantilla: 'Equipo y maquinaria v1', nombre: 'Resumen de inspección de equipo', destino: 'Bróker (APS) y cliente', estado: 'Vigente', version: 1, base: true,
       secciones: [
         { tipo: 'encabezado', logos: ['compania', 'proveedor'], titulo: 'Resumen de inspección de equipo', datosCabecera: ['Caso {caso.numero}', 'Inspección {em_fecha_hora_inspeccion}', 'Código {documento.codigo}'] },
         { tipo: 'tarjeta', destacado: 'em_tipo', campos: ['em_anio_fabricacion', 'em_serie_chasis'], fotosReferencia: ['eq_frontal', 'eq_posterior'], sinFoto: 'Sin foto' },
         { tipo: 'resultado', titulo: 'Resultado de la inspección', mostrarOrigen: false, mostrarEmision: false, mostrarReglas: false, sinVeredicto: 'No disponible: pendiente de calificación' },
         { tipo: 'hallazgos', titulo: 'Hallazgos', reglas: ['infraseguro', 'sobreseguro', 'sinMatricula', 'licencia', 'extintor', 'sinGps', 'hidraulico', 'pernocta', 'sinMantenimiento', 'antiguedad'], textoSinHallazgos: 'Sin hallazgos: documentación al día, seguridad completa y suma asegurada acorde al valor del equipo.' },
         { tipo: 'valores', titulo: 'Suma asegurada', mostrarValorReal: false, mostrarFuente: false, mostrarExplicacion: false, recomendacion: 'Se recomienda actualizar la suma asegurada al VRN.' },
-        { tipo: 'tabla', titulo: 'Componentes con novedad', grilla: 'em_componentes', porExcepcion: ['Regular', 'Malo'], columnas: ['Componente', 'Estado', 'Observación'], textoTodosNormales: 'Todos los componentes en buen estado ({n} revisados).' },
-        { tipo: 'seguimientos', titulo: 'Requisitos del caso', soloAceptados: true },
+        { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' },
+        { tipo: 'campos', titulo: 'Identificación del equipo', columnas: 3, campos: [['em_categoria', 'conValor'], ['em_tipo', 'conValor'], ['em_marca', 'conValor'], ['em_modelo', 'conValor'], ['em_anio_fabricacion', 'conValor'], ['em_anio_servicio', 'conValor'], ['em_serie_chasis', 'conValor'], ['em_numero_motor', 'conValor'], ['em_marca_motor', 'conValor'], ['em_potencia', 'conValor'], ['em_capacidad', 'conValor'], ['em_peso_operativo', 'conValor'], ['em_horometro', 'conValor'], ['em_color', 'conValor'], ['em_pais', 'conValor']] },
         { tipo: 'texto', contenido: 'Este resumen no reemplaza las condiciones de la póliza. Consulta el informe completo con tu ejecutivo comercial.' },
       ] },
     // ===== Ramos Generales (base: el diseño vigente del bloque S) =====
