@@ -1,4 +1,6 @@
-// SIRIUS · Documentos PDF de los formularios (v1.7 · provisional · etapa PE-2c · 29/11/2026; v1.3 · etapa DP · 02/11/2026)
+// SIRIUS · Documentos PDF de los formularios (v1.8 · provisional · etapa PE-2d · 29/11/2026; v1.7 · etapa PE-2c; v1.3 · etapa DP · 02/11/2026)
+// v1.8 (PE-2d · DEC-320): «Seguimientos del caso» también en el Resumen de Equipo (y en Vehículos, por sirius-documentos-pdf.js); con la conexión muestra las
+//       garantías de la base (SIRIUS_CONEXION.garantias) del caso y del bien; sin la conexión no cambia nada.
 // v1.7 (PE-2c · DEC-320): Asegurabilidad de Equipo sin «Condiciones y recomendaciones» ni «Detalle de las condiciones» (la base los retiró en SQL 119;
 //       las condiciones con plazo son garantías que se definen al calificar y se ven en «Seguimientos del caso»).
 // v1.6 (PE-2a · DEC-310): Informe y Resumen de Equipo y maquinaria como la maqueta aprobada: Asegurabilidad, Identificación del equipo, Matrícula y
@@ -14,7 +16,7 @@
 // Bases: Vehículos (diseño nuevo de SIRIUS a partir de SIAERP, Eurosurvey y el formulario físico antiguo) y Ramos Generales
 // (el diseño vigente del bloque S, expresado en este modelo sin cambiar su resultado).
 window.SIRIUS_DOCUMENTOS_PDF = {
-  version: '1.7', vigencia: 'Provisional',
+  version: '1.8', vigencia: 'Provisional',
 
   // ---------- Principios del diseño de SIRIUS (DEC-125) ----------
   principios: [
@@ -54,7 +56,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
     { id: 'fotos', nombre: 'Fotos', opciones: ['grupos', 'porFila', 'tamaño', 'leyenda'] },
     { id: 'firmas', nombre: 'Firmas o declaración', opciones: ['segunModalidad', 'espacio'], nota: 'Bloque que no se parte entre páginas; 16 mm de separación del contenido anterior y 20 mm de espacio para firmar sobre cada línea' },
     { id: 'salto', nombre: 'Salto de página', opciones: [] },
-    { id: 'seguimientos', nombre: 'Seguimientos del caso', opciones: ['soloAceptados'], nota: 'Equipo y maquinaria: los seguimientos sugeridos desde los hallazgos que se aceptaron en la calificación' },
+    { id: 'seguimientos', nombre: 'Seguimientos del caso', opciones: ['soloAceptados'], nota: 'Con la conexión: las garantías de la base del caso y del bien. Sin conexión (Equipo y maquinaria): los seguimientos sugeridos desde los hallazgos que se aceptaron en la calificación' },
   ],
 
   // ---------- Logos (Formularios › Documento PDF › Logos) ----------
@@ -174,6 +176,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'valores', titulo: 'Suma asegurada', mostrarValorReal: false, mostrarFuente: false, mostrarExplicacion: false, recomendacion: 'Se recomienda actualizar la suma asegurada al VRN.' },
         { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' } /* PE-2c · DEC-320: decisión, cobertura y motivos; sin condiciones */,
         { tipo: 'campos', titulo: 'Identificación del equipo', columnas: 3, campos: [['em_categoria', 'conValor'], ['em_tipo', 'conValor'], ['em_marca', 'conValor'], ['em_modelo', 'conValor'], ['em_anio_fabricacion', 'conValor'], ['em_anio_servicio', 'conValor'], ['em_serie_chasis', 'conValor'], ['em_numero_motor', 'conValor'], ['em_marca_motor', 'conValor'], ['em_potencia', 'conValor'], ['em_capacidad', 'conValor'], ['em_peso_operativo', 'conValor'], ['em_horometro', 'conValor'], ['em_color', 'conValor'], ['em_pais', 'conValor']] },
+        { tipo: 'seguimientos', titulo: 'Seguimientos del caso', soloAceptados: true, soloConexion: true }, /* PE-2d · DEC-320: solo con la conexión (las garantías de la base) */
         { tipo: 'texto', contenido: 'Este resumen no reemplaza las condiciones de la póliza. Consulta el informe completo con tu ejecutivo comercial.' },
       ] },
     // ===== Ramos Generales (base: el diseño vigente del bloque S) =====

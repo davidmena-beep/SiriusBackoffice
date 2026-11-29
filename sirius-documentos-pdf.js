@@ -562,8 +562,16 @@
     if (dec === 'Enviar a calificación') { const m = listaE(val.em_motivos_envio_calificacion); if (m.length) L.push({ l: lab('em_motivos_envio_calificacion', 'Motivos de envío a calificación'), v: m.join(', ') }); if (!vacio(val.em_motivo_envio_detalle)) L.push({ l: lab('em_motivo_envio_detalle', 'Detalle del envío'), v: String(val.em_motivo_envio_detalle) }); }
     const RG = (d.reglasEq || []).map(r => r.regla + (r.pct ? ' (' + r.pct + ')' : '')); if (RG.length) L.push({ l: 'Reglas de envío que se cumplen', v: RG.join(' · ') });
     if (!L.length) return ''; return H2(n, s.titulo) + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px">' + L.map(x => campoHtml(x.l, x.v)).join('') + '</div>'; };
-  REM.seguimientos = (d, s, n) => { const L = (d.ov.seg || []).filter(x => !s.soloAceptados || x.estado === 'Aceptado'); if (!L.length) return '';
+  // PE-2d · DEC-320: con la conexión, «Seguimientos del caso» son las garantías de la base del caso y del bien (ov.garCx), por vencimiento: título, plazo, vencimiento, prioridad y estado.
+  const GAR_EST = { Cumplida: [C.okbg, C.ok], Vencida: [C.badbg, C.bad], Pendiente: [C.warnbg, C.warn], 'En ampliación': [C.warnbg, C.warn] };
+  const garLi = (g) => { const pl = Number(g.plazoDias != null ? g.plazoDias : g.plazo_dias), vc = f4(g.vence), est = String(g.estado || 'Propuesta'), c = GAR_EST[est] || [C.soft, C.muted],
+      partes = [pl > 0 ? pl + (pl === 1 ? ' día' : ' días') : 'Plazo por definir']; if (vc) partes.push('vence el ' + vc); if (!vacio(g.prioridad)) partes.push('Prioridad ' + String(g.prioridad).toLowerCase());
+    return '<li style="display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dotted ' + C.line + ';font-size:9.5pt;color:' + C.ink + '">' + tag(est.toUpperCase(), c[0], c[1]) + '<span><b>' + esc(g.titulo || g.codigo || 'Garantía') + '</b> · ' + esc(partes.join(' · ')) + '</span></li>'; };
+  REM.seguimientos = (d, s, n) => { if (d.ov && Array.isArray(d.ov.garCx)) { const G = d.ov.garCx.slice().sort((a, b) => (String(a.vence || '9999') < String(b.vence || '9999') ? -1 : String(a.vence || '9999') > String(b.vence || '9999') ? 1 : 0)); if (!G.length) return ''; return H2(n, s.titulo) + '<ul style="list-style:none;margin:0;padding:0">' + G.map(garLi).join('') + '</ul>'; }
+    if (s.soloConexion) return ''; /* PE-2d: sección solo para las garantías de la base */
+    const L = (d.ov.seg || []).filter(x => !s.soloAceptados || x.estado === 'Aceptado'); if (!L.length) return '';
     return H2(n, s.titulo) + '<ul style="list-style:none;margin:0;padding:0">' + L.map(x => '<li style="display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dotted ' + C.line + ';font-size:9.5pt;color:' + C.ink + '">' + tag(String(x.tipo || 'Seguimiento').toUpperCase(), C.soft, C.muted) + '<span>' + esc(x.texto) + '</span></li>').join('') + '</ul>'; };
+  R.seguimientos = (d, s, n) => (d.ov && Array.isArray(d.ov.garCx)) ? REM.seguimientos(d, s, n) : ''; /* PE-2d: Vehículos (y todo lo que no es Equipo): solo las garantías de la base; sin conexión no hay seguimientos de sesión */
   REM.firmas = (d, s) => { const val = d.val, mod = val.em_modalidad_realizada || '', L = ((s.segunModalidad || {})[mod]) || [], sep = (s.espacio || {}).separacion || '16mm', esp = (s.espacio || {}).firma || '20mm'; if (!L.length) return '';
     const ct = d.contactoCx || (((E().detallesCasos || {})[d.caso.numero] || {}).contacto) || {}, tipo = d.insp ? lc1(d.insp.tipo) : ''; /* PE-2b: con la conexión, el contacto del caso */
     const quien = (r) => /Quien atiende/.test(r) ? [ct.nombre ? String(ct.nombre).replace(/ \(.*\)$/, '') : RAYA, 'Quien atendió la inspección' + (/\((.*)\)$/.exec(ct.nombre || '') ? ' · ' + lc1(/\((.*)\)$/.exec(ct.nombre)[1]) : '')] : /^Inspector/.test(r) ? [val.em_inspector_ejecuto || RAYA, 'Inspector' + (d.insp && d.insp.tipo === 'Agencia' ? ' · ' + d.insp.ag : tipo ? ' · ' + tipo : '')] : /Aceptación del cliente/.test(r) ? [d.caso.asegurado || RAYA, 'Aceptación del cliente en la videollamada'] : [RAYA, r];
@@ -655,6 +663,7 @@
       q('diagrama'), q('tabla', null),
       Object.assign(q('verificaciones', 'Verificaciones externas'), { columnas: ['Consulta', 'Resultado', 'Fecha y hora', 'Forma', 'Observación'] }),
       { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' },
+      { tipo: 'seguimientos', titulo: 'Seguimientos del caso', soloAceptados: true }, /* PE-2d · DEC-320: con la conexión, las garantías de la base */
       Object.assign(q('lineaTiempo'), { eventos: ['Solicitud', 'Inspección iniciada', 'Informe enviado', 'Informe completado', 'Calificación', 'Derivación'] }),
       Object.assign(q('firmas'), { quienActuo: true }),
       q('fotos', 'Registro fotográfico'), q('fotos', 'Documentos'), q('verificaciones', 'Anexo · evidencia de verificaciones') ]; },
@@ -671,6 +680,7 @@
       { tipo: 'averiasFrase', agruparEn: 'Estado del vehículo', titulo: 'Averías o preexistencias' },
       { tipo: 'extrasCliente', agruparEn: 'Estado del vehículo', titulo: 'Extras declarados', formato: 'frase' },
       { tipo: 'tabla', agruparEn: 'Estado del vehículo', titulo: 'Extras verificados', grilla: 'ext', columnas: ['Descripción', 'Marca', 'Valor (USD)'], formato: 'frase', condicion: 'hay extras' },
+      { tipo: 'seguimientos', titulo: 'Seguimientos del caso', soloAceptados: true }, /* PE-2d · DEC-320: con la conexión, las garantías de la base */
       { tipo: 'campos', titulo: 'Datos de la inspección', columnas: 3, campos: [['veh_modalidad_realizada', 'siempre'], ['veh_fecha_hora_inspeccion', 'siempre', 'Fecha y hora'], ['caso.sucursal', 'siempre'], ['broker.nombre', 'conValor'], ['asegurado.nombre', 'siempre'], ['uso y ciudad', 'conValor']] },
       q('texto') ]; } };
   const TIPOS273 = [{ id: 'extrasCliente', nombre: 'Extras declarados por el cliente', opciones: ['nota', 'formato'], nota: 'P-1f · DEC-273: la lista de la app de autoinspección (respuestas.extras, solo los que tiene), con la foto «Extras» si existe.' },

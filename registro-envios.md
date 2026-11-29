@@ -4,6 +4,42 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO PE-2d · PDF con las garantías de la base en «Seguimientos del caso» (DEC-320)
+
+Publiqué la versión 456 de SIRIUS. Los archivos subieron en la 455 y esta versión cierra el registro con el tiempo de la etapa.
+
+Con la conexión, «Seguimientos del caso» del Informe y del Resumen (Equipo y Vehículos) muestra las garantías que la base guarda para el caso y para ese bien, o para el caso cuando la garantía no tiene bien: título, plazo («30 días»), «vence el <fecha>», prioridad y estado, ordenadas por vencimiento. Sin garantías, la sección no aparece. Sin la conexión, todo sigue como antes.
+
+### Mapa de impacto
+
+- **`sirius-salida-veh.js`:** `garantiasCx(caso, riesgo)` toma de SIRIUS_CONEXION.garantias las del caso cuyo riesgo es ese bien o no tiene riesgo, ordenadas por `vence` (sin vencimiento al final). Con la conexión activa siempre entrega una lista (vacía si no hay), sin la conexión nada. Va en `ov.garCx` del contexto de Vehículos y de Equipo.
+- **`sirius-documentos-pdf.js`:** `REM.seguimientos` con `ov.garCx` imprime una línea por garantía (estado en etiqueta de color, título en negrita, plazo, vencimiento y prioridad) con las mismas piezas de la sección de seguimientos de Equipo; Cumplida en verde, Vencida en rojo, Pendiente y En ampliación en ámbar, Propuesta y Retirada en gris. Con `ov.garCx` vacío la sección no aparece. `R.seguimientos` hace lo mismo para Vehículos y sin conexión no imprime nada. Acepta `plazoDias` y `plazo_dias`.
+- **Documentos:** la sección «Seguimientos del caso» se agrega al Informe de Vehículos (después de Asegurabilidad), al Resumen de Vehículos (antes de «Datos de la inspección») con `SEC273`, y al Resumen de Equipo en `datos-documentos-pdf.js` (v1.8, con `soloConexion`: sin la conexión no imprime los seguimientos de sesión). El Informe de Equipo ya la tenía; con la conexión ahora lee las garantías y sin ella sigue con los seguimientos aceptados de la sesión.
+- **`inventario-proyecto.md`:** filas de los 3 archivos.
+- No se tocaron `sirius-conexion.js` (70 bytes), `datos-motores-ia.js`, la base ni la app. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **pdfeqcxbase con dos garantías simuladas** (una del bien y otra del caso, más una de otro bien y otra de otro caso que no deben salir): Informe y Resumen muestran «Extintores vigentes y recargados · 30 días · vence el 29/12/2026 · Prioridad alta» y «Alarma contra robo con monitoreo · 60 días · vence el 28/01/2027 · Prioridad media», en ese orden. `sinPosicion` es 0.
+- **pdfvehcx (50091-V1 y V2) con una garantía:** el Informe y el Resumen muestran «Dispositivo de rastreo satelital · 30 días · vence el 29/12/2026 · Prioridad alta».
+- **Sin garantías** (lista vacía o sin la lista en la conexión): la sección no aparece en ninguno de los cuatro documentos.
+- **Sin conexión, igual que antes:** los textos de 20196-V1 y V2 (Informe y Resumen) y de 20204-E1, E2 y E3 son idénticos a los de la etapa anterior. Los de 50091-V1 y V2 con la conexión y sin garantías también.
+- pdfeqcxbase sigue sin claves «em_», sin condiciones y con avalúo «USD 291.755,66».
+
+### Diferencias y pendientes
+
+- **Garantías simuladas por la prueba:** las escenas actuales no traen garantías en los casos de PDF; las probé agregándolas en la página a SIRIUS_CONEXION.garantias con la forma del contrato. No agregué una escena nueva.
+- **Estados:** se muestran todos los estados que entrega la base, incluidas las Retiradas; si no deben salir en el PDF, es un filtro de una línea.
+- **«Seguimientos del caso» del Informe de Equipo con la conexión** ya no muestra los seguimientos de la sesión, como pide la definición; sin la conexión sigue igual.
+
+### Escenas
+
+- pdfeqcxbase (900) y pdfvehcx, con garantías agregadas en la página para la prueba.
+
+Tiempo de la etapa: inicio 29/11/2026 08:17 · fin 29/11/2026 08:27 · 10 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO PE-2c · PDF de Equipo con los casos reales: nombres de los campos, formatos, facultad, tipografía y visor estable; sin «Condiciones y recomendaciones» (DEC-310 · DEC-320)
 
 Publiqué la versión 454 de SIRIUS. Los archivos subieron en la 453 y esta versión cierra el registro con el tiempo de la etapa.
