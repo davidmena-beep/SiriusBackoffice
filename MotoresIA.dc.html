@@ -52,7 +52,14 @@
 <sc-if value="{{ cc.open }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Mostrar columnas" style="position:absolute;top:48px;left:0;z-index:40;min-width:260px;display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:var(--radius-md);background:#FFFFFF;box-shadow:var(--shadow-modal)"><p style="margin:0;padding:4px 8px 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Mostrar columnas</p><sc-for list="{{ cc.items }}" as="ci" hint-placeholder-count="11"><div style="padding:6px 8px;border-radius:var(--radius-sm)" style-hover="background:var(--table-row-hover)"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Checkbox" checked="{{ ci.checked }}" on-change="{{ ci.toggle }}" label="{{ ci.label }}" hint-size="200px,24px"></x-import></div></sc-for><div style="border-top:1px solid var(--border-subtle);margin-top:4px;padding-top:8px;display:flex"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="ghost" size="sm" on-click="{{ cc.reset }}" hint-size="180px,36px">Restablecer columnas</x-import></div></div></sc-if></div>
 <dc-import name="DataTable" fill="{{ true }}" columns="{{ cCols }}" rows="{{ cRows }}" row-actions="{{ cActions }}" compact-actions="{{ true }}" on-row-action="{{ onCAction }}" selectable="{{ false }}" page-size="{{ 25 }}" item-noun="{{ cNoun }}" storage-key="sirius.conexiones.v2.widths" empty-title="No hay conexiones" empty-text="Revisa el archivo de datos de motores." hint-size="100%,200px"></dc-import>
 </sc-if>
+<sc-if value="{{ isLec }}" hint-placeholder-val="{{ false }}">
+<p style="margin:0;font-size:14px;color:var(--text-muted);text-wrap:pretty;max-width:900px">Los documentos y fotos que lee SIRIUS: sus datos, el motor al que pertenecen, quién los lee (OCR del navegador o IA con la función lectura-ia) y cómo. Cada paso de foto elige su lector en Formularios. Los documentos nuevos se leen con IA; los de vehículos siguen con el OCR validado.</p>
+<x-import component-from-global-scope="SiriusLectoresLista" from="./sirius-lectores.js" lectores="{{ lecL.lectores }}" motores="{{ lecL.motores }}" usos="{{ lecL.usos }}" fuente="{{ lecL.fuente }}" puede="{{ lecL.puede }}" on-abrir="{{ lecL.onAbrir }}" on-nuevo="{{ lecL.onNuevo }}" hint-size="100%,640px"></x-import>
+</sc-if>
 </section>
+</sc-if>
+<sc-if value="{{ isLecEd }}" hint-placeholder-val="{{ false }}">
+<x-import component-from-global-scope="SiriusLectorEditor" from="./sirius-lectores.js" lector="{{ lecE.lector }}" inicial="{{ lecE.inicial }}" lectores="{{ lecE.lectores }}" motores="{{ lecE.motores }}" usos="{{ lecE.usos }}" tipos="{{ lecE.tipos }}" puede="{{ lecE.puede }}" on-guardar="{{ lecE.onGuardar }}" on-volver="{{ lecE.onVolver }}" hint-size="100%,1400px"></x-import>
 </sc-if>
 
 <sc-if value="{{ isEditor }}" hint-placeholder-val="{{ false }}">
@@ -406,7 +413,7 @@
 </x-dc>
 <script type="text/x-dc" data-dc-script>
 class Component extends DCLogic {
-  TABS = ['Motores', 'Documentos base', 'Conexiones'];
+  TABS = ['Motores', 'Documentos base', 'Conexiones', 'Lectores']; /* LP-3 · DEC-313: Lectores */
   ETABS = ['General', 'Entradas', 'Instrucciones', 'Documentos base', 'Salidas', 'Umbrales', 'Prueba', 'Indicadores'];
   EKEY = { gen: 0, ent: 1, ins: 2, doc: 3, sal: 4, umb: 5, pru: 6, ind: 7 };
   TIPOS_DOC = ['Normativa técnica', 'Política de suscripción', 'Condicionado de póliza', 'Procedimiento interno', 'Matriz o catálogo', 'Ejemplo de referencia'];
@@ -419,7 +426,7 @@ class Component extends DCLogic {
   ceClose = React.createRef();
   CF = { 'Servicio o proveedor': { k: 'servicio' }, 'Dirección del servicio (endpoint)': { g: 'acceso', k: 'endpoint' }, 'Método de autenticación': { g: 'acceso', k: 'autenticacion' }, 'Referencia del secreto': { g: 'acceso', k: 'referenciaSecreto' }, 'Tiempo de espera': { g: 'funcionamiento', k: 'tiempoEsperaSeg', u: 's' }, 'Reintentos': { g: 'funcionamiento', k: 'reintentos' }, 'Límite de solicitudes por minuto': { g: 'funcionamiento', k: 'limitePorMinuto' }, 'Vigencia de la caché': { g: 'funcionamiento', k: 'cache' }, 'Retención de datos': { k: 'retencionDatos' }, 'Ubicación del procesamiento': { k: 'ubicacionProcesamiento' }, 'Tarifa estimada': { k: 'tarifaEstimada' }, 'Presupuesto mensual': { g: 'costo', k: 'presupuestoMensual' }, 'Alerta de presupuesto': { g: 'costo', k: 'alertaPresupuestoPct', u: '%' } };
   state = (() => { const e = this.props.escena || '';
-    const s = Object.assign({ tab: 0, view: 'list', selId: null, etab: 0, hist: [], histOpen: false, ins: null, umD: null, modal: null, up: null, tx: null, snack: '', addK: 0, pb: null, demo: null, menu: false, pru: null, indG: null, ce: null, cnxTest: {}, ccOpen: false, cc: null, tip: null, alc: 'Todos' }, this.seed());
+    const s = Object.assign({ tab: 0, view: 'list', selId: null, etab: 0, hist: [], histOpen: false, ins: null, umD: null, modal: null, up: null, tx: null, snack: '', addK: 0, pb: null, demo: null, menu: false, pru: null, indG: null, ce: null, cnxTest: {}, ccOpen: false, cc: null, tip: null, alc: 'Todos', lecSel: null, lecIni: null }, this.seed());
     s.hist = [{ when: '18/10/26 · 15:00', by: 'Andrea Salazar', where: 'Motores de IA', what: 'Integró los datos de motores v1.5: publicación con requisitos R1 a R5, versiones por motor y demostración de IA-02 versión 2', motivo: 'Publicación y versiones de motores (4C-1)' }];
     s.hist.unshift({ when: '18/10/26 · 15:30', by: 'Andrea Salazar', where: 'Motores de IA', what: 'Integró los datos de motores v1.6 y los datos de pruebas v1: pestaña Prueba con resultados de demostración', motivo: 'Prueba de motores (4C-2)' });
     s.hist.unshift({ when: '18/10/26 · 16:00', by: 'Andrea Salazar', where: 'Motores de IA', what: 'Integró los datos de pruebas v1.1: valores correctos propios del conjunto de prueba', motivo: 'Valores del conjunto de prueba (4C-2b)' });
@@ -429,6 +436,10 @@ class Component extends DCLogic {
     s.hist.unshift({ when: '18/10/26 · 18:00', by: 'Andrea Salazar', where: 'Motores de IA', what: 'Integró los datos de motores v1.9: modo de funcionamiento y configuración de las conexiones, y simulación del prototipo', motivo: 'Conexiones y simulación del prototipo (4D)' });
     s.hist.unshift({ when: '05/11/26 · 00:40', by: 'Andrea Salazar', where: 'Motores de IA', what: 'Creó IA-07-VL «Verificación de foto por paso» en Borrador: un prompt por paso de autoinspección, con versión y umbral de confianza', motivo: 'Validación del contenido de cada foto, capa 2 (DEC-157)' });
     if (e === 'docs') s.tab = 1; if (e === 'cnx') s.tab = 2;
+    // Etapa LP-3 · DEC-313: lectores (lista), lecmatricula (editor de «Matrícula de maquinaria»), lecocr (lector OCR validado, solo lectura) y lecnuevo (lector nuevo en Borrador).
+    if (/^lec/.test(e) || e === 'lectores') { s.tab = 3; if (e === 'lecmatricula') s.lecSel = 'LEC-EQ-MATRICULA'; if (e === 'lecocr') s.lecSel = 'LEC-VEH-MATRICULA'; if (e === 'lecplaca') s.lecSel = 'LEC-EQ-PLACA-FAB'; if (e === 'lechorometro') s.lecSel = 'LEC-EQ-HOROMETRO';
+      if (e === 'lecnuevo') { s.lecSel = '__nuevo'; s.lecIni = Object.assign({ uso: 'Datos', estado: 'Borrador', funcion: 'lectura-ia', version: '1', conexion: 'CNX-01', ejecutor: 'IA', umbrales: { asignar: 90, porConfirmar: 60 }, controles: [], prioridad: 1, tipoLectura: 'ia', controlesHeredados: false }, { id: 'LEC-CERTIFICADO-DE-PRUEBA', nombre: 'Certificado de prueba', documento: 'Certificado de prueba emitido por el fabricante o el taller', motor: 'IA-03', acepta: ['foto', 'pdf'],
+        datos: [{ id: 'numero', tipo: 'codigo', nombre: 'Número del certificado' }, { id: 'fecha_emision', tipo: 'fecha', nombre: 'Fecha de emisión' }], instrucciones: 'Es un certificado de prueba de una máquina. Transcribe el número y la fecha de emisión tal como figuran, sin inventar.' }); } }
     // Etapa 7A · variantes de Vehículos livianos: vl (lista filtrada), vlsal (IA-03-VL › Salidas), vlumb (IA-03-VL › Umbrales), vlpru (IA-02-VL › Prueba), cnxvl (CNX-07).
     if (e === 'vl') s.alc = 'Vehículos livianos'; const vq = { vlsal: ['IA-03-VL', 4], vlumb: ['IA-03-VL', 5], vlpru: ['IA-02-VL', 6], vlver: ['IA-07-VL', 2] }[e]; /* etapa 12d-1b: vlver = IA-07-VL › Instrucciones (prompts por paso) */ if (vq) { s.view = 'editor'; s.selId = vq[0]; s.etab = vq[1]; } if (e === 'cnxvl') { s.tab = 2; s.ce = { id: 'CNX-07', d: null }; }
     const cm = /^cnx(\d\d)$/.exec(e); if (cm) { s.tab = 2; s.ce = { id: 'CNX-' + cm[1], d: null }; }
@@ -437,7 +448,7 @@ class Component extends DCLogic {
     return s; })();
   seed() { const D = window.SIRIUS_DATOS_IA || {}, c = (x) => JSON.parse(JSON.stringify(x || []));
     return { loaded: !!window.SIRIUS_DATOS_IA, motores: c(D.motores).map(m => Object.assign(m, { versiones: (m.versiones || []).length ? m.versiones : [{ version: m.version, estado: m.estado, vigenteDesde: null, publicadaPor: null, motivo: null, precisionPrueba: null }] }, { documentosBase: (m.documentosBase || []).map(x => typeof x === 'string' ? { codigo: x, obligatorio: true } : x) })),
-      docs: c(D.documentosBase).map(d => Object.assign({ versiones: [], texto: null, cargadoEl: '' }, d)), cnx: c(D.conexiones) }; }
+      docs: c(D.documentosBase).map(d => Object.assign({ versiones: [], texto: null, cargadoEl: '' }, d)), cnx: c(D.conexiones), lec: c(D.lectores) }; }
   componentDidMount() { this._pbOpen = !!this.state.pb; this._ceOpen = !!this.state.ce; if (this._ceOpen) setTimeout(() => { const b = this.ceClose.current; b && b.focus && b.focus(); }, 300); this.notifyCrumb(); this.applyDemoWant(); this.onDocDown = (e) => { if (this.state.ccOpen && !(e.target && e.target.closest && e.target.closest('[data-cc]'))) this.setState({ ccOpen: false }); if (this.state.menu && !(e.target && e.target.closest && e.target.closest('[data-ia-menu]'))) this.setState({ menu: false }); }; document.addEventListener('mousedown', this.onDocDown); if (!this.state.loaded) this._poll = setInterval(() => { if (window.SIRIUS_DATOS_IA) { clearInterval(this._poll); this.setState(this.seed(), () => this.applyDemoWant()); } }, 50); }
   componentDidUpdate() { this.notifyCrumb(); const open = !!this.state.pb;
     if (open && !this._pbOpen) setTimeout(() => { const b = this.pbClose.current; b && b.focus && b.focus(); }, 60);
@@ -623,9 +634,36 @@ class Component extends DCLogic {
     return R.map(r => { const v = dd && dd.simula.requisitos && dd.simula.requisitos[r.codigo] ? { e: dd.simula.requisitos[r.codigo] } : val(r); return Object.assign({ r }, v); }); }
   dmy(d) { const p = (x) => String(x).padStart(2, '0'); return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear(); }
   isoDT(s) { const m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' · ' + m[4] + ':' + m[5] : ''; }
-  notifyCrumb() { const st = this.state, m = st.view === 'editor' ? st.motores.find(x => x.codigo === st.selId) : null, c = m ? this.dn(m) : ''; if (c !== this._crumb) { this._crumb = c; this.props.onCrumb && this.props.onCrumb(c); } }
+  notifyCrumb() { const st = this.state, m = st.view === 'editor' ? st.motores.find(x => x.codigo === st.selId) : null, lc = !m && st.lecSel ? (st.lecSel === '__nuevo' ? { nombre: 'Nuevo lector' } : (st.lec || []).find(x => x.id === st.lecSel)) : null, c = m ? this.dn(m) : lc ? 'Lectores › ' + lc.nombre : ''; if (c !== this._crumb) { this._crumb = c; this.props.onCrumb && this.props.onCrumb(c); } }
   componentWillUnmount() { document.removeEventListener('mousedown', this.onDocDown); clearInterval(this._poll); clearTimeout(this._st); }
   D() { return window.SIRIUS_DATOS_IA || {}; }
+  // ───── Etapa LP-3 · F-19 · DEC-304 y DEC-313: Lectores ─────
+  // «Usado en»: los pasos con la propiedad «lectura» de SIRIUS_FORMULARIOS (versiones Vigente, Programada o Borrador). Sin SIRIUS_FORMULARIOS de la base
+  // (prototipo sin conexión) usa la copia publicada en SIRIUS_DATOS_IA.pasosConLectura.
+  lecUsos() { const S = window.SIRIUS_FORMULARIOS, out = {}, add = (id, t) => { if (!id) return; const L = out[id] = out[id] || []; if (L.indexOf(t) < 0) L.push(t); };
+    if (S && Array.isArray(S.formularios) && S.formularios.length) { S.formularios.forEach(f => (f.versions || f.versiones || []).filter(v => ['Vigente', 'Programada', 'Borrador'].includes(v.estado)).forEach(v => (v.steps || v.pasos || []).forEach(s => { const l = s.lectura; if (l && l.lector) add(l.lector, (f.name || f.nombre) + ' › ' + (s.name || s.nombre || s.id)); })));
+      return { usos: out, fuente: '«Usado en» sale de los pasos de los formularios publicados en la base (versiones vigentes, programadas y borradores).' }; }
+    (this.D().pasosConLectura || []).forEach(p => add(p.lectura && p.lectura.lector, p.formulario + ' › ' + p.nombre));
+    return { usos: out, fuente: '«Usado en»: copia de los pasos que la base tiene con lector (sin conexión no se leen los formularios publicados).' }; }
+  lecMotores() { return this.state.motores.map(m => ({ codigo: m.codigo, nombre: m.nombre, variante: m.motorBase ? m.variante : '' })); }
+  lecLista(st) { const U = this.lecUsos(); return { lectores: st.lec || [], motores: this.lecMotores(), usos: U.usos, fuente: U.fuente, puede: this.props.role !== undefined ? this.props.role === 'Administrador' : true,
+    onAbrir: (id) => { this.setState({ lecSel: id, lecIni: null }); try { window.scrollTo(0, 0); } catch (e) { /* nada */ } setTimeout(() => { const t = document.getElementById('lc-t'); if (t) t.focus(); }, 60); },
+    onNuevo: () => { this.setState({ lecSel: '__nuevo', lecIni: null }); try { window.scrollTo(0, 0); } catch (e) { /* nada */ } setTimeout(() => { const t = document.getElementById('lc-nom'); if (t) t.focus(); }, 60); } }; }
+  lecEditor(st) { const U = this.lecUsos(), nuevo = st.lecSel === '__nuevo', l = nuevo ? null : (st.lec || []).find(x => x.id === st.lecSel);
+    return { lector: l || null, inicial: nuevo ? st.lecIni : null, lectores: st.lec || [], motores: this.lecMotores(), usos: U.usos, tipos: this.D().tiposDeDato || [], puede: this.props.role !== undefined ? this.props.role === 'Administrador' : true,
+      onVolver: () => { const id = st.lecSel; this.setState({ lecSel: null, lecIni: null, tab: 3 }); setTimeout(() => { const b = document.querySelector('[data-lector="' + id + '"] button'); if (b) b.focus(); }, 60); },
+      onGuardar: (o) => this.lecGuardar(o) }; }
+  // Guarda el lector (sube la versión si cambió; uno nuevo nace en la versión 1) y publica SIRIUS_DATOS_IA en la base como los demás cambios de Administración.
+  lecGuardar(o) { const st0 = this.state, prev = st0.lec || [], D = this.D(), L = prev.some(x => x.id === o.lector.id) ? prev.map(x => x.id === o.lector.id ? o.lector : x) : prev.concat([o.lector]), prevD = D.lectores;
+    this.setState({ lec: L, lecSel: null, lecIni: null, tab: 3 }); try { if (window.SIRIUS_DATOS_IA) window.SIRIUS_DATOS_IA.lectores = JSON.parse(JSON.stringify(L)); } catch (e) { /* nada */ }
+    this.log('Lectores › ' + o.lector.nombre, o.resumen, o.motivo); this.toast((o.nuevo ? 'Lector creado: ' : 'Lector guardado: ') + o.lector.nombre + ' · versión ' + o.lector.version + ' · ' + o.lector.estado);
+    setTimeout(() => { const b = document.querySelector('[data-lector="' + o.lector.id + '"] button'); if (b) b.focus(); }, 80);
+    const SP = window.SiriusPublicar; if (!SP || !SP.activo()) return;
+    // La versión sube una centésima sobre la publicada (1.18 → 1.19), redondeada para no arrastrar decimales binarios; el objeto lleva la versión como texto.
+    const ult = SP.ultima ? SP.ultima('SIRIUS_DATOS_IA') : null, pub = Math.max(Number(D.__version != null ? D.__version : D.version) || 0, ult ? Number(ult.version) || 0 : 0), nv = Math.round((pub + 0.01) * 100) / 100;
+    SP.publicar({ clave: 'SIRIUS_DATOS_IA', version: nv, datos: Object.assign({}, D, { version: nv.toFixed(2), lectores: L }), motivo: o.motivo, pantalla: 'Motores de IA › Lectores',
+      revertir: () => { this.setState({ lec: prev }); try { if (window.SIRIUS_DATOS_IA) window.SIRIUS_DATOS_IA.lectores = prevD; } catch (e) { /* nada */ } this.log('Lectores › ' + o.lector.nombre, 'No se publicó en la base: se deshizo el cambio', o.motivo); },
+      alPublicar: (i) => { try { if (window.SIRIUS_DATOS_IA) window.SIRIUS_DATOS_IA.version = Number(i.version).toFixed(2); } catch (e) { /* nada */ } this.log('Lectores › ' + o.lector.nombre, 'Publicada en la base: SIRIUS_DATOS_IA versión ' + Number(i.version).toFixed(2), o.motivo); } }); }
   E() { return window.SIRIUS_EJEMPLO || {}; }
   svg(d, size = 18) { return React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, React.createElement('path', { d })); }
   btn(label, variant, onClick) { const NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {}; return NS.Button ? React.createElement(NS.Button, { key: label, variant, onClick }, label) : null; }
@@ -944,7 +982,8 @@ class Component extends DCLogic {
     if (!this.plusIcon && NS.FeedbackIcon) this.plusIcon = React.createElement(NS.FeedbackIcon, { name: 'plus', size: 20 });
     const m = st.view === 'editor' ? st.motores.find(x => x.codigo === st.selId) : null, close = () => this.setState({ modal: null });
     const openHist = () => { this.histFocus = document.activeElement; this.setState({ histOpen: true }); };
-    const out = { isList: !m, isEditor: !!m, tabs: this.TABS, tab: st.tab, onTab: (i) => this.setState({ tab: i }), isMot: st.tab === 0, isDocs: st.tab === 1, isCnx: st.tab === 2,
+    const lecEd = !m && !!st.lecSel && (st.lecSel === '__nuevo' || (st.lec || []).some(x => x.id === st.lecSel));
+    const out = { isList: !m && !lecEd, isEditor: !!m, isLecEd: lecEd, tabs: this.TABS, tab: st.tab, onTab: (i) => this.setState({ tab: i }), isMot: st.tab === 0, isDocs: st.tab === 1, isCnx: st.tab === 2, isLec: st.tab === 3, lecL: this.lecLista(st), lecE: lecEd ? this.lecEditor(st) : {},
       histIcon: this.histIcon, backIcon: this.backIcon, plusIcon: this.plusIcon || null, goBack: () => this.setState({ view: 'list', ins: null, umD: null }),
       openHist, closeHist: () => { this.setState({ histOpen: false }); const f = this.histFocus; setTimeout(() => f && f.focus && f.focus(), 50); }, onHistKey: (e) => { if (e.key === 'Escape') this.setState({ histOpen: false }); },
       hScrim: st.histOpen ? 1 : 0, hPointer: st.histOpen ? 'auto' : 'none', hHidden: st.histOpen ? 'false' : 'true', hTransform: st.histOpen ? 'translateX(0)' : 'translateX(100%)', hVis: st.histOpen ? 'visible' : 'hidden',

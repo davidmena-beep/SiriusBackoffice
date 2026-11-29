@@ -116,7 +116,7 @@
         F('em_vrn', 'VRN de referencia', 'Moneda', { req: 'PV', min: 0, help: (Q.valores || {}).vrn || '' }),
         F('em_vrn_fuente', 'Fuente del VRN', 'Catálogo', { req: 'PV', opts: ['Cotización', 'Lista de precios', 'Factura de equipo nuevo', 'Catálogo de referencias'] }),
         F('em_vrn_evidencia', 'Evidencia del VRN', 'Texto', { req: 'PV', help: (Q.valores || {}).sinEvidencia || '' }), F('em_modelo_equivalente', 'Modelo equivalente', 'Texto', { help: 'Si el original ya no se fabrica.' }),
-        F('em_valor_real', 'Valor real', 'Cálculo', { f: 'VRN × (1 − depreciación); nunca menos del 30 % del VRN', help: ((Q.valores || {}).depreciacion || {}).nota || '' }),
+        F('em_valor_real', 'Valor real', 'Cálculo', { f: '{em_vrn} × (1 − DEPRECIACION_EQUIPO({em_anio_servicio}, {em_anio_fabricacion}, {em_horometro}) / 100)' /* EQ-2 · DEC-314: la fórmula de la base (SQL 113) */, help: ((Q.valores || {}).depreciacion || {}).nota || '' }),
         F('em_relacion_sa_vrn', 'Relación suma asegurada / VRN', 'Cálculo', { f: '{em_suma_asegurada} / {em_vrn} × 100', alertas: [{ op: 'menor', a: 90, txt: 'Infraseguro' }, { op: 'mayor', a: 110, txt: 'Sobreseguro' }] }),
         F('em_valor_implementos', 'Valor de implementos', 'Cálculo', { f: 'SUMA({em_implementos}.valor)' })],
       eqh: [F('em_siniestros', 'Siniestros en los últimos 3 años', 'Sí/No', { opts: SINO }), F('em_siniestros_detalle', 'Detalle', 'Texto', { vis: { k: 'em_siniestros', v: 'Sí' } })],

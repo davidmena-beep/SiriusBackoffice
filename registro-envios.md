@@ -4,6 +4,180 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO EQ-2 · Informe de Equipo y maquinaria: cálculos, grillas, averías e implementos (DEC-314)
+
+Publiqué la versión 440 de SIRIUS. Los archivos subieron en la 439 y esta versión cierra el registro con el tiempo de la etapa.
+
+El informe conectado de Equipo y maquinaria ya calcula «Valor real», «Relación suma asegurada / VRN» y «Valor de implementos» con la fórmula que dejó la base. Averías e Implementos se registran como tablas: se agregan filas, se editan, se quitan y se vincula la foto. Un daño agregado en el visor de una foto entra en Averías, y los implementos de la solicitud llegan con origen «Solicitud». Vehículos no cambia.
+
+### Mapa de impacto
+
+- **`sirius-formulas.js` (nuevo):** el motor de fórmulas de los «Cálculo»:
+  - entiende {campo}, + − × ÷ /, paréntesis, MAX, MIN, AÑO(HOY()) y SUMA({grilla}.columna);
+  - incluye DEPRECIACION_EQUIPO(servicio, fabricación, horómetro), que usa SiriusEquipos.depreciacion: años = año actual − (puesta en servicio o, si falta, fabricación); sin ningún año, vacío.
+- **`SIRIUS Back-office.dc.html`:** solo en el informe de un formulario con secciones de la base (el de L-7):
+  - los «Cálculo» se calculan en vivo y se guardan con origen «Cálculo»;
+  - las grillas sin filas fijas se capturan como tabla, con una columna Origen;
+  - Averías suma los daños del visor y Implementos arranca con los de la solicitud;
+  - el visor pide la pieza del equipo;
+  - escenas nuevas: infequipocalc e infequipoimpl.
+- **`sirius-grilla.js`:** la captura de grillas suma tres opciones, que solo activa este informe: la Foto como lista de evidencias o «Sin foto», la columna Origen y la opción «Otro: texto».
+- **`sirius-evidencias.js`:** cada caso puede dar sus propias listas para «Agregar daño a mano» (la de Equipo dice «Pieza»).
+- **`NuevaSolicitud.dc.html`:** cada equipo envía implementos [{ descripcion, marca, serie, valor }].
+- **Datos:**
+  - `datos-cx-fases.js`: la base simulada guarda los implementos en cada bien.
+  - `datos-cx-equipo.js` (v1.2): fórmulas de la base, alertas y casos 50078 y 50079.
+  - `sirius-equipos.js`: la fórmula de em_valor_real es la de la base.
+  - `datos-escenas.js`: 887 escenas.
+- **Sin cambios:** la base, la app, `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js`; la propiedad «lectura» de los pasos se conserva. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Verificación
+
+- **Escena infequipocalc** (VRN 150.000, suma asegurada 100.000, fabricado en 2020, horómetro 952):
+  - Valor real = USD 90.000,00, con la nota «6 años desde la fabricación (2020) · depreciación 40 % · horómetro 952 h».
+  - Relación suma asegurada / VRN = 67 %, con la alerta «Infraseguro».
+  - Valor de implementos = USD 0,00.
+- **Implemento de 25.000:** al agregarlo, Valor de implementos pasa a USD 25.000,00.
+- **Puesta en servicio 2024:** Valor real pasa a USD 135.000,00, con la nota «2 años desde la puesta en servicio (2024) · depreciación 10 %».
+- **Averías:**
+  - Arranca con la fila del informe (origen «Campo») y la del daño agregado en la foto «Implemento» (origen «Foto · Implemento…», con su foto).
+  - Agregué una fila «Otro: Contrapeso trasero · Abolladura · Media» vinculada a la foto «Posterior».
+  - Desde el visor de la foto «Frente», «Agregar daño a mano» ofrece las piezas del equipo y los tipos y gravedades de Vehículos. «Cabina y vidrios · Rotura · Alta» aparece en Averías con esa foto.
+  - Quitar la fila que vino de una foto no la hace volver.
+- **Guardar borrador:** guardarInforme envía:
+  - em_valor_real 135000, em_relacion_sa_vrn 66.67 y em_valor_implementos 25000, con origen «Cálculo»;
+  - em_averias con 3 filas (la de la foto con `dano`);
+  - em_implementos con 1 fila;
+  - em_anio_servicio 2024.
+- **Escena infequipoimpl:** los 2 implementos de la solicitud (Martillo hidráulico USD 18.500 y Balde de zanja USD 6.500) aparecen con origen «Solicitud» y Valor de implementos = USD 25.000,00.
+- **Envío de la solicitud:** la expresión del envío produce implementos [{ descripcion, marca, serie, valor }], y crearCaso en la base simulada los guarda en los 2 bienes de una línea × 2.
+- **Vehículos igual:** el texto completo de 12 escenas es idéntico al de la copia anterior: infcompletar, infcompletarcx, infcxfotos, infvalores, infextras, inftestigos, informecompleto, informeautomaticos, informeprecargados, danosfoto, vfvisor y eminforme (el informe de equipo de demostración). En un caso de Vehículos el visor sigue con sus listas.
+- **Pantallas:** probé a 1440×900 y 1280×720, sin errores en la consola.
+
+### Diferencias
+
+- **Motor de fórmulas:** Vehículos no tenía uno; sus valores se calculan con lógica propia, y esa lógica no cambia. El motor nuevo lo usa solo el informe de formularios con secciones.
+- **«Horas por año»:** su fórmula en el prototipo es un texto («{em_horometro} ÷ años desde la puesta en servicio»), así que queda en «—» con la nota «Sin fórmula calculable». Con una fórmula calculable desde la base, se calcula sola.
+- **Formato de los Cálculos:**
+  - en %, si la fórmula termina en × 100;
+  - en USD, si el campo es un valor o suma una grilla;
+  - si no, como número.
+- **Grillas guardadas:** van en respuestas[clave] como lista de objetos por etiqueta de columna, con `origen` (y `dano` en la fila que vino de una foto).
+- **Marca de un implemento:** es texto libre, no el catálogo de marcas de maquinaria.
+- **Implementos en la solicitud:** la pantalla de Nueva solicitud solo pide descripción y valor, así que marca y serie van vacías. La suma por equipo sigue incluyendo los implementos, como antes.
+- **Escena infequipocalc:** el daño de la foto «Implemento» se precarga en la sesión. El de la base no llega, porque la evidencia conectada no trae daños.
+
+### Escenas
+
+- **infequipocalc** e **infequipoimpl** (887).
+
+Tiempo de la etapa: inicio 28/11/2026 19:10 · fin 28/11/2026 19:31 · 21 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO LP-4 · Formularios › Pasos de foto › «Lectura automática»: cada paso elige su lector y a qué campo va cada dato (F-19 · DEC-304 · DEC-313)
+
+Publiqué la versión 438 de SIRIUS. Los archivos subieron en la 437 y esta versión cierra el registro con el tiempo de la etapa.
+
+Cada paso de foto tiene ahora en Pasos de foto el bloque «Lectura automática»: el lector que lee la foto, a qué campo de este formulario va cada dato y los valores fijos opcionales. Lo que se guarda es la propiedad «lectura» del paso ({ lector, mapa, fijos }). Si nadie toca el bloque, la propiedad que viene de la base queda tal cual.
+
+### Mapa de impacto
+
+- **`sirius-autoinspeccion.js`:**
+  - `SiriusLecturaPaso`, el bloque del paso.
+  - `lecSugerir`, que sugiere el campo para cada dato.
+  - `lecProblemas`, que detecta campos inexistentes y campos que reciben dos datos.
+  - `LEC_COMPAT`, la tabla de tipos compatibles.
+  - El selector «OCR» se llama ahora «Validación en el celular», con la ayuda «Comprobación que hace la app al tomar la foto (no llena campos)».
+- **`Formularios.dc.html`:**
+  - El bloque aparece en el detalle del paso.
+  - La lista de pasos dice «Lee: lector (IA|OCR)» en lugar de «Extrae: …».
+  - Publicar se bloquea con campos inexistentes o repetidos.
+  - La lectura se conserva al editar, y «Regla anterior» quita la propiedad.
+  - Sin la base, los pasos de Equipo y maquinaria toman la «lectura» de `pasosConLectura`.
+  - Escenas nuevas: lecmaquina, lechorometro, lecpublicar y lecveh.
+- **`datos-escenas.js`:** 4 escenas nuevas (885). La descripción de formemmatricula ahora dice que su «lectura» es la de la base.
+- **Sin cambios:** la base, la app, la lectura, `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js` (solo se lee). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Verificación
+
+- **Los 6 pasos de Equipo y maquinaria:** muestran el lector y el mapeo exactamente como en «pasosConLectura»:
+  - las dos licencias del operador, con Licencia de conducir (OCR) y 2 datos;
+  - las dos partes de la matrícula, con Matrícula de maquinaria (IA) y 18 datos;
+  - Placa del fabricante (IA), con 7 datos;
+  - Tablero encendido con horómetro, con Horómetro del tablero (IA): horas → Horómetro y la nota de los hallazgos.
+
+  La lista de pasos dice «Lee: …» en cada uno.
+- **Placa del fabricante:** en el borrador v2, pasé «Capacidad» a «No usar» y guardé. En lo enviado a la base, la Placa queda sin `capacidad` y los otros 5 pasos son idénticos a la base, tanto en la v2 como en la v1. Ningún otro paso ganó una «lectura».
+- **Factura del equipo:** al elegirla en «Extintor con su etiqueta», el selector dice «Factura del equipo · IA · Datos · borrador: no se lee» y aparece el aviso «borrador: no se lee». La lista de pasos lo repite y sugiere Descripción del bien → Descripción del equipo, marcado «sugerido». «Sin lectura» vuelve a dejar el paso sin leer.
+- **Publicar con un campo inexistente:** en «Placa del fabricante» con `capacidad → em_capacidad_nominal`, el paso marca el campo con «… ya no existe en esta versión: no se publica». El aviso de publicar dice «Corrige antes de publicar: «Placa del fabricante (serie y año)» · Lectura automática: El campo «em_capacidad_nominal» del dato «capacidad» ya no existe en esta versión…» y «Publicar versión 2» queda deshabilitado.
+- **Vehículos livianos:** «Matrícula frontal» muestra «Regla anterior (vehículos)». Elegir Matrícula del vehículo sugiere 18 de sus 22 datos, por ejemplo placa → Placa y vin → VIN; un campo ya usado queda deshabilitado («Placa (veh_placa) · ya recibe «placa»»). Volver a «Regla anterior» y guardar deja el paso sin la propiedad.
+- **Valores fijos:** en el tablero agregué «Matrícula o registro = Sí» y se guarda como `fijos: { em_matricula: 'Sí' }`. Los campos que ya reciben un dato no se ofrecen.
+- **Validación en el celular:** el selector se llama así y muestra su ayuda (Placa del fabricante en Equipo y maquinaria).
+- **Pantallas y regresión:** probé a 1440×900 y 1280×720, sin errores en la consola. Comparé con la copia anterior: formautoform, autopasos y formemcatalogo quedan iguales. En formemmatricula, formautomapapasos y formmapaeditar solo cambian «Extrae:» por «Lee:» en los pasos con lector, la etiqueta «OCR» y el bloque nuevo.
+
+### Diferencias
+
+- **«Sin lectura»:** se guarda como `{ lector: '', mapa: {} }` (con sus fijos, si tenía). En formularios que no son de vehículos, un paso sin la propiedad también se muestra como «Sin lectura».
+- **Formularios de vehículos:** son Vehículos livianos, Motos y Pesados.
+- **Campos repetidos:** un campo no puede recibir dos datos ni un dato y un valor fijo del mismo paso. En el selector queda deshabilitado; si llega así de la base, se marca y bloquea la publicación.
+- **Campos sugeridos:** se proponen solo con nombre parecido. Un campo de otro documento no se propone; por ejemplo, la caducidad de la licencia no se ofrece para la matrícula. Un dato sin parecido queda en «No usar».
+- **Escena formemmatricula:** ya no pone el lector y el mapeo de ejemplo de LP-0b; usa los de la base.
+
+### Escenas
+
+- **formlecmaquina**, **formlechorometro**, **formlecpublicar** y **formlecveh** (885).
+
+Tiempo de la etapa: inicio 28/11/2026 18:29 · fin 28/11/2026 18:48 · 19 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO LP-3 · Motores de IA › Lectores: el catálogo de documentos que lee SIRIUS (F-19 · DEC-304 · DEC-313)
+
+Publiqué la versión 436 de SIRIUS. Los archivos subieron en la 435 y esta versión cierra el registro con el tiempo de la etapa.
+
+Motores de IA tiene una pestaña nueva, «Lectores», con los 14 lectores que la base publicó en SIRIUS_DATOS_IA 1.18, agrupados por motor y con «Usado en». Cada lector se abre en un editor. Los 6 lectores validados de vehículos se ven en solo lectura. Un lector nuevo siempre es de IA (lectura-ia con CNX-01). Al guardar, la versión del lector sube y SIRIUS_DATOS_IA se publica en la base como los demás cambios de Administración.
+
+### Mapa de impacto
+
+- **`datos-motores-ia.js` (v1.18):** `version` '1.18', `lectores`, `reglasLectores`, `tiposDeDato` y `pasosConLectura` tal como vienen en lectores-base.json (comparados uno a uno: iguales). CNX-01 actualizada y CNX-10 agregada como en el adjunto.
+- **`sirius-lectores.js` (nuevo):** la lista (`SiriusLectoresLista`), el editor (`SiriusLectorEditor`) y las reglas al guardar (`SiriusLectores.errores`).
+- **`MotoresIA.dc.html`:** pestaña «Lectores», editor a pantalla completa (con la ruta «Lectores › nombre»), «Usado en», guardar, historial y publicación.
+- **`datos-escenas.js`:** ialectores, ialecmatricula, ialecocr e ialecnuevo (881 escenas).
+- **Sin cambios:** la base, la app, la conexión (`sirius-conexion.js`, 70 bytes), los demás motores y la propiedad «lectura» de los pasos. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Verificación
+
+- **Lista:** 14 lectores, 9 vigentes y 5 en borrador. IA-02 · Extracción visual tiene 6 (Placa, Kilometraje, VIN, Tablero, Fotos del riesgo y Horómetro). IA-03 · Lectura de documentos tiene 8. Cada uno muestra su motor (IA-02-VL, IA-03…), su motor de lectura («OCR del navegador», «IA · lectura-ia» o «IA · lectura-tablero»), su estado y su versión.
+- **Usado en:** Matrícula de maquinaria → Equipo y maquinaria › Matrícula: datos del propietario y Matrícula: datos de la máquina. Licencia de conducir → los dos pasos de la licencia del operador. Placa del fabricante → Placa del fabricante (serie y año). Horómetro → Tablero encendido con horómetro. Con SIRIUS_FORMULARIOS de la base, toma los pasos con «lectura» de las versiones vigentes, programadas y borradores; las retiradas no cuentan.
+- **Placa del fabricante:** agregué una frase a la instrucción. El encabezado anuncia «Versión 1 · pasa a la 2 al guardar» y sin motivo no guarda. Con motivo, la lista muestra «Versión 2», el historial dice «Editó «Placa del fabricante»: instrucción para la IA · versión 1 → 2» y se publica SIRIUS_DATOS_IA 1.19 con el cambio.
+- **Certificado de prueba:** se crea con 2 datos (numero, fecha_emision) y queda en Borrador, versión 1, como IA · lectura-ia. El identificador se propone solo (LEC-CERTIFICADO-DE-PRUEBA). Un id de dato repetido se rechaza con «Dato 2: el id «numero» ya está en el dato 1». Se publica SIRIUS_DATOS_IA 1.20.
+- **Validados:** los 6 lectores validados (5 OCR y el tablero) muestran «Lector validado; sus datos los define el motor», no tienen Guardar y no les queda ningún control editable.
+- **Horómetro del tablero:** darlo de baja lo impide con «No se puede dar de baja: lo usa Equipo y maquinaria › Tablero encendido con horómetro. Quita el lector de ese paso en Formularios». El enlace del error lleva al campo Estado.
+- **Otras reglas:** un id repetido (LEC-PLACA) se rechaza, y un lector Vigente sin datos ni análisis también. Un lector nuevo vacío pide identificador, nombre, documento esperado y motivo.
+- **Publicación rechazada:** si la base rechaza la publicación, el lector vuelve a su versión anterior y el historial anota «No se publicó en la base: se deshizo el cambio».
+- **Pantallas y regresión:** probé a 1440×900 y 1280×720, sin errores en la consola. En los demás motores y conexiones, comparados con la copia anterior, solo cambian:
+  - la pestaña «Lectores» en el encabezado;
+  - CNX-01, que ahora sale «Pruebas · Configurada» (por eso a los motores que la usan les falta un requisito menos para publicar);
+  - CNX-10, que aparece en Conexiones con «Ningún motor».
+
+### Diferencias
+
+- **Versión publicada:** sube una centésima sobre la publicada (1.18 → 1.19 → 1.20). La suma normal de la herramienta (+1) daba 2.1799999 con una versión decimal. La base recibe el número (1.2 en el segundo caso) y el objeto lleva el texto «1.20».
+- **Usado en sin conexión:** sale de `pasosConLectura`, la copia del adjunto que guardé en `datos-motores-ia.js`. La pantalla avisa de dónde sale.
+- **Editor:** usa una sola página con secciones (Identidad, Datos, Instrucción, Análisis, Controles, Umbrales y estado, Usado en, Guardar) en lugar de pestañas, para que todos los errores se vean juntos.
+- **Datos contra los que compara un control «distinto»:** serie, marca, modelo, anio, placa, vin, motor e identificacion.
+- **Lectores validados:** se reconocen por `tipoLectura` distinto de «ia» (matricula, licencia, placa, km, vin, tablero).
+- **CNX-10:** sale «Ningún motor» en Conexiones, porque solo la usan lectores, no motores.
+
+### Escenas
+
+- **ialectores**, **ialecmatricula**, **ialecocr** e **ialecnuevo** (881).
+
+Tiempo de la etapa: inicio 28/11/2026 15:15 · fin 28/11/2026 15:32 · 17 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO AU-2 · Los documentos de la autoinspección en el orden de Pasos de foto (DEC-312)
 
 Publiqué la versión 434 de SIRIUS. Los archivos subieron en la 433 y esta versión cierra el registro con el tiempo de la etapa.

@@ -19,6 +19,7 @@
   const R = () => window.React, h = (...a) => R().createElement(...a), NS = () => window.AseguradoraDelSurDesignSystem_4fbf29 || {};
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const OCR = [['', 'Ninguno'], ['placa', 'Placa'], ['vin', 'VIN'], ['kilometraje', 'Kilometraje'], ['serie', 'Serie o chasis']];
+  const OCR_AYUDA = 'Comprobación que hace la app al tomar la foto (no llena campos)'; // LP-4: el selector «OCR» pasa a «Validación en el celular»
   const OCR_EX = { placa: ['Placa'], vin: ['VIN'], kilometraje: ['Kilometraje'], serie: ['Placa del fabricante'] };
   const SECC = { veh: ['Mapa', 'Interior'], moto: ['Mapa'], em: ['Mapa'] };
   const GUIAS = [['silueta:frente', 'Silueta · frente'], ['silueta:lateral_izq', 'Silueta · lateral izquierdo'], ['silueta:lateral_der', 'Silueta · lateral derecho'], ['silueta:posterior', 'Silueta · posterior'],
@@ -168,7 +169,7 @@
         h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 } }, h('b', { style: { fontSize: 14, color: 'var(--text-strong)' } }, res), h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, des.length + (des.length === 1 ? ' paso desactivado' : ' pasos desactivados') + ' con motivo'))),
       h('div', { style: { overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' } },
         h('table', { style: { width: '100%', borderCollapse: 'collapse', minWidth: 1020 } }, h('caption', { style: { position: 'absolute', left: -9999 } }, 'Pasos de foto con su columna Autoinspección'),
-          h('thead', null, h('tr', null, th('Paso'), th('Grupo'), th('Sección'), th('Guía'), th('Posición en el mapa'), th('OCR'), th('Validación'), th('Autoinspección'), th('Acción'))), h('tbody', null, rows))),
+          h('thead', null, h('tr', null, th('Paso'), th('Grupo'), th('Sección'), th('Guía'), th('Posición en el mapa'), th('Validación en el celular'), th('Validación'), th('Autoinspección'), th('Acción'))), h('tbody', null, rows))),
       h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 } },
         btn('Crear paso de autoinspección', () => setNuevo({ nombre: '', seccion: 'Mapa', guia: 'marco:libre', x: '0.5', y: '0.5', ocr: '', texto: '' }), { motivo: why, id: pre + '-crear' }),
         h('label', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--text-body)', cursor: 'pointer' } }, h('input', { type: 'checkbox', checked: todos, onChange: (e) => setTodos(e.target.checked), style: { width: 16, height: 16, accentColor: 'var(--cyan-700)' } }), 'Mostrar también los pasos que no se piden en autoinspección')),
@@ -215,7 +216,7 @@
         lab('Guía', pre + '-gui', sel(pre + '-gui', v.guia, GUIAS, set('guia'))),
         v.seccion === 'Mapa' ? lab('Posición x (0 a 1)', pre + '-x', inp(pre + '-x', v.x, set('x'), '', { inputMode: 'decimal' })) : null,
         v.seccion === 'Mapa' ? lab('Posición y (0 a 1)', pre + '-y', inp(pre + '-y', v.y, set('y'), '', { inputMode: 'decimal' })) : null,
-        lab('OCR', pre + '-ocr', sel(pre + '-ocr', v.ocr, OCR, set('ocr')))),
+        lab('Validación en el celular', pre + '-ocr', h(R().Fragment, null, sel(pre + '-ocr', v.ocr, OCR, set('ocr')), h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, OCR_AYUDA)))),
       lab('Texto de ayuda', pre + '-txt', h('textarea', { id: pre + '-txt', rows: 2, value: v.texto, onChange: (e) => set('texto')(e.target.value), style: Object.assign({}, inS, { height: 'auto', padding: '6px 8px', width: '100%', resize: 'vertical' }) })),
       tried && err ? h('span', { role: 'alert', style: { fontSize: 13, color: 'var(--color-danger)' } }, err) : null,
       h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Posición: fracción del ancho y del alto del ícono superior (frente a la derecha, lado izquierdo arriba). Presencial y virtual guiada no lo piden.'),
@@ -235,7 +236,7 @@
           lab('Sección', pre + '-sec', sel(pre + '-sec', a.seccion, a.seccion === 'Documentos' || a.seccion === 'Extras' ? [[a.seccion, a.seccion]] : (SECC[form] || ['Mapa']).map(x => [x, x]), (v) => setA({ seccion: v, pos: v === 'Mapa' ? (a.pos || [.5, .5]) : null }), why || (a.seccion === 'Documentos' ? 'Los documentos van al final, en vertical' : a.seccion === 'Extras' ? 'Se activa un paso por extra declarado' : ''))),
           a.seccion === 'Mapa' ? lab('Posición x', pre + '-x', inp(pre + '-x', a.pos ? a.pos[0] : '', (v) => setA({ pos: [clamp(v), a.pos ? a.pos[1] : .5] }), why, { type: 'number', step: '0.01', min: '0', max: '1' })) : null,
           a.seccion === 'Mapa' ? lab('Posición y', pre + '-y', inp(pre + '-y', a.pos ? a.pos[1] : '', (v) => setA({ pos: [a.pos ? a.pos[0] : .5, clamp(v)] }), why, { type: 'number', step: '0.01', min: '0', max: '1' })) : null,
-          a.seccion !== 'Documentos' && a.seccion !== 'Extras' ? lab('OCR', pre + '-ocr', sel(pre + '-ocr', a.ocr || '', OCR, (v) => setA({ ocr: v, ayuda: v === 'vin' ? 'vin' : v === 'serie' ? 'serie' : '' }), why)) : null),
+          a.seccion !== 'Documentos' && a.seccion !== 'Extras' ? lab('Validación en el celular', pre + '-ocr', h(R().Fragment, null, sel(pre + '-ocr', a.ocr || '', OCR, (v) => setA({ ocr: v, ayuda: v === 'vin' ? 'vin' : v === 'serie' ? 'serie' : '' }), why), h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, OCR_AYUDA))) : null),
         a.seccion !== 'Documentos' ? lab('Texto de ayuda en el portal', pre + '-txt', h('textarea', { id: pre + '-txt', rows: 2, value: a.texto || '', readOnly: ro, 'aria-disabled': ro ? 'true' : undefined, title: why || undefined, onChange: (e) => setA({ texto: e.target.value }), style: Object.assign({}, inS, { height: 'auto', padding: '6px 8px', width: '100%', resize: 'vertical', background: ro ? 'var(--surface-subtle)' : '#FFFFFF' }) })) : null,
         (a.reemplaza || []).length ? h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Reemplaza a ' + a.reemplaza.length + (a.reemplaza.length === 1 ? ' paso' : ' pasos') + ' desactivados en autoinspección.') : null,
         a.seccion === 'Extras' ? h(SiriusAutoExtras, { form, ro, roWhy: p.roWhy, carroceria: p.carroceria, preset: p.extrasPreset, mensaje: p.extrasMensaje, onMensaje: p.onExtrasMensaje }) : null,
@@ -676,17 +677,117 @@
   function MensajesTipo(p) { const s = p.paso; if (!s) return null; return h(ValidaBloque, { paso: s, form: p.form, why: 'Vista de los mensajes', setA: () => {}, soloMensajes: true }); }
   // Pestaña OCR del panel: dato que lee el paso, «si no se lee, solo avisa» y la política de la v1.8 con una prueba de lectura.
   function OcrPanel(p) { const s = p.paso, a = s.auto, v = Object.assign(validaDe({}, s.guia), a.valida || {}), why = p.why, st = R().useState(''), lec = st[0], setLec = st[1], esp = ESPERADO[a.ocr] || '', res = compara(esp, lec), T = (((AI() || {}).validacion) || {}).precisionOcr || '';
-    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } }, lab('Dato que lee el paso', 'ocr-dato', sel('ocr-dato', a.ocr || '', OCR, (x) => p.setA({ ocr: x, ayuda: x === 'vin' ? 'vin' : x === 'serie' ? 'serie' : '' }), why)),
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } }, lab('Validación en el celular', 'ocr-dato', sel('ocr-dato', a.ocr || '', OCR, (x) => p.setA({ ocr: x, ayuda: x === 'vin' ? 'vin' : x === 'serie' ? 'serie' : '' }), why)),
       a.ocr ? h('label', { htmlFor: 'ocr-avisa', style: { display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 14, color: 'var(--text-body)' } }, h('input', { id: 'ocr-avisa', type: 'checkbox', checked: v.ocrSoloAvisa !== false, 'aria-disabled': why ? 'true' : undefined, title: why || undefined, onChange: (e) => { if (!why) p.setA({ valida: Object.assign({}, v, { ocrSoloAvisa: e.target.checked }) }); }, style: { width: 18, height: 18, margin: 0, accentColor: 'var(--cyan-700)' } }), 'Si no se lee, solo avisa (no rechaza la foto)') : null,
       a.ocr ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8, padding: 12, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' } }, h('div', { style: { display: 'flex', alignItems: 'center', gap: 8 } }, h('b', { style: { fontSize: 14, color: 'var(--text-strong)' } }, 'Política de lectura (v1.8)'), info(T, 'ocr-i')),
         h('ul', { style: { margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.6, color: 'var(--text-body)' } }, h('li', null, 'Votación carácter por carácter entre variantes del recorte (normal, invertido y desplazado ±25).'), h('li', null, a.ocr === 'placa' ? 'La placa se busca en la franja inferior del contorno.' : 'Se lee solo dentro de la franja de la guía.'), h('li', null, 'Se compara con el dato esperado: «Coincide», «Coincide (carácter dudoso)» con hasta 2 caracteres confundibles, o «No coincide».')),
         esp ? lab('Prueba una lectura (esperado: ' + esp + ')', 'ocr-prueba', inp('ocr-prueba', lec, setLec, '', { placeholder: 'Escribe lo que leyó el OCR', autoComplete: 'off' })) : null,
         res ? h('div', { role: 'status' }, chip(res, res === 'No coincide' ? 'warn' : '', 'r')) : null) : h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'Este paso no lee datos.')); }
 
+  // ---------- Etapa LP-4 · F-19 · DEC-304 y DEC-313: «Lectura automática» del paso (Formularios › Pasos de foto) ----------
+  // La propiedad «lectura» del paso es { lector, mapa: { dato: campo }, fijos?: { campo: valor } }. La base lee la foto con ese lector y escribe cada dato
+  // en su campo (solo si está vacío, con procedencia y «por confirmar» según la confianza). Sin la propiedad, el paso usa la regla anterior (vehículos);
+  // con lector vacío o en Borrador, el paso no se lee. Este bloque no toca la propiedad hasta que la persona cambia algo.
+  const LEC_COMPAT = { fecha: ['Fecha'], numero: ['Número', 'Moneda'], moneda: ['Número', 'Moneda'], catalogo: ['Catálogo', 'Opción única'], opcion: ['Catálogo', 'Opción única'], lista: ['Opción múltiple'], codigo: ['Texto', 'Catálogo'], texto: ['Texto', 'Catálogo'], textoLibre: ['Texto', 'Catálogo'], licencia: ['Texto', 'Catálogo'] };
+  const LEC_FIJO = ['Texto', 'Número', 'Moneda', 'Fecha', 'Catálogo', 'Sí/No', 'Opción única', 'Opción múltiple'];
+  const lecDe = (id) => (((window.SIRIUS_DATOS_IA || {}).lectores) || []).find((l) => l.id === id) || null;
+  const lecMotor = (l) => l && l.ejecutor === 'OCR' ? 'OCR' : 'IA';
+  const lecNoSeLee = (l) => !l ? 'no está en Motores de IA › Lectores: no se lee' : l.estado === 'Borrador' ? 'borrador: no se lee' : l.estado === 'Dado de baja' ? 'dado de baja: no se lee' : '';
+  const normTxt = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const LEC_STOP = { del: 1, las: 1, los: 1, por: 1, con: 1, para: 1, una: 1, que: 1, datos: 1, dato: 1 };
+  const LEC_DOC = { licencia: 1, matricula: 1, factura: 1, poliza: 1, permiso: 1, predial: 1, cedula: 1 };
+  const LEC_DEBIL = { numero: 1, fecha: 1, anio: 1, hora: 1, nombre: 1 };
+  const tokens = (s) => normTxt(s).split(/[^a-z0-9]+/).filter((t) => t.length >= 3 && !LEC_STOP[t]);
+  // Sugerencia de campo para cada dato: tipo compatible, nombre parecido y, si el paso lo «Alimenta», un punto más.
+  function lecSugerir(lector, paso, campos) { const out = {}, usados = {}, feeds = (paso && paso.feeds) || [], pre = (k) => String(k).replace(/^[a-z]+_/, ''), tp = tokens(paso && paso.name), tl = tokens(lector.nombre + ' ' + (lector.documento || '')); /* el nombre del paso desempata (p. ej. «matrícula») */
+    const cand = []; (lector.datos || []).forEach((d) => { const ok = LEC_COMPAT[d.tipo] || [], td = tokens(d.nombre + ' ' + d.id.replace(/_/g, ' '));
+      campos.filter((c) => ok.indexOf(c.type) >= 0).forEach((c) => { const tc = tokens(c.label + ' ' + pre(c.key).replace(/_/g, ' ')); let comun = 0; td.forEach((t) => { if (tc.indexOf(t) >= 0) comun += LEC_DEBIL[t] ? 0.3 : 1; });
+        const exacto = pre(c.key) === d.id ? 3 : 0, alim = feeds.indexOf(c.key) >= 0 ? 1.5 : 0, delPaso = tp.some((t) => !LEC_DEBIL[t] && tc.indexOf(t) >= 0) ? 0.5 : 0; if (comun + exacto < 1) return; if (!exacto && tc.some((t) => LEC_DOC[t] && td.indexOf(t) < 0 && tp.indexOf(t) < 0 && tl.indexOf(t) < 0)) return; comun += delPaso; /* un campo de otro documento (p. ej. la licencia) no se sugiere para la matrícula */ /* «fecha», «anio» y «numero» solos no bastan */ cand.push({ d: d.id, k: c.key, sc: comun + exacto + alim }); }); });
+    cand.sort((a, b) => b.sc - a.sc); cand.forEach((x) => { if (out[x.d] || usados[x.k]) return; out[x.d] = x.k; usados[x.k] = 1; });
+    const mapa = {}; (lector.datos || []).forEach((d) => { if (out[d.id]) mapa[d.id] = out[d.id]; }); return mapa; }
+  // Problemas de la lectura de un paso frente a los campos de la versión: campos que no existen y campos que reciben dos datos.
+  function lecProblemas(paso, campos) { const L = paso && paso.lectura; if (!L || typeof L !== 'object') return []; const P = [], ex = {}, cuenta = {}, lb = (k) => { const c = campos.find((x) => x.key === k); return c ? c.label : k; };
+    campos.forEach((c) => { ex[c.key] = 1; });
+    Object.keys(L.mapa || {}).forEach((d) => { const k = L.mapa[d]; if (!k) return; if (!ex[k]) P.push({ tipo: 'falta', k, d, msg: 'El campo «' + k + '» del dato «' + d + '» ya no existe en esta versión' }); (cuenta[k] = cuenta[k] || []).push(d); });
+    Object.keys(L.fijos || {}).forEach((k) => { if (!ex[k]) P.push({ tipo: 'falta', k, msg: 'El campo «' + k + '» del valor fijo ya no existe en esta versión' }); (cuenta[k] = cuenta[k] || []).push('valor fijo'); });
+    Object.keys(cuenta).forEach((k) => { if (cuenta[k].length > 1) P.push({ tipo: 'doble', k, msg: 'El campo «' + lb(k) + '» recibe dos datos de este paso (' + cuenta[k].join(' y ') + ')' }); });
+    return P; }
+  function SiriusLecturaPaso(p) { const s = p.paso || {}, L0 = s.lectura, campos = (p.campos || []).filter((c) => c && c.key), ro = !!p.ro, why = p.roWhy || '', veh = !!p.vehiculos;
+    const sg = R().useState({}), sug = sg[0], setSug = sg[1], lv = R().useState(''), live = lv[0], setLive = lv[1];
+    R().useEffect(() => { setSug({}); }, [s.id]);
+    const lectores = ((window.SIRIUS_DATOS_IA || {}).lectores) || [], tiene = L0 !== undefined && L0 !== null, lecId = tiene ? String(L0.lector || '') : '', lector = lecId ? lecDe(lecId) : null;
+    const val = !tiene ? (veh ? '__regla' : '__sin') : lecId ? lecId : '__sin';
+    const opts = [].concat(veh ? [['__regla', 'Regla anterior (vehículos)']] : [], [['__sin', 'Sin lectura']]);
+    const etq = (l) => l.nombre + ' · ' + lecMotor(l) + ' · ' + l.uso + (lecNoSeLee(l) ? ' · ' + lecNoSeLee(l) : '');
+    const vig = lectores.filter((l) => l.estado === 'Vigente'), bor = lectores.filter((l) => l.estado === 'Borrador'), baja = lectores.filter((l) => l.estado === 'Dado de baja' && l.id === lecId);
+    const mapa = (tiene && L0.mapa && typeof L0.mapa === 'object') ? L0.mapa : {}, fijos = (tiene && L0.fijos && typeof L0.fijos === 'object') ? L0.fijos : {};
+    const cambiar = (nuevo, txt) => { if (ro || !p.onCambio) return; p.onCambio(nuevo, txt); setLive(txt || ''); };
+    const conMapa = (m, f) => { const n = Object.assign({}, L0 || {}, { lector: lecId, mapa: m }); if (f && Object.keys(f).length) n.fijos = f; else delete n.fijos; return n; };
+    const elegir = (v) => { if (v === val) return; if (v === '__regla') { setSug({}); cambiar(null, 'Lectura automática: regla anterior (vehículos)'); return; }
+      if (v === '__sin') { setSug({}); cambiar(Object.keys(fijos).length ? { lector: '', mapa: {}, fijos } : { lector: '', mapa: {} }, 'Lectura automática: sin lectura'); return; }
+      const l = lecDe(v); if (!l) return; const m = lecSugerir(l, s, campos), mk = {}; Object.keys(m).forEach((d) => { mk[d] = true; }); setSug(mk);
+      const n = { lector: v, mapa: m }; if (Object.keys(fijos).length) n.fijos = fijos; cambiar(n, 'Lector «' + l.nombre + '»: ' + Object.keys(m).length + ' de ' + (l.datos || []).length + ' datos con campo sugerido' + (lecNoSeLee(l) ? '; ' + lecNoSeLee(l) : '')); };
+    const ponCampo = (d, k) => { const m = {}; let puesto = false; Object.keys(mapa).forEach((x) => { if (x === d) { if (k) m[x] = k; puesto = true; } else m[x] = mapa[x]; }); if (!puesto && k) m[d] = k;
+      setSug((o) => { const n = Object.assign({}, o); delete n[d]; return n; }); const c = campos.find((x) => x.key === k); cambiar(conMapa(m, fijos), k ? 'Dato «' + d + '» → ' + (c ? c.label : k) : 'Dato «' + d + '»: no usar'); };
+    const ponFijos = (f, txt) => cambiar(conMapa(Object.assign({}, mapa), f), txt);
+    const lb = (k) => { const c = campos.find((x) => x.key === k); return c ? c.label : k; };
+    const problemas = lecProblemas(s, campos), faltan = {}; problemas.filter((x) => x.tipo === 'falta').forEach((x) => { faltan[x.k] = 1; });
+    const datos = lector ? (lector.datos || []).slice() : []; Object.keys(mapa).forEach((d) => { if (!datos.some((x) => x.id === d)) datos.push({ id: d, nombre: d, tipo: '', huerfano: true }); });
+    const usadoPor = (k, d) => Object.keys(mapa).find((x) => x !== d && mapa[x] === k);
+    const thS = { padding: '8px 10px', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', textAlign: 'left', background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-subtle)' };
+    const tdS = { padding: '8px 10px', fontSize: 14, color: 'var(--text-body)', verticalAlign: 'top', borderTop: '1px solid var(--border-subtle)' };
+    const selS = (bad) => Object.assign({}, inS, { width: '100%', height: 36, background: ro ? 'var(--surface-subtle)' : '#FFFFFF', border: '1.5px solid ' + (bad ? 'var(--color-danger)' : 'var(--input-outlined-border, #8a99ab)'), cursor: ro ? 'not-allowed' : 'pointer' });
+    const nota = (txt, color) => h('span', { style: { fontSize: 12, fontWeight: 700, color: color || 'var(--text-muted)' } }, txt);
+    const filas = datos.map((d) => { const k = mapa[d.id] || '', ok = LEC_COMPAT[d.tipo] || null, falta = k && faltan[k], comp = campos.filter((c) => !ok || ok.indexOf(c.type) >= 0), cur = k ? campos.find((c) => c.key === k) : null, id = 'lec-c-' + d.id;
+      const op = [['', 'No usar']].concat(comp.map((c) => { const u = usadoPor(c.key, d.id); return [c.key, c.label + ' (' + c.key + ')' + (u ? ' · ya recibe «' + u + '»' : ''), !!u]; }));
+      if (k && !comp.some((c) => c.key === k)) op.push([k, (cur ? cur.label + ' (' + k + ') · tipo ' + cur.type + ', no compatible' : k + ' · no existe en esta versión'), false]);
+      return h('tr', { key: d.id, 'data-lec-dato': d.id },
+        h('td', { style: tdS }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: 2 } }, h('span', { style: { fontWeight: 700, color: 'var(--text-strong)' } }, d.nombre), h('code', { style: { fontSize: 12, color: 'var(--text-muted)' } }, d.id + (d.tipo ? ' · ' + d.tipo : '')), d.huerfano ? nota('El lector ya no tiene este dato', '#8a5a00') : null)),
+        h('td', { style: Object.assign({}, tdS, { minWidth: 220 }) }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+          h('select', { id, 'aria-label': 'Campo para «' + d.nombre + '»', value: k, 'aria-disabled': ro ? 'true' : undefined, 'data-motivo': ro ? why || undefined : undefined, 'aria-invalid': falta ? 'true' : undefined, onChange: (e) => { if (!ro) ponCampo(d.id, e.target.value); }, style: selS(falta) },
+            op.map(([v, t, dis]) => h('option', { key: v || '_', value: v, disabled: !!dis }, t))),
+          sug[d.id] && k ? nota('sugerido', 'var(--cyan-700, #00718F)') : null, falta ? nota('El campo «' + k + '» ya no existe en esta versión: no se publica', 'var(--color-danger)') : null))); });
+    const fijoKeys = Object.keys(fijos), fCampos = campos.filter((c) => LEC_FIJO.indexOf(c.type) >= 0);
+    const filasF = fijoKeys.map((k, i) => { const c = campos.find((x) => x.key === k), falta = faltan[k], idc = 'lec-f-c-' + i, idv = 'lec-f-v-' + i, vv = fijos[k] == null ? '' : String(fijos[k]);
+      const renombrar = (nk) => { if (!nk || nk === k || fijos[nk] !== undefined) return; const f = {}; fijoKeys.forEach((x) => { f[x === k ? nk : x] = fijos[x]; }); ponFijos(f, 'Valor fijo: ' + lb(nk)); };
+      const opsV = c && (c.type === 'Sí/No' ? ['Sí', 'No'] : (c.opts || []));
+      return h('div', { key: k, 'data-lec-fijo': k, style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8 } },
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 220px', minWidth: 0 } }, h('label', { htmlFor: idc, style: { fontSize: 12, fontWeight: 700, color: 'var(--text-strong)' } }, 'Campo'),
+          h('select', { id: idc, value: k, 'aria-disabled': ro ? 'true' : undefined, 'aria-invalid': falta ? 'true' : undefined, onChange: (e) => { if (!ro) renombrar(e.target.value); }, style: selS(falta) }, (c ? [] : [h('option', { key: k, value: k }, k + ' · no existe en esta versión')]).concat(fCampos.map((x) => h('option', { key: x.key, value: x.key, disabled: x.key !== k && (fijos[x.key] !== undefined || Object.values(mapa).indexOf(x.key) >= 0) }, x.label + ' (' + x.key + ')'))))),
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 180px', minWidth: 0 } }, h('label', { htmlFor: idv, style: { fontSize: 12, fontWeight: 700, color: 'var(--text-strong)' } }, 'Valor'),
+          opsV && opsV.length ? h('select', { id: idv, value: vv, 'aria-disabled': ro ? 'true' : undefined, onChange: (e) => { if (!ro) ponFijos(Object.assign({}, fijos, { [k]: e.target.value }), 'Valor fijo: ' + lb(k) + ' = ' + e.target.value); }, style: selS(false) }, [h('option', { key: '_', value: '' }, 'Elige')].concat(opsV.map((o) => h('option', { key: o, value: o }, o))))
+            : h('input', { id: idv, value: vv, readOnly: ro, onChange: (e) => { if (!ro) ponFijos(Object.assign({}, fijos, { [k]: e.target.value }), null); }, style: Object.assign({}, inS, { width: '100%', height: 36 }) })),
+        ro ? null : btn('Quitar', () => { const f = Object.assign({}, fijos); delete f[k]; ponFijos(f, 'Se quitó el valor fijo de ' + lb(k)); }, { aria: 'Quitar el valor fijo de ' + lb(k) }),
+        falta ? h('span', { style: { flexBasis: '100%', fontSize: 12, fontWeight: 700, color: 'var(--color-danger)' } }, 'El campo «' + k + '» ya no existe en esta versión: no se publica') : null); });
+    const libreFijo = fCampos.find((c) => fijos[c.key] === undefined && Object.values(mapa).indexOf(c.key) < 0);
+    const motorTxt = lector ? (lector.ejecutor === 'OCR' ? 'OCR del navegador' : 'IA · ' + (lector.funcion || 'lectura-ia')) + ' · ' + lector.motor + ' · uso: ' + lector.uso + ' · versión ' + lector.version : '';
+    const aviso = lecId ? lecNoSeLee(lector) : '';
+    return h('div', { role: 'group', 'aria-labelledby': 'lec-t', 'data-lectura-paso': s.id, style: { display: 'flex', flexDirection: 'column', gap: 10, padding: 16, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)' } },
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 2 } }, h('span', { id: 'lec-t', style: { fontSize: 15, fontWeight: 700, color: 'var(--text-strong)' } }, 'Lectura automática'),
+        h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'El lector que lee la foto en SIRIUS y a qué campo va cada dato. Solo se escribe en campos vacíos, con su procedencia y «por confirmar» según la confianza.')),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, maxWidth: 560 } }, h('label', { htmlFor: 'lec-lector', style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, 'Lector'),
+        h('select', { id: 'lec-lector', value: val, 'aria-disabled': ro ? 'true' : undefined, 'data-motivo': ro ? why || undefined : undefined, 'aria-describedby': 'lec-lector-a', onChange: (e) => { if (!ro) elegir(e.target.value); }, style: selS(false) },
+          opts.map(([v, t]) => h('option', { key: v, value: v }, t)),
+          vig.length ? h('optgroup', { label: 'Vigentes' }, vig.map((l) => h('option', { key: l.id, value: l.id }, etq(l)))) : null,
+          bor.length ? h('optgroup', { label: 'En borrador (no se leen)' }, bor.map((l) => h('option', { key: l.id, value: l.id }, etq(l)))) : null,
+          baja.length ? h('optgroup', { label: 'Dados de baja' }, baja.map((l) => h('option', { key: l.id, value: l.id }, etq(l)))) : null,
+          lecId && !lector ? h('option', { value: lecId }, lecId + ' · no está en Motores de IA') : null),
+        h('span', { id: 'lec-lector-a', style: { fontSize: 12, color: 'var(--text-muted)' } }, val === '__regla' ? 'Sin la propiedad «lectura»: el paso sigue con la regla anterior de vehículos.' : val === '__sin' ? 'El paso no se lee: la foto queda como evidencia.' : motorTxt)),
+      aviso ? h('div', { role: 'note', 'data-lec-aviso': '1', style: { padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--color-warning-bg, #FFF4DB)', fontSize: 13, fontWeight: 700, color: '#8a5a00' } }, '«' + aviso + '»: hasta que el lector esté Vigente en Motores de IA › Lectores, la foto queda como evidencia.') : null,
+      lector && /nálisis/.test(lector.uso || '') ? h('div', { role: 'note', style: { padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--color-brand-wash)', fontSize: 13, color: 'var(--text-strong)' } }, 'Los hallazgos de severidad Alta o Media se registran como controles.') : null,
+      datos.length ? h('div', { style: { overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' } }, h('table', { 'aria-label': 'Mapeo de los datos del lector a los campos', style: { width: '100%', borderCollapse: 'collapse' } },
+        h('thead', null, h('tr', null, h('th', { scope: 'col', style: thS }, 'Dato del lector'), h('th', { scope: 'col', style: thS }, 'Campo de este formulario'))), h('tbody', null, filas))) : null,
+      lecId ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } }, h('span', { style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, 'Valores fijos (opcional)'),
+        h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Se escriben si el documento se leyó; por ejemplo, «Matrícula o registro» = Sí.'),
+        fijoKeys.length ? filasF : null,
+        ro ? null : h('div', null, btn('Agregar valor fijo', () => { if (!libreFijo) return; ponFijos(Object.assign({}, fijos, { [libreFijo.key]: '' }), 'Valor fijo agregado: ' + libreFijo.label); }, { motivo: libreFijo ? '' : 'No quedan campos libres', aria: 'Agregar un valor fijo' }))) : null,
+      problemas.length ? h('ul', { 'data-lec-problemas': String(problemas.length), style: { margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--color-danger)' } }, problemas.map((x, i) => h('li', { key: i }, x.msg + (x.tipo === 'falta' ? ': no se publica.' : '.')))) : null,
+      h('span', { role: 'status', 'aria-live': 'polite', style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, live)); }
+
   // Copia de los extras del archivo: el selector de escenas la repone (lo editado en Catálogos vive solo en la sesión).
   const BASE_EXTRAS = AI() && AI().extras ? clone(AI().extras.atributos || []) : null;
   function reset() { const A = AI(); if (A && A.extras && BASE_EXTRAS) A.extras.atributos = clone(BASE_EXTRAS); APAR = null; AHIST.length = 0; }
-  window.SiriusAuto = { reset, contraste, mensajeExtras, validaDe, compara, docsBienvenida, config, aplicar, modelo, listaForm, extrasDe, guiaDe, guiaTxt, px, caja, lugaresDe, ayudaSvg, SiriusAutoPasos, SiriusAutoPaso, SiriusAyudaVin };
+  window.SiriusAuto = { reset, contraste, mensajeExtras, validaDe, compara, docsBienvenida, config, aplicar, modelo, listaForm, extrasDe, guiaDe, guiaTxt, px, caja, lugaresDe, ayudaSvg, SiriusAutoPasos, SiriusAutoPaso, SiriusAyudaVin, lecSugerir, lecProblemas, lecDe, lecMotor, lecNoSeLee, LEC_COMPAT };
   window.SiriusAutoPasos = SiriusAutoPasos; window.SiriusAutoPaso = SiriusAutoPaso; window.SiriusAyudaVin = SiriusAyudaVin;
-  window.SiriusAutoExtras = SiriusAutoExtras; window.SiriusAutoConfig = SiriusAutoConfig; window.SiriusPromptsPaso = SiriusPromptsPaso; window.SiriusAutoTaller = SiriusAutoTaller;
+  window.SiriusAutoExtras = SiriusAutoExtras; window.SiriusAutoConfig = SiriusAutoConfig; window.SiriusPromptsPaso = SiriusPromptsPaso; window.SiriusAutoTaller = SiriusAutoTaller; window.SiriusLecturaPaso = SiriusLecturaPaso;
 })();

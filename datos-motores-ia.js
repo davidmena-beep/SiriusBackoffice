@@ -1,4 +1,8 @@
-// SIRIUS · Datos de Motores de IA (BO-24) · v1.14 Borrador
+// SIRIUS · Datos de Motores de IA (BO-24) · v1.18
+// v1.18 (28/11/26, etapa LP-3 · F-19 · DEC-304 · DEC-313): copia de lo publicado en la base (SQL 106 a 111): `version`, `lectores` (14: los documentos
+//   o fotos que lee SIRIUS, con sus datos, motor, función, instrucción, análisis, controles y umbrales), `reglasLectores`, `tiposDeDato`, CNX-01
+//   actualizada (Google Gemini, modo Pruebas) y CNX-10 nueva (OCR en el navegador). `pasosConLectura` es la copia de los pasos que hoy usan cada
+//   lector: Motores de IA › Lectores la usa para «Usado en» solo si no tiene SIRIUS_FORMULARIOS de la base. Versión igual a la base: manda la base.
 // v1.14 (30/10/26, bloque S, envío S2b): IA-05 redacta las 12 observaciones por capítulo del ajuste F3 (DEC-067) e IA-04 aporta como
 //   evidencia los mapas de referencia por amenaza y las rutas a bomberos y UPC (DEC-070). Requiere el ajuste F3 de la plantilla.
 // Preparado en asesoría el 21/10/26 a partir del kernel de IA de Aseguradora del Sur.
@@ -41,6 +45,7 @@
 // Las claves de campo coinciden con las plantillas "Ubicación – Ramos Generales" v1 (rg_…) y "Vehículos livianos" v1 (veh_…).
 
 window.SIRIUS_DATOS_IA = {
+  version: "1.18",
   compania: "Aseguradora del Sur",
 
   // Umbrales globales de confianza (parametrizables por motor y por campo)
@@ -252,33 +257,56 @@ window.SIRIUS_DATOS_IA = {
   // ───────────────────────── Conexiones de IA ─────────────────────────
   conexiones: [
     {
-      codigo: "CNX-01",
-      contieneDatosPersonales: true,
-      motivoDatosPersonales: "Procesa documentos y textos con nombres, números de identificación y el representante legal (IA-03, IA-05 e IA-06)",
-      nombre: "Modelo de lenguaje con visión",
-      servicio: "Por definir",
-      modelo: "Por definir",
-      capacidades: ["Texto", "Imágenes", "Documentos PDF"],
-      retencionDatos: "Por confirmar con el área legal (LOPDP)",
-      ubicacionProcesamiento: "Por confirmar",
-      estado: "Sin configurar",
-      tipoConexion: "Modelo de lenguaje",
-      tarifaEstimada: "Por definir",
-      notaTarifa: "Costo por uso del modelo; con ella se calcula el costo estimado de los indicadores.",
-      modo: "Simulada",
-      configuracion: {
-        acceso: { endpoint: "Por definir", autenticacion: "Por definir", referenciaSecreto: "Por definir" },
-        funcionamiento: { tiempoEsperaSeg: 60, reintentos: 2, limitePorMinuto: "Por definir", cache: "Sin caché" },
-        costo: { presupuestoMensual: "Por definir", alertaPresupuestoPct: 80 },
-        propios: [
-          { campo: "Modelo", valor: "Por definir" },
-          { campo: "Versión del modelo", valor: "Por definir" },
-          { campo: "Temperatura", valor: "0,2", nota: "Valor por defecto para extracción y lectura; editable" },
-          { campo: "Máximo de salida", valor: "Por definir" },
-          { campo: "Modelo alterno si falla", valor: "Ninguno", nota: "Si no hay alterno, el campo queda para captura manual" },
-          { campo: "Capacidades", valor: "Texto, Imágenes, Documentos PDF" },
+      "modo": "Pruebas",
+      "codigo": "CNX-01",
+      "estado": "Configurada",
+      "modelo": "Flash-Lite más reciente; si no responde en 40 s, Flash más reciente",
+      "nombre": "Modelo de lenguaje con visión",
+      "servicio": "Google Gemini (Google AI Studio)",
+      "notaTarifa": "Costo por uso del modelo; con ella se calcula el costo estimado de los indicadores.",
+      "capacidades": [
+        "Texto",
+        "Imágenes",
+        "Documentos PDF"
+      ],
+      "notaPruebas": "Clave de una cuenta personal en nivel gratuito: Google puede usar el contenido. Solo fotos de prueba hasta F-21.",
+      "tipoConexion": "Modelo de lenguaje",
+      "configuracion": {
+        "costo": {
+          "presupuestoMensual": "Por definir (F-21)",
+          "alertaPresupuestoPct": 80
+        },
+        "acceso": {
+          "endpoint": "Funciones de Supabase lectura-tablero y lectura-ia",
+          "autenticacion": "Sesión del usuario interno (es_interno)",
+          "referenciaSecreto": "GEMINI_API_KEY (Supabase › Edge Functions › Secrets)"
+        },
+        "propios": [
+          {
+            "campo": "Modelo",
+            "valor": "gemini Flash-Lite → Flash (o MODELO_TABLERO / MODELO_LECTURA)"
+          },
+          {
+            "campo": "Temperatura",
+            "valor": "0"
+          },
+          {
+            "campo": "Razonamiento",
+            "valor": "Bajo"
+          }
         ],
+        "funcionamiento": {
+          "cache": "Sin caché",
+          "reintentos": 3,
+          "limitePorMinuto": "Según el nivel de la clave",
+          "tiempoEsperaSeg": 135
+        }
       },
+      "retencionDatos": "Por confirmar con el área legal (LOPDP)",
+      "tarifaEstimada": "Nivel gratuito (pruebas)",
+      "motivoDatosPersonales": "Procesa documentos y textos con nombres, números de identificación y el representante legal (IA-03, IA-05 e IA-06)",
+      "ubicacionProcesamiento": "Por confirmar",
+      "contieneDatosPersonales": true
     },
     {
       codigo: "CNX-02",
@@ -507,6 +535,52 @@ window.SIRIUS_DATOS_IA = {
           { campo: "Mapeo de la respuesta", valor: "Catálogo conectado de Administración › Catálogos (un registro que deja de venir de la fuente queda Inactivo)" },
         ],
       },
+    },
+    {
+      "modo": "Pruebas",
+      "codigo": "CNX-10",
+      "estado": "Configurada",
+      "modelo": "ch_PP-OCRv4 det + rec",
+      "nombre": "Lectura OCR en el navegador (PP-OCRv4)",
+      "opcional": false,
+      "servicio": "PP-OCRv4 (ONNX) en el navegador de los usuarios internos",
+      "notaTarifa": "Producción: lectura en el servidor al recibir la foto (F-11)",
+      "capacidades": [
+        "Imágenes"
+      ],
+      "tipoConexion": "Motor local",
+      "configuracion": {
+        "costo": {
+          "presupuestoMensual": "No aplica",
+          "alertaPresupuestoPct": 80
+        },
+        "acceso": {
+          "endpoint": "https://davidmena-beep.github.io/AppInspector/ocr/modelos/",
+          "autenticacion": "No aplica",
+          "referenciaSecreto": "No aplica"
+        },
+        "propios": [
+          {
+            "campo": "Motor",
+            "valor": "PP-OCRv4"
+          },
+          {
+            "campo": "Ejecución",
+            "valor": "Web Worker (segundo plano)"
+          }
+        ],
+        "funcionamiento": {
+          "cache": "Modelos en la caché del navegador",
+          "reintentos": 3,
+          "limitePorMinuto": "Una foto a la vez por navegador",
+          "tiempoEsperaSeg": 120
+        }
+      },
+      "retencionDatos": "No retiene: procesa en el navegador",
+      "tarifaEstimada": "Sin costo por foto",
+      "motivoDatosPersonales": "Lee matrículas y licencias; la foto no sale del navegador",
+      "ubicacionProcesamiento": "Navegador del usuario interno (Back-office)",
+      "contieneDatosPersonales": true
     },
   ],
   // Fuentes internas de IA-04 (no son conexiones): "Cálculo geográfico" (distancias al mar y a ríos sobre capas geográficas del catálogo)
@@ -1072,6 +1146,1041 @@ window.SIRIUS_DATOS_IA = {
       documentosBase: [],
       instrucciones: { estado: "No aplica", origen: "Son fuentes de datos, no instrucciones", texto: "" },
     },
+  ],
+
+  // ───────────────────── Lectores (etapa LP-3 · DEC-304 y DEC-313) ─────────────────────
+  // Copia de SIRIUS_DATOS_IA 1.18 de la base. Un lector define un documento o foto que SIRIUS lee: sus datos (id, nombre, tipo), el motor al que
+  // pertenece, quién lo lee (ejecutor OCR en el navegador con CNX-10, o IA con la función lectura-ia y CNX-01), la instrucción, el análisis, los
+  // controles y los umbrales. Cada paso de foto elige su lector en Formularios (propiedad «lectura» del paso). Se administran en Motores de IA › Lectores.
+  lectores: [
+    {
+      "id": "LEC-VEH-MATRICULA",
+      "uso": "Datos",
+      "nota": "Reglas validadas en la v16 (DEC-286 a DEC-294): mayúsculas sin tildes, catálogos con equivalencias y recomendaciones, «por confirmar» por posición, controles de año, placa, VIN, marca y caducidad.",
+      "datos": [
+        {
+          "id": "placa",
+          "tipo": "codigo",
+          "nombre": "Placa"
+        },
+        {
+          "id": "vin",
+          "tipo": "codigo",
+          "nombre": "VIN (chasis)"
+        },
+        {
+          "id": "motor",
+          "tipo": "codigo",
+          "nombre": "Número de motor"
+        },
+        {
+          "id": "marca",
+          "tipo": "catalogo",
+          "nombre": "Marca"
+        },
+        {
+          "id": "modelo",
+          "tipo": "catalogo",
+          "nombre": "Modelo"
+        },
+        {
+          "id": "anio_modelo",
+          "tipo": "numero",
+          "nombre": "Año modelo"
+        },
+        {
+          "id": "color1",
+          "tipo": "catalogo",
+          "nombre": "Color"
+        },
+        {
+          "id": "clase",
+          "tipo": "catalogo",
+          "nombre": "Clase de vehículo"
+        },
+        {
+          "id": "tipo",
+          "tipo": "catalogo",
+          "nombre": "Tipo de vehículo"
+        },
+        {
+          "id": "cilindraje",
+          "tipo": "numero",
+          "nombre": "Cilindraje"
+        },
+        {
+          "id": "pasajeros",
+          "tipo": "numero",
+          "nombre": "Pasajeros"
+        },
+        {
+          "id": "combustible",
+          "tipo": "catalogo",
+          "nombre": "Combustible"
+        },
+        {
+          "id": "pais",
+          "tipo": "catalogo",
+          "nombre": "País de origen"
+        },
+        {
+          "id": "ramv",
+          "tipo": "codigo",
+          "nombre": "RAMV / CPN"
+        },
+        {
+          "id": "identificacion",
+          "tipo": "codigo",
+          "nombre": "Identificación del propietario"
+        },
+        {
+          "id": "propietario",
+          "tipo": "texto",
+          "nombre": "Propietario"
+        },
+        {
+          "id": "anio_matricula",
+          "tipo": "numero",
+          "nombre": "Año de la matrícula"
+        },
+        {
+          "id": "uso",
+          "tipo": "catalogo",
+          "nombre": "Uso (clase de transporte)"
+        },
+        {
+          "id": "provincia",
+          "tipo": "texto",
+          "nombre": "Provincia"
+        },
+        {
+          "id": "canton",
+          "tipo": "catalogo",
+          "nombre": "Cantón de matriculación"
+        },
+        {
+          "id": "fecha_emision",
+          "tipo": "fecha",
+          "nombre": "Fecha de emisión"
+        },
+        {
+          "id": "fecha_caduca",
+          "tipo": "fecha",
+          "nombre": "Fecha de caducidad"
+        }
+      ],
+      "motor": "IA-03-VL",
+      "acepta": [
+        "foto"
+      ],
+      "estado": "Vigente",
+      "nombre": "Matrícula del vehículo",
+      "version": "1",
+      "conexion": "CNX-10",
+      "ejecutor": "OCR",
+      "umbrales": {
+        "asignar": 0,
+        "porConfirmar": 0
+      },
+      "controles": [],
+      "documento": "Matrícula vehicular (ANT, ATT, ATM), frente y reverso",
+      "prioridad": 1,
+      "tipoLectura": "matricula",
+      "controlesHeredados": true
+    },
+    {
+      "id": "LEC-LICENCIA",
+      "uso": "Datos",
+      "nota": "DEC-289: titular, identificación (cédula validada), categoría y vigencia; alerta de licencia vencida.",
+      "datos": [
+        {
+          "id": "titular",
+          "tipo": "texto",
+          "nombre": "Titular"
+        },
+        {
+          "id": "identificacion",
+          "tipo": "codigo",
+          "nombre": "Número de licencia (cédula)"
+        },
+        {
+          "id": "categoria",
+          "tipo": "licencia",
+          "nombre": "Categoría"
+        },
+        {
+          "id": "vigencia",
+          "tipo": "fecha",
+          "nombre": "Vigencia"
+        }
+      ],
+      "motor": "IA-03-VL",
+      "acepta": [
+        "foto"
+      ],
+      "estado": "Vigente",
+      "nombre": "Licencia de conducir",
+      "version": "1",
+      "conexion": "CNX-10",
+      "ejecutor": "OCR",
+      "umbrales": {
+        "asignar": 0,
+        "porConfirmar": 0
+      },
+      "controles": [],
+      "documento": "Licencia ANT (formato nuevo y anterior), frente y reverso",
+      "prioridad": 1,
+      "tipoLectura": "licencia",
+      "controlesHeredados": true
+    },
+    {
+      "id": "LEC-PLACA",
+      "uso": "Datos",
+      "datos": [
+        {
+          "id": "placa",
+          "tipo": "codigo",
+          "nombre": "Placa"
+        }
+      ],
+      "motor": "IA-02-VL",
+      "acepta": [
+        "foto"
+      ],
+      "estado": "Vigente",
+      "nombre": "Placa en la foto",
+      "version": "1",
+      "conexion": "CNX-10",
+      "ejecutor": "OCR",
+      "umbrales": {
+        "asignar": 0,
+        "porConfirmar": 0
+      },
+      "controles": [],
+      "documento": "Foto del frente o de la parte trasera",
+      "prioridad": 2,
+      "tipoLectura": "placa",
+      "controlesHeredados": true
+    },
+    {
+      "id": "LEC-KM",
+      "uso": "Datos",
+      "datos": [
+        {
+          "id": "km",
+          "tipo": "numero",
+          "nombre": "Kilometraje"
+        }
+      ],
+      "motor": "IA-02-VL",
+      "acepta": [
+        "foto"
+      ],
+      "estado": "Vigente",
+      "nombre": "Kilometraje",
+      "version": "1",
+      "conexion": "CNX-10",
+      "ejecutor": "OCR",
+      "umbrales": {
+        "asignar": 0,
+        "porConfirmar": 0
+      },
+      "controles": [],
+      "documento": "Foto del odómetro",
+      "prioridad": 1,
+      "tipoLectura": "km",
+      "controlesHeredados": true
+    },
+    {
+      "id": "LEC-VIN",
+      "uso": "Datos",
+      "nota": "Se contrasta con la matrícula (control «el VIN de la foto no coincide»); no precarga.",
+      "datos": [
+        {
+          "id": "vin",
+          "tipo": "codigo",
+          "nombre": "VIN"
+        }
+      ],
+      "motor": "IA-02-VL",
+      "acepta": [
+        "foto"
+      ],
+      "estado": "Vigente",
+      "nombre": "VIN en la foto",
+      "version": "1",
+      "conexion": "CNX-10",
+      "ejecutor": "OCR",
+      "umbrales": {
+        "asignar": 0,
+        "porConfirmar": 0
+      },
+      "controles": [],
+      "documento": "VIN grabado, plaqueta o sticker",
+      "prioridad": 1,
+      "tipoLectura": "vin",
+      "controlesHeredados": true
+    },
+    {
+      "id": "LEC-TABLERO",
+      "uso": "Datos",
+      "nota": "DEC-300: función lectura-tablero v5 (Gemini Flash-Lite y Flash).",
+      "datos": [
+        {
+          "id": "tablero_encendido",
+          "tipo": "opcion",
+          "nombre": "Tablero encendido"
+        },
+        {
+          "id": "check_engine",
+          "tipo": "opcion",
+          "nombre": "Check engine"
+        },
+        {
+          "id": "abs",
+          "tipo": "opcion",
+          "nombre": "ABS"
+        },
+        {
+          "id": "airbag",
+          "tipo": "opcion",
+          "nombre": "Airbag"
+        },
+        {
+          "id": "presion_aceite",
+          "tipo": "opcion",
+          "nombre": "Presión de aceite"
+        },
+        {
+          "id": "bateria",
+          "tipo": "opcion",
+          "nombre": "Batería"
+        },
+        {
+          "id": "temperatura",
+          "tipo": "opcion",
+          "nombre": "Temperatura"
+        },
+        {
+          "id": "frenos",
+          "tipo": "opcion",
+          "nombre": "Frenos"
+        },
+        {
+          "id": "otros",
+          "tipo": "lista",
+          "nombre": "Otros testigos encendidos"
+        }
+      ],
+      "motor": "IA-02-VL",
+      "acepta": [
+        "foto"
+      ],
+      "estado": "Vigente",
+      "nombre": "Testigos del tablero",
+      "funcion": "lectura-tablero",
+      "version": "1",
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "umbrales": {
+        "asignar": 0,
+        "porConfirmar": 0
+      },
+      "controles": [],
+      "documento": "Foto del tablero de instrumentos encendido",
+      "prioridad": 1,
+      "tipoLectura": "tablero",
+      "controlesHeredados": true
+    },
+    {
+      "id": "LEC-EQ-PLACA-FAB",
+      "uso": "Datos",
+      "nota": "Se activa en LP-2 (función lectura-ia y cola v103).",
+      "datos": [
+        {
+          "id": "serie_chasis",
+          "tipo": "codigo",
+          "nombre": "Número de serie o chasis"
+        },
+        {
+          "id": "fabricante",
+          "tipo": "catalogo",
+          "nombre": "Fabricante (marca)"
+        },
+        {
+          "id": "modelo",
+          "tipo": "catalogo",
+          "nombre": "Modelo"
+        },
+        {
+          "id": "anio_fabricacion",
+          "tipo": "numero",
+          "nombre": "Año de fabricación"
+        },
+        {
+          "id": "peso_operativo",
+          "tipo": "numero",
+          "nombre": "Peso operativo (kg)"
+        },
+        {
+          "id": "numero_motor",
+          "tipo": "codigo",
+          "nombre": "Número de motor"
+        },
+        {
+          "id": "capacidad",
+          "tipo": "textoLibre",
+          "nombre": "Capacidad"
+        }
+      ],
+      "motor": "IA-03",
+      "acepta": [
+        "foto"
+      ],
+      "estado": "Vigente",
+      "nombre": "Placa del fabricante",
+      "funcion": "lectura-ia",
+      "version": "1",
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "umbrales": {
+        "asignar": 90,
+        "porConfirmar": 60
+      },
+      "controles": [
+        {
+          "dato": "serie_chasis",
+          "tipo": "distinto",
+          "contra": "serie",
+          "titulo": "Lectura: serie o chasis distinto al declarado",
+          "comparar": "parecido",
+          "severidad": "Alta"
+        }
+      ],
+      "documento": "Placa metálica del fabricante de la máquina",
+      "prioridad": 1,
+      "tipoLectura": "ia",
+      "instrucciones": "Es la placa metálica del fabricante de una máquina (equipo pesado, agrícola o de izaje). Transcribe cada dato carácter por carácter, sin inventar. El número de serie puede figurar como Serial No., S/N, Serie, Chasis, PIN o Product Identification Number. El año puede figurar como Year, Año o Model Year. El peso, como Operating weight, Peso operativo o Mass, en kilogramos.",
+      "controlesHeredados": false
+    },
+    {
+      "id": "LEC-EQ-MATRICULA",
+      "uso": "Datos",
+      "nota": "Documento formal: los textos en MAYÚSCULAS y sin tildes (DEC-292). Prioridad 2: si la placa del fabricante da otro valor, manda la matrícula. Se activa en LP-2.",
+      "datos": [
+        {
+          "id": "matricula",
+          "tipo": "codigo",
+          "nombre": "Número de matrícula"
+        },
+        {
+          "id": "anio_matricula",
+          "tipo": "numero",
+          "nombre": "Año de la matrícula"
+        },
+        {
+          "id": "propietario",
+          "tipo": "texto",
+          "nombre": "Propietario"
+        },
+        {
+          "id": "identificacion",
+          "tipo": "codigo",
+          "nombre": "Cédula o RUC del propietario"
+        },
+        {
+          "id": "fecha_emision",
+          "tipo": "fecha",
+          "nombre": "Fecha de emisión"
+        },
+        {
+          "id": "caduca",
+          "tipo": "fecha",
+          "nombre": "Fecha de caducidad"
+        },
+        {
+          "id": "avaluo",
+          "tipo": "moneda",
+          "nombre": "Avalúo"
+        },
+        {
+          "id": "condicion",
+          "tipo": "texto",
+          "nombre": "Condición"
+        },
+        {
+          "id": "registro",
+          "tipo": "opcion",
+          "nombre": "Registro (matrícula o trámite)"
+        },
+        {
+          "id": "especie",
+          "tipo": "codigo",
+          "nombre": "Número de especie"
+        },
+        {
+          "id": "clase",
+          "tipo": "catalogo",
+          "nombre": "Clase de máquina"
+        },
+        {
+          "id": "marca",
+          "tipo": "catalogo",
+          "nombre": "Marca"
+        },
+        {
+          "id": "modelo",
+          "tipo": "catalogo",
+          "nombre": "Modelo"
+        },
+        {
+          "id": "serie_chasis",
+          "tipo": "codigo",
+          "nombre": "Serie o chasis"
+        },
+        {
+          "id": "anio_fabricacion",
+          "tipo": "numero",
+          "nombre": "Año de fabricación"
+        },
+        {
+          "id": "marca_motor",
+          "tipo": "texto",
+          "nombre": "Marca del motor"
+        },
+        {
+          "id": "numero_motor",
+          "tipo": "codigo",
+          "nombre": "Número de motor"
+        },
+        {
+          "id": "potencia",
+          "tipo": "numero",
+          "nombre": "Potencia (HP)"
+        }
+      ],
+      "motor": "IA-03",
+      "acepta": [
+        "foto",
+        "pdf"
+      ],
+      "estado": "Vigente",
+      "nombre": "Matrícula de maquinaria",
+      "funcion": "lectura-ia",
+      "version": "1",
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "umbrales": {
+        "asignar": 90,
+        "porConfirmar": 60
+      },
+      "controles": [
+        {
+          "dato": "caduca",
+          "tipo": "vencido",
+          "titulo": "Lectura: matrícula de la máquina caducada",
+          "severidad": "Media"
+        },
+        {
+          "dato": "serie_chasis",
+          "tipo": "distinto",
+          "contra": "serie",
+          "titulo": "Lectura: serie o chasis distinto al declarado",
+          "comparar": "parecido",
+          "severidad": "Alta"
+        },
+        {
+          "dato": "marca",
+          "tipo": "distinto",
+          "contra": "marca",
+          "titulo": "Lectura: marca de la máquina distinta a la declarada",
+          "comparar": "contiene",
+          "severidad": "Media"
+        },
+        {
+          "dato": "anio_fabricacion",
+          "tipo": "distinto",
+          "contra": "anio",
+          "titulo": "Lectura: año de fabricación distinto al declarado",
+          "severidad": "Alta"
+        }
+      ],
+      "documento": "Matrícula de maquinaria pesada y equipo caminero (MTOP): parte del propietario («República del Ecuador») y parte de la máquina («Matrícula de maquinaria pesada y equipo caminero»)",
+      "prioridad": 2,
+      "tipoLectura": "ia",
+      "instrucciones": "Es la matrícula de maquinaria pesada y equipo caminero del Ministerio de Transporte y Obras Públicas del Ecuador. Tiene dos partes, que pueden venir en la misma foto o en fotos separadas: (1) la parte del propietario, con el escudo y «REPÚBLICA DEL ECUADOR»: MATRÍCULA (número con el formato 3.2-21-000815 o 7.1-24-002512), AÑO (año de la matrícula), PROPIETARIO, CÉDULA/RUC, FECHA DE EMISIÓN, CADUCA, AVALÚO y CONDICIÓN (por ejemplo, RESERVA DE DOMINIO; puede estar vacía); (2) la parte de la máquina, titulada «MATRÍCULA DE MAQUINARIA PESADA Y EQUIPO CAMINERO»: número de especie en rojo (B-0029163), CLASE (por ejemplo, TRACTOR ORUGA, EXCAVADORA ORUGA, MOTONIVELADORA, RODILLO LISO VIBRATORIO), MARCA, MODELO, SERIE CHASIS, AÑO FABRI., MOTOR (marca del motor), NÚMERO (número del motor) y POTENCIA (en HP). Devuelve solo los datos de la parte o partes que se ven. El número pequeño junto al título es el mismo de la especie: no lo uses como otro dato. «AÑO» es el de la matrícula; «AÑO FABRI.» es el de fabricación. No leas teléfono, dirección ni ciudad. Transcribe carácter por carácter, sin inventar; los sellos y firmas pueden tapar letras: si un dato no se lee con seguridad, baja tu confianza o no lo devuelvas. «registro»: «Sí» si es la matrícula emitida; «En trámite» si es una constancia o comprobante del trámite.",
+      "controlesHeredados": false
+    },
+    {
+      "id": "LEC-PREDIAL",
+      "uso": "Datos",
+      "nota": "Destino en Ramos Generales cuando la fase R cree los campos; mientras tanto, la lectura queda en el visor.",
+      "datos": [
+        {
+          "id": "clave_catastral",
+          "tipo": "codigo",
+          "nombre": "Clave catastral"
+        },
+        {
+          "id": "propietario",
+          "tipo": "texto",
+          "nombre": "Propietario"
+        },
+        {
+          "id": "identificacion",
+          "tipo": "codigo",
+          "nombre": "Identificación del propietario"
+        },
+        {
+          "id": "direccion",
+          "tipo": "textoLibre",
+          "nombre": "Dirección del predio"
+        },
+        {
+          "id": "canton",
+          "tipo": "texto",
+          "nombre": "Municipio o cantón"
+        },
+        {
+          "id": "anio",
+          "tipo": "numero",
+          "nombre": "Año"
+        },
+        {
+          "id": "area_terreno",
+          "tipo": "numero",
+          "nombre": "Área del terreno (m²)"
+        },
+        {
+          "id": "area_construccion",
+          "tipo": "numero",
+          "nombre": "Área de construcción (m²)"
+        },
+        {
+          "id": "avaluo_terreno",
+          "tipo": "moneda",
+          "nombre": "Avalúo del terreno"
+        },
+        {
+          "id": "avaluo_construccion",
+          "tipo": "moneda",
+          "nombre": "Avalúo de la construcción"
+        },
+        {
+          "id": "avaluo_total",
+          "tipo": "moneda",
+          "nombre": "Avalúo total"
+        }
+      ],
+      "motor": "IA-03",
+      "acepta": [
+        "foto",
+        "pdf"
+      ],
+      "estado": "Borrador",
+      "nombre": "Impuesto predial",
+      "funcion": "lectura-ia",
+      "version": "1",
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "umbrales": {
+        "asignar": 90,
+        "porConfirmar": 60
+      },
+      "controles": [],
+      "documento": "Título de crédito o comprobante del impuesto predial municipal",
+      "prioridad": 1,
+      "tipoLectura": "ia",
+      "controlesHeredados": false
+    },
+    {
+      "id": "LEC-FACTURA",
+      "uso": "Datos",
+      "datos": [
+        {
+          "id": "ruc_emisor",
+          "tipo": "codigo",
+          "nombre": "RUC del emisor"
+        },
+        {
+          "id": "emisor",
+          "tipo": "texto",
+          "nombre": "Razón social del emisor"
+        },
+        {
+          "id": "numero",
+          "tipo": "codigo",
+          "nombre": "Número de factura"
+        },
+        {
+          "id": "autorizacion",
+          "tipo": "codigo",
+          "nombre": "Autorización del SRI"
+        },
+        {
+          "id": "fecha",
+          "tipo": "fecha",
+          "nombre": "Fecha de emisión"
+        },
+        {
+          "id": "comprador",
+          "tipo": "texto",
+          "nombre": "Comprador"
+        },
+        {
+          "id": "identificacion_comprador",
+          "tipo": "codigo",
+          "nombre": "Identificación del comprador"
+        },
+        {
+          "id": "descripcion",
+          "tipo": "textoLibre",
+          "nombre": "Descripción del bien"
+        },
+        {
+          "id": "subtotal",
+          "tipo": "moneda",
+          "nombre": "Subtotal"
+        },
+        {
+          "id": "total",
+          "tipo": "moneda",
+          "nombre": "Total"
+        }
+      ],
+      "motor": "IA-03",
+      "acepta": [
+        "foto",
+        "pdf"
+      ],
+      "estado": "Borrador",
+      "nombre": "Factura del equipo",
+      "funcion": "lectura-ia",
+      "version": "1",
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "umbrales": {
+        "asignar": 90,
+        "porConfirmar": 60
+      },
+      "controles": [],
+      "documento": "Factura de compra (electrónica o física)",
+      "prioridad": 1,
+      "tipoLectura": "ia",
+      "controlesHeredados": false
+    },
+    {
+      "id": "LEC-BOMBEROS",
+      "uso": "Datos y análisis",
+      "datos": [
+        {
+          "id": "numero",
+          "tipo": "codigo",
+          "nombre": "Número del permiso"
+        },
+        {
+          "id": "fecha_emision",
+          "tipo": "fecha",
+          "nombre": "Fecha de emisión"
+        },
+        {
+          "id": "vigencia",
+          "tipo": "fecha",
+          "nombre": "Válido hasta"
+        },
+        {
+          "id": "razon_social",
+          "tipo": "texto",
+          "nombre": "Razón social"
+        },
+        {
+          "id": "actividad",
+          "tipo": "textoLibre",
+          "nombre": "Actividad"
+        },
+        {
+          "id": "direccion",
+          "tipo": "textoLibre",
+          "nombre": "Dirección"
+        }
+      ],
+      "motor": "IA-03",
+      "acepta": [
+        "foto",
+        "pdf"
+      ],
+      "estado": "Borrador",
+      "nombre": "Permiso de bomberos",
+      "funcion": "lectura-ia",
+      "version": "1",
+      "analisis": {
+        "nota": "Instrucción en Administración › Motores de IA",
+        "instruccion": "",
+        "severidades": [
+          "Alta",
+          "Media",
+          "Baja",
+          "Informativa"
+        ]
+      },
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "umbrales": {
+        "asignar": 95,
+        "porConfirmar": 70
+      },
+      "controles": [
+        {
+          "dato": "vigencia",
+          "tipo": "vencido",
+          "titulo": "Lectura: permiso de bomberos vencido",
+          "severidad": "Media"
+        }
+      ],
+      "documento": "Permiso o certificado de funcionamiento del Cuerpo de Bomberos",
+      "prioridad": 1,
+      "tipoLectura": "ia",
+      "controlesHeredados": false
+    },
+    {
+      "id": "ANA-PLANO",
+      "uso": "Análisis",
+      "datos": [],
+      "motor": "IA-03",
+      "acepta": [
+        "foto",
+        "pdf"
+      ],
+      "estado": "Borrador",
+      "nombre": "Análisis de planos",
+      "funcion": "lectura-ia",
+      "version": "1",
+      "analisis": {
+        "nota": "Instrucción en Administración › Motores de IA",
+        "instruccion": "",
+        "severidades": [
+          "Alta",
+          "Media",
+          "Baja",
+          "Informativa"
+        ]
+      },
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "umbrales": {
+        "asignar": 90,
+        "porConfirmar": 60
+      },
+      "controles": [],
+      "documento": "Planos arquitectónicos, eléctricos o de evacuación",
+      "prioridad": 1,
+      "tipoLectura": "ia",
+      "controlesHeredados": false
+    },
+    {
+      "id": "ANA-RIESGO",
+      "uso": "Análisis",
+      "datos": [],
+      "motor": "IA-02",
+      "acepta": [
+        "foto"
+      ],
+      "estado": "Borrador",
+      "nombre": "Análisis de fotos del riesgo",
+      "funcion": "lectura-ia",
+      "version": "1",
+      "analisis": {
+        "nota": "Instrucción en Administración › Motores de IA (base: instrucciones de IA-02)",
+        "instruccion": "",
+        "severidades": [
+          "Alta",
+          "Media",
+          "Baja",
+          "Informativa"
+        ]
+      },
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "umbrales": {
+        "asignar": 90,
+        "porConfirmar": 60
+      },
+      "controles": [],
+      "documento": "Fotos del predio y sus instalaciones",
+      "prioridad": 1,
+      "tipoLectura": "ia",
+      "controlesHeredados": false
+    },
+    {
+      "id": "LEC-EQ-HOROMETRO",
+      "uso": "Datos y análisis",
+      "nota": "F-19: horas de trabajo de la máquina (horómetro). Las luces de advertencia encendidas se reportan como hallazgos.",
+      "datos": [
+        {
+          "id": "horas",
+          "tipo": "numero",
+          "nombre": "Horas de trabajo (horómetro)"
+        }
+      ],
+      "motor": "IA-02",
+      "acepta": [
+        "foto"
+      ],
+      "estado": "Vigente",
+      "nombre": "Horómetro del tablero",
+      "funcion": "lectura-ia",
+      "version": "1",
+      "analisis": {
+        "instruccion": "Si hay luces de advertencia encendidas (motor, aceite, temperatura, batería, frenos, hidráulico, filtro), repórtalas como hallazgos de severidad Media. Si el tablero está apagado o el horómetro no se ve, dilo en la nota.",
+        "severidades": [
+          "Alta",
+          "Media",
+          "Baja",
+          "Informativa"
+        ]
+      },
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "umbrales": {
+        "asignar": 90,
+        "porConfirmar": 60
+      },
+      "controles": [],
+      "documento": "Foto del tablero de la máquina encendido, con el horómetro visible",
+      "prioridad": 1,
+      "tipoLectura": "ia",
+      "instrucciones": "Es el tablero de una máquina (equipo pesado, agrícola, de izaje o montacargas) con el horómetro: el contador de horas de trabajo, que puede figurar como HOURS, HRS, H, Hour meter, un ícono de reloj de arena o un contador mecánico de rodillos. Lee las horas acumuladas: solo la parte entera, sin décimas (en un contador de rodillos, el último dígito de otro color son décimas: no lo incluyas). No lo confundas con revoluciones (RPM), velocidad, combustible, temperatura ni la hora del reloj.",
+      "controlesHeredados": false
+    }
+  ],
+  reglasLectores: [
+    "Un lector pertenece a un motor (IA-02 extracción visual, IA-03 lectura de documentos o sus variantes) y usa una de sus conexiones (CNX-01 IA, CNX-10 OCR).",
+    "Cada paso de foto o documento elige su lector y a qué campo va cada dato (Formularios › Pasos de foto › Lectura). Sin lector, el paso usa la regla anterior.",
+    "Solo se precargan campos vacíos o los que puso la propia lectura; un valor editado por una persona nunca se reemplaza.",
+    "Confianza ≥ «asignar»: se precarga; entre «por confirmar» y «asignar»: se precarga «por confirmar»; menor: queda solo en el visor.",
+    "Las diferencias se registran como controles del caso; los hallazgos del análisis de severidad Alta o Media también."
+  ],
+  tiposDeDato: [
+    "codigo",
+    "texto",
+    "textoLibre",
+    "numero",
+    "moneda",
+    "fecha",
+    "catalogo",
+    "opcion",
+    "lista",
+    "licencia"
+  ],
+  pasosConLectura: [
+    {
+      "paso": "eq_doc_licencia_f",
+      "nombre": "Licencia del operador (frente)",
+      "lectura": {
+        "mapa": {
+          "vigencia": "em_vigencia_licencia",
+          "categoria": "em_tipo_licencia"
+        },
+        "lector": "LEC-LICENCIA"
+      },
+      "formulario": "Equipo y maquinaria"
+    },
+    {
+      "paso": "eq_doc_licencia_p",
+      "nombre": "Licencia del operador (reverso)",
+      "lectura": {
+        "mapa": {
+          "vigencia": "em_vigencia_licencia",
+          "categoria": "em_tipo_licencia"
+        },
+        "lector": "LEC-LICENCIA"
+      },
+      "formulario": "Equipo y maquinaria"
+    },
+    {
+      "paso": "eq_doc_matricula",
+      "nombre": "Matrícula: datos del propietario",
+      "lectura": {
+        "mapa": {
+          "clase": "em_tipo",
+          "marca": "em_marca",
+          "avaluo": "em_avaluo_matricula",
+          "caduca": "em_vigencia_matricula",
+          "modelo": "em_modelo",
+          "especie": "em_especie_matricula",
+          "potencia": "em_potencia",
+          "registro": "em_matricula",
+          "condicion": "em_condicion_matricula",
+          "matricula": "em_numero_matricula",
+          "marca_motor": "em_marca_motor",
+          "propietario": "em_propietario",
+          "numero_motor": "em_numero_motor",
+          "serie_chasis": "em_serie_chasis",
+          "fecha_emision": "em_fecha_tramite",
+          "anio_matricula": "em_anio_matricula",
+          "identificacion": "em_identificacion_propietario",
+          "anio_fabricacion": "em_anio_fabricacion"
+        },
+        "lector": "LEC-EQ-MATRICULA"
+      },
+      "formulario": "Equipo y maquinaria"
+    },
+    {
+      "paso": "eq_doc_matricula_maquina",
+      "nombre": "Matrícula: datos de la máquina",
+      "lectura": {
+        "mapa": {
+          "clase": "em_tipo",
+          "marca": "em_marca",
+          "avaluo": "em_avaluo_matricula",
+          "caduca": "em_vigencia_matricula",
+          "modelo": "em_modelo",
+          "especie": "em_especie_matricula",
+          "potencia": "em_potencia",
+          "registro": "em_matricula",
+          "condicion": "em_condicion_matricula",
+          "matricula": "em_numero_matricula",
+          "marca_motor": "em_marca_motor",
+          "propietario": "em_propietario",
+          "numero_motor": "em_numero_motor",
+          "serie_chasis": "em_serie_chasis",
+          "fecha_emision": "em_fecha_tramite",
+          "anio_matricula": "em_anio_matricula",
+          "identificacion": "em_identificacion_propietario",
+          "anio_fabricacion": "em_anio_fabricacion"
+        },
+        "lector": "LEC-EQ-MATRICULA"
+      },
+      "formulario": "Equipo y maquinaria"
+    },
+    {
+      "paso": "eq_placa_fabricante",
+      "nombre": "Placa del fabricante (serie y año)",
+      "lectura": {
+        "mapa": {
+          "modelo": "em_modelo",
+          "capacidad": "em_capacidad",
+          "fabricante": "em_marca",
+          "numero_motor": "em_numero_motor",
+          "serie_chasis": "em_serie_chasis",
+          "peso_operativo": "em_peso_operativo",
+          "anio_fabricacion": "em_anio_fabricacion"
+        },
+        "lector": "LEC-EQ-PLACA-FAB"
+      },
+      "formulario": "Equipo y maquinaria"
+    },
+    {
+      "paso": "eq_tablero",
+      "nombre": "Tablero encendido con horómetro",
+      "lectura": {
+        "mapa": {
+          "horas": "em_horometro"
+        },
+        "lector": "LEC-EQ-HOROMETRO"
+      },
+      "formulario": "Equipo y maquinaria"
+    }
   ],
 
   // ───────────────────── Demostración (anexo 8.5) ─────────────────────
