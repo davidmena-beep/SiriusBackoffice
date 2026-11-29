@@ -447,7 +447,10 @@
     // 26/11/2026 · SQL 97 · DEC-295: placas que ya están en un caso abierto → [{ placa, caso, estado, vehiculo }] (para advertir antes de registrar; ya no bloquea).
     // Al registrar, datos.motivoPlaca (texto, opcional) queda en el control y en el historial de ambos casos; la respuesta trae además «aviso».
     placasEnUso: function (placas) { return rpc('bo_placas_en_uso', { p_placas: placas || [] }).then(function (r) { return Array.isArray(r) ? r : []; }).catch(function () { return []; }); },
-    accion: function (tipo, datos) { return rpc('bo_accion', { p_tipo: tipo, p_datos: datos || {} }).then(function (r) { r = r || { ok: false, mensaje: 'Sin respuesta de la base' };
+    accion: function (tipo, datos) {
+      // 29/11/2026 · SQL 117: se publica sobre la versión que cargó esta pantalla («base»); si en la base ya hay otra vigente, no se pisa
+      if (tipo === 'publicarConfiguracion' && datos && datos.clave && ORIGEN[datos.clave] && ORIGEN[datos.clave].version) datos = Object.assign({}, datos, { base: String(ORIGEN[datos.clave].version) });
+      return rpc('bo_accion', { p_tipo: tipo, p_datos: datos || {} }).then(function (r) { r = r || { ok: false, mensaje: 'Sin respuesta de la base' };
   // N-2c: la versión vigente de cada configuración, para publicar «vigente + 1» y mostrarla en los editores: { clave: { version, fecha, por, datos } }
   try { Object.defineProperty(CX, 'configuracion', { configurable: true, enumerable: true, get: function () { var o = {};
     Object.keys(CONFIG || {}).forEach(function (k) { var g = ORIGEN[k] || {}; o[k] = { version: String(g.version || (CONFIG[k] && CONFIG[k].version) || ''), fecha: g.creado || null, por: g.origen || '', datos: CONFIG[k] }; });
@@ -466,7 +469,8 @@
             .then(function (m) { r.correo = m; r.mensaje = (r.mensaje || '') + (m && m.ok ? ' · ' + m.mensaje : ' · El correo no salió: ' + ((m && m.mensaje) || 'sin respuesta') + '. Copia el enlace y envíalo tú.'); })
             .then(function () { return cargarCasos().then(function () { avisar(); return r; }, function () { return r; }); });   // como el resto de las acciones: recarga y avisa
         }
-      if (tipo === 'publicarConfiguracion' && r.ok) { try { if (r.version) datos = Object.assign({}, datos, { version: r.version }); publicado(datos); }   // 59e: la versión que asignó la base
+      if (tipo === 'publicarConfiguracion' && r.ok) { try { if (r.version) datos = Object.assign({}, datos, { version: r.version }); publicado(datos);   // 59e: la versión que asignó la base
+          if (r.versionBase && ORIGEN[datos.clave]) ORIGEN[datos.clave].version = String(r.versionBase); }   // SQL 117: la versión completa, para la siguiente publicación
         /* */ catch (e) { console.warn('[SIRIUS] configuración publicada:', e); } }
       return cargarCasos().then(function () { avisar(); return r; }, function () { return r; }); }).catch(function (e) { return { ok: false, mensaje: String(e.message || e).slice(0, 200) }; }); },
     cerrarSesion: function () { localStorage.removeItem(CLAVE); location.href = INGRESO; },
@@ -644,6 +648,26 @@
         }, function () { res(geoLocal(q, cod)); });
       }, Math.max(450, 1100 - (Date.now() - GEO.ultimo)));
     }).then(function (r) { return r === null ? [] : r; });   // una búsqueda reemplazada por otra más nueva devuelve []
+  };
+  // 29/11/2026 · UB-1 (DEC-319): dirección, cantón y provincia de un punto (búsqueda inversa en OpenStreetMap), para la «Ubicación de la inspección».
+  // CX.direccionDe(lat, lng) → { texto, ciudad (COD_CANTON), canton, provincia, codProvincia, punto, fuente }. Misma pauta que buscarDireccion: 1 consulta por
+  // segundo y memoria. Sin respuesta del servicio, el cantón cuyo centro está más cerca (SIRIUS_GEOGRAFIA.centros) y el texto vacío: nunca queda sin cantón.
+  function geoCercano(lat, lng) { var G = window.SIRIUS_GEOGRAFIA, mejor = null, dm = 1e9; if (!G || !G.centros) return null;
+    Object.keys(G.centros).forEach(function (cod) { var c = G.centros[cod]; if (!c) return; var d = Math.pow(c[0] - lat, 2) + Math.pow((c[1] - lng) * Math.cos(lat * Math.PI / 180), 2); if (d < dm) { dm = d; mejor = cod; } });
+    return mejor; }
+  function geoNombres(cod) { var G = window.SIRIUS_GEOGRAFIA || {}, c = (G.ciudades || []).find(function (x) { return x.cod === cod; }) || null, pv = c ? (G.provincias || []).find(function (x) { return x.cod === c.prov; }) : null;
+    return { canton: c ? c.nombre : '', provincia: pv ? pv.nombre : '', codProvincia: c ? c.prov : '' }; }
+  CX.direccionDe = function (lat, lng) { lat = +lat; lng = +lng; if (!isFinite(lat) || !isFinite(lng)) return Promise.resolve(null);
+    var clave = 'rev|' + lat.toFixed(5) + ',' + lng.toFixed(5); if (GEO.cache[clave]) return Promise.resolve(GEO.cache[clave]);
+    var armar = function (texto, cod, fuente) { var n = geoNombres(cod); return { texto: texto || '', ciudad: cod || '', canton: n.canton, provincia: n.provincia, codProvincia: n.codProvincia, punto: [+lat.toFixed(6), +lng.toFixed(6)], fuente: fuente, porConfirmar: fuente !== 'OpenStreetMap' }; };   // sin el servicio, el cantón queda «por confirmar»
+    return new Promise(function (res) { setTimeout(function () { GEO.ultimo = Date.now();
+      fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=17&accept-language=es&lat=' + lat + '&lon=' + lng, { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
+          if (!x || x.error) { res(armar('', geoCercano(lat, lng), 'Cantón más cercano')); return; }
+          var ad = x.address || {}, cod = geoCiudad([ad.city, ad.town, ad.municipality, ad.county, ad.village], '') || geoCercano(lat, lng);
+          var out = armar(geoTexto(x), cod, 'OpenStreetMap'); GEO.cache[clave] = out; res(out);
+        }, function (e) { console.warn('[SIRIUS] búsqueda inversa no disponible:', e && e.message); res(armar('', geoCercano(lat, lng), 'Cantón más cercano')); });
+    }, Math.max(0, 1100 - (Date.now() - GEO.ultimo))); });
   };
   CX.listo = get('usuarios?select=nombre,email,rol,tipo_inspector,datos,identificacion,agencia:agencias(nombre,ruc)&auth_id=eq.' + (sesion.user && sesion.user.id)).catch(function () { return get('usuarios?select=nombre,email,rol,tipo_inspector,datos,agencia:agencias(nombre)&auth_id=eq.' + (sesion.user && sesion.user.id)); })
     .then(function (us) {
