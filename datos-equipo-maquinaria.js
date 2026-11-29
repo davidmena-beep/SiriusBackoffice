@@ -3,8 +3,10 @@
 // pasos de foto, valor de reposición a nuevo (VRN) y valor real, hallazgos, reglas de envío, niveles y el caso de ejemplo 20204.
 // Referencia: caso real 51574 de SIAERP e informe de Eurosurvey (datos del ejemplo FICTICIOS por LOPDP).
 // Decisiones: DEC-141 (grupos y composiciones), DEC-142 (VRN), DEC-143 (formulario, hallazgos y niveles).
+// v1.4 (etapa AS-1 · DEC-315 · 28/11/2026): calificacion.limiteDeterminacion (150.000) y determinacionCompletado (DEC-215: quien completa siendo interno con facultad
+// determina como asegurable o no asegurable; el inspector en campo sigue sin determinar, DEC-143). La sección «Asegurabilidad» lleva los campos de la base (SQL 114).
 window.SIRIUS_EQUIPOS = {
-  version: '1.3', vigencia: 'Provisional',
+  version: '1.4', vigencia: 'Provisional',
 
   // ---------- Grupos de ramo y composiciones (DEC-141) ----------
   // Van a Catálogos maestros › Grupos de ramo (editable: agregar, editar, inactivar). Un ramo tiene grupo + tipo de objeto
@@ -62,7 +64,7 @@ window.SIRIUS_EQUIPOS = {
       { id: 'eqx', titulo: 'Implementos y accesorios', grilla: { columnas: ['Descripción', 'Marca', 'Serie', 'Valor (moneda de la compañía)'], nota: 'Se suman como extras' } },
       { id: 'eqv', titulo: 'Valores', campos: ['Suma asegurada (de la solicitud, bloqueada)', 'VRN de referencia', 'Fuente del VRN (Cotización · Lista de precios · Factura de equipo nuevo · Catálogo de referencias)', 'Evidencia del VRN (archivo o enlace)', 'Modelo equivalente (si el original ya no se fabrica)', 'Valor real (calculado)', 'Relación suma asegurada / VRN (calculado)', 'Valor de implementos'] },
       { id: 'eqh', titulo: 'Siniestralidad declarada', campos: ['Siniestros en los últimos 3 años (Sí/No)', 'Detalle'] },
-      { id: 'eqr', titulo: 'Asegurabilidad', campos: ['Decisión del inspector (solo enviar a calificación al inicio)', 'Observación general', 'Firma de quien atiende (Presencial)'] },
+      { id: 'eqr', titulo: 'Asegurabilidad', campos: ['Decisión (determinar como asegurable o no asegurable solo quien completa siendo interno con facultad y suma hasta 150.000; si no, enviar a calificación)', 'Cobertura', 'Motivos de no asegurable y su detalle', 'Motivos de envío a calificación y su detalle', 'Condiciones y recomendaciones (plazo y detalle)', 'Observación general', 'Firma de quien atiende (Presencial)'] },
     ],
   },
   pasosFoto: [
@@ -122,6 +124,8 @@ window.SIRIUS_EQUIPOS = {
     niveles: { cantidad: 2, nivel1: 'Ejecutivo de inspecciones', nivel2: 'Suscriptor', parametrizable: 'Niveles de calificación permite dejar un solo nivel por ramo' },
     derivacion: ['Manual: el nivel 1 marca «Requerir evaluación de suscripción»', 'Obligatoria: suma asegurada de un equipo mayor a 150.000'],
     determinacionInspector: false, modelo: 'Veredicto directo con reglas de envío',
+    // AS-1 · DEC-315 · DEC-215: quien completa (interno con facultad) puede determinar si la suma asegurada no supera este límite; el inspector en campo no (DEC-143).
+    limiteDeterminacion: 150000, determinacionCompletado: true,
     reglasEnvio: ['Suma asegurada mayor a 150.000 (va además a nivel 2)', 'Infraseguro mayor a 10 %', 'Sin matrícula o en trámite', 'Antigüedad mayor a 15 años', 'Horómetro inconsistente', 'Sin mantenimiento registrado'],
     seguimientosSugeridos: [
       { hallazgo: 'sinMatricula', tipo: 'Documento', texto: 'Matrícula actualizada del equipo' },

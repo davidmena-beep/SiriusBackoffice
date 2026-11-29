@@ -4,6 +4,127 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO AS-1b · Asegurabilidad de Equipo: las mismas claves, opciones y reglas que publica la base (DEC-315)
+
+Publiqué la versión 444 de SIRIUS. Los archivos subieron en la 443 y esta versión cierra el registro con el tiempo de la etapa.
+
+La sección «Asegurabilidad» de Equipo y maquinaria usa ahora exactamente los campos de la base (SQL 114): mismas claves, tipos, opciones y visibilidad. Con la conexión, el detalle del motivo y el del envío ya se guardan con su clave, y las sugerencias marcan las opciones porque comparan los mismos textos. Las opciones de las sugerencias se leen del campo publicado, así que un cambio en Formularios toma efecto. Vehículos no cambia.
+
+### Mapa de impacto
+
+- **`sirius-equipos.js`:**
+  - Sección Asegurabilidad como la base: Decisión del inspector (3 opciones), Cobertura sugerida (4 opciones, siempre visible), Motivos de no asegurable (6) con «Detalle del motivo», Motivos de envío a calificación (9) con «Detalle del envío», Condiciones y recomendaciones (8), plazo y detalle. Obligatorios en Back-office, Presencial y Virtual: decisión, cobertura y los motivos de la decisión elegida.
+  - `SiriusEquipos.OPC` (copia con que arma la plantilla), `MOTIVO_REGLA` y `COND_HALLAZGO` (la opción que marca cada regla y cada hallazgo, por su texto).
+  - `asegurabilidad` recibe las opciones del campo publicado (`ctx.opts`) y omite sin error una sugerencia cuya opción ya no existe. Nuevas reglas: controles abiertos → «Diferencias de datos (controles de lectura)» y averías de gravedad alta → «Reparar las averías registradas».
+  - El caso de demostración 20204 guarda los motivos de sus reglas con el texto de la base.
+- **`SIRIUS Back-office.dc.html`:** solo el informe conectado de Equipo:
+  - las opciones de decisión, motivos y condiciones salen del campo publicado;
+  - «Detalle del motivo» es obligatorio solo si se elige «Otro»;
+  - completarInforme lleva `asegurabilidad` con las claves de la base (em_cobertura, em_motivos_no_asegurable y em_motivo_no_asegurable_detalle, o em_motivos_envio_calificacion y em_motivo_envio_detalle, em_condiciones, plazo y detalle), y las respuestas también.
+- **`datos-cx-equipo.js` (v1.4):** sin cambios en las escenas; usa la plantilla con las claves de la base.
+- **`inventario-proyecto.md`:** sección AS-1 con las claves y opciones corregidas.
+- **Sin cambios:** la base, la app, `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js`; la propiedad «lectura» de los pasos se conserva. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Verificación
+
+- **Claves anteriores:** busqué en todo el proyecto las dos claves de detalle que había inventado AS-1 y no queda ninguna (también las quité del registro de AS-1 y del inventario).
+- **aseequipo** (suma 100.000):
+  - La cobertura muestra las 4 opciones: Todo riesgo de equipo y maquinaria, Incendio y robo, Pérdida total y Responsabilidad civil.
+  - «Determinar como no asegurable» muestra los 6 motivos en opción múltiple y «Detalle del motivo». Con «Equipo en mal estado» el detalle no es obligatorio; al elegir también «Otro» aparece obligatorio («Obligatorio pendiente») y deja de serlo al escribirlo.
+  - Sin GPS y con infraseguro quedan marcadas «Instalar dispositivo de rastreo GPS» y «Actualizar la suma asegurada al VRN».
+  - Al elegir «Enviar a calificación» en el paso 3, quedan marcados «Infraseguro mayor a 10 %» y «Diferencias de datos (controles de lectura)» (hay un control abierto).
+  - Al completar, el resumen lleva em_motivo_no_asegurable_detalle («Chasis con soldaduras de reparación no declaradas.»), los motivos «Equipo en mal estado, Otro», la cobertura «Incendio y robo», las dos condiciones y el plazo de 30 días; las respuestas llevan las mismas claves.
+- **aseequipolimite** (suma 180.000): solo «Enviar a calificación», con el aviso del límite y marcado «Suma asegurada sobre el límite (USD 150.000)».
+- **aseequipoexterno** (inspector externo): solo «Enviar a calificación»; marca el infraseguro y las dos condiciones.
+- **Opción que ya no existe:** con una prueba directa quité del campo publicado «Infraseguro mayor a 10 %», «Sin matrícula o en trámite» y la condición del GPS: esas sugerencias se omiten y las demás siguen marcándose, sin error. Si quien completa ya tocó el campo, no se marca nada.
+- **Formularios (formem):** la sección Asegurabilidad muestra los 11 campos con sus opciones, «Obligatorio solo si eliges «Otro»» y la visibilidad por decisión.
+- **Vehículos igual:** el texto completo de 15 escenas es idéntico al de antes de AS-1: infcompletar, infcompletarcx, infcxfotos, infvalores, informecompleto, autointerno, autotercero, autodecision, inftestigos, informeautomaticos, informeprecargados, danosfoto, vfvisor, inftesia y eminforme.
+- **Pantallas:** probé a 1440×900, sin errores en la consola.
+
+### Diferencias
+
+- **Etiquetas y ayudas:** quité la ayuda larga de la decisión (el aviso «Quién determina» ya explica el motivo) y la de las sugerencias, y las mantengo como notas del informe: «Marcados por las reglas de envío…» y «Marcadas por los hallazgos…».
+- **Obligatorio en Back-office:** lo marqué con la letra de Documental (D), que es la que usa el prototipo para Back-office; en autoinspección el informe lo exige por ser de quien completa.
+- **Cobertura siempre visible y obligatoria:** el informe cuenta un obligatorio pendiente más hasta elegirla.
+- **Plazo para cumplir:** es un número sin mínimo ni máximo, como en la base.
+
+### Escenas
+
+- Sin escenas nuevas: aseequipo, aseequipolimite y aseequipoexterno (890).
+
+Tiempo de la etapa: inicio 28/11/2026 22:03 · fin 28/11/2026 22:10 · 7 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO AS-1 · Equipo y maquinaria: quién puede determinar y «Puntos a considerar» en Asegurabilidad (DEC-315 · DEC-143 · DEC-215)
+
+Publiqué la versión 442 de SIRIUS. Los archivos subieron en la 441 y esta versión cierra el registro con el tiempo de la etapa.
+
+En el informe de Equipo y maquinaria, «Asegurabilidad» ya tiene los campos de la base y ofrece solo las decisiones que corresponden a quien completa. Determinar como asegurable o no asegurable queda para el usuario interno con facultad y con suma asegurada de hasta USD 150.000. En los demás casos solo se puede enviar a calificación, y un aviso explica el motivo. Arriba de la decisión aparecen los «Puntos a considerar», cada uno con su origen. Los motivos de las reglas que se cumplen y las condiciones de los hallazgos llegan ya marcados. Vehículos no cambia.
+
+### Mapa de impacto
+
+- **`datos-equipo-maquinaria.js` (v1.4):**
+  - calificacion.limiteDeterminacion = 150000 y determinacionCompletado = true (DEC-215);
+  - determinacionInspector sigue en false (DEC-143).
+- **`sirius-equipos.js`:**
+  - Sección Asegurabilidad con los campos de SQL 114 (corregidos en AS-1b): decisión de 3 opciones, cobertura, motivos de no asegurable y de envío a calificación (opción múltiple, visibles según la decisión) con su detalle, condiciones con plazo y detalle, observación y firma. Formularios no publica una versión sin ellos.
+  - `SiriusEquipos.asegurabilidad`: dice quién puede determinar, qué reglas de envío se cumplen y cuáles son los «Puntos a considerar». `sugerirAsegurabilidad` marca los motivos y las condiciones sin pisar lo que se cambió.
+  - Componente `SiriusEquipoPuntos`.
+  - El caso de demostración 20204 guarda los motivos de sus reglas.
+- **`SIRIUS Back-office.dc.html`:** solo en el informe conectado de Equipo:
+  - opciones según quién completa y la suma;
+  - bloque «Puntos a considerar»;
+  - lo sugerido lleva origen «Sistema»;
+  - la decisión del paso «Criterio y decisión» es la misma de Asegurabilidad;
+  - completarInforme lleva `asegurabilidad` con la decisión, los motivos, el detalle y las condiciones;
+  - escenas aseequipo, aseequipolimite y aseequipoexterno.
+- **`sirius-completar.js`:**
+  - `SiriusCompletarDecision` acepta `equipo` con las opciones permitidas, el aviso y el resumen;
+  - `decisionPendiente` y `resultado` aceptan «Enviar a calificación» del interno, que pasa a Pendiente calificación.
+- **Datos:**
+  - `datos-cx-equipo.js` (v1.3): casos 50080, 50081 y 50082.
+  - `datos-escenas.js`: 890 escenas.
+- **Sin cambios:** la base, la app, `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js`; la propiedad «lectura» de los pasos se conserva. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Verificación
+
+- **aseequipo** (suma 100.000; lo completa Daniela Ruiz, Ejecutivo de inspecciones):
+  - La decisión ofrece Determinar como asegurable, Determinar como no asegurable y Enviar a calificación.
+  - «Puntos a considerar» muestra «Infraseguro mayor a 10 %: asegurado al 67 % del VRN» (Regla de envío · Valores) y el control abierto de la lectura de la serie (Controles del caso · Lectura).
+  - Sin GPS y con infraseguro, «Condiciones y recomendaciones» trae marcadas «Instalar dispositivo de rastreo GPS» y «Actualizar la suma asegurada al VRN».
+  - Con «Determinar como no asegurable» aparecen los 7 motivos de no asegurable en opción múltiple y su detalle.
+  - En el paso 3 (Criterio y calificación) aparecen las mismas 3 opciones, más «Devolver a coordinación». Elegí «Enviar a calificación» ahí, y en Asegurabilidad la decisión cambió a esa y quedó marcado el motivo «Infraseguro mayor a 10 %».
+  - Al completar con 2 motivos marcados, el detalle y un plazo de 30 días, completarInforme lleva:
+    - decisión, motivos, detalle, condiciones, plazo y puntos en `asegurabilidad`;
+    - em_motivos_no_asegurable en las respuestas.
+- **aseequipolimite** (suma 180.000):
+  - Solo «Enviar a calificación», ya marcada, con el aviso «Suma asegurada mayor a USD 150.000: derivación obligatoria a calificación».
+  - El motivo «Suma asegurada mayor a 150.000 (va además a nivel 2)» viene marcado.
+  - El paso 3 solo ofrece Enviar o Devolver a coordinación.
+- **aseequipoexterno** (Luis Andrade, inspector externo, Presencial):
+  - Solo «Enviar a calificación», con el aviso «Inspector externo en Presencial: el inspector en campo no determina; solo envía a calificación».
+  - «Criterio y decisión» ofrece solo esa opción.
+- **Vehículos igual:** el texto completo de 15 escenas es idéntico al de la copia anterior: infcompletar, infcompletarcx, infcxfotos, infvalores, informecompleto, autointerno, autotercero, autodecision, inftestigos, informeautomaticos, informeprecargados, danosfoto, vfvisor, inftesia y eminforme.
+- **Formularios (formem):** la sección Asegurabilidad muestra los 11 campos con su visibilidad.
+- **Pantallas:** probé a 1440×900, sin errores en la consola.
+
+### Diferencias
+
+- **Claves y opciones de SQL 114:** no tenía el script, así que inventé las claves de los dos campos de detalle y las opciones de cobertura, motivos y condiciones. Eso se corrigió en AS-1b con las claves y opciones que publica la base.
+- **Facultad del interno:** en Ramos Generales no hay una tabla de facultades por usuario. Por eso, «interno con facultad» es el Ejecutivo de inspecciones o el Administrador, que completan y califican (nivel 1), como en Vehículos.
+- **Inspector interno en campo:** tampoco determina (DEC-143); solo envía a calificación.
+- **Obligatorios:** los motivos y el detalle van como campos obligatorios de la sección, así que el paso 3 no pide un motivo de al menos 10 caracteres.
+- **Número de pendientes en infequipo, infequipocalc e infequipoimpl:** cambia porque hay 3 campos aplicables más; las condiciones sugeridas cuentan como llenas.
+
+### Escenas
+
+- **aseequipo**, **aseequipolimite** y **aseequipoexterno** (890).
+
+Tiempo de la etapa: inicio 28/11/2026 19:49 · fin 28/11/2026 20:24 · 35 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO EQ-2 · Informe de Equipo y maquinaria: cálculos, grillas, averías e implementos (DEC-314)
 
 Publiqué la versión 440 de SIRIUS. Los archivos subieron en la 439 y esta versión cierra el registro con el tiempo de la etapa.
