@@ -1,5 +1,6 @@
-// SIRIUS · Informe conectado de Equipo y maquinaria con la conexión simulada (v1.6 · provisional · etapas L-7, LP-0b, EQ-2, AS-1, AS-1b, UB-1 y PE-2b · 29/11/2026)
+// SIRIUS · Informe conectado de Equipo y maquinaria con la conexión simulada (v1.7 · provisional · etapas L-7, LP-0b, EQ-2, AS-1, AS-1b, UB-1, PE-2b y PE-2c · 29/11/2026)
 // PE-2b · DEC-310: pdfeqcx, pdfeqcxfinal y pdfeqcxflota (casos 50084 y 50085) para el PDF de Equipo con la conexión; documentoRegistrar simulado en cxEquipo.
+// PE-2c · DEC-310 · DEC-320: pdfeqcxbase (caso 50086): formulario publicado v4 con nombres de la base y sin condiciones; determinación sin facultad conocida.
 // UB-1 · DEC-319: ubiequipo, ubiequipomodal, ubiequipoguardado y ubiequipoeditado (caso 50083 · fotos en El Coca): em_ubicacion_inspeccion arranca con la mediana del GPS de las fotos
 // (origen «Fotos», sin dirección) y la conexión simulada responde direccionDe y buscarDireccion con direcciones de ejemplo de El Coca (cxUbicacion).
 // En la base, el informe del caso trae plantillaClave «Equipo y maquinaria · Autoinspección» y su versión; el formulario (secciones, campos y pasos) sale de lo publicado
@@ -20,7 +21,9 @@
     // UB-1 · DEC-319: campo «Ubicación de la inspección» (caso 50083, fotos tomadas en El Coca).
     ubiequipo: ['50083', 'interno', 'ejecutivo'], ubiequipomodal: ['50083', 'interno', 'ejecutivo'], ubiequipoguardado: ['50083', 'interno', 'ejecutivo'], ubiequipoeditado: ['50083', 'interno', 'ejecutivo'],
     // PE-2b · DEC-310: PDF de Equipo con la conexión (BORRADOR, final con código y un caso con dos equipos).
-    pdfeqcx: ['50084', 'interno', 'ejecutivo'], pdfeqcxfinal: ['50084', 'interno', 'ejecutivo'], pdfeqcxflota: ['50085', 'interno', 'ejecutivo'] };
+    pdfeqcx: ['50084', 'interno', 'ejecutivo'], pdfeqcxfinal: ['50084', 'interno', 'ejecutivo'], pdfeqcxflota: ['50085', 'interno', 'ejecutivo'],
+    // PE-2c · DEC-310 · DEC-320: PDF de Equipo con la versión publicada del formulario (nombres, tipos y opciones) y una determinación sin facultad conocida.
+    pdfeqcxbase: ['50086', 'interno', 'ejecutivo'] };
   const AS1 = { aseequipo: { suma: 100000, vrn: '150000' }, aseequipolimite: { suma: 180000, vrn: '195000' }, aseequipoexterno: { suma: 100000, vrn: '150000' }, ubiequipo: { suma: 100000, vrn: '150000' }, ubiequipomodal: { suma: 100000, vrn: '150000' }, ubiequipoguardado: { suma: 100000, vrn: '150000' }, ubiequipoeditado: { suma: 100000, vrn: '150000' }, pdfeqcx: { suma: 100000, vrn: '150000' }, pdfeqcxfinal: { suma: 100000, vrn: '150000' }, pdfeqcxflota: { suma: 100000, vrn: '150000' } };
   const UB = ['ubiequipo', 'ubiequipomodal', 'ubiequipoguardado', 'ubiequipoeditado'];
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = ESC[k]; });
@@ -106,7 +109,7 @@
       return todas.filter((d) => { const t = nrm(d.texto); return t.includes(n) || (pal.length && pal.every((w) => t.includes(w))); }).slice(0, 6).map((d) => ({ texto: d.texto, ciudad: d.ciudad, punto: d.punto ? d.punto.slice() : null })); } };
   // PE-2b · DEC-310: PDF de Equipo con la conexión. pdfeqcx (caso 50084 · Presencial de Mauricio Endara, informe completado y enviado a calificación: el PDF sale en BORRADOR),
   // pdfeqcxfinal (el mismo caso calificado Asegurable por Daniela Ruiz: PDF final con el código que registra la base) y pdfeqcxflota (caso 50085 con dos equipos: «Equipo 1 de 2»).
-  const PDFE = { pdfeqcx: '50084', pdfeqcxfinal: '50084', pdfeqcxflota: '50085' };
+  const PDFE = { pdfeqcx: '50084', pdfeqcxfinal: '50084', pdfeqcxflota: '50085', pdfeqcxbase: '50086' };
   const simEq = A.cxSim;
   A.cxSim = function (escena) { const out = simEq(escena); if (!PDFE[escena] || !out || !out.casos || !out.casos[0]) return out;
     const c = out.casos[0], ID = c.id, RID = ID + '-E1', inf = (out.informes[ID] || [])[0], ev = out.evidencias[ID] || [], fin = escena === 'pdfeqcxfinal', DR = 'Daniela Ruiz', INS = 'Mauricio Endara';
@@ -143,9 +146,39 @@
       const ev2 = ev.map((e, i) => Object.assign({}, e, { id: 'eq2-' + (i + 1), riesgo: RID2, gps: [+(-0.4801 + ((i % 3) - 1) * 0.0003).toFixed(6), +(-76.9789 + ((i % 4) - 1.5) * 0.0003).toFixed(6)] })); ev.forEach((e) => { e.riesgo = RID; }); out.evidencias[ID] = ev.concat(ev2);
       inf2.respuestas.em_ubicacion_inspeccion = { valor: { punto: [-0.4801, -76.9789], direccion: 'Vía Auca km 2, sector Unión Imbabureña, El Coca', ciudad: '2201', canton: 'Francisco de Orellana', provincia: 'Orellana', precision: 9, origen: 'Fotos', fotos: fotos, porConfirmar: true }, org: 'Sistema' }; }
     return out; };
+  // PE-2c · DEC-310 · DEC-320: pdfeqcxbase (caso 50086, como el 50078 de la base): Formularios publica «Equipo y maquinaria» v4 con nombres propios de la base
+  // y sin «Condiciones y recomendaciones» (SQL 119); el informe se tomó con esa versión y todavía guarda condiciones de antes (no se imprimen); el avalúo llega como
+  // «291755.66»; lo determinó al completar un Administrador sin facultad ni responsable conocidos (la base manda «Sin facultad» de «Sin responsable»).
+  const BASE = 'pdfeqcxbase', VERB = 4, NOMB = { em_horas_dia: 'Horas de trabajo por día', em_vigilancia: 'Vigilancia donde pernocta' };
+  const formB = A.formularios;
+  A.formularios = function (E) { const r = formB(E); if (esc0() !== BASE || !r || !Array.isArray(r.formularios)) return r; const f = r.formularios.find((x) => x.id === 'f5'); if (!f || !f.versions || !f.versions.length) return r;
+    const v = JSON.parse(JSON.stringify(f.versions[f.versions.length - 1])); Object.assign(v, { n: VERB, desde: '2026-11-28', vigenteDesde: '2026-11-28', motivo: 'SQL 119: Asegurabilidad sin «Condiciones y recomendaciones»' });
+    (v.secs || []).forEach((s) => { s.fields = (s.fields || []).filter((x) => !/^em_condiciones/.test(x.key)); s.fields.forEach((x) => { if (NOMB[x.key]) x.label = NOMB[x.key]; }); });
+    f.versions.forEach((x) => { x.estado = 'Retirada'; }); f.versions.push(v); r.vigentes.f5 = VERB; return r; };
+  const simB = A.cxSim;
+  A.cxSim = function (escena) { const out = simB(escena); if (escena !== BASE || !out || !out.casos || !out.casos[0]) return out;
+    const c = out.casos[0], ID = c.id, inf = (out.informes[ID] || [])[0], AD = 'David Alejandro Mena', R = (valor, org) => ({ valor: valor, org: org || 'Campo' }); if (!inf) return out;
+    Object.assign(c, { asegurado: 'Velastegui Astudillo Edison', ident: '1709402125001', bien: 'Montacargas KOMATSU D65PX-16 · serie 81716', estado: 'Inspeccionado', ciudad: 'Ambato' });
+    c.riesgos = [Object.assign({}, c.riesgos[0], { label: 'Montacargas KOMATSU D65PX-16', detalle: 'Montacargas · 2014', estado: 'Inspeccionado', riesgo_estado: { estado: 'Inspeccionado', corta: 'Inspeccionado', badge: 'success', fase: 5, veredicto: 'Asegurable' }, aseg: 'Asegurable' })];
+    c.riesgosBase = [Object.assign({}, c.riesgosBase[0], { descripcion: 'Montacargas KOMATSU D65PX-16 · serie 81716', suma: 15000, datos: { tipoEquipo: 'Montacargas', categoria: 'Construcción y minería', marca: 'KOMATSU', modelo: 'D65PX-16', anio: '2014', serie: '81716', formulario: 'Equipo y maquinaria', implementos: [] } })];
+    Object.assign(inf, { plantillaVersion: VERB, completadoPor: AD, completadoEn: '2026-11-29T07:21', responsable: 'Sin responsable',
+      decision: { tipo: 'determinar', criterio: 'Determinar como asegurable', motivo: '', por: AD, rol: '', hora: '2026-11-29T07:21', facultad: { dentro: false, fac: 'Sin facultad', origen: 'Sin responsable' } } });
+    Object.assign(inf.respuestas, { em_tipo: R('Montacargas', 'Cliente'), em_categoria: R('Construcción y minería', 'Cliente'), em_marca: R('KOMATSU'), em_modelo: R('D65PX-16'), em_anio_fabricacion: R('2014'), em_anio_servicio: R('2014'), em_serie_chasis: R('81716'), em_color: R('VERDE'), em_horometro: R('952'),
+      em_suma_asegurada: R('15000', 'solicitud'), em_vrn: R('25000'), em_vrn_fuente: R('Factura de equipo nuevo'), em_vrn_evidencia: R(''),
+      em_matricula: R('Sí'), em_numero_matricula: R('TAB-2014-0952'), em_anio_matricula: R('2026'), em_propietario: R('VELASTEGUI ASTUDILLO EDISON'), em_identificacion_propietario: R('1709402125001'), em_avaluo_matricula: R('291755.66'),
+      em_uso: R('Propio'), em_actividad: R('Construcción'), em_lugar_trabajo: R('Construcción en Ambato'), em_pernocta: R('Patio cerrado'), em_traslados: R('Cama baja'), em_horas_dia: R('4'), em_turnos: R('2'), em_operador: R('Propio'), em_experiencia_operador: R('5'), em_vigilancia: R('Guardia'),
+      em_bitacora: R('Sí'), em_preventivo: R('Sí'), em_frecuencia: R('200'), em_ultimo_mantenimiento: R('01/11/2026'), em_mantenimiento_quien: R('Personal propio'), em_chequeo_previo: R('Sí'), em_extintor: R('No'), em_gps: R('No'), em_alarma_retroceso: R('No'), em_rops: R('Sí'),
+      em_licencia: R('Sí'), em_tipo_licencia: R('B'), em_vigencia_licencia: R('27/12/2026'), em_permiso_operacion: R('Sí'), em_ficha_tecnica: R('No'),
+      em_decision_inspector: R('Determinar como asegurable'), em_cobertura: R('Todo riesgo de equipo y maquinaria'),
+      /* respuestas de antes de SQL 119: el formulario v4 ya no tiene estos campos y el PDF no los imprime */
+      em_condiciones: R('Instalar dispositivo de rastreo GPS, Recargar o instalar extintor vigente'), em_condiciones_plazo: R('30'), em_condiciones_detalle: R('5') });
+    delete inf.respuestas.em_motivos_envio_calificacion; delete inf.respuestas.em_motivo_envio_detalle; delete inf.respuestas.em_vigencia_extintor;
+    out.calificaciones[ID] = [];
+    out.eventos[ID] = [{ hora: '2026-11-29T07:21', accion: 'Informe completado', detalle: 'Determinado como Asegurable · Montacargas KOMATSU D65PX-16', actor: AD, rol: 'Administrador' }].concat((out.eventos[ID] || []).slice(1));
+    return out; };
   // documentoRegistrar de la base simulada para estos casos: código de 8 caracteres de la huella, con el estado y el veredicto de riesgo_estado del equipo.
   const regEq = function (X, d) { const c = ((X && X.casos) || []).find((k) => String(k.id) === String((d || {}).caso)), r = c ? (c.riesgos || []).find((x) => String(x.id) === String((d || {}).riesgo)) : null;
     if (!c || !r) return Promise.resolve({ ok: false, mensaje: 'La base no encontró el equipo del documento.' }); const re = r.riesgo_estado || {}, cod = String(d.huella || '').slice(0, 8).toUpperCase(), pre = /resumen/.test(String(d.documento)) ? 'RV' : 'IV', eq = String(d.riesgo).slice(String(c.id).length + 1);
     return Promise.resolve({ ok: true, codigo: cod, mostrar: pre + '-' + c.id + '-' + eq + '-' + cod, generadoEn: '2026-11-28T10:30', por: ((X.usuario || {}).nombre) || '', estado: re.estado || r.estado || '', veredicto: re.veredicto || null }); };
-  A.cxEquipo = { documentoRegistrar: regEq, escenas: Object.keys(ESC), caso: ID, plantillaClave: CLAVE, version: VER, casos: { infequipocalc: '50078', infequipoimpl: '50079', aseequipo: '50080', aseequipolimite: '50081', aseequipoexterno: '50082', ubiequipo: '50083', ubiequipomodal: '50083', ubiequipoguardado: '50083', ubiequipoeditado: '50083', pdfeqcx: '50084', pdfeqcxfinal: '50084', pdfeqcxflota: '50085' }, evidenciaDano: '' };
+  A.cxEquipo = { documentoRegistrar: regEq, escenas: Object.keys(ESC), caso: ID, plantillaClave: CLAVE, version: VER, casos: { infequipocalc: '50078', infequipoimpl: '50079', aseequipo: '50080', aseequipolimite: '50081', aseequipoexterno: '50082', ubiequipo: '50083', ubiequipomodal: '50083', ubiequipoguardado: '50083', ubiequipoeditado: '50083', pdfeqcx: '50084', pdfeqcxfinal: '50084', pdfeqcxflota: '50085', pdfeqcxbase: '50086' }, evidenciaDano: '' };
 })();

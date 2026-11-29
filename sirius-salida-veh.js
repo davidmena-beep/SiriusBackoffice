@@ -84,7 +84,7 @@
   const isoTxt = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d:\d\d))?/.exec(String(t || '')); return m ? m[3] + '/' + m[2] + '/' + m[1].slice(2) + (m[4] ? ' · ' + m[4] : '') : String(t || ''); };
   const nombreDe = (x) => x == null ? '' : typeof x === 'string' ? x.trim() : String(x.nombre || x.n || '').trim();
   // P-1f · DEC-273: responsable del completado del informe (texto, o { tipo: 'agencia', agencia, usuario } → «Control de calidad de <agencia>»); vacío si es quien decidió.
-  const respTxt = (x, por) => { if (!x) return ''; if (typeof x === 'string') return x.trim() === String(por || '').trim() ? '' : x.trim(); if (x.usuario && String(x.usuario).trim() === String(por || '').trim()) return '';
+  const respTxt = (x, por) => { if (!x) return ''; if (typeof x === 'string') return x.trim() === String(por || '').trim() || SIN_DATO.test(x.trim()) ? '' : x.trim(); /* PE-2c: «Sin responsable» no es un responsable */ if (x.usuario && String(x.usuario).trim() === String(por || '').trim()) return '';
     return /agencia/i.test(String(x.tipo || '')) && x.agencia ? 'Control de calidad de ' + String(x.agencia).trim() : nombreDe(x) || String(x.usuario || '').trim(); };
   const INF_EQ = (e) => { const t = String(e || '').toLowerCase(); return t === 'completo' || t === 'enviado' ? 'Enviado' : t === 'devuelto' ? 'Devuelto' : t ? 'Por completar' : ''; };
   // P-1c3 · DEC-272: vehículos de un caso de la base, igual con uno o con varios. casos[].riesgos[] (varios vehículos, con riesgo_estado completo) o, si no
@@ -174,11 +174,28 @@
   let tplEqC = null;
   function tplEquipo() { if (tplEqC) return tplEqC; const SE = window.SiriusEquipos; if (!SE || !SE.construir) return null; const real = window.SIRIUS_EJEMPLO, stub = { plantillas: {}, casos: [{ id: '20204' }] };
     try { window.SIRIUS_EJEMPLO = stub; SE.construir(); tplEqC = stub.plantillas['Equipo y maquinaria v1'] || null; } catch (e) { tplEqC = null; } finally { window.SIRIUS_EJEMPLO = real; } return tplEqC; }
+  // PE-2c · DEC-310: con la conexión, las definiciones de los campos (nombre, tipo y opciones) salen de la versión publicada del formulario con la que se tomó
+  // el informe (SIRIUS_FORMULARIOS: la misma que usa la pantalla del informe; el nombre de plantillaClave sin « · Autoinspección» y la versión plantillaVersion o, sin ella, la vigente).
+  const nrmF = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(), tplPubC = {};
+  function tplPublicada(inf0, c) { const S = window.SIRIUS_FORMULARIOS; if (!S || !Array.isArray(S.formularios)) return null;
+    const inf = inf0 || {}, m = /^(.*?)\s+v(\d+)$/i.exec(String(inf.plantilla || '').trim()), clave = String(inf.plantillaClave || '').trim(), fc = Array.isArray(c && c.formularios) ? c.formularios[0] : (c && c.formulario);
+    const nom = String(clave || (m ? m[1] : String(inf.plantilla || '').replace(/\s+v[^\s·]*$/i, '')) || fc || 'Equipo y maquinaria').split(' · ')[0].replace(/\s+v\d+$/i, '').trim(), n = nrmF(nom);
+    const f = S.formularios.filter(x => { const k = nrmF(x && (x.name || x.nombre)); return k && (n === k || n.indexOf(k + ' ') === 0); }).sort((a, b) => String(b.name || b.nombre).length - String(a.name || a.nombre).length)[0]; if (!f) return null;
+    const vs = Array.isArray(f.versions) ? f.versions : [], ver = String(inf.plantillaVersion != null && inf.plantillaVersion !== '' ? inf.plantillaVersion : (inf.version || inf.versionPlantilla || (m ? m[2] : '')) || '').replace(/^v/i, '').trim(), vn = (S.vigentes || {})[f.id];
+    const fv = (ver && vs.find(v => String(v.n) === ver)) || vs.find(v => vn != null && String(v.n) === String(vn)) || vs.find(v => v.estado === 'Vigente') || null, secs = fv && (fv.secs || fv.secciones);
+    if (!Array.isArray(secs) || !secs.some(x => x && Array.isArray(x.fields) && x.fields.length)) return null;
+    const ck = (f.id || nom) + ' v' + fv.n; if (tplPubC[ck] && tplPubC[ck].fv === fv) return tplPubC[ck].t;
+    const req = (r) => typeof r === 'string' ? r : ['P', 'V', 'A', 'D'].filter(z => r && r[z]).join(''), campos = {}, S2 = secs.filter(x => x && x.id);
+    S2.forEach(x => { campos[x.id] = (x.fields || []).filter(g => g && g.key).map(g => { const o = { k: g.key, l: g.label || g.key, t: g.type || 'Texto', req: req(g.req) };
+      ['opts', 'help', 'src', 'vis', 'cols', 'rows', 'min', 'max', 'locked', 'ui', 'alertas', 'catalogo', 'dependeDe'].forEach(a => { const y = g[a]; if (y != null && y !== '' && y !== false && !(Array.isArray(y) && !y.length)) o[a] = y; });
+      if (g.fmt && g.fmt !== 'Ninguno') o.fmt = g.fmt; if (g.formula) o.f = g.formula; return o; }); });
+    const t = { nombre: nom, version: Number(fv.n) || fv.n, estado: fv.estado || 'Vigente', secciones: S2.map(x => [x.id, x.label || x.titulo || x.id]), campos, pasos: (fv.steps || fv.pasos || []).filter(s0 => s0 && s0.id).map(s0 => Object.assign({ ex: [], feedsX: [], req: {} }, s0)), deBase: true };
+    tplPubC[ck] = { fv, t }; return t; }
   function contextoEqCx(c, ref, ov0, asegurado) {
     const X = window.SIRIUS_CONEXION, M = window.SiriusCxInforme, SE = window.SiriusEquipos; if (!X || !M) return null;
     const LE = equiposCx(c.id), RS = LE.map(x => x.r), k = LE.findIndex(x => x.id === String(ref)), r = k >= 0 ? LE[k].r : null; if (!r) return null;
-    const rb = LE[k].rb, rbD = (rb && rb.datos) || {}, PL = 'Equipo y maquinaria v1', T0 = ((E().plantillas || {})[PL]) || tplEquipo() || {}, colsDe = (key) => { let o = null; Object.keys(T0.campos || {}).forEach(s => (T0.campos[s] || []).forEach(f => { if (f.k === key) o = f; })); return ((o || {}).cols || []).map(x => typeof x === 'string' ? x : (x.l || x.label || '')); };
-    const L = ((X.informes || {})[c.id] || []).filter(i => i && (RS.length < 2 || M.ridDe(i, RS) === String(ref))), inf0 = L[0] || null;
+    const L = ((X.informes || {})[c.id] || []).filter(i => i && (RS.length < 2 || M.ridDe(i, RS) === String(ref))), inf0 = L[0] || null, TP = tplPublicada(inf0, c); /* PE-2c: la versión publicada con la que se tomó el informe */
+    const rb = LE[k].rb, rbD = (rb && rb.datos) || {}, PL = 'Equipo y maquinaria v1', T0 = TP || ((E().plantillas || {})[PL]) || tplEquipo() || {}, colsDe = (key) => { let o = null; Object.keys(T0.campos || {}).forEach(s => (T0.campos[s] || []).forEach(f => { if (f.k === key) o = f; })); return ((o || {}).cols || []).map(x => typeof x === 'string' ? x : (x.l || x.label || '')); };
     // Respuestas con su valor tal cual (la primera que lo trae), sin las claves internas.
     const RV = {}, ORG = {}; L.forEach(i => { const R0 = (i && i.respuestas) || {}; Object.keys(R0).forEach(kk => { if (/^__/.test(kk) || kk in RV) return; const v0 = crudo(R0[kk]); if (v0 == null || v0 === '') return; RV[kk] = v0; ORG[kk] = R0[kk] && typeof R0[kk] === 'object' && !Array.isArray(R0[kk]) ? R0[kk] : {}; }); });
     const VB = (Array.isArray(c.visitasBase) ? c.visitasBase : Array.isArray(c.visitas) ? c.visitas : []), rv0 = r.visita && typeof r.visita === 'object' ? r.visita : null;
@@ -216,7 +233,7 @@
     const v = { cx: true, caso: c.id, riesgo: String(ref), label: r.label || [q.marca, q.modelo].filter(Boolean).join(' ') || String(ref), placa: '', marca: q.marca, modelo: q.modelo, anio: q.anioFab, tipo: q.tipo, categoria: q.categoria, formulario: PL,
       modalidad: vis.modalidad || (autoI ? 'Autoinspección' : (inf0 && inf0.canal) || c.modalidad || ''), inspector: insN, sucursal: c.sucursal || '', lugar: ciudad, fechaInspeccion: insp,
       informe: { estado: INF_EQ(inf0 && inf0.estado), inspeccion: insp, carga: isoTxt(inf0 && inf0.enviadoEn), campos: IC, grillas: { em_componentes: comp, em_averias: ave, em_implementos: impl } }, eq: q };
-    const ctx = contextoEq(v, String(ref), ov, c.id, asegurado || c.asegurado || ''); if (!ctx.T) ctx.T = T0;
+    const ctx = contextoEq(v, String(ref), ov, c.id, asegurado || c.asegurado || ''); if (TP || !ctx.T) ctx.T = T0; /* PE-2c: con la versión publicada, sus definiciones; sin ella, las del prototipo */
     ctx.etiqueta = v.label; ctx.descripcion = [q.tipo, q.anioFab].filter(x => !vacio(x)).join(' · '); ctx.reglasEq = SE && ctx.eqv ? SE.reglas(q, ctx.eqv) : [];
     ctx.ubicacion = RV.em_ubicacion_inspeccion && typeof RV.em_ubicacion_inspeccion === 'object' && Array.isArray(RV.em_ubicacion_inspeccion.punto) ? RV.em_ubicacion_inspeccion : null;
     ctx.contactoCx = c.contacto && typeof c.contacto === 'object' ? c.contacto : null;
@@ -257,7 +274,9 @@
 
   // ---------- Resultado (veredicto, origen, reglas, emisión) ----------
   // P-1f · DEC-273: facultad de la decisión, del dato { fac, dentro, origen } (o { fac, dentro, agencia }): «Dentro de la facultad <fac> de la agencia <nombre>».
-  function facTxt(f) { if (!f || typeof f !== 'object') return ''; const o = String(f.origen || (f.agencia ? 'Agencia ' + f.agencia : '')).trim(), de = !o ? '' : /^agencia\s+/i.test(o) ? ' de la agencia ' + o.replace(/^agencia\s+/i, '') : ' de ' + o, fac = String(f.fac || '').trim();
+  /* PE-2c · DEC-310: «Sin facultad», «Sin responsable» y similares no son una facultad ni un responsable conocidos: sin ellos no se dice nada de la facultad */
+  const SIN_DATO = /^(sin\s+(facultad|responsable|dato|asignar)|ning[uú]n[oa]?|no\s+aplica|n\/a|—|-|null|undefined)$/i;
+  function facTxt(f) { if (!f || typeof f !== 'object') return ''; const o0 = String(f.origen || (f.agencia ? 'Agencia ' + f.agencia : '')).trim(), o = SIN_DATO.test(o0) ? '' : o0, de = !o ? '' : /^agencia\s+/i.test(o) ? ' de la agencia ' + o.replace(/^agencia\s+/i, '') : ' de ' + o, fac0 = String(f.fac || '').trim(), fac = SIN_DATO.test(fac0) ? '' : fac0;
     if (!fac && !o) return ''; return (f.dentro === false ? 'Fuera de la facultad' : 'Dentro de la facultad') + (fac ? ' ' + fac : '') + de; }
   function resultado(ctx) {
     const v = ctx.v, ov = ctx.ov || {}, er = Object.assign({}, ov.cx ? {} : v.estadoRiesgo || {}, ov), cal = ov.cx ? null : v.calificacion || null; /* C2-18: con la conexión (ov.cx) el resultado sale del estado y el veredicto de la base, no del caso de ejemplo */

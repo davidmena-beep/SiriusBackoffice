@@ -1,4 +1,6 @@
-// SIRIUS · Documentos PDF de los formularios (v1.6 · provisional · etapa PE-2a · 29/11/2026; v1.3 · etapa DP · 02/11/2026)
+// SIRIUS · Documentos PDF de los formularios (v1.7 · provisional · etapa PE-2c · 29/11/2026; v1.3 · etapa DP · 02/11/2026)
+// v1.7 (PE-2c · DEC-320): Asegurabilidad de Equipo sin «Condiciones y recomendaciones» ni «Detalle de las condiciones» (la base los retiró en SQL 119;
+//       las condiciones con plazo son garantías que se definen al calificar y se ven en «Seguimientos del caso»).
 // v1.6 (PE-2a · DEC-310): Informe y Resumen de Equipo y maquinaria como la maqueta aprobada: Asegurabilidad, Identificación del equipo, Matrícula y
 //       propietario, «Uso y lugar de operación» con el mapa del lugar, Documentos del operador y las listas en tabla (Dato | Valor).
 // v1.3: las listas compactas se agrupan en un capítulo «Estado del vehículo»; la lista de equipamiento incluye las opciones
@@ -12,7 +14,7 @@
 // Bases: Vehículos (diseño nuevo de SIRIUS a partir de SIAERP, Eurosurvey y el formulario físico antiguo) y Ramos Generales
 // (el diseño vigente del bloque S, expresado en este modelo sin cambiar su resultado).
 window.SIRIUS_DOCUMENTOS_PDF = {
-  version: '1.6', vigencia: 'Provisional',
+  version: '1.7', vigencia: 'Provisional',
 
   // ---------- Principios del diseño de SIRIUS (DEC-125) ----------
   principios: [
@@ -141,7 +143,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'hallazgos', titulo: 'Hallazgos relevantes', reglas: 'SIRIUS_EQUIPOS.hallazgos', textoSinHallazgos: 'Sin hallazgos relevantes: valores en rango, documentación al día y seguridad completa.' },
         { tipo: 'valores', titulo: 'Valores', mostrarValorReal: true, mostrarFuente: true, mostrarExplicacion: true, ejemploDanio: 50000,
           explicacion: 'La suma asegurada cubre el {pct} % del VRN. En un siniestro parcial se aplica la regla proporcional: la indemnización se reduce en la misma proporción. Por un daño de {danio} se pagarían {pago}.' },
-        { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' },
+        { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' } /* PE-2c · DEC-320: decisión, cobertura y motivos; sin condiciones */,
         { tipo: 'campos', titulo: 'Identificación del equipo', columnas: 3, campos: [['em_categoria', 'conValor'], ['em_tipo', 'conValor'], ['em_marca', 'conValor'], ['em_modelo', 'conValor'], ['em_anio_fabricacion', 'conValor'], ['em_anio_servicio', 'conValor'], ['em_serie_chasis', 'conValor'], ['em_numero_motor', 'conValor'], ['em_marca_motor', 'conValor'], ['em_potencia', 'conValor'], ['em_capacidad', 'conValor'], ['em_peso_operativo', 'conValor'], ['em_horometro', 'conValor'], ['em_color', 'conValor'], ['em_pais', 'conValor']] },
         { tipo: 'campos', titulo: 'Matrícula y propietario', columnas: 3, campos: [['em_matricula', 'conValor'], ['em_numero_matricula', 'conValor'], ['em_anio_matricula', 'conValor'], ['em_vigencia_matricula', 'conValor'], ['em_especie_matricula', 'conValor'], ['em_documento_propiedad', 'conValor'], ['em_propietario', 'conValor'], ['em_identificacion_propietario', 'conValor'], ['em_avaluo_matricula', 'conValor'], ['em_condicion_matricula', 'conValor']] },
         { tipo: 'campos', titulo: 'Datos de la inspección', columnas: 3, campos: [['em_modalidad_realizada', 'siempre'], ['em_fecha_hora_inspeccion', 'siempre'], ['inspección.lugar (ciudad y coordenadas)', 'conValor'], ['inspector o agencia', 'siempre'], ['caso.sucursal', 'conValor'], ['broker.nombre', 'conValor']] },
@@ -170,7 +172,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'resultado', titulo: 'Resultado de la inspección', mostrarOrigen: false, mostrarEmision: false, mostrarReglas: false, sinVeredicto: 'No disponible: pendiente de calificación' },
         { tipo: 'hallazgos', titulo: 'Hallazgos', reglas: ['infraseguro', 'sobreseguro', 'sinMatricula', 'licencia', 'extintor', 'sinGps', 'hidraulico', 'pernocta', 'sinMantenimiento', 'antiguedad'], textoSinHallazgos: 'Sin hallazgos: documentación al día, seguridad completa y suma asegurada acorde al valor del equipo.' },
         { tipo: 'valores', titulo: 'Suma asegurada', mostrarValorReal: false, mostrarFuente: false, mostrarExplicacion: false, recomendacion: 'Se recomienda actualizar la suma asegurada al VRN.' },
-        { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' },
+        { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' } /* PE-2c · DEC-320: decisión, cobertura y motivos; sin condiciones */,
         { tipo: 'campos', titulo: 'Identificación del equipo', columnas: 3, campos: [['em_categoria', 'conValor'], ['em_tipo', 'conValor'], ['em_marca', 'conValor'], ['em_modelo', 'conValor'], ['em_anio_fabricacion', 'conValor'], ['em_anio_servicio', 'conValor'], ['em_serie_chasis', 'conValor'], ['em_numero_motor', 'conValor'], ['em_marca_motor', 'conValor'], ['em_potencia', 'conValor'], ['em_capacidad', 'conValor'], ['em_peso_operativo', 'conValor'], ['em_horometro', 'conValor'], ['em_color', 'conValor'], ['em_pais', 'conValor']] },
         { tipo: 'texto', contenido: 'Este resumen no reemplaza las condiciones de la póliza. Consulta el informe completo con tu ejecutivo comercial.' },
       ] },

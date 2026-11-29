@@ -4,6 +4,81 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO PE-2c · PDF de Equipo con los casos reales: nombres de los campos, formatos, facultad, tipografía y visor estable; sin «Condiciones y recomendaciones» (DEC-310 · DEC-320)
+
+Publiqué la versión 454 de SIRIUS. Los archivos subieron en la 453 y esta versión cierra el registro con el tiempo de la etapa.
+
+Con la conexión, el PDF de Equipo toma los nombres, los tipos y las opciones de los campos de la versión publicada del formulario con la que se tomó el informe, la misma que usa la pantalla del informe. Por eso ya no salen claves («em_categoria», «Em_uso») y el avalúo sale con formato de dinero. El resultado sin facultad conocida ya no dice «Sin facultad de Sin responsable». Marca, Modelo y Serie salen en Helvetica. El visor ya no vuelve solo al inicio. Asegurabilidad ya no tiene «Condiciones y recomendaciones».
+
+### Mapa de impacto
+
+- **`sirius-salida-veh.js`:**
+  - `tplPublicada(informe, caso)` lee SIRIUS_FORMULARIOS: el formulario sale de plantillaClave (sin « · Autoinspección») y la versión de plantillaVersion o, sin ella, la vigente.
+  - Las definiciones se arman con la forma de las plantillas: secciones y campos { k, l, t, req, opts, cols… }.
+  - `contextoEqCx` las usa para el PDF, las columnas de las grillas y el orden de las fotos. La plantilla del prototipo queda solo sin conexión o si la base no publicó el formulario.
+  - `facTxt` y `respTxt`: «Sin facultad», «Sin responsable» y valores parecidos no se imprimen como facultad ni como responsable.
+- **`sirius-documentos-pdf.js`:**
+  - Asegurabilidad sin «Condiciones y recomendaciones» ni «Detalle de las condiciones», con los nombres del formulario.
+  - Un campo Moneda (por tipo o por formato) sale con el formato de dinero de la compañía, y un monto con punto decimal («291755.66») se lee bien.
+  - El recuadro de la serie pide Helvetica para Marca, Modelo y Serie o chasis.
+- **`sirius-pdf-vector.js`:** con `I.fam`, Equipo usa la letra del documento (la etiqueta en el gris de las etiquetas y el valor en el color del texto). Si a 5,2 pt el valor no cabe, se corta con «…» dentro del rectángulo. Vehículos sigue con monoespaciada.
+- **`datos-documentos-pdf.js` (v1.7):** Asegurabilidad de Equipo sin condiciones.
+- **`SalidaVeh.dc.html` (visor estable, también Vehículos):**
+  - La firma del documento ignora el token de los enlaces firmados.
+  - Al regenerar, la huella del PDF (sus textos sin la hora de generación) decide: si es la misma, las páginas dibujadas se quedan.
+  - Si cambió, las páginas se dibujan aparte y se reemplazan de una vez, en la misma página y posición.
+  - Mientras se genera, si ya se ven las páginas, no aparece «Generando…» encima.
+  - La posición se guarda por documento.
+  - Escena pdfeqcxbase.
+- **`sirius-equipos.js` (DEC-320):**
+  - Asegurabilidad sin em_condiciones, em_condiciones_plazo ni em_condiciones_detalle (las mismas claves que la base).
+  - AS-1 deja de sugerir condiciones; «Puntos a considerar» sigue con los hallazgos.
+- **`SIRIUS Back-office.dc.html`:**
+  - El informe de Equipo ya no sugiere condiciones ni las envía en completarInforme.
+  - Escena pdfeqcxbase.
+- **`datos-cx-equipo.js` (v1.7):** escena pdfeqcxbase (caso 50086, como el 50078 de la base).
+  - Formularios publica «Equipo y maquinaria» v4 sin condiciones, con dos nombres propios: «Horas de trabajo por día» y «Vigilancia donde pernocta».
+  - El informe trae condiciones de antes de SQL 119 (no se imprimen) y el avalúo «291755.66».
+  - Lo determinó al completar un Administrador con facultad «Sin facultad» de «Sin responsable».
+- **`datos-escenas.js`:** escena pdfeqcxbase (900).
+- **`inventario-proyecto.md`:** filas de los 9 archivos.
+- No se tocaron `sirius-conexion.js` (70 bytes), `datos-motores-ia.js`, la base ni la app. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **pdfeqcxbase con la conexión simulada, Informe y Resumen** (también sin la plantilla del prototipo, quitada en la página):
+  - Las definiciones salen de «Equipo y maquinaria v4 (publicada)» y ningún texto empieza con «em_» ni «Em_».
+  - Los títulos son nombres: Categoría, Tipo, Uso, «Horas de trabajo por día», «Avalúo según la matrícula»…
+  - El avalúo sale «USD 291.755,66».
+  - El resultado dice «Determinado al completar por David Alejandro Mena · 29/11/2026 · 07:21», sin «fuera de la facultad».
+  - Asegurabilidad muestra decisión, cobertura y reglas, sin condiciones.
+  - `sinPosicion` es 0.
+- **Tipografía:** Marca, Modelo y Serie o chasis salen en Helvetica 7,6 (etiqueta #5b6b80 y valor #14263f), según PyMuPDF. La serie larga de 20204-E2 termina en x = 207,1 pt, dentro del rectángulo (borde a 215,4 pt).
+- **Visor estable** (pdfeqcx con la vista en la página 2, a 2600 px):
+  - Una actualización que regenera el PDF sin cambios deja las mismas páginas y la misma posición. Antes de la etapa volvía a 0.
+  - Un cambio real de contenido redibuja y se queda en la página 2, a 2600 px. Antes volvía a 0.
+  - En pdfvehcx (Vehículos) también se queda.
+  - Dos enlaces firmados que solo cambian el token dan la misma firma.
+- **Informe (aseequipo):** Asegurabilidad sin «Condiciones y recomendaciones» y con «Puntos a considerar». Antes de la etapa sí las mostraba.
+- **Vehículos igual:** los textos de 20196-V1 y V2 (Informe y Resumen) y de 50091-V1 y V2 con la conexión son idénticos a los de antes (mismo JSON de textos y mismos códigos); pdftotext de 20196 también idéntico.
+- **Equipo:** 20204-E1/E2/E3 y 50084 generan sin error y con `sinPosicion` 0. Las vistas previas de empdf, pdfeqcx, pdfeqcxbase, pdfvehcx y pdfvehvector cargan sin errores en consola.
+
+### Diferencias y pendientes
+
+- **Calificación de un caso de Equipo con la conexión** (pdfeqcx, pestaña Calificación): ofrece las garantías como Vehículos («Garantías 0 de 0 · ＋ Del catálogo», plazo de la matriz de Equipo y maquinaria).
+- **Pendiente (no se construyó en esta etapa):** con la conexión, «Seguimientos del caso» del PDF de Equipo todavía lee los seguimientos de la sesión (los sugeridos que se aceptaron), no las garantías que la base guarda al calificar. Falta leerlas de la base.
+- **Sin el formulario publicado:** si la base no publicó el formulario del informe, el PDF usa la plantilla del prototipo para no imprimir claves.
+- **Causa del salto del visor:** en el sandbox no pude reproducir la actualización real que movía la vista; probé regeneraciones forzadas con y sin cambios de contenido. La firma ya no cuenta el token de los enlaces firmados, que es la causa más probable.
+- **Nombres de la escena:** los dos nombres propios de la versión v4 («Horas de trabajo por día» y «Vigilancia donde pernocta») son de demostración, para probar que el PDF lee la versión publicada.
+
+### Escenas
+
+- pdfeqcxbase (900); pdfeqcx, empdf, aseequipo, pdfvehcx y pdfvehvector.
+
+Tiempo de la etapa: inicio 29/11/2026 07:38 · fin 29/11/2026 08:07 · 29 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO PE-2a · PDF de Equipo y maquinaria: diseño de la maqueta aprobada, portada propia, mapa del lugar y corrección del motor (DEC-310)
 
 Publiqué la versión 452 de SIRIUS. Los archivos subieron en la 451 y esta versión cierra el registro con el tiempo de la etapa.

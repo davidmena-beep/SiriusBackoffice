@@ -470,7 +470,10 @@
   const REM = {};
   const labE = (d, k) => ((d.def[k] || {}).l) || k;
   /* PE-2a · DEC-310: Moneda con el formato de dinero de la compañía, opción múltiple separada por «, », «m³» como «m3» (Helvetica no lo tiene); un objeto (la ubicación) va en su sección */
-  const txtE = (d, k) => { const x = d.val[k]; if (vacio(x)) return null; const t0 = ((d.def || {})[k] || {}).t; if (t0 === 'Moneda' && num(x) != null) return usd(num(x));
+  /* PE-2c: un monto de la base llega como «291755.66» (punto decimal) y uno escrito como «82.090» o «1.250,50» (puntos de miles): los dos se leen bien */
+  const numM = (x) => { if (typeof x === 'number') return isFinite(x) ? x : null; const s = String(x == null ? '' : x).replace(/\s|USD|\$/gi, '').trim(); if (!s) return null;
+    if (/^-?\d+\.(\d{1,2}|\d{4,})$/.test(s)) return Number(s); if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return Number(s.replace(/,/g, '')); return num(s); };
+  const txtE = (d, k) => { const x = d.val[k]; if (vacio(x)) return null; const D0 = (d.def || {})[k] || {}, t0 = D0.t; if ((/^(moneda|monto|dinero)$/i.test(String(t0 || '')) || /moneda|dinero|usd/i.test(String(D0.fmt || ''))) && numM(x) != null) return usd(numM(x)); /* PE-2c: Moneda del formulario publicado (tipo o formato) con el formato de dinero de la compañía */
     if (t0 === 'Opción múltiple') return (Array.isArray(x) ? x : String(x).split(',')).map(z => String(z).trim()).filter(Boolean).join(', ') || null; if (typeof x === 'object') return null;
     if (typeof x === 'string') { const s0 = /fecha|vigencia|ultimo_mant/.test(k) ? f4(x) : x; return String(s0).replace(/m³/g, 'm3').replace(/m²/g, 'm2'); }
     if (typeof x === 'number') return /anio/.test(k) ? String(x) : k === 'em_horometro' ? miles(x) + ' h' : k === 'em_frecuencia' ? 'cada ' + miles(x) + ' h' : miles(x); return /fecha|vigencia|ultimo_mant/.test(k) ? f4(x) : String(x); };
@@ -544,7 +547,8 @@
     if (s.grilla === 'em_averias') { if (!s.titulo) return ''; // etapa 12a: sin título va debajo del diagrama
       if (!L.length) return ''; return H2(n, s.titulo) + TABLE(s.columnas.map(c => TH(esc(c))).join(''), L.map(a => { const g = GRAV[a.grav] || GRAV.Baja; return '<tr>' + TD(esc(a.pieza || RAYA), ';font-weight:700') + TD(esc(a.tipo || RAYA)) + TD(tag(a.grav || RAYA, g.bg, g.fg)) + '</tr>'; }).join('')); }
     return ''; };
-  // PE-2b · DEC-310: «Asegurabilidad» del equipo (lo que dejó el informe: decisión, cobertura sugerida, motivos con su detalle y condiciones con su plazo)
+  // PE-2b · DEC-310: «Asegurabilidad» del equipo (lo que dejó el informe: decisión, cobertura sugerida y motivos con su detalle)
+  // PE-2c · DEC-320: sin «Condiciones y recomendaciones» ni su detalle (la base los retiró; son garantías que se definen al calificar). Los nombres salen del formulario.
   // y las reglas de envío que se cumplen con los valores del informe.
   const listaE = (x) => Array.isArray(x) ? x.map(String).filter(Boolean) : String(x == null ? '' : x).split(',').map(t => t.trim()).filter(Boolean);
   /* PE-2a · DEC-310: mapa del lugar (la lista que lo pide empieza con él): el motor vectorial lo arma con las teselas de OpenStreetMap; su pie: dirección · cantón · provincia · coordenadas · origen */
@@ -552,12 +556,10 @@
     if (!u) { const t = 'El informe no tiene la ubicación de la inspección.'; return '<div data-pv-mapa="" data-pie="' + esc(t) + '" style="' + caja.slice(1) + '"><b style="color:' + C.ink + '">Sin ubicación de la inspección</b> · ' + esc(t) + '</div>'; }
     const p = [Number(u.punto[0]), Number(u.punto[1])], co = gpsTxt({ gps: { lat: p[0], lng: p[1] } }, 5), pie = [u.direccion || '', u.canton || '', u.provincia || '', co, 'Origen: ' + (u.origen || RAYA) + (u.origen === 'Fotos' && u.fotos ? ' (mediana del GPS de ' + u.fotos + ' fotos)' : '') + (u.porConfirmar ? ' · por confirmar' : '')].filter(Boolean).join(' · ');
     return '<div data-pv-mapa="' + p[0] + ',' + p[1] + '" data-pie="' + esc(pie) + '" style="' + caja.slice(1) + '"><b style="color:' + C.ink + '">Mapa del lugar</b> · ' + esc(pie) + '</div>'; }
-  REM.asegurabilidad = (d, s, n) => { const val = d.val, L = [], dec = String(val.em_decision_inspector || '');
-    if (dec) L.push({ l: 'Decisión del inspector', v: dec }); if (!vacio(val.em_cobertura)) L.push({ l: 'Cobertura sugerida', v: String(val.em_cobertura) });
-    if (dec === 'Determinar como no asegurable') { const m = listaE(val.em_motivos_no_asegurable); if (m.length) L.push({ l: 'Motivos de no asegurable', v: m.join(', ') }); if (!vacio(val.em_motivo_no_asegurable_detalle)) L.push({ l: 'Detalle del motivo', v: String(val.em_motivo_no_asegurable_detalle) }); }
-    if (dec === 'Enviar a calificación') { const m = listaE(val.em_motivos_envio_calificacion); if (m.length) L.push({ l: 'Motivos de envío a calificación', v: m.join(', ') }); if (!vacio(val.em_motivo_envio_detalle)) L.push({ l: 'Detalle del envío', v: String(val.em_motivo_envio_detalle) }); }
-    const cn = listaE(val.em_condiciones), pz = num(val.em_condiciones_plazo); if (cn.length) L.push({ l: 'Condiciones y recomendaciones', v: cn.join(', ') + (pz != null ? ' · plazo ' + miles(pz) + (pz === 1 ? ' día' : ' días') : '') });
-    if (!vacio(val.em_condiciones_detalle)) L.push({ l: 'Detalle de las condiciones', v: String(val.em_condiciones_detalle) });
+  REM.asegurabilidad = (d, s, n) => { const val = d.val, L = [], dec = String(val.em_decision_inspector || ''), lab = (k, x) => { const f = (d.def || {})[k]; return f && f.l && f.l !== k ? f.l : x; };
+    if (dec) L.push({ l: lab('em_decision_inspector', 'Decisión del inspector'), v: dec }); if (!vacio(val.em_cobertura)) L.push({ l: lab('em_cobertura', 'Cobertura sugerida'), v: String(val.em_cobertura) });
+    if (dec === 'Determinar como no asegurable') { const m = listaE(val.em_motivos_no_asegurable); if (m.length) L.push({ l: lab('em_motivos_no_asegurable', 'Motivos de no asegurable'), v: m.join(', ') }); if (!vacio(val.em_motivo_no_asegurable_detalle)) L.push({ l: lab('em_motivo_no_asegurable_detalle', 'Detalle del motivo'), v: String(val.em_motivo_no_asegurable_detalle) }); }
+    if (dec === 'Enviar a calificación') { const m = listaE(val.em_motivos_envio_calificacion); if (m.length) L.push({ l: lab('em_motivos_envio_calificacion', 'Motivos de envío a calificación'), v: m.join(', ') }); if (!vacio(val.em_motivo_envio_detalle)) L.push({ l: lab('em_motivo_envio_detalle', 'Detalle del envío'), v: String(val.em_motivo_envio_detalle) }); }
     const RG = (d.reglasEq || []).map(r => r.regla + (r.pct ? ' (' + r.pct + ')' : '')); if (RG.length) L.push({ l: 'Reglas de envío que se cumplen', v: RG.join(' · ') });
     if (!L.length) return ''; return H2(n, s.titulo) + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px">' + L.map(x => campoHtml(x.l, x.v)).join('') + '</div>'; };
   REM.seguimientos = (d, s, n) => { const L = (d.ov.seg || []).filter(x => !s.soloAceptados || x.estado === 'Aceptado'); if (!L.length) return '';
@@ -672,7 +674,7 @@
       { tipo: 'campos', titulo: 'Datos de la inspección', columnas: 3, campos: [['veh_modalidad_realizada', 'siempre'], ['veh_fecha_hora_inspeccion', 'siempre', 'Fecha y hora'], ['caso.sucursal', 'siempre'], ['broker.nombre', 'conValor'], ['asegurado.nombre', 'siempre'], ['uso y ciudad', 'conValor']] },
       q('texto') ]; } };
   const TIPOS273 = [{ id: 'extrasCliente', nombre: 'Extras declarados por el cliente', opciones: ['nota', 'formato'], nota: 'P-1f · DEC-273: la lista de la app de autoinspección (respuestas.extras, solo los que tiene), con la foto «Extras» si existe.' },
-    { id: 'asegurabilidad', nombre: 'Asegurabilidad', opciones: [], nota: 'P-1f · DEC-273: veredicto, forma, quién y cuándo, facultad y la sección de asegurabilidad del formulario.' },
+    { id: 'asegurabilidad', nombre: 'Asegurabilidad', opciones: [], nota: 'P-1f · DEC-273: veredicto, forma, quién y cuándo, facultad y la sección de asegurabilidad del formulario (en Equipo, sin condiciones: DEC-320).' },
     { id: 'averiasFrase', nombre: 'Averías en una línea', opciones: [], nota: 'P-1f · DEC-273: resumen para el APS, solo si la grilla de averías tiene filas.' }];
   function migrarVeh273(D) { let ok = false; TIPOS273.forEach(t => { if (D.tiposSeccion && !D.tiposSeccion.some(x => x.id === t.id)) D.tiposSeccion.push(Object.assign({}, t)); });
     (D.documentos || []).forEach(doc => { const fn = SEC273[doc.id]; if (!fn || !doc.base || doc.dec273 || !Array.isArray(doc.secciones)) return;
@@ -819,7 +821,7 @@
         vehLinea: [tipoE, anioE, serie ? 'Serie ' + serie : '', txtE(d, 'em_color')].filter(x => !vacio(x)).join(' · '),
         tarjetas: [{ l: 'Equipo', v: tipoE || RAYA, sub: [txtE(d, 'em_categoria'), anioE].filter(x => !vacio(x)).join(' · ') }, { l: 'Horómetro', v: hor != null ? miles(hor) + ' h' : RAYA, sub: EV.hAnio != null ? miles(EV.hAnio) + ' h/año' : '' },
           { l: 'Suma asegurada', v: EV.sa ? usd(EV.sa) : RAYA, sub: EV.vrn ? 'VRN ' + usd(EV.vrn) + (EV.relR != null ? ' · ' + EV.relR + ' %' : '') : '' }, null] });
-      Object.assign(I, { pais: 'SERIE O CHASIS', placa: serie || 'Sin serie', filas: [{ l: 'Marca', v: marcaE || RAYA }, { l: 'Modelo', v: modeloE || RAYA }, { l: 'Serie o chasis', v: serie || RAYA }] }); }
+      Object.assign(I, { pais: 'SERIE O CHASIS', placa: serie || 'Sin serie', fam: 'helvetica' /* PE-2c: Marca, Modelo y Serie con la letra del documento */, filas: [{ l: 'Marca', v: marcaE || RAYA }, { l: 'Modelo', v: modeloE || RAYA }, { l: 'Serie o chasis', v: serie || RAYA }] }); }
     // Piezas de los bloques, en el orden de documento(); las galerías seguidas de una misma sección se unen (3 por fila).
     const plano = []; cd.blocks.forEach(b => { const sec = (b.sis || []).join(',');
       if (b.tipo === 'tarjeta') plano.push({ k: '_ident', sec }); else if (b.tipo === 'resultado') plano.push({ k: '_res', sec, R: V.resultadoDe(b.html) });

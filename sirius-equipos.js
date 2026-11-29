@@ -5,6 +5,8 @@
 // Cálculos (window.SiriusEquipos): valor real con la depreciación de valores.depreciacion, relación suma asegurada / VRN con sus alertas,
 // número de serie o chasis (identificacion.pin, sin formato fijo), sugerencias de VRN (catálogo de referencias y motor de contexto externo simulado),
 // hallazgos y reglas de envío. Nada se guarda aquí: los cambios de la sesión los guarda cada pantalla.
+// PE-2c · DEC-320: Asegurabilidad ya no tiene «Condiciones y recomendaciones» (em_condiciones, em_condiciones_plazo, em_condiciones_detalle; la base los retiró en SQL 119):
+// las condiciones con plazo son garantías y se definen al calificar con Garantías y políticas.
 (function () {
   if (window.SiriusEquipos) return;
   var D = function () { return window.SIRIUS_EQUIPOS || {}; }, E = function () { return window.SIRIUS_EJEMPLO || {}; };
@@ -126,7 +128,7 @@
     else if (!q.interno || !q.facultad || !cal().determinacionCompletado) motivos.push('Sin facultad para determinar este caso: solo puedes enviar a calificación');
     if (suma != null && suma > lim) motivos.unshift('Suma asegurada mayor a ' + monto(lim) + ': derivación obligatoria a calificación');
     var puede = !motivos.length, opciones = (puede ? SE.DECISIONES.slice() : ['Enviar a calificación']).filter(function (x) { return enOpc(OP.decision, x); });
-    // Sugerencias: motivos de las reglas que se cumplen y condiciones de los seguimientos cuyo hallazgo aplica.
+    // Sugerencias: motivos de las reglas que se cumplen (PE-2c · DEC-320: sin condiciones; los hallazgos siguen en «Puntos a considerar»).
     var sugMotivos = reglas.map(function (r) { return r.texto; }), H = {};
     if ((ctx.controles || []).length) sugMotivos.push(SE.MOTIVO_REGLA.controles); /* controles abiertos → «Diferencias de datos (controles de lectura)» */
     sugMotivos = sugMotivos.filter(function (t) { return enOpc(OP.envio, t); });
@@ -135,18 +137,17 @@
     if (v.em_matricula === 'No' || v.em_matricula === 'En trámite') H.sinMatricula = true;
     if (rel != null && rel < 90) H.infraseguro = true;
     if ((ctx.averias || []).some(function (r) { return celda(r, ['Gravedad', 'grav', 'gravedad']) === 'Alta'; })) H.averias = true;
-    var sugCond = Object.keys(SE.COND_HALLAZGO).filter(function (k) { return H[k]; }).map(function (k) { return SE.COND_HALLAZGO[k]; }).filter(function (t) { return enOpc(OP.condiciones, t); });
+    var sugCond = []; /* PE-2c · DEC-320: ya no se sugieren condiciones (son garantías que se definen al calificar) */
     var sumaTxt = suma != null ? monto(suma) : 'sin dato';
     return { puede: puede, motivos: motivos, motivo: motivos[0] || '', opciones: opciones, limite: lim, suma: suma, reglas: reglas, puntos: puntos, sugMotivos: sugMotivos, sugCond: sugCond, hallazgos: H,
       aviso: puede ? 'Puedes determinar: completas como usuario interno con facultad y la suma asegurada (' + sumaTxt + ') no supera ' + monto(lim) + '.' : 'Solo «Enviar a calificación» · ' + motivos.join(' · ') + '.' };
   };
-  // Aplica las sugerencias al valor del informe sin pisar lo que quien completa ya cambió: devuelve { decision, motivosEnvio, condiciones, marcados }.
+  // Aplica las sugerencias al valor del informe sin pisar lo que quien completa ya cambió: devuelve { decision, motivosEnvio, marcados } (PE-2c: sin condiciones).
   SE.sugerirAsegurabilidad = function (A, v, tocados) {
     tocados = tocados || {}; var out = { marcados: {} }, dec = v.em_decision_inspector || '';
     if (dec && A.opciones.indexOf(dec) < 0) dec = ''; if (!dec && A.opciones.length === 1 && !tocados.em_decision_inspector) { dec = A.opciones[0]; out.marcados.em_decision_inspector = true; }
     out.decision = dec;
     if (dec === 'Enviar a calificación' && !tocados.em_motivos_envio_calificacion) { var cur = lista(v.em_motivos_envio_calificacion), nv = cur.concat(A.sugMotivos.filter(function (x) { return cur.indexOf(x) < 0; })); out.motivosEnvio = nv.join(', '); if (nv.length > cur.length) out.marcados.em_motivos_envio_calificacion = A.sugMotivos.slice(); }
-    if (!tocados.em_condiciones) { var cc = lista(v.em_condiciones), nc = cc.concat(A.sugCond.filter(function (x) { return cc.indexOf(x) < 0; })); out.condiciones = nc.join(', '); if (nc.length > cc.length) out.marcados.em_condiciones = A.sugCond.slice(); }
     return out; };
   SE.listaValores = lista;
   // «Puntos a considerar» (solo lectura) y quién puede determinar, arriba de la decisión del informe. datos: lo que devuelve SE.asegurabilidad.
@@ -224,8 +225,6 @@
         F('em_motivo_no_asegurable_detalle', 'Detalle del motivo', 'Texto', { vis: { k: 'em_decision_inspector', v: 'Determinar como no asegurable' }, help: 'Obligatorio solo si eliges «Otro».' }),
         F('em_motivos_envio_calificacion', 'Motivos de envío a calificación', 'Opción múltiple', { req: 'PVD', opts: SE.OPC.envio.slice(), vis: { k: 'em_decision_inspector', v: 'Enviar a calificación' } }),
         F('em_motivo_envio_detalle', 'Detalle del envío', 'Texto', { vis: { k: 'em_decision_inspector', v: 'Enviar a calificación' } }),
-        F('em_condiciones', 'Condiciones y recomendaciones', 'Opción múltiple', { opts: SE.OPC.condiciones.slice() }),
-        F('em_condiciones_plazo', 'Plazo para cumplir (días)', 'Número'), F('em_condiciones_detalle', 'Detalle de las condiciones', 'Texto'),
         F('em_observacion_general', 'Observación general', 'Texto'), F('em_firma_atiende', 'Firma de quien atiende', 'Foto', { req: 'P' })] };
     var secciones = (Q.formulario || {}).secciones.map(function (s) { return [s.id, s.titulo]; });
     var EX = { eq_placa_fabricante: ['Placa del fabricante'], eq_tablero: ['Horómetro'], eq_doc_licencia_f: ['Licencia del operador'], eq_doc_matricula: ['Matrícula del equipo'] };
@@ -244,12 +243,12 @@
 
   // ---------- Caso de ejemplo 20204 ----------
   // PE-2a · DEC-310: datos de ejemplo que también capturó la inspección del caso 20204 (FICTICIOS): marca del motor, potencia y peso, matrícula y propietario
-  // (E2, con matrícula), lugar de trabajo, traslados, turnos y experiencia, cobertura, condiciones y observación, y la ubicación de la inspección
+  // (E2, con matrícula), lugar de trabajo, traslados, turnos y experiencia, cobertura y observación (PE-2c: sin condiciones), y la ubicación de la inspección
   // (E1 desde las fotos; E2 elegida en el mapa y por confirmar; E3 sin ubicación). E2 trae una serie larga (24 caracteres) para la tarjeta del PDF.
   var UB_COCA = { direccion: 'Vía Coca–Lago Agrio km 4, patio de maquinaria', ciudad: '2201', canton: 'Francisco de Orellana', provincia: 'Orellana' };
   var EXTRA_PE2A = {
     '20204-E1': { em_marca_motor: 'Caterpillar', em_potencia: 188, em_peso_operativo: 18500, em_lugar_trabajo: 'Obra vía El Coca – Loreto, km 12', em_traslados: 'Cama baja', em_turnos: 1, em_experiencia_operador: 8, em_permiso_operacion: 'Sí', em_ficha_tecnica: 'Sí',
-      em_cobertura: 'Todo riesgo de equipo y maquinaria', em_condiciones: 'Instalar dispositivo de rastreo GPS, Actualizar la suma asegurada al VRN', em_condiciones_plazo: 30, em_observacion_general: 'Equipo en operación normal; se recomienda instalar rastreo GPS antes de emitir.',
+      em_cobertura: 'Todo riesgo de equipo y maquinaria', em_observacion_general: 'Equipo en operación normal; se recomienda instalar rastreo GPS antes de emitir.',
       em_ubicacion_inspeccion: Object.assign({ punto: [-0.4634, -76.9842], precision: 6, origen: 'Fotos', fotos: 19, porConfirmar: false }, UB_COCA) },
     '20204-E2': { em_serie_chasis: 'KMTPC210LC11A55101488-EC', em_marca_motor: 'Komatsu', em_potencia: 165, em_peso_operativo: 22100, em_anio_matricula: 2026, em_vigencia_matricula: '31/12/2026', em_especie_matricula: 'B-0000001', em_documento_propiedad: 'Factura',
       em_propietario: 'CONSTRUCTORA AMAZONÍA SACHA S.A.', em_identificacion_propietario: '1791234567001', em_avaluo_matricula: 82090, em_condicion_matricula: 'RESERVA DE DOMINIO', em_lugar_trabajo: 'Bloque 61, plataforma Auca Sur', em_traslados: 'Cama baja', em_turnos: 2, em_experiencia_operador: 12,

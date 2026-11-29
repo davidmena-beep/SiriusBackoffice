@@ -213,7 +213,9 @@
       centro(a, s2, 0.4, y0 + 12.9); centro(b, s2, 0.4, y0 + 12.9 + s2 * 0.42); }
     this.reg(I.placa);
     const FI = (I.filas || []).slice(0, 4), vx = M + 4.2 + Math.max(10.3, ...FI.map((f) => this.w(f.l, 7.4) + 2)), vmax = M + w1 - 3 - vx; /* PE-2a: el valor empieza después de la etiqueta más larga y se achica para no salirse */
-    FI.forEach((f, k) => { const yy = y0 + 27 + k * 4.6; let sv = 7.6; while (sv > 5.2 && this.w(f.v, sv, false, 'courier') > vmax) sv -= 0.2; this.t(f.l, M + 4.2, yy, { s: 7.4, c: K.muted }); this.t(f.v, vx, yy, { s: sv, c: K.ink, fam: 'courier', b: false }); this.reg(f.l); this.reg(f.v); });
+    /* PE-2c: en Equipo (I.fam 'helvetica') el valor va con la letra del documento; en Vehículos sigue en monoespaciada. Si a 5,2 pt no cabe, se corta con «…» dentro del rectángulo */
+    const famV = I.fam || 'courier';
+    FI.forEach((f, k) => { const yy = y0 + 27 + k * 4.6; let sv = 7.6, tv = String(f.v == null ? '' : f.v); while (sv > 5.2 && this.w(tv, sv, false, famV) > vmax) sv -= 0.2; if (this.w(tv, sv, false, famV) > vmax) { while (tv.length > 2 && this.w(tv + '…', sv, false, famV) > vmax) tv = tv.slice(0, -1); tv += '…'; } this.t(f.l, M + 4.2, yy, { s: 7.4, c: K.muted }); this.t(tv, vx, yy, { s: sv, c: K.ink, fam: famV, b: false }); this.reg(f.l); this.reg(f.v); });
     const fw = (PAG.W - M - (M + w1 + 4) - 3.2) / 2;
     (I.fotos || []).slice(0, 2).forEach((f, k) => { const x = M + w1 + 4 + k * (fw + 3.2); this.foto(f, x, y0, fw, 35); if (f.F) { this.t(f.F, x, y0 + 38.6, { s: 7, b: true, c: K.ink }); this.t(' · ' + f.nombre, x + this.w(f.F, 7, true), y0 + 38.6, { s: 7, c: K.muted }); } else this.t(f.nombre, x, y0 + 38.6, { s: 7, c: K.muted }); this.t(f.at, x, y0 + 41.8, { s: 6, c: K.muted }); this.reg(f.F ? f.F + ' · ' + f.nombre : f.nombre, true); this.reg(f.at, true); });
     this.y = y0 + h + 5; };
