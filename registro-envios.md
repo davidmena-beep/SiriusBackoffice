@@ -4,6 +4,165 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO PE-2b · PDF de Equipo y maquinaria con los casos reales (conexión) (DEC-310)
+
+Publiqué la versión 450 de SIRIUS. Los archivos subieron en la 449 y esta versión cierra el registro con el tiempo de la etapa.
+
+Un caso conectado de Equipo y maquinaria ya ofrece su PDF en los mismos lugares que Vehículos. Mientras el caso está en curso, la vista previa sale en BORRADOR. Al determinarse, el PDF final lleva el código verificable que registra la base. Todo sale del informe y de las evidencias del caso: valores, grillas, hallazgos, asegurabilidad, ubicación, fotos y trazabilidad. Un caso con varios equipos ofrece el PDF de cada uno («Equipo 1 de N»).
+
+### Mapa de impacto
+
+- **`sirius-salida-veh.js`:**
+  - `contextoCx` detecta el caso de Equipo y lo arma con `contextoEqCx`; los equipos del caso salen de `equiposCx`.
+  - Lee las respuestas del informe tal cual (textos, grillas y el objeto de la ubicación) y, donde faltan, los datos de la solicitud (riesgosBase).
+  - Toma la visita, el resultado de riesgo_estado y de la última calificación final, la determinación al completar, la trazabilidad y las fotos del equipo.
+  - Arma el equipo con la forma de `SiriusEquipos` para que el valor real, la depreciación, los hallazgos y las reglas salgan de los valores del informe y no del ejemplo.
+- **`sirius-documentos-pdf.js`:**
+  - El Informe de inspección de equipo suma «Asegurabilidad» después de Valores: decisión del inspector, cobertura sugerida, motivos con su detalle, condiciones con su plazo y reglas de envío que se cumplen.
+  - Suma «Ubicación de la inspección» al inicio de la segunda página: dirección, cantón y provincia, coordenadas, origen y un esquema del lugar con el punto y las fotos con GPS. Se agregan como en P-1f (`migrarEmPE2b`), sin tocar el modelo del archivo; el tipo `ubicacion` queda en los tipos de sección.
+  - «Lugar» en Datos de la inspección usa la dirección de la ubicación.
+  - Con la conexión, el código es «IV-<caso>-<equipo>-BORRADOR» en curso; al determinarse, dice «se asigna al descargar» hasta que la base lo registra.
+- **`SalidaVeh.dc.html`:**
+  - Marca de agua BORRADOR en cada página.
+  - `regEm`: antes de capturar el PDF final de Equipo, la base registra la huella SHA-256 de los bloques y el código queda en la cabecera, en el pie y en el mensaje de la descarga. Lo mismo en el .zip.
+  - Equipo sigue con el motor de captura y Vehículos con el vectorial, como antes.
+- **`SIRIUS Back-office.dc.html`:** `svEqCx` hace que un caso de Equipo con la conexión ofrezca el PDF de cada equipo en Informe, Calificación y el menú del completado, igual que Vehículos. Además trae el documentoRegistrar simulado de las escenas de Equipo y las escenas nuevas.
+- **`datos-cx-equipo.js` (v1.6):** escenas sobre el caso 50084 (Presencial de Mauricio Endara, completado y enviado a calificación; en la final, calificado Asegurable por Daniela Ruiz) y el caso 50085 con dos equipos. `cxEquipo.documentoRegistrar` devuelve «IV-<caso>-<equipo>-<8 caracteres de la huella>».
+- **`datos-escenas.js`:** 3 escenas nuevas (897).
+- **Sin cambios:** Vehículos, la base, la app, `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js`. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Verificación
+
+- **pdfeqcx (en curso):** la vista previa sale en BORRADOR, con «Código de verificación IV-50084-E1-BORRADOR» en el pie y «Pendiente de calificación» en el recuadro.
+  - Tarjeta: CATERPILLAR 320 GX, año 2020 y horómetro 952 h.
+  - Valores: suma 100.000, VRN 150.000, valor real 90.000 (6 años, depreciación 40 %) y relación 67 % con infraseguro.
+  - Hallazgos: infraseguro y sin GPS.
+  - Asegurabilidad: Enviar a calificación; Todo riesgo de equipo y maquinaria; motivos, detalle y condiciones con plazo de 30 días; regla «Infraseguro mayor a 10 %».
+  - Ubicación: «Vía Auca km 2, sector Unión Imbabureña, El Coca», «Francisco de Orellana · Orellana», las coordenadas, «Fotos · mediana del GPS de 16 fotos · precisión ±10 m» y el esquema con el punto y las fotos.
+  - También: componentes, documentación, mantenimiento, uso y seguridad, averías, trazabilidad y fotos. Son 6 páginas.
+- **pdfeqcxfinal (determinado):** sin marca de agua y con «Asegurable · Todo riesgo de equipo y maquinaria · Calificado por Daniela Ruiz · 27/11/2026 · 09:40». Antes de descargar dice «se asigna al descargar». «Descargar PDF» registra el documento en la base y descarga Informe-de-inspeccion_50084_50084-E1.pdf; la cabecera, el pie y el mensaje llevan el código IV-50084-E1-… que devolvió la base.
+- **pdfeqcxflota:** «Equipo 1 de 2 · Excavadora Caterpillar 320 GX» en el selector y «Caso 50085 · Equipo 1 de 2» en la cabecera, con todas las secciones.
+- **Vehículos igual:** el contenido de los documentos (bloques, pie, cabecera y archivo) de pdfvehcx, pdfvehcxuno, pdfvehcxvacio, svpdq y dp1veh es idéntico al de antes de la etapa (58 documentos comparados), y pdfvehcx sigue descargando su PDF vectorial con el código de la base. Probé a 1600×1000 y 1600×2400, sin errores en la consola.
+
+### Diferencias
+
+- **Mapa del lugar:** es un esquema en SVG sin mapa base (cuadrícula, el punto, las fotos con GPS, norte y escala), porque el PDF no puede depender de las teselas de OpenStreetMap, que el artifact bloquea.
+- **Motor del PDF:** el de Equipo sigue siendo el de captura (como en PE-2a), no el vectorial de Vehículos; por eso el código se registra justo antes de capturar.
+- **Asegurabilidad y Ubicación:** solo se agregan al Informe de inspección de equipo, no al Resumen para el APS. Con los casos de ejemplo, Asegurabilidad aparece si el informe trae la decisión.
+- **Escenas de ejemplo empdf:** no abren la vista previa en esta versión, igual que antes de la etapa (lo comparé con los archivos anteriores); no lo cambié.
+
+### Escenas
+
+- pdfeqcx, pdfeqcxfinal y pdfeqcxflota (897).
+
+Tiempo de la etapa: inicio 28/11/2026 23:54 · fin 29/11/2026 00:17 · 23 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO UB-1 · «Ubicación de la inspección»: campo de tipo Ubicación con mapa y modal de selección (DEC-319)
+
+Publiqué la versión 448 de SIRIUS. Los archivos subieron en la 447 y esta versión cierra el registro con el tiempo de la etapa.
+
+El tipo nuevo «Ubicación» se puede elegir en Formularios. En el informe, el campo muestra un mapa pequeño con el punto, la dirección, «Cantón · Provincia», el origen y «Por confirmar» cuando corresponde, y el botón «Elegir en el mapa». Cuando el valor llega de las fotos sin dirección, el campo la pide una vez a la conexión y la guarda; el origen sigue «Fotos». El modal «Ubicación de la inspección» busca direcciones, mueve el punto con arrastre, clic o teclado y ofrece «Usar la ubicación de las fotos». Al guardar se guarda el valor completo con las claves de la base y se completa «Lugar de trabajo actual».
+
+### Mapa de impacto
+
+- **`sirius-ubicacion-campo.js` (nuevo, v1.0):**
+  - `SiriusCampoUbicacion` es el campo; usa `SiriusMapa`.
+  - El modal usa el Modal grande del sistema de diseño, con Input, Button, Badge y Checkbox.
+  - `SiriusUbicacionCampo` calcula la mediana de las fotos y pide la dirección de un punto: con la conexión a `direccionDe`, sin ella a las direcciones de prueba de `SiriusUbicacion` y al centro de cantón más cercano de `SIRIUS_GEOGRAFIA` (hasta 60 km).
+  - La búsqueda pasa por `SiriusUbicacion.buscar`, que usa `buscarDireccion` de la conexión cuando existe. Sin dirección se muestran las coordenadas.
+- **`SIRIUS Back-office.dc.html`:**
+  - Carga el archivo nuevo.
+  - Un campo de tipo «Ubicación» guarda el objeto de la base (`punto`, `direccion`, `ciudad`, `canton`, `provincia`, `precision`, `origen`, `fotos`, `porConfirmar`) y no un texto. Su origen en el informe es «Sistema» para Fotos o GPS y «Editado» para Mapa o Búsqueda. Cuando viene de las fotos agrega la nota «Mediana del GPS de N fotos».
+  - Al guardar, «Lugar de trabajo actual» se reemplaza sin preguntar si estaba vacío o tenía lo que puso una ubicación. Si lo escribió una persona, el modal muestra la casilla «Reemplazar "Lugar de trabajo actual" por esta dirección», desmarcada. El lugar sigue editable.
+  - La conexión simulada de las escenas de Equipo trae `direccionDe` y `buscarDireccion`. Las demás escenas no las tienen, así que nada cambia en Coordinación ni en Ciudades y zonas.
+- **`sirius-equipos.js`:** campo `em_ubicacion_inspeccion` «Ubicación de la inspección» (tipo «Ubicación») en «Uso y operación», justo antes de `em_lugar_trabajo`. Así Formularios no publica una versión sin él.
+- **`Formularios.dc.html`:** el tipo «Ubicación» aparece al crear o editar un campo, tanto en los formularios como en la biblioteca de módulos. La vista previa lo muestra como «Mapa · Elegir en el mapa».
+- **`datos-cx-equipo.js` (v1.5):**
+  - Escenas nuevas sobre el caso 50083 de la excavadora, con 16 fotos con GPS en El Coca (vía Auca). `em_ubicacion_inspeccion` arranca con la mediana de esas fotos, origen «Fotos» y sin dirección, como la crea la base.
+  - `cxUbicacion` simula `direccionDe` y `buscarDireccion` con seis direcciones de El Coca y las de prueba.
+- **`datos-escenas.js`:** las 4 escenas nuevas (894 en total).
+- **Sin cambios:** Vehículos, la base y la app; `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js`; la propiedad «lectura» de los pasos. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Verificación
+
+- **Campo con la ubicación de las fotos (ubiequipo):** en «Uso y operación» el campo muestra el mapa con el punto, «Vía Auca km 2, sector Unión Imbabureña, El Coca», «Francisco de Orellana · Orellana», la ficha «Fotos» y la nota «Mediana del GPS de 16 fotos · precisión ±10 m». La dirección la pidió el campo una vez a la conexión; el origen siguió «Fotos».
+- **Abrir el modal:** con Enter sobre «Elegir en el mapa» se abre «Ubicación de la inspección» con la misma dirección y «Francisco de Orellana · Orellana». Esc lo cierra.
+- **Buscar y guardar:** con la búsqueda «Napo» elegí «Av. Napo y Rocafuerte, El Coca» y guardé. El campo quedó con origen «Búsqueda» y «Lugar de trabajo actual», que estaba vacío, quedó con esa dirección.
+- **Lugar editado a mano:** escribí «Obra del puente sobre el río Payamino» y moví el punto con un clic en el mapa. El modal mostró la casilla de reemplazo desmarcada; al guardar sin marcarla el lugar se conservó y el campo quedó con origen «Mapa».
+- **Teclado en el mapa:** con las flechas y Enter sobre el mapa, el punto pasó al centro y se actualizó la dirección, con «Por confirmar».
+- **Usar la ubicación de las fotos:** volvió a la mediana con origen «Fotos». Con la casilla marcada, el lugar se reemplazó.
+- **Escenas:** ubiequipomodal (búsqueda «Vía Auca» con 2 resultados y el punto movido, «Mapa · Por confirmar»), ubiequipoguardado (búsqueda «9 de Octubre» guardada; lugar completado) y ubiequipoeditado (casilla de reemplazo desmarcada; el lugar dice «Campamento Vía Auca, bodega 2»).
+- **Guardar borrador:** `guardarInforme` lleva `em_ubicacion_inspeccion` con el objeto completo y `em_lugar_trabajo` con la dirección.
+- **Sin la conexión:** quité `direccionDe` y `buscarDireccion`. La búsqueda «Amazonas» dio la dirección de prueba de Quito, con el aviso «Sin la conexión…». Un punto lejos de las direcciones de prueba mostró las coordenadas, «Sin dirección: se muestran las coordenadas», «Francisco de Orellana · Orellana» y «Por confirmar».
+- **Formularios (formem):** el campo aparece en «Uso y operación» antes de «Lugar de trabajo actual». Su Tipo dice «Ubicación» y la lista de tipos lo ofrece.
+- **Sin regresiones:** aseequipo, infequipo, infequipocalc, infcompletarcx, informecompleto y eminsp abren sin errores y sin «[object Object]». Probé a 1600×1000, sin errores en la consola.
+
+### Diferencias
+
+- **Definición de la base:** el campo no lleva obligatorios ni ayuda; si la base los define en SQL 118, se ajustan en Formularios.
+- **Mapa base:** en el artifact las teselas de OpenStreetMap no cargan; el mapa funciona igual sobre el fondo neutro con la nota «Mapa base no disponible en esta vista».
+- **Cantón sin la conexión:** sale del centro más cercano de la geografía (12 cantones con centro), siempre «Por confirmar».
+- **Por confirmar en la simulación:** la conexión simulada marca «Por confirmar» cuando el punto está a más de 350 m de una dirección conocida.
+- **Las otras escenas de Equipo:** también muestran el campo; como su base no trae ubicación, aparece «Sin ubicación» con el botón para elegirla.
+
+### Escenas
+
+- ubiequipo, ubiequipomodal, ubiequipoguardado y ubiequipoeditado (894).
+
+Tiempo de la etapa: inicio 28/11/2026 23:23 · fin 28/11/2026 23:41 · 18 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO UI-1 · Listas anidadas: contraídas por omisión y sin el símbolo de lazo (DEC-317)
+
+Publiqué la versión 446 de SIRIUS. Los archivos subieron en la 445 y esta versión cierra el registro con el tiempo de la etapa.
+
+Toda lista o tabla con filas hijas arranca contraída. Se expande con un chevron que apunta a la derecha y gira hacia abajo, o con un clic en la celda del nombre; funciona con teclado (Enter o Espacio) y marca `aria-expanded`. Las filas hijas ya no llevan el símbolo de lazo: el nivel se marca con una sangría y una línea guía vertical fina del color de borde del sistema de diseño, que termina en la última hija. Si una búsqueda o un filtro coincide con una fila hija, su padre se expande solo. Lo expandido se recuerda mientras dure la sesión en esa pantalla.
+
+### Mapa de impacto
+
+- **`DataTable.dc.html`:** es el único componente que dibujaba el símbolo de lazo (el ícono de la fila hija).
+  - Fila hija: sangría de 32 px y línea guía de 1 px con `--border-default`; en la última hija la línea llega solo hasta la mitad de la fila.
+  - Chevron del sistema de diseño con transición `--dur-fast`; el clic de toda la celda del nombre expande o contrae, y los enlaces y botones de esa celda conservan su acción.
+  - Propiedad nueva `autoExpandIds`: los padres con una hija que coincide se expanden solos; si el usuario los contrae, se respeta mientras no cambie la búsqueda o el filtro.
+- **Pantallas que usan filas hijas (todas cambiaron):**
+  - **Administración › Formularios de inspección** (versiones de cada formulario): arranca contraída. La búsqueda ahora también mira «Versión N» y, con el filtro de estado, expande el formulario.
+  - **Administración › Catálogos** (modelos de cada marca, en «Marcas y modelos» y «Marcas y modelos de equipo»): contraída; la búsqueda por un modelo expande su marca.
+  - **Solicitudes › Bandeja** (riesgos de un caso con varios vehículos): contraída; la búsqueda por la placa o el vehículo de un riesgo expande su caso. El chevron decía «inspecciones de garantías» y ahora dice «riesgos».
+  - **Seguimiento de garantías** (inspecciones de garantías de cada caso): contraída.
+- **Menú lateral y submenús:** el menú lateral del sistema de diseño ya es un acordeón con caret y sus subopciones llevan solo texto, sin lazo; es un componente del sistema de diseño y no cambió. El árbol «Estructura del formulario» del editor usa su propio chevron y sangría sin lazo; no cambió.
+- **Búsqueda del símbolo:** busqué en todo el proyecto «corner-down-right», «↳», «⤷», «└», «↪», «⮡», los trazos SVG de flecha en ángulo y el ícono del lazo. Solo aparecía el de `DataTable.dc.html`; ya no queda ninguno.
+- **Memoria de sesión:** `window.SIRIUS_EXP` guarda lo expandido por pantalla (formularios, catálogos por catálogo, bandeja y garantías) en memoria; no usa el almacenamiento del navegador.
+- **Archivos tocados:** `DataTable.dc.html`, `Formularios.dc.html`, `Catalogos.dc.html`, `SIRIUS Back-office.dc.html`, `inventario-proyecto.md` y este registro.
+- **Sin cambios:** datos, reglas, la base y la app; Vehículos; `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js`; la propiedad «lectura» de los pasos. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el proyecto.
+
+### Verificación
+
+- **Formularios de inspección:** al abrir, los 5 formularios aparecen contraídos y ninguno tiene filas hijas en pantalla. Con Enter sobre el chevron de «Vehículos livianos» se muestran sus 5 versiones (Versión 5 a Versión 1) con sangría y línea guía; la línea de la última versión termina a la mitad de su fila y el chevron queda en `aria-expanded="true"`. Espacio la contrae. Un clic en el borde de la celda del nombre la expande de nuevo.
+- **Búsqueda:** «Versión 3» expande «Vehículos livianos» (su nombre no coincide, solo la versión). Si el usuario la contrae sigue contraída y puede abrirla otra vez. Al borrar la búsqueda vuelve a quedar contraída. La regla para «Versión 13» la comprobé con 11 versiones (Versión 18 a Versión 8): coincide, también sin tilde, y «Versión 20» no.
+- **Memoria:** expandí «Motos», pasé a Catálogos y volví a Formularios: «Motos» seguía expandida.
+- **Catálogos:** «Marcas y modelos» arranca con las 7 marcas contraídas; el clic en la celda de «Toyota» muestra sus 3 modelos con línea guía; la búsqueda «Corolla» expande «Toyota».
+- **Bandeja:** con el caso 50012 (3 vehículos) contraído, la búsqueda de la placa «PRB1213» lo expande y muestra sus 3 riesgos.
+- **Garantías:** el caso 20137 arranca contraído y al hacer clic muestra su inspección con la línea guía.
+- **Sin símbolo:** en ninguna de estas pantallas queda el trazo del lazo (busqué su ruta SVG en el HTML de cada una).
+- **Pantallas:** probé a 1600×1000, sin errores en la consola.
+
+### Diferencias
+
+- **Escenas que muestran las filas hijas a propósito:** las escenas de la Bandeja de los casos de varios vehículos (por ejemplo, cxestadoparcial con el caso 50012), las de Garantías distintas de «gar» (por ejemplo, gactiva con el caso 20137) y catalogovehcnx (la marca Kia) siguen abriendo con esa fila expandida, porque lo que muestran está en ella. Cualquier otra escena arranca contraída; lo que el usuario expande se recuerda.
+- **Filtros:** en Formularios, el filtro de estado expande los formularios que tienen una versión en ese estado. En la Bandeja el filtro por placa no expande, porque las filas hijas no muestran la placa por separado; sí lo hace la búsqueda.
+- **Datos de ejemplo:** los formularios de ejemplo tienen hasta 5 versiones, no 18; por eso la regla de «Versión 13» la comprobé con una lista de 11 versiones.
+
+### Escenas
+
+- Sin escenas nuevas: formularios, catalogo, cxestadoparcial y gar (890).
+
+Tiempo de la etapa: inicio 28/11/2026 22:36 · fin 28/11/2026 22:54 · 18 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO AS-1b · Asegurabilidad de Equipo: las mismas claves, opciones y reglas que publica la base (DEC-315)
 
 Publiqué la versión 444 de SIRIUS. Los archivos subieron en la 443 y esta versión cierra el registro con el tiempo de la etapa.

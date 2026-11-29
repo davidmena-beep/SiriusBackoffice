@@ -1,4 +1,7 @@
-// SIRIUS · Informe conectado de Equipo y maquinaria con la conexión simulada (v1.4 · provisional · etapas L-7, LP-0b, EQ-2, AS-1 y AS-1b · 28/11/2026)
+// SIRIUS · Informe conectado de Equipo y maquinaria con la conexión simulada (v1.6 · provisional · etapas L-7, LP-0b, EQ-2, AS-1, AS-1b, UB-1 y PE-2b · 29/11/2026)
+// PE-2b · DEC-310: pdfeqcx, pdfeqcxfinal y pdfeqcxflota (casos 50084 y 50085) para el PDF de Equipo con la conexión; documentoRegistrar simulado en cxEquipo.
+// UB-1 · DEC-319: ubiequipo, ubiequipomodal, ubiequipoguardado y ubiequipoeditado (caso 50083 · fotos en El Coca): em_ubicacion_inspeccion arranca con la mediana del GPS de las fotos
+// (origen «Fotos», sin dirección) y la conexión simulada responde direccionDe y buscarDireccion con direcciones de ejemplo de El Coca (cxUbicacion).
 // En la base, el informe del caso trae plantillaClave «Equipo y maquinaria · Autoinspección» y su versión; el formulario (secciones, campos y pasos) sale de lo publicado
 // en Formularios (SIRIUS_FORMULARIOS: pasos sin «sec», con los campos que alimentan en feeds). Esta base simulada solo sirve a las escenas de pantallas:
 //   infequipo (caso 50075 · Informe por completar: secciones reales, procedencia, fotos por sección y avance) · infequipobandeja (la Bandeja › Informes por completar; al abrir el caso va a Informe).
@@ -13,8 +16,13 @@
     // AS-1b · DEC-315: la sección Asegurabilidad usa las claves y opciones de la base (SQL 114); estas escenas no cambian.
     // AS-1 · DEC-315: aseequipo (50080 · suma 100.000, sin GPS, con infraseguro y un control abierto; lo completa el Ejecutivo de inspecciones), aseequipolimite (50081 · suma 180.000)
     // y aseequipoexterno (50082 · Presencial de Luis Andrade, inspector externo, en su propia vista).
-    aseequipo: ['50080', 'interno', 'ejecutivo'], aseequipolimite: ['50081', 'interno', 'ejecutivo'], aseequipoexterno: ['50082', 'independiente', 'independiente'] };
-  const AS1 = { aseequipo: { suma: 100000, vrn: '150000' }, aseequipolimite: { suma: 180000, vrn: '195000' }, aseequipoexterno: { suma: 100000, vrn: '150000' } };
+    aseequipo: ['50080', 'interno', 'ejecutivo'], aseequipolimite: ['50081', 'interno', 'ejecutivo'], aseequipoexterno: ['50082', 'independiente', 'independiente'],
+    // UB-1 · DEC-319: campo «Ubicación de la inspección» (caso 50083, fotos tomadas en El Coca).
+    ubiequipo: ['50083', 'interno', 'ejecutivo'], ubiequipomodal: ['50083', 'interno', 'ejecutivo'], ubiequipoguardado: ['50083', 'interno', 'ejecutivo'], ubiequipoeditado: ['50083', 'interno', 'ejecutivo'],
+    // PE-2b · DEC-310: PDF de Equipo con la conexión (BORRADOR, final con código y un caso con dos equipos).
+    pdfeqcx: ['50084', 'interno', 'ejecutivo'], pdfeqcxfinal: ['50084', 'interno', 'ejecutivo'], pdfeqcxflota: ['50085', 'interno', 'ejecutivo'] };
+  const AS1 = { aseequipo: { suma: 100000, vrn: '150000' }, aseequipolimite: { suma: 180000, vrn: '195000' }, aseequipoexterno: { suma: 100000, vrn: '150000' }, ubiequipo: { suma: 100000, vrn: '150000' }, ubiequipomodal: { suma: 100000, vrn: '150000' }, ubiequipoguardado: { suma: 100000, vrn: '150000' }, ubiequipoeditado: { suma: 100000, vrn: '150000' }, pdfeqcx: { suma: 100000, vrn: '150000' }, pdfeqcxfinal: { suma: 100000, vrn: '150000' }, pdfeqcxflota: { suma: 100000, vrn: '150000' } };
+  const UB = ['ubiequipo', 'ubiequipomodal', 'ubiequipoguardado', 'ubiequipoeditado'];
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = ESC[k]; });
   const esc0 = () => { try { return new URLSearchParams(location.search).get('escena') || ''; } catch (e) { return ''; } };
   const ID = '50075', RID = '50075-E1', CLAVE = 'Equipo y maquinaria · Autoinspección', VER = 3;
@@ -65,6 +73,13 @@
       if (!imp) inf.respuestas.em_averias = { valor: [{ Pieza: 'Neumáticos u orugas', 'Tipo de daño': 'Rayón', Gravedad: 'Baja', Foto: '', origen: 'Campo' }], org: 'Campo' }; /* una avería que ya trae el informe */ }
     const ev = (T.pasos || []).filter((s) => s.id !== 'eq_danos').map((s, i) => ({ id: 'eq-' + (i + 1), paso: s.id, pasoNombre: s.name, url: svg(s.name, ['#3E6FA8', '#2B7A5F', '#8A5A1F', '#5B3F8C', '#356B72'][i % 5]), hora: '25/11/26 · 16:' + String(2 + i).padStart(2, '0'),
       canal: 'Autoinspección', tipoArchivo: /^eq_doc/.test(s.id) ? 'documento' : 'foto', validacion: { vertical: true, encuadre: true, luz: true, nitidez: true, reflejo: true }, gps: [-0.2153, -78.5008], precision: 12 }));
+    if (UB.indexOf(escena) >= 0) { /* UB-1 · DEC-319: fotos con GPS en El Coca (vía Auca); la base crea el valor con su mediana, origen «Fotos» y sin dirección */
+      ev.forEach((e, i) => { e.gps = [+(-0.4786 + ((i % 3) - 1) * 0.0004).toFixed(6), +(-76.9806 + ((i % 4) - 1.5) * 0.0003).toFixed(6)]; e.precision = 8 + (i % 5); });
+      const fotos = ev.filter((e) => e.tipoArchivo === 'foto'), mdn = (a) => { const s = a.slice().sort((x, y) => x - y), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }, med = [+mdn(fotos.map((e) => e.gps[0])).toFixed(6), +mdn(fotos.map((e) => e.gps[1])).toFixed(6)];
+      inf.respuestas.em_ubicacion_inspeccion = { valor: { punto: med, direccion: '', ciudad: '', canton: '', provincia: '', precision: 10, origen: 'Fotos', fotos: fotos.length, porConfirmar: false }, org: 'Sistema' };
+      if (escena === 'ubiequipoeditado') { /* ya se guardó una ubicación y una persona escribió el lugar de trabajo */
+        inf.respuestas.em_ubicacion_inspeccion = { valor: { punto: [-0.4628, -76.9866], direccion: 'Av. 9 de Octubre y Alejandro Labaka, El Coca', ciudad: '2201', canton: 'Francisco de Orellana', provincia: 'Orellana', precision: null, origen: 'Búsqueda', fotos: fotos.length, porConfirmar: false }, org: 'Back-office' };
+        inf.respuestas.em_lugar_trabajo = R('Campamento Vía Auca, bodega 2', 'Back-office'); } }
     const hist = [{ hora: '2026-11-25T16:20', accion: 'Autoinspección recibida', detalle: ev.length + ' evidencias · Montacargas Toyota 8FGCU25', actor: 'Marcelo Ortiz', rol: 'Cliente' }, { hora: '2026-11-24T09:10', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión', actor: 'BPM de Emisión', rol: 'Sistema' }];
     const out = { usuario: X.usuario, casos: [c], detalles: {}, eventos: {}, evidencias: {}, controles: {}, informes: {}, calificaciones: {} };
     out.eventos[ID] = hist; out.evidencias[ID] = ev; out.controles[ID] = escena === 'aseequipo' ? [{ id: 'ctl-eq-1', tipo: 'Lectura: número de serie de la placa del fabricante con confianza baja (78 %)', severidad: 'Media', detalle: { paso: 'eq_placa_fabricante' }, estado: 'Pendiente', comentario: '', hora: '2026-11-25T16:30' }] : [];
@@ -72,5 +87,65 @@
       if (U) out.usuario = U.usuario; c.visita = Object.assign({}, c.visita, { modalidad: 'Presencial', inspector: 'Luis Andrade', origen: 'Coordinación', inicio: '2026-11-25T10:05', llegada: '2026-11-25T10:05', fin: '2026-11-25T11:20', quienRecibe: 'Paola Jácome' });
       Object.assign(c, { modalidad: 'Presencial', subestado: 'Informe recibido de la app', inspector: { nombre: 'Luis Andrade', tipo: 'Externo', agencia: '' }, criterioInspector: { valor: 'Enviar a calificación', comentario: 'Equipo con infraseguro; lo decide calificación.', por: 'Luis Andrade', hora: '25/11/26 · 11:20' } }); Object.keys(inf.respuestas).forEach((k) => { const r = inf.respuestas[k]; if (r && r.org === 'Cliente') r.org = 'Campo'; });
       delete inf.responsable; Object.assign(inf, { canal: 'Presencial', enviadoPor: 'Luis Andrade', enviadoEn: '2026-11-25T11:20' }); out.eventos[ID] = [{ hora: '2026-11-25T11:20', accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · Excavadora Caterpillar 320 GX', actor: 'Luis Andrade', rol: 'Inspector' }].concat(hist.slice(1)); } out.informes[ID] = [inf]; out.calificaciones[ID] = []; out.equipo = { escena: escena }; const evD = ev.find((x) => x.paso === 'eq_implemento') || ev[0]; if (A.cxEquipo && evD) A.cxEquipo.evidenciaDano = evD.id; /* EQ-2: la foto con un daño agregado en el visor (escena infequipocalc) */ return out; };
-  A.cxEquipo = { escenas: Object.keys(ESC), caso: ID, plantillaClave: CLAVE, version: VER, casos: { infequipocalc: '50078', infequipoimpl: '50079', aseequipo: '50080', aseequipolimite: '50081', aseequipoexterno: '50082' }, evidenciaDano: '' };
+  // UB-1 · DEC-319: lo que responde la conexión simulada para la ubicación (direccionDe y buscarDireccion); la real usa OpenStreetMap.
+  const DIR = [
+    { texto: 'Vía Auca km 2, sector Unión Imbabureña, El Coca', ciudad: '2201', punto: [-0.4789, -76.9805] },
+    { texto: 'Av. 9 de Octubre y Alejandro Labaka, El Coca', ciudad: '2201', punto: [-0.4628, -76.9866] },
+    { texto: 'Av. Napo y Rocafuerte, El Coca', ciudad: '2201', punto: [-0.4598, -76.9885] },
+    { texto: 'Vía Auca km 4, junto a la estación de servicio, El Coca', ciudad: '2201', punto: [-0.4921, -76.9741] },
+    { texto: 'Vía a Lago Agrio km 5, El Coca', ciudad: '2201', punto: [-0.4330, -76.9940] },
+    { texto: 'Parque industrial, vía a Loreto km 4, El Coca', ciudad: '2201', punto: [-0.4660, -76.9560] }];
+  const km = (a, b) => { const r = Math.PI / 180, x = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+  const nrm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  A.cxUbicacion = { escenas: Object.keys(ESC), direcciones: DIR,
+    direccionDe: function (lat, lng) { const p = [+lat, +lng]; let m = null; DIR.forEach((d) => { const k = km(p, d.punto); if (!m || k < m.k) m = { d, k }; }); const G = window.SIRIUS_GEOGRAFIA || {};
+      if (m && m.k <= 1.5) return { texto: m.d.texto, ciudad: '2201', canton: 'FRANCISCO DE ORELLANA', provincia: 'ORELLANA', codProvincia: '22', punto: p, fuente: 'OpenStreetMap (simulado)', porConfirmar: m.k > 0.35 };
+      const SUc = window.SiriusUbicacionCampo, cc = SUc ? SUc.cantonCercano(p) : null; return { texto: '', ciudad: cc ? cc.ciudad : '', canton: cc ? cc.canton : '', provincia: cc ? cc.provincia : '', codProvincia: cc ? cc.codProvincia : '', punto: p, fuente: 'OpenStreetMap (simulado)', porConfirmar: true }; },
+    buscarDireccion: function (texto, cod) { const n = nrm(texto), pal = n.split(/[\s,;]+/).filter((w) => w.length > 2); if (n.length < 3) return [];
+      const SU = window.SiriusUbicacion, todas = DIR.concat(SU && SU.DIRECCIONES ? SU.DIRECCIONES : []);
+      return todas.filter((d) => { const t = nrm(d.texto); return t.includes(n) || (pal.length && pal.every((w) => t.includes(w))); }).slice(0, 6).map((d) => ({ texto: d.texto, ciudad: d.ciudad, punto: d.punto ? d.punto.slice() : null })); } };
+  // PE-2b · DEC-310: PDF de Equipo con la conexión. pdfeqcx (caso 50084 · Presencial de Mauricio Endara, informe completado y enviado a calificación: el PDF sale en BORRADOR),
+  // pdfeqcxfinal (el mismo caso calificado Asegurable por Daniela Ruiz: PDF final con el código que registra la base) y pdfeqcxflota (caso 50085 con dos equipos: «Equipo 1 de 2»).
+  const PDFE = { pdfeqcx: '50084', pdfeqcxfinal: '50084', pdfeqcxflota: '50085' };
+  const simEq = A.cxSim;
+  A.cxSim = function (escena) { const out = simEq(escena); if (!PDFE[escena] || !out || !out.casos || !out.casos[0]) return out;
+    const c = out.casos[0], ID = c.id, RID = ID + '-E1', inf = (out.informes[ID] || [])[0], ev = out.evidencias[ID] || [], fin = escena === 'pdfeqcxfinal', DR = 'Daniela Ruiz', INS = 'Mauricio Endara';
+    ev.forEach((e, i) => { e.gps = [+(-0.4786 + ((i % 3) - 1) * 0.0004).toFixed(6), +(-76.9806 + ((i % 4) - 1.5) * 0.0003).toFixed(6)]; e.precision = 8 + (i % 5); e.canal = 'App del inspector'; e.dispositivo = 'App del inspector · Samsung A54'; });
+    const fotos = ev.filter((e) => e.tipoArchivo === 'foto').length;
+    Object.assign(c, { orden: 'EMI-2026-1190' + ID.slice(-2), modalidad: 'Presencial', subestado: '', ciudad: 'Francisco de Orellana', sucursal: 'Quito', estado: fin ? 'Inspeccionado' : 'Pendiente calificación' });
+    c.visita = Object.assign({}, c.visita, { modalidad: 'Presencial', inspector: INS, origen: 'Coordinación', inicio: '2026-11-25T10:05', llegada: '2026-11-25T10:05', fin: '2026-11-25T11:20', quienRecibe: 'Paola Jácome', lugar: { direccion: 'Vía Auca km 2, sector Unión Imbabureña', ciudad: 'Francisco de Orellana' } });
+    const reE = (f) => f ? { estado: 'Inspeccionado', corta: 'Inspeccionado', badge: 'success', fase: 5, veredicto: 'Asegurable' } : { estado: 'Pendiente calificación', corta: 'Por calificar', badge: 'warning', fase: 4, veredicto: null };
+    c.riesgos = [Object.assign({}, c.riesgos[0], { estado: reE(fin).estado, riesgo_estado: reE(fin), visita: { n: 1, estado: 'Realizada', inicio: '2026-11-25T10:05', inspector: INS } }, fin ? { aseg: 'Asegurable' } : {})];
+    const R = (valor, org) => ({ valor: valor, org: org || 'Campo' });
+    Object.assign(inf, { estado: 'Completo', canal: 'Presencial', enviadoPor: INS, enviadoEn: '2026-11-25T11:20', completadoPor: DR, completadoEn: '2026-11-26T10:15',
+      decision: { tipo: 'enviar', criterio: 'Enviar a calificación', motivo: 'Infraseguro: asegurado al 67 % del VRN', por: DR, rol: 'Ejecutivo de inspecciones', hora: '2026-11-26T10:15' } }); delete inf.responsable;
+    Object.assign(inf.respuestas, { em_uso: R('Propio'), em_actividad: R('Construcción'), em_horas_dia: R('8'), em_operador: R('Propio'), em_pernocta: R('Patio cerrado'), em_lugar_trabajo: R('Vía Auca km 2, sector Unión Imbabureña, El Coca'),
+      em_matricula: R('Sí'), em_numero_matricula: R('ORE-EQ-2020-0417'), em_licencia: R('Sí'), em_tipo_licencia: R('E'), em_vigencia_licencia: R('15/06/2028'), em_bitacora: R('Sí'), em_preventivo: R('Sí'), em_frecuencia: R('250'), em_ultimo_mantenimiento: R('02/10/2026'),
+      em_extintor: R('Sí'), em_vigencia_extintor: R('20/03/2027'), em_gps: R('No'), em_alarma_retroceso: R('Sí'), em_rops: R('Sí'), em_vrn_fuente: R('Cotización'), em_vrn_evidencia: R('Cotización Ferreyros 14/11/2026'),
+      em_componentes: R([{ Componente: 'Motor', Estado: 'Bueno', 'Observación': '' }, { Componente: 'Sistema hidráulico', Estado: 'Regular', 'Observación': 'Fuga leve en el cilindro del brazo' }, { Componente: 'Neumáticos u orugas', Estado: 'Bueno', 'Observación': '' }, { Componente: 'Cabina y vidrios', Estado: 'Bueno', 'Observación': '' }, { Componente: 'Implemento', Estado: 'Bueno', 'Observación': '' }, { Componente: 'Estructura y chasis', Estado: 'Bueno', 'Observación': '' }, { Componente: 'Sistema eléctrico', Estado: 'Bueno', 'Observación': '' }]),
+      em_decision_inspector: R('Enviar a calificación'), em_cobertura: R('Todo riesgo de equipo y maquinaria'), em_motivos_envio_calificacion: R('Infraseguro mayor a 10 %, Criterio del inspector'), em_motivo_envio_detalle: R('Asegurado al 67 % del VRN; el cliente evalúa subir la suma asegurada.'),
+      em_condiciones: R('Instalar dispositivo de rastreo GPS, Actualizar la suma asegurada al VRN'), em_condiciones_plazo: R('30'), em_observacion_general: R('Equipo en buen estado general; fuga leve en el sistema hidráulico.'),
+      em_ubicacion_inspeccion: { valor: { punto: [-0.4786, -76.9806], direccion: 'Vía Auca km 2, sector Unión Imbabureña, El Coca', ciudad: '2201', canton: 'Francisco de Orellana', provincia: 'Orellana', precision: 10, origen: 'Fotos', fotos: fotos, porConfirmar: false }, org: 'Sistema' } });
+    delete inf.respuestas.em_suma_asegurada; inf.respuestas.em_suma_asegurada = R('100000', 'solicitud');
+    out.eventos[ID] = [{ hora: '2026-11-26T10:15', accion: 'Informe completado', detalle: 'Enviado a calificación · Excavadora Caterpillar 320 GX', actor: DR, rol: 'Ejecutivo de inspecciones' }, { hora: '2026-11-25T11:20', accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · Excavadora Caterpillar 320 GX', actor: INS, rol: 'Inspector' },
+      { hora: '2026-11-25T10:05', accion: 'Visita iniciada', detalle: 'Presencial · Excavadora Caterpillar 320 GX', actor: INS, rol: 'Inspector' }, { hora: '2026-11-24T09:10', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión', actor: 'BPM de Emisión', rol: 'Sistema' }];
+    out.calificaciones[ID] = [];
+    if (fin) { out.calificaciones[ID] = [{ riesgo: RID, nivel: 1, veredicto: 'Asegurable', cobertura: 'Todo riesgo de equipo y maquinaria', resultado: 'Inspeccionado', observacion: 'Asegurable con las condiciones del informe.', por: DR, rol: 'Ejecutivo de inspecciones', hora: '2026-11-27T09:40' }];
+      out.eventos[ID].unshift({ hora: '2026-11-27T09:40', accion: 'Calificación registrada', detalle: 'Asegurable · Excavadora Caterpillar 320 GX', actor: DR, rol: 'Ejecutivo de inspecciones' }); }
+    if (escena === 'pdfeqcxflota') { /* dos equipos: la excavadora (E1) y una cargadora frontal (E2), un informe y sus fotos por equipo */ const RID2 = ID + '-E2', bien2 = 'Cargadora frontal Komatsu WA320 · serie KMTWA320C61847';
+      c.bien = 'Excavadora Caterpillar 320 GX y Cargadora frontal Komatsu WA320'; c.riesgos[0] = Object.assign({}, c.riesgos[0], { label: 'Excavadora Caterpillar 320 GX' });
+      c.riesgos.push(Object.assign({}, c.riesgos[0], { id: RID2, label: 'Cargadora frontal Komatsu WA320', detalle: 'Cargadora frontal · 2019' }));
+      c.riesgosBase = [Object.assign({}, c.riesgosBase[0], { id: RID }), { id: RID2, descripcion: bien2, composicion: 'Equipo móvil', suma: 80000, datos: { tipoEquipo: 'Cargadora frontal', categoria: 'Construcción y minería', marca: 'KOMATSU', modelo: 'WA320', anio: '2019', serie: 'KMTWA320C61847', formulario: 'Equipo y maquinaria', implementos: [] } }];
+      inf.riesgo = RID; inf.riesgoId = RID; const inf2 = JSON.parse(JSON.stringify(inf)); Object.assign(inf2, { riesgo: RID2, riesgoId: RID2 });
+      Object.assign(inf2.respuestas, { em_tipo: R('Cargadora frontal', 'Cliente'), em_marca: R('KOMATSU', 'foto:eq_placa_fabricante'), em_modelo: R('WA320', 'foto:eq_placa_fabricante'), em_anio_fabricacion: R('2019', 'foto:eq_placa_fabricante'), em_serie_chasis: R('KMTWA320C61847', 'foto:eq_placa_fabricante'),
+        em_horometro: R('6100', 'foto:eq_tablero'), em_suma_asegurada: R('80000', 'solicitud'), em_vrn: R('120000'), em_gps: R('Sí'), em_gps_proveedor: R('Hunter'), em_motivos_envio_calificacion: R('Infraseguro mayor a 10 %'), em_motivo_envio_detalle: R(''), em_condiciones: R('Actualizar la suma asegurada al VRN'), em_averias: R([]) });
+      out.informes[ID] = [inf, inf2];
+      const ev2 = ev.map((e, i) => Object.assign({}, e, { id: 'eq2-' + (i + 1), riesgo: RID2, gps: [+(-0.4801 + ((i % 3) - 1) * 0.0003).toFixed(6), +(-76.9789 + ((i % 4) - 1.5) * 0.0003).toFixed(6)] })); ev.forEach((e) => { e.riesgo = RID; }); out.evidencias[ID] = ev.concat(ev2);
+      inf2.respuestas.em_ubicacion_inspeccion = { valor: { punto: [-0.4801, -76.9789], direccion: 'Vía Auca km 2, sector Unión Imbabureña, El Coca', ciudad: '2201', canton: 'Francisco de Orellana', provincia: 'Orellana', precision: 9, origen: 'Fotos', fotos: fotos, porConfirmar: true }, org: 'Sistema' }; }
+    return out; };
+  // documentoRegistrar de la base simulada para estos casos: código de 8 caracteres de la huella, con el estado y el veredicto de riesgo_estado del equipo.
+  const regEq = function (X, d) { const c = ((X && X.casos) || []).find((k) => String(k.id) === String((d || {}).caso)), r = c ? (c.riesgos || []).find((x) => String(x.id) === String((d || {}).riesgo)) : null;
+    if (!c || !r) return Promise.resolve({ ok: false, mensaje: 'La base no encontró el equipo del documento.' }); const re = r.riesgo_estado || {}, cod = String(d.huella || '').slice(0, 8).toUpperCase(), pre = /resumen/.test(String(d.documento)) ? 'RV' : 'IV', eq = String(d.riesgo).slice(String(c.id).length + 1);
+    return Promise.resolve({ ok: true, codigo: cod, mostrar: pre + '-' + c.id + '-' + eq + '-' + cod, generadoEn: '2026-11-28T10:30', por: ((X.usuario || {}).nombre) || '', estado: re.estado || r.estado || '', veredicto: re.veredicto || null }); };
+  A.cxEquipo = { documentoRegistrar: regEq, escenas: Object.keys(ESC), caso: ID, plantillaClave: CLAVE, version: VER, casos: { infequipocalc: '50078', infequipoimpl: '50079', aseequipo: '50080', aseequipolimite: '50081', aseequipoexterno: '50082', ubiequipo: '50083', ubiequipomodal: '50083', ubiequipoguardado: '50083', ubiequipoeditado: '50083', pdfeqcx: '50084', pdfeqcxfinal: '50084', pdfeqcxflota: '50085' }, evidenciaDano: '' };
 })();

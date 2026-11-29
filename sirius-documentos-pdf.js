@@ -7,6 +7,7 @@
 // html2canvas y el PDF se vean iguales. Etapa DP2: el modelo de la sesión (versiones, borradores, estilo, logos e historial) y la
 // migración de Ramos Generales (rg-informe y rg-resumen como secciones; CalificacionRG los arma con su composición de siempre).
 // Etapa P-1f · DEC-273: el Informe y el Resumen para el APS de Vehículos imprimen todo lo capturado (secciones de migrarVeh273, sin tocar el modelo del archivo).
+// Etapa PE-2b · DEC-310: Equipo y maquinaria con la conexión: secciones «Asegurabilidad» y «Ubicación de la inspección» (migrarEmPE2b), BORRADOR y código de la base.
 (function () {
   const RAYA = '—';
   const DP = () => window.SIRIUS_DOCUMENTOS_PDF || {}, E = () => window.SIRIUS_EJEMPLO || {}, SV = () => window.SIRIUS_SALIDA_VEH || {};
@@ -498,7 +499,7 @@
   REM.campos = (d, s, n) => { const val = d.val, out = [];
     (s.campos || []).forEach(([spec, modo]) => { const md = String(modo || 'conValor'); let l = '', v = null; const k = (/^(em_\w+)/.exec(spec) || [])[1];
       if (k) { l = k === 'em_modalidad_realizada' ? 'Modalidad' : k === 'em_fecha_hora_inspeccion' ? 'Fecha y hora' : labE(d, k); v = txtE(d, k); }
-      else if (/^inspecci[oó]n\.lugar/.test(spec)) { l = 'Lugar'; const f = (d.fotos.find(x => x.f.gps) || {}).f; v = [d.v.lugar || '', f ? gpsTxt(f, 4) : ''].filter(Boolean).join(' · ') || null; }
+      else if (/^inspecci[oó]n\.lugar/.test(spec)) { l = 'Lugar'; const u = d.ubicacion; /* PE-2b: con la ubicación de la inspección, su dirección, cantón y provincia */ if (u && Array.isArray(u.punto)) v = [u.direccion || '', [u.canton, u.provincia].filter(Boolean).join(' · ')].filter(Boolean).join(', ') || gpsTxt({ gps: { lat: Number(u.punto[0]), lng: Number(u.punto[1]) } }, 4); else { const f = (d.fotos.find(x => x.f.gps) || {}).f; v = [d.v.lugar || '', f ? gpsTxt(f, 4) : ''].filter(Boolean).join(' · ') || null; } }
       else if (/^inspector/.test(spec)) { const i = d.insp, nm = val.em_inspector_ejecuto; l = i && i.tipo === 'Agencia' ? 'Agencia' : 'Inspector'; v = !nm ? null : i && i.tipo === 'Agencia' ? nm + ' · ' + i.ag : nm; }
       else if (spec === 'caso.sucursal') { l = 'Sucursal'; v = d.caso.sucursal || d.v.sucursal || null; }
       else if (spec === 'broker.nombre') { l = 'Bróker (APS)'; v = d.caso.broker || null; }
@@ -537,10 +538,40 @@
     if (s.grilla === 'em_averias') { if (!s.titulo) return ''; // etapa 12a: sin título va debajo del diagrama
       if (!L.length) return ''; return H2(n, s.titulo) + TABLE(s.columnas.map(c => TH(esc(c))).join(''), L.map(a => { const g = GRAV[a.grav] || GRAV.Baja; return '<tr>' + TD(esc(a.pieza || RAYA), ';font-weight:700') + TD(esc(a.tipo || RAYA)) + TD(tag(a.grav || RAYA, g.bg, g.fg)) + '</tr>'; }).join('')); }
     return ''; };
+  // PE-2b · DEC-310: «Asegurabilidad» del equipo (lo que dejó el informe: decisión, cobertura sugerida, motivos con su detalle y condiciones con su plazo)
+  // y las reglas de envío que se cumplen con los valores del informe.
+  const listaE = (x) => Array.isArray(x) ? x.map(String).filter(Boolean) : String(x == null ? '' : x).split(',').map(t => t.trim()).filter(Boolean);
+  REM.asegurabilidad = (d, s, n) => { const val = d.val, L = [], dec = String(val.em_decision_inspector || '');
+    if (dec) L.push({ l: 'Decisión del inspector', v: dec }); if (!vacio(val.em_cobertura)) L.push({ l: 'Cobertura sugerida', v: String(val.em_cobertura) });
+    if (dec === 'Determinar como no asegurable') { const m = listaE(val.em_motivos_no_asegurable); if (m.length) L.push({ l: 'Motivos de no asegurable', v: m.join(' · ') }); if (!vacio(val.em_motivo_no_asegurable_detalle)) L.push({ l: 'Detalle del motivo', v: String(val.em_motivo_no_asegurable_detalle) }); }
+    if (dec === 'Enviar a calificación') { const m = listaE(val.em_motivos_envio_calificacion); if (m.length) L.push({ l: 'Motivos de envío a calificación', v: m.join(' · ') }); if (!vacio(val.em_motivo_envio_detalle)) L.push({ l: 'Detalle del envío', v: String(val.em_motivo_envio_detalle) }); }
+    const cn = listaE(val.em_condiciones), pz = num(val.em_condiciones_plazo); if (cn.length) L.push({ l: 'Condiciones y recomendaciones', v: cn.join(' · ') + (pz != null ? ' · plazo ' + miles(pz) + (pz === 1 ? ' día' : ' días') : '') });
+    if (!vacio(val.em_condiciones_detalle)) L.push({ l: 'Detalle de las condiciones', v: String(val.em_condiciones_detalle) });
+    const RG = (d.reglasEq || []).map(r => r.regla + (r.pct ? ' (' + r.pct + ')' : '')); if (RG.length) L.push({ l: 'Reglas de envío que se cumplen', v: RG.join(' · ') });
+    if (!L.length) return ''; return H2(n, s.titulo) + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px">' + L.map(x => campoHtml(x.l, x.v)).join('') + '</div>'; };
+  // PE-2b · DEC-310 · DEC-319: «Ubicación de la inspección» (em_ubicacion_inspeccion): dirección, cantón y provincia, coordenadas, origen y un esquema del lugar
+  // con el punto y las fotos con GPS (sin mapa base: el PDF no depende de servicios de teselas). Sin ubicación, la sección no aparece.
+  function mapaEsquema(p, fotos) { const W = 250, Hh = 170, cx = W / 2, cy = Hh / 2 + 6, la0 = p[0] * Math.PI / 180, mx = (q) => (q[1] - p[1]) * Math.cos(la0) * 111320, my = (q) => (q[0] - p[0]) * 110540;
+    const F = (fotos || []).filter(q => q && isFinite(q[0]) && isFinite(q[1])), lejos = F.reduce((a, q) => Math.max(a, Math.abs(mx(q)), Math.abs(my(q))), 0), span = Math.max(300, lejos * 2.6), mpp = span / (Hh - 30);
+    const esc0 = [50, 100, 200, 500, 1000, 2000, 5000].find(m => m / mpp >= 40) || 5000, bar = esc0 / mpp, X = (q) => cx + mx(q) / mpp, Y = (q) => cy - my(q) / mpp;
+    let g = ''; for (let x = 25; x < W; x += 50) g += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + Hh + '" stroke="#D3DCE5" stroke-width="1"/>'; for (let y = 20; y < Hh; y += 50) g += '<line x1="0" y1="' + y + '" x2="' + W + '" y2="' + y + '" stroke="#D3DCE5" stroke-width="1"/>';
+    const pts = F.map(q => '<circle cx="' + X(q).toFixed(1) + '" cy="' + Y(q).toFixed(1) + '" r="3" fill="#0B5CAD" fill-opacity="0.55" stroke="#FFFFFF" stroke-width="1"/>').join('');
+    const pin = '<path transform="translate(' + (cx - 11) + ',' + (cy - 30) + ')" d="M11 29s9-10.5 9-17A9 9 0 1 0 2 12c0 6.5 9 17 9 17Z" fill="#011E41" stroke="#FFFFFF" stroke-width="2"/><circle cx="' + cx + '" cy="' + (cy - 18) + '" r="3.5" fill="#00AEEF"/>';
+    const norte = '<g transform="translate(' + (W - 18) + ',16)"><path d="M0 -9 L5 5 L0 2 L-5 5 Z" fill="#14263f"/><text x="0" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="#14263f" font-family="Arial">N</text></g>';
+    const escala = '<g transform="translate(10,' + (Hh - 12) + ')"><rect x="0" y="-3" width="' + bar.toFixed(1) + '" height="4" fill="#14263f"/><text x="0" y="-6" font-size="7.5" fill="#14263f" font-family="Arial">' + (esc0 >= 1000 ? esc0 / 1000 + ' km' : esc0 + ' m') + '</text></g>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + Hh + '" width="100%" role="img" aria-label="Esquema del lugar: el punto de la inspección' + (F.length ? ' y ' + F.length + ' fotos con GPS' : '') + '" data-ub-esquema="1" style="display:block;border:1px solid ' + C.line + ';border-radius:6px;background:#E6ECF1">' + g + pts + pin + norte + escala + '</svg>'; }
+  REM.ubicacion = (d, s, n) => { const u = d.ubicacion || (d.val.em_ubicacion_inspeccion && typeof d.val.em_ubicacion_inspeccion === 'object' ? d.val.em_ubicacion_inspeccion : null); if (!u || !Array.isArray(u.punto)) return '';
+    const p = [Number(u.punto[0]), Number(u.punto[1])]; if (!isFinite(p[0]) || !isFinite(p[1])) return '';
+    const co = gpsTxt({ gps: { lat: p[0], lng: p[1] } }, 5), lugar = [u.canton, u.provincia].filter(x => !vacio(x)).join(' · ');
+    const L = [{ l: 'Dirección', v: u.direccion ? String(u.direccion) : 'Sin dirección: ' + co }, { l: 'Cantón · Provincia', v: lugar || RAYA }, { l: 'Coordenadas', v: co },
+      { l: 'Origen', v: String(u.origen || RAYA) + (u.origen === 'Fotos' && u.fotos ? ' · mediana del GPS de ' + u.fotos + ' fotos' : '') + (u.precision ? ' · precisión ±' + u.precision + ' m' : '') + (u.porConfirmar ? ' · por confirmar' : '') }];
+    const fotos = (d.fotos || []).filter(x => x.f && x.f.gps).map(x => [x.f.gps.lat, x.f.gps.lng]);
+    return H2(n, s.titulo) + '<div data-ub-pdf="1" style="display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;align-items:start"><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;min-width:0">' + L.map(x => campoHtml(x.l, x.v)).join('') + '</div><div>' + mapaEsquema(p, fotos)
+      + '<div style="font-size:7pt;color:' + C.muted + ';margin-top:3px">Esquema sin mapa base: el punto de la inspección' + (fotos.length ? ' y las fotos con GPS' : '') + '.</div></div></div>'; };
   REM.seguimientos = (d, s, n) => { const L = (d.ov.seg || []).filter(x => !s.soloAceptados || x.estado === 'Aceptado'); if (!L.length) return '';
     return H2(n, s.titulo) + '<ul style="list-style:none;margin:0;padding:0">' + L.map(x => '<li style="display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dotted ' + C.line + ';font-size:9.5pt;color:' + C.ink + '">' + tag(String(x.tipo || 'Seguimiento').toUpperCase(), C.soft, C.muted) + '<span>' + esc(x.texto) + '</span></li>').join('') + '</ul>'; };
   REM.firmas = (d, s) => { const val = d.val, mod = val.em_modalidad_realizada || '', L = ((s.segunModalidad || {})[mod]) || [], sep = (s.espacio || {}).separacion || '16mm', esp = (s.espacio || {}).firma || '20mm'; if (!L.length) return '';
-    const ct = (((E().detallesCasos || {})[d.caso.numero] || {}).contacto) || {}, tipo = d.insp ? lc1(d.insp.tipo) : '';
+    const ct = d.contactoCx || (((E().detallesCasos || {})[d.caso.numero] || {}).contacto) || {}, tipo = d.insp ? lc1(d.insp.tipo) : ''; /* PE-2b: con la conexión, el contacto del caso */
     const quien = (r) => /Quien atiende/.test(r) ? [ct.nombre ? String(ct.nombre).replace(/ \(.*\)$/, '') : RAYA, 'Quien atendió la inspección' + (/\((.*)\)$/.exec(ct.nombre || '') ? ' · ' + lc1(/\((.*)\)$/.exec(ct.nombre)[1]) : '')] : /^Inspector/.test(r) ? [val.em_inspector_ejecuto || RAYA, 'Inspector' + (d.insp && d.insp.tipo === 'Agencia' ? ' · ' + d.insp.ag : tipo ? ' · ' + tipo : '')] : /Aceptación del cliente/.test(r) ? [d.caso.asegurado || RAYA, 'Aceptación del cliente en la videollamada'] : [RAYA, r];
     return '<div style="padding-top:calc(' + sep.replace(' ', '') + ' - 14px);break-inside:avoid;display:grid;grid-template-columns:repeat(' + Math.max(2, L.length) + ',minmax(0,1fr));gap:40px;font-size:8.5pt;text-align:center;color:' + C.ink + '">'
       + L.map(r => { const q = quien(r); return '<div><div style="height:' + esp.replace(' ', '') + '"></div><div style="border-top:1px solid ' + C.ink + ';padding-top:4px"><b style="display:block;font-size:9pt">' + esc(q[0]) + '</b><i style="font-style:normal;color:' + C.muted + ';font-size:7.5pt">' + esc(q[1]) + '</i></div></div>'; }).join('') + '</div>'; };
@@ -576,16 +607,19 @@
     const der = le.der === undefined ? 'proveedor' : le.der, lgDer = LG.find(l => l.id === der) || null, ver = doc.version || 1;
     // Etapa 10b: si la agencia del inspector subió su logo en Usuarios y roles › Agencias, ese logo ocupa el lugar del nombre de la agencia en el encabezado.
     const lgAg = der === 'proveedor' && agencia && window.SiriusUsuarios && window.SiriusUsuarios.logoAgencia ? window.SiriusUsuarios.logoAgencia(agencia) : null;
-    const cod = codigo(did + '|' + ctx.rid + '|' + ctx.caso + '|v' + ver), ins = f4(d.val.veh_fecha_hora_inspeccion || d.val.em_fecha_hora_inspeccion || '');
-    const cab = (enc && enc.datosCabecera || []).map(x => x.replace('{caso.numero}', d.caso.numero + (d.total > 1 ? (ctx.em ? ' · Equipo ' : ' · Riesgo ') + (d.idx + 1) + ' de ' + d.total : '')).replace('{veh_fecha_hora_inspeccion}', ins || RAYA).replace('{em_fecha_hora_inspeccion}', ins || RAYA).replace('{documento.codigo}', cod));
+    /* PE-2b · DEC-310: Equipo con la conexión: BORRADOR mientras el caso está en curso; al determinarse, el código lo da la base al descargar (documentoRegistrar) */
+    const emCx = !!(ctx.em && ctx.cx), borrEm = emCx && !FIN_VEH.includes(estadoVeh(ctx)), eqId = String(ctx.rid || '').indexOf(String(ctx.caso) + '-') === 0 ? String(ctx.rid).slice(String(ctx.caso).length + 1) : String(ctx.rid || '');
+    const cod = emCx ? (borrEm ? 'IV-' + ctx.caso + '-' + eqId + '-BORRADOR' : (o.codigo || '')) : codigo(did + '|' + ctx.rid + '|' + ctx.caso + '|v' + ver), ins = f4(d.val.veh_fecha_hora_inspeccion || d.val.em_fecha_hora_inspeccion || '');
+    const cab = (enc && enc.datosCabecera || []).map(x => x.replace('{caso.numero}', d.caso.numero + (d.total > 1 ? (ctx.em ? ' · Equipo ' : ' · Riesgo ') + (d.idx + 1) + ' de ' + d.total : '')).replace('{veh_fecha_hora_inspeccion}', ins || RAYA).replace('{em_fecha_hora_inspeccion}', ins || RAYA).replace('{documento.codigo}', cod || 'se asigna al descargar'));
     const tipoDoc = /resumen/.test(did0) || /APS/.test(doc.destino || '') ? 'resumen' : 'informe', archivo = window.SiriusSalidaVeh ? window.SiriusSalidaVeh.archivo(DOC_ID[id] ? id : tipoDoc, ctx) : did + '.pdf';
     const pie = es.pie || {}, interno = /interno/i.test(doc.destino || ''), pd = [], mm = (x) => String(x || '14 mm').replace(/\s+/g, '');
-    if (pie.codigo !== false) pd.push('Código ' + cod); if (interno && ver >= 2) pd.push('Plantilla de documento v' + ver); if (pie.pagina !== false) pd.push('Página {N} de {M}');
+    if (pie.codigo !== false) pd.push(emCx && !cod ? 'Código de verificación: se asigna al descargar' : (emCx ? 'Código de verificación ' : 'Código ') + cod); if (interno && ver >= 2) pd.push('Plantilla de documento v' + ver); if (pie.pagina !== false) pd.push('Página {N} de {M}');
     return { id: did, nombre: doc.nombre, destino: doc.destino, version: ver, archivo, codigo: cod, titulo: (enc && enc.titulo) || doc.nombre,
       logo: lgIzq.archivo || '', logoAlt: lgIzq.nombre || 'Aseguradora del Sur', agencia: der === 'proveedor' && !lgAg ? agencia : '', logoDer: lgAg ? lgAg.archivo : der && der !== 'proveedor' && lgDer && lgDer.archivo ? lgDer.archivo : '', logoDerAlt: lgAg ? lgAg.nombre : lgDer ? lgDer.nombre : '',
       cab1: cab, cabN: ['Caso ' + d.caso.numero + ' · ' + (ctx.placa || ctx.etiqueta || ctx.rid)],
       pieIzq: pie.generado === false ? 'Aseguradora del Sur' : 'Aseguradora del Sur · Generado con SIRIUS el ' + fmtAhora() + (d.usuario ? ' por ' + d.usuario : ''), pieDer: pd.join(' · '), blocks,
-      colorP: es.colorPrincipal || '#0B2E59', margen: mm(es.margenes), fuente: /^Arial/.test(es.fuente || '') ? 'Arial, sans-serif' : 'var(--font-brand), Mulish, Arial, sans-serif', marca: o.marca || '', unaPagina: doc.paginas === 'Una' };
+      colorP: es.colorPrincipal || '#0B2E59', margen: mm(es.margenes), fuente: /^Arial/.test(es.fuente || '') ? 'Arial, sans-serif' : 'var(--font-brand), Mulish, Arial, sans-serif', marca: borrEm ? 'BORRADOR' : (o.marca || ''), unaPagina: doc.paginas === 'Una',
+      registrable: emCx && !borrEm, emCx, borrador: borrEm /* PE-2b */ };
     } finally { Object.assign(C, C0); }
   }
 
@@ -653,6 +687,14 @@
       const viejo = doc.id === 'veh-informe' ? doc.secciones.some(x => x.tipo === 'texto' && /veh_observacion_general/.test(String(x.contenido || ''))) : doc.secciones.some(x => /preexist/i.test(String(x.titulo || ''))); if (!viejo) return;
       doc.secciones = fn(doc.secciones).filter(x => x && x.tipo); if (doc.id === 'veh-resumen') delete doc.paginas; doc.dec273 = true; if (doc.versiones && doc.versiones.length === 1) doc.versiones[0].secciones = clone(doc.secciones); ok = true; });
     return ok; }
+  // PE-2b · DEC-310: el Informe de inspección de equipo suma «Asegurabilidad» (después de Valores) y «Ubicación de la inspección» (al inicio de la página que sigue a Datos de la inspección), sin tocar el modelo del archivo.
+  const TIPOS_PE2B = [{ id: 'ubicacion', nombre: 'Ubicación de la inspección', opciones: [], nota: 'PE-2b · DEC-310 · DEC-319: dirección, cantón y provincia, coordenadas, origen y el esquema del lugar (Equipo y maquinaria).' }];
+  function migrarEmPE2b(D) { let ok = false; TIPOS_PE2B.forEach(t => { if (D.tiposSeccion && !D.tiposSeccion.some(x => x.id === t.id)) D.tiposSeccion.push(Object.assign({}, t)); });
+    (D.documentos || []).forEach(doc => { if (doc.id !== 'em-informe' || doc.pe2b || !Array.isArray(doc.secciones)) return; const S = doc.secciones;
+      if (!S.some(x => x.tipo === 'asegurabilidad')) { const i = S.findIndex(x => x.tipo === 'valores'); S.splice(i >= 0 ? i + 1 : S.length, 0, { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' }); }
+      if (!S.some(x => x.tipo === 'ubicacion')) { let j = S.findIndex(x => x.tipo === 'campos'); if (j >= 0 && S[j + 1] && S[j + 1].tipo === 'salto') j++; S.splice(j >= 0 ? j + 1 : S.length, 0, { tipo: 'ubicacion', titulo: 'Ubicación de la inspección' }); }
+      doc.pe2b = true; if (doc.versiones && doc.versiones.length === 1) doc.versiones[0].secciones = clone(doc.secciones); ok = true; });
+    return ok; }
   function prepararDoc(d) { d.estiloDoc = d.estiloDoc || estiloBase(); if (d.secciones && !d.versiones) d.versiones = [{ n: d.version || 1, secciones: clone(d.secciones), estiloDoc: clone(d.estiloDoc), fecha: '', por: '', motivo: 'Base del modelo (' + (DP().version ? 'v' + DP().version : '') + ')' }];
     d.borrador = d.borrador || null; d.generados = d.generados || {}; d.actualizado = d.actualizado || ''; d.por = d.por || ''; }
   // Logos (DEC-127): cada logo de la biblioteca declara su fondo. Los de assets se clasificaron mirando cada archivo.
@@ -679,6 +721,7 @@
         window.__SIRIUS_DOCPDF_SES = { version: D.version, documentos: D.documentos, logos: D.logos, historial: D.historial, tiposSeccion: D.tiposSeccion, get rev() { return D.rev; } }; } }
     if (D.documentos.some(x => !x.secciones) && migrarRG(D)) D.rev = (D.rev || 0) + 1;
     if (migrarVeh273(D)) D.rev = (D.rev || 0) + 1; /* P-1f · DEC-273 */
+    if (migrarEmPE2b(D)) D.rev = (D.rev || 0) + 1; /* PE-2b · DEC-310 */
     D.documentos.forEach(prepararDoc); logosMeta(D); return D; }
   const tocar = () => { const D = DP(); D.rev = (D.rev || 0) + 1; (oyentes || []).forEach(f => { try { f(); } catch (e) {} }); };
   let oyentes = [];

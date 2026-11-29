@@ -195,6 +195,7 @@
         F('em_ficha_tecnica', 'Ficha técnica o catálogo', 'Sí/No', { opts: SINO }), F('em_contrato_arrendamiento', 'Contrato de arrendamiento', 'Sí/No', { opts: SINO, vis: { k: 'em_uso', v: 'Alquiler a terceros' } })],
       equ: [F('em_uso', 'Uso', 'Opción única', { req: 'PV', opts: ['Propio', 'Alquiler a terceros', 'Contratista'] }), F('em_actividad', 'Actividad', 'Catálogo', { req: 'PV', opts: ['Construcción', 'Minería', 'Petrolera', 'Agrícola', 'Portuaria', 'Industrial', 'Otra'] }),
         F('em_horas_dia', 'Horas promedio por día', 'Número'), F('em_turnos', 'Turnos por día', 'Número'), F('em_operador', 'Operador', 'Opción única', { opts: ['Propio', 'Tercero'] }), F('em_experiencia_operador', 'Experiencia del operador (años)', 'Número'),
+        F('em_ubicacion_inspeccion', 'Ubicación de la inspección', 'Ubicación'), /* UB-1 · DEC-319: como en la base (SQL 118): mapa con el punto, la dirección, cantón y provincia; arranca con la mediana del GPS de las fotos */
         F('em_lugar_trabajo', 'Lugar de trabajo actual', 'Texto'), F('em_pernocta', 'Lugar donde pasa la noche', 'Opción única', { req: 'PV', opts: ['Patio cerrado', 'Obra', 'Vía pública'] }),
         F('em_traslados', 'Traslados entre obras', 'Opción única', { opts: ['Cama baja', 'Por sus medios', 'No se traslada'] })],
       eqm: [F('em_bitacora', 'Bitácora', 'Sí/No', { req: 'PV', opts: SINO }), F('em_preventivo', 'Mantenimiento preventivo', 'Sí/No', { req: 'PV', opts: SINO }), F('em_frecuencia', 'Frecuencia (cada N horas)', 'Número', { vis: { k: 'em_preventivo', v: 'Sí' } }),

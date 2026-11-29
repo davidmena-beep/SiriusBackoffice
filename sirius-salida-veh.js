@@ -1,4 +1,5 @@
 // SIRIUS · Armado de la salida en PDF de Vehículos (etapa SV · DEC-117 y DEC-118, provisionales; P-1f · DEC-273: decisión completa, extras de la app y trazabilidad).
+// PE-2b · DEC-310: Equipo y maquinaria con la conexión (equiposCx y contextoEqCx): el mismo armado que Vehículos con el informe y las evidencias del caso.
 // Lee todo de SIRIUS_SALIDA_VEH (documentos, reglas, portada, bloques, derivados, alertas, polaridad, generacion) y de los valores
 // del vehículo: SIRIUS_EJEMPLO.vehiculos (base, informe.campos, informe.grillas, estadoRiesgo) y, solo donde falten,
 // SIRIUS_INFORME_VEH.complementos. No completa nada desde el diseño: un dato vacío se muestra «—».
@@ -97,6 +98,7 @@
   function contextoCx(caso, ref, ov0, asegurado) {
     const X = window.SIRIUS_CONEXION, M = window.SiriusCxInforme; if (!X || X.activo !== true || !M) return null;
     const c = (X.casos || []).find(k => k && String(k.id) === String(caso)); if (!c) return null;
+    if (esEquipoCaso(c)) return contextoEqCx(c, ref, ov0, asegurado); /* PE-2b · DEC-310: un caso de Equipo y maquinaria se arma con su propio contexto */
     const LV = riesgosCx(caso), RS = LV.map(x => x.r), k = LV.findIndex(x => x.id === String(ref)), r = k >= 0 ? LV[k].r : null; if (!r) return null;
     const rb = LV[k].rb, rbD = (rb && rb.datos) || {};
     const L = ((X.informes || {})[c.id] || []).filter(i => i && (RS.length < 2 || M.ridDe(i, RS) === String(ref))), inf0 = L[0] || null;
@@ -151,9 +153,92 @@
       return { n, F: 'F-' + n, p, f: { cx: true, at: isoTxt(e.hora || e.fecha), gps: g ? { lat: Number(g[0]), lng: Number(g[1]), prec: e.precision != null ? e.precision : null } : null, url: e.url || '', disp: e.dispositivo || e.disp || '' } }; });
     return ctx;
   }
-  function disponibilidadCx(ctx) { const ok = !!(ctx && ctx.cxInforme);
-    return { informe: ok ? { ok: true } : { ok: false, corto: 'sin informe', motivo: 'Disponible cuando el vehículo tenga informe (antes del resultado sale en borrador).' },
-      resumen: !ok ? { ok: false, corto: 'sin informe', motivo: 'Disponible cuando el vehículo tenga informe y veredicto (Asegurable o No asegurable).' } : ctx.res.veredicto ? { ok: true } : { ok: false, corto: 'sin veredicto', motivo: 'Disponible cuando el vehículo tenga veredicto (Asegurable o No asegurable).' } }; }
+  // ---------- Equipo y maquinaria desde la base (etapa PE-2b · DEC-310) ----------
+  // Igual que contextoCx de Vehículos: valores y grillas de informes[caso] del equipo (respuestas con su valor tal cual: textos, grillas y la ubicación),
+  // datos de la solicitud (riesgosBase), visita, resultado de riesgo_estado y de la última calificación final, trazabilidad de eventos[caso] y fotos
+  // de evidencias[caso]. Los valores calculados y los hallazgos salen de SiriusEquipos con los valores del informe (no los del ejemplo).
+  const esEquipoCaso = (c) => !!c && (/equipo/i.test(String(c.ramo || '') + ' ' + String(c.tipoObjeto || '')) || (Array.isArray(c.riesgosBase) && c.riesgosBase.some(x => x && /equipo/i.test(String(x.composicion || '')))));
+  function equiposCx(caso) { const X = window.SIRIUS_CONEXION; if (!X || X.activo !== true) return [];
+    const c = (X.casos || []).find(k => k && String(k.id) === String(caso)); if (!c || !esEquipoCaso(c)) return [];
+    const rbs = Array.isArray(c.riesgosBase) ? c.riesgosBase.filter(x => x && typeof x === 'object') : [], RS = Array.isArray(c.riesgos) ? c.riesgos.filter(x => x && x.id != null) : [];
+    if (RS.length) return RS.map((r, k) => ({ id: String(r.id), r, rb: rbs.find(x => x.id != null && String(x.id) === String(r.id)) || rbs[k] || null }));
+    return rbs.map((rb, k) => { const id = String(rb.id != null ? rb.id : c.id + '-E' + (k + 1)); return { id, r: Object.assign({}, rb, { id, label: rb.label || rb.descripcion || '' }), rb }; }); }
+  const crudo = (x) => x && typeof x === 'object' && !Array.isArray(x) && 'valor' in x ? x.valor : x;
+  const numE = (x) => { if (x == null || x === '') return null; if (typeof x === 'number') return x; let t = String(x).trim(); if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '').replace(',', '.'); else t = t.replace(',', '.'); const n = Number(t.replace(/[^\d.\-]/g, '')); return t === '' || !isFinite(n) ? null : n; };
+  const isoDe = (x) => { const t = String(x || '').trim(), a = /^(\d{4})-(\d\d)-(\d\d)/.exec(t), b = /^(\d\d)\/(\d\d)\/(\d{2}|\d{4})\b/.exec(t); return a ? a[1] + '-' + a[2] + '-' + a[3] : b ? (b[3].length === 2 ? '20' + b[3] : b[3]) + '-' + b[2] + '-' + b[1] : ''; };
+  const celdaE = (o, ks) => { for (const k of ks) { if (o && o[k] != null && o[k] !== '') return o[k]; } return ''; };
+  // Filas de una grilla (objetos con las columnas del formulario o arreglos en el orden de sus columnas).
+  const filasDe = (x, cols) => (Array.isArray(x) ? x : []).filter(Boolean).map(r => Array.isArray(r) ? (cols || []).reduce((o, l, i) => Object.assign(o, { [l]: r[i] }), {}) : r);
+  // La plantilla del prototipo de Equipo (etiquetas, columnas de las grillas y orden de los pasos); con la conexión SIRIUS_EJEMPLO puede no tenerla: se arma con SiriusEquipos sobre un ejemplo de paso.
+  let tplEqC = null;
+  function tplEquipo() { if (tplEqC) return tplEqC; const SE = window.SiriusEquipos; if (!SE || !SE.construir) return null; const real = window.SIRIUS_EJEMPLO, stub = { plantillas: {}, casos: [{ id: '20204' }] };
+    try { window.SIRIUS_EJEMPLO = stub; SE.construir(); tplEqC = stub.plantillas['Equipo y maquinaria v1'] || null; } catch (e) { tplEqC = null; } finally { window.SIRIUS_EJEMPLO = real; } return tplEqC; }
+  function contextoEqCx(c, ref, ov0, asegurado) {
+    const X = window.SIRIUS_CONEXION, M = window.SiriusCxInforme, SE = window.SiriusEquipos; if (!X || !M) return null;
+    const LE = equiposCx(c.id), RS = LE.map(x => x.r), k = LE.findIndex(x => x.id === String(ref)), r = k >= 0 ? LE[k].r : null; if (!r) return null;
+    const rb = LE[k].rb, rbD = (rb && rb.datos) || {}, PL = 'Equipo y maquinaria v1', T0 = ((E().plantillas || {})[PL]) || tplEquipo() || {}, colsDe = (key) => { let o = null; Object.keys(T0.campos || {}).forEach(s => (T0.campos[s] || []).forEach(f => { if (f.k === key) o = f; })); return ((o || {}).cols || []).map(x => typeof x === 'string' ? x : (x.l || x.label || '')); };
+    const L = ((X.informes || {})[c.id] || []).filter(i => i && (RS.length < 2 || M.ridDe(i, RS) === String(ref))), inf0 = L[0] || null;
+    // Respuestas con su valor tal cual (la primera que lo trae), sin las claves internas.
+    const RV = {}, ORG = {}; L.forEach(i => { const R0 = (i && i.respuestas) || {}; Object.keys(R0).forEach(kk => { if (/^__/.test(kk) || kk in RV) return; const v0 = crudo(R0[kk]); if (v0 == null || v0 === '') return; RV[kk] = v0; ORG[kk] = R0[kk] && typeof R0[kk] === 'object' && !Array.isArray(R0[kk]) ? R0[kk] : {}; }); });
+    const VB = (Array.isArray(c.visitasBase) ? c.visitasBase : Array.isArray(c.visitas) ? c.visitas : []), rv0 = r.visita && typeof r.visita === 'object' ? r.visita : null;
+    const vis = (rv0 && VB.find(x => x && Number(x.n) === Number(rv0.n))) || VB.filter(x => x && !/cancel|reagend/i.test(String(x.estado || '')) && (RS.length < 2 || (x.riesgos || []).map(String).includes(String(ref)))).pop() || rv0 || (RS.length < 2 && c.visita && typeof c.visita === 'object' ? c.visita : {}) || {};
+    const insN = nombreDe(vis.inspector) || nombreDe(rv0 && rv0.inspector) || (inf0 && /presencial|virtual/i.test(String(inf0.canal || '')) ? nombreDe(inf0.enviadoPor) : ''), agencia = String(vis.agencia || (vis.inspector && vis.inspector.agencia) || '').trim();
+    // Resultado: el mismo criterio que Vehículos (riesgo_estado, la última calificación final y la determinación al completar).
+    const re = r.riesgo_estado && typeof r.riesgo_estado === 'object' ? r.riesgo_estado : rb && rb.riesgo_estado && typeof rb.riesgo_estado === 'object' ? rb.riesgo_estado : { estado: r.estado || (rb && rb.estado) || c.estado || '' };
+    const cals = ((X.calificaciones || {})[c.id] || []).filter(q => q && (q.riesgoId != null ? String(q.riesgoId) === String(ref) : (String(q.riesgo || '') === String(ref) || (RS.length < 2 && !q.riesgo))) && !/deriv/i.test(String(q.resultado || '') + ' ' + String(q.veredicto || ''))), cal = cals[cals.length - 1] || null;
+    const ver = /^(Asegurable|No asegurable)$/.test(String(re.veredicto || '')) ? re.veredicto : (FINAL.includes(re.estado) && cal && /^(Asegurable|No asegurable)$/.test(cal.veredicto) ? cal.veredicto : '');
+    const DEC = inf0 && inf0.decision && typeof inf0.decision === 'object' ? inf0.decision : null, decT = DEC ? String(DEC.tipo || '') : String((inf0 && inf0.decision) || ''), decMot = String((DEC && DEC.motivo) || '');
+    const det = ver && inf0 && decT === 'determinar' && (!cal || Number(cal.nivel) === 0) ? { by: nombreDe((DEC && DEC.por) || (cal && cal.por) || inf0.completadoPor || inf0.responsable) || insN, at: isoTxt((DEC && DEC.hora) || (cal && cal.hora) || inf0.completadoEn || inf0.enviadoEn), forma: 'completar', rol: String((DEC && DEC.rol) || (cal && cal.rol) || '').trim(), resp: respTxt(inf0.responsable, (DEC && DEC.por) || ''), fac: DEC && DEC.facultad && typeof DEC.facultad === 'object' ? DEC.facultad : null } : null;
+    const motR = ver === 'No asegurable' ? String((cal && (cal.observacion || cal.motivo)) || decMot || '') : '';
+    const ov = Object.assign({ cx: true, estado: re.estado || r.estado || '' }, ver ? { aseg: ver } : {}, ver && cal && !det ? { user: nombreDe(cal.por), fecha: isoTxt(cal.hora), cobertura: cal.cobertura || '', nivel: cal.nivel != null ? Number(cal.nivel) : null } : ver && cal ? { cobertura: cal.cobertura || '' } : {}, motR ? { motivoRech: motR } : {}, det ? { det } : {}, ov0 || {});
+    // Valores del informe (los números de la base llegan como texto) y, si el informe no los trae, los de la solicitud.
+    const val0 = Object.assign({}, RV), pon = (kk, x) => { if ((val0[kk] == null || val0[kk] === '') && x != null && x !== '') val0[kk] = x; };
+    pon('em_tipo', rbD.tipoEquipo || rbD.tipo); pon('em_categoria', rbD.categoria); pon('em_marca', rbD.marca); pon('em_modelo', rbD.modelo); pon('em_anio_fabricacion', rbD.anio); pon('em_serie_chasis', rbD.serie); pon('em_numero_motor', rbD.motor); pon('em_suma_asegurada', rb && rb.suma);
+    ['em_suma_asegurada', 'em_vrn', 'em_horometro', 'em_horometro_ultimo', 'em_horas_dia', 'em_frecuencia'].forEach(kk => { const n = numE(val0[kk]); if (n != null) val0[kk] = n; });
+    const comp = filasDe(RV.em_componentes, colsDe('em_componentes')).map(o => ({ componente: String(celdaE(o, ['componente', 'Componente'])), estado: String(celdaE(o, ['estado', 'Estado'])), obs: String(celdaE(o, ['obs', 'Observación', 'observacion'])) })).filter(o => o.componente);
+    const ave = filasDe(RV.em_averias, colsDe('em_averias')).map(o => ({ pieza: String(celdaE(o, ['pieza', 'Pieza'])), tipo: String(celdaE(o, ['tipo', 'Tipo de daño', 'tipoDanio'])), grav: String(celdaE(o, ['grav', 'Gravedad', 'gravedad'])), sup: String(celdaE(o, ['sup', 'Superficie (dm²)', 'superficie'])), desc: String(celdaE(o, ['desc', 'Descripción', 'descripcion'])), foto: String(celdaE(o, ['foto', 'Foto'])), estado: 'aceptada' })).filter(o => o.pieza);
+    const impl0 = Array.isArray(RV.em_implementos) && RV.em_implementos.length ? filasDe(RV.em_implementos, colsDe('em_implementos')) : (Array.isArray(rbD.implementos) ? rbD.implementos : []);
+    const impl = impl0.map(o => ({ desc: String(celdaE(o, ['desc', 'descripcion', 'Descripción', 'Implemento'])), marca: String(celdaE(o, ['marca', 'Marca'])), serie: String(celdaE(o, ['serie', 'Serie'])), valor: numE(celdaE(o, ['valor', 'Valor', 'Valor (USD)'])) })).filter(o => o.desc);
+    // El equipo con la forma de SiriusEquipos (valores, depreciación, hallazgos y reglas) armado con los valores del informe.
+    const V = (kk) => val0[kk] == null ? '' : val0[kk], q = { id: String(ref), tipo: V('em_tipo'), categoria: V('em_categoria'), descripcion: V('em_tipo_descripcion'), marca: V('em_marca'), modelo: V('em_modelo'), color: V('em_color'),
+      anioFab: numE(val0.em_anio_fabricacion), anioServicio: numE(val0.em_anio_servicio) || numE(val0.em_anio_fabricacion), pin: V('em_serie_chasis'), motor: V('em_numero_motor'), capacidad: V('em_capacidad'), horometro: numE(val0.em_horometro),
+      sumaAsegurada: numE(val0.em_suma_asegurada), vrn: numE(val0.em_vrn), vrnFuente: V('em_vrn_fuente') || V('em_vrn_evidencia'), vrnEvidencia: V('em_vrn_evidencia'),
+      documentacion: { matricula: V('em_matricula'), numero: V('em_numero_matricula'), licencia: V('em_licencia'), tipoLicencia: V('em_tipo_licencia'), vigenciaLicencia: isoDe(val0.em_vigencia_licencia) },
+      uso: { uso: V('em_uso'), actividad: V('em_actividad'), horasDia: V('em_horas_dia'), operador: V('em_operador'), pernocta: V('em_pernocta'), vigilancia: V('em_vigilancia') },
+      mantenimiento: { bitacora: V('em_bitacora'), preventivo: V('em_preventivo'), frecuencia: V('em_frecuencia'), ultimo: isoDe(val0.em_ultimo_mantenimiento), quien: V('em_mantenimiento_quien'), chequeo: V('em_chequeo_previo') },
+      seguridad: { extintor: V('em_extintor'), vigenciaExtintor: isoDe(val0.em_vigencia_extintor), gps: V('em_gps'), proveedor: V('em_gps_proveedor'), alarmaRetroceso: V('em_alarma_retroceso'), rops: V('em_rops') },
+      componentes: comp.reduce((o, x) => Object.assign(o, { [x.componente]: x.estado }), {}), averias: ave.map(a => ({ pieza: a.pieza, tipo: a.tipo, gravedad: a.grav })), implementos: impl.map(x => [x.desc, x.marca, x.serie, x.valor]) };
+    const IC = {}; Object.keys(val0).forEach(kk => { const x = val0[kk]; if (Array.isArray(x)) return; IC[kk] = { v: x }; });
+    /* la modalidad sale de la visita o del canal del informe (el nombre del formulario de Equipo puede decir «Autoinspección») */
+    const ciudad = String((vis.lugar && (vis.lugar.ciudad || vis.lugar.canton)) || c.ciudad || '').trim(), autoI = /autoinspecci/i.test(String(vis.modalidad || (inf0 && inf0.canal) || c.modalidad || ''));
+    const insp = isoTxt(autoI && inf0 && inf0.enviadoEn ? inf0.enviadoEn : (vis.llegada || vis.inicio || (inf0 && inf0.enviadoEn) || ''));
+    const v = { cx: true, caso: c.id, riesgo: String(ref), label: r.label || [q.marca, q.modelo].filter(Boolean).join(' ') || String(ref), placa: '', marca: q.marca, modelo: q.modelo, anio: q.anioFab, tipo: q.tipo, categoria: q.categoria, formulario: PL,
+      modalidad: vis.modalidad || (autoI ? 'Autoinspección' : (inf0 && inf0.canal) || c.modalidad || ''), inspector: insN, sucursal: c.sucursal || '', lugar: ciudad, fechaInspeccion: insp,
+      informe: { estado: INF_EQ(inf0 && inf0.estado), inspeccion: insp, carga: isoTxt(inf0 && inf0.enviadoEn), campos: IC, grillas: { em_componentes: comp, em_averias: ave, em_implementos: impl } }, eq: q };
+    const ctx = contextoEq(v, String(ref), ov, c.id, asegurado || c.asegurado || ''); if (!ctx.T) ctx.T = T0;
+    ctx.etiqueta = v.label; ctx.descripcion = [q.tipo, q.anioFab].filter(x => !vacio(x)).join(' · '); ctx.reglasEq = SE && ctx.eqv ? SE.reglas(q, ctx.eqv) : [];
+    ctx.ubicacion = RV.em_ubicacion_inspeccion && typeof RV.em_ubicacion_inspeccion === 'object' && Array.isArray(RV.em_ubicacion_inspeccion.punto) ? RV.em_ubicacion_inspeccion : null;
+    ctx.contactoCx = c.contacto && typeof c.contacto === 'object' ? c.contacto : null;
+    // Trazabilidad (eventos[caso]): solicitud, inspección, envío del informe, completado, calificación y emisión, con fecha y hora.
+    const ev = ((X.eventos || {})[c.id] || []).slice().reverse(), deEq = (e) => RS.length < 2 || [v.label, String(ref)].some(z => z && String(e.detalle || '').indexOf(z) >= 0);
+    const busca = (re0, eq) => { const e = ev.find(x => x && re0.test(String(x.accion || '')) && (!eq || deEq(x))); return e ? isoTxt(e.hora) : ''; };
+    ctx.traza = { 'Solicitud': busca(/^Solicitud recibida/) || isoTxt(c.registrado), 'Enlace enviado': busca(/[Ee]nlace enviado/, true), 'Inspección iniciada': busca(/Visita iniciada|Inspecci[oó]n iniciada|Llegada/, true) || insp,
+      'Informe enviado': busca(/^Informe (de inspecci[oó]n )?enviado|^Autoinspecci[oó]n recibida/, true) || v.informe.carga, 'Informe completado': (det && det.at) || (DEC && DEC.hora ? isoTxt(DEC.hora) : '') || busca(/^Informe completado/, true), 'Calificación': ver && !det ? (busca(/^Calificaci[oó]n/, true) || (cal ? isoTxt(cal.hora) : '')) : '', 'Derivación': busca(/[Dd]erivad|[Dd]erivaci/, true), 'Envío a emisión': busca(/[Ee]nviado a emisi/, true), 'Emisión': busca(/Emitid|BPM de Emisi/, true) };
+    ctx.inspCx = insN ? { n: insN, tipo: agencia ? 'Agencia' : String(vis.tipoInspector || (vis.inspector && vis.inspector.tipo) || (c.inspector && c.inspector.tipo) || 'Interno'), ag: agencia } : null;
+    if (insN) ctx.val.em_inspector_ejecuto = insN;
+    ctx.enviadoCx = inf0 && inf0.enviadoEn ? isoTxt(inf0.enviadoEn) : ''; ctx.autoCx = autoI;
+    ctx.completoCx = DEC && decT && decT !== 'devolver' && (DEC.por || inf0.completadoPor) ? { por: nombreDe(DEC.por || inf0.completadoPor), rol: String(DEC.rol || '').trim(), resp: respTxt(inf0.responsable, DEC.por || inf0.completadoPor), at: isoTxt(DEC.hora || inf0.completadoEn || ''), determino: !!det } : null;
+    ctx.cx = true; ctx.cxInforme = !!inf0; ctx.cxEstado = re; ctx.cxIdx = k; ctx.cxTotal = RS.length;
+    // Fotos: evidencias del equipo, no descartadas, en el orden de los pasos de la plantilla.
+    const PA = T0.pasos || [], EVs = ((X.evidencias || {})[c.id] || []).filter(e => e && e.paso && !/^(excluida|descartada)$/i.test(String(e.estado || '')) && (RS.length < 2 || !e.riesgo || String(e.riesgo) === String(ref)) && e.tipoArchivo !== 'video' && e.tipo !== 'video');
+    const ordenP = (e) => { const i = PA.findIndex(p => p.id === e.paso); return i < 0 ? 999 : i; }; let n = 0;
+    ctx.fotosCx = EVs.slice().sort((a, b) => ordenP(a) - ordenP(b)).map(e => { const p = PA.find(z => z.id === e.paso) || { id: e.paso, name: e.pasoNombre || e.paso, group: /^eq_doc/.test(e.paso) ? 'Documentos' : 'Otras fotos' }, g = Array.isArray(e.gps) ? e.gps : e.gps && e.gps.lat != null ? [e.gps.lat, e.gps.lng != null ? e.gps.lng : e.gps.lon] : null; n++;
+      return { n, F: 'F-' + n, p, f: { cx: true, at: isoTxt(e.hora || e.fecha), gps: g ? { lat: Number(g[0]), lng: Number(g[1]), prec: e.precision != null ? e.precision : null } : null, url: e.url || '', disp: e.dispositivo || e.disp || '' } }; });
+    return ctx;
+  }
+  function disponibilidadCx(ctx) { const ok = !!(ctx && ctx.cxInforme), q = ctx && ctx.em ? 'el equipo' : 'el vehículo';
+    return { informe: ok ? { ok: true } : { ok: false, corto: 'sin informe', motivo: 'Disponible cuando ' + q + ' tenga informe (antes del resultado sale en borrador).' },
+      resumen: !ok ? { ok: false, corto: 'sin informe', motivo: 'Disponible cuando ' + q + ' tenga informe y veredicto (Asegurable o No asegurable).' } : ctx.res.veredicto ? { ok: true } : { ok: false, corto: 'sin veredicto', motivo: 'Disponible cuando ' + q + ' tenga veredicto (Asegurable o No asegurable).' } }; }
 
   // Equipo y maquinaria: valores del informe (em_*), grillas, valores calculados con SiriusEquipos (con el VRN ajustado en calificación) y resultado por niveles.
   function contextoEq(v, rid, ov, caso, asegurado) {
@@ -298,5 +383,5 @@
     return { id, nombre: d.nombre, destino: d.destino, archivo: archivo(id, ctx), pie, blocks: out };
   }
 
-  window.SiriusSalidaVeh = { contexto, contextoCx, riesgosCx, disponibilidadCx, resultado, disponibilidad, documento, archivo, zipNombre, adjuntos, etiqueta, vehiculo, placaDe };
+  window.SiriusSalidaVeh = { contexto, contextoCx, riesgosCx, equiposCx, esEquipoCaso, contextoEqCx, disponibilidadCx, resultado, disponibilidad, documento, archivo, zipNombre, adjuntos, etiqueta, vehiculo, placaDe };
 })();
