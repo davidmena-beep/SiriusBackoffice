@@ -1,8 +1,13 @@
 // Modal compartido de SIRIUS. Sigue los tokens del Modal del sistema de diseño (radio, sombra, scrim, z-index),
 // pero aplica el foco inicial una sola vez al abrir: el Modal del sistema lo repetía en cada render y sacaba el foco del campo al escribir.
-// Anchos: sm 400 px · md 560 px · lg 720 px. Alto máximo: ventana − 48 px. Cabecera y pie fijos; el cuerpo tiene scroll propio.
+// Anchos: sm 400 px · md 560 px · lg 720 px · xl min(1200 px, 96 % de la ventana) (EX-0b3 · DEC-326: vistas previas de la carga por Excel; en el celular,
+// hasta 640 px, ocupa la pantalla). Alto máximo: ventana − 48 px. Cabecera y pie fijos; el cuerpo tiene scroll propio.
 (function () {
-  var W = { sm: 400, md: 560, lg: 720 };
+  var W = { sm: 400, md: 560, lg: 720, xl: 'min(1200px, 96vw)' };
+  // EX-0b3: en el celular, xl ocupa toda la pantalla (sin margen ni radio) y reduce el relleno lateral.
+  function cssXl() { if (document.getElementById('sirius-modal-xl')) return; var st = document.createElement('style'); st.id = 'sirius-modal-xl';
+    st.textContent = '@media (max-width: 640px) { .ads-modal__scrim--xl { padding: 0 !important; } .ads-modal--xl { width: 100vw !important; height: 100vh; height: 100dvh; max-height: none !important; border-radius: 0 !important; } .ads-modal--xl > div:not(.sirius-modal__body) { padding-left: 16px !important; } .ads-modal--xl .sirius-modal__body { padding-left: 16px !important; padding-right: 16px !important; } .ads-modal--xl > div:last-child:not(.sirius-modal__body) { padding-right: 16px !important; } }';
+    document.head.appendChild(st); }
   var FOC = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
   var EDIT = 'input:not([disabled]):not([readonly]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea:not([disabled]):not([readonly]), select:not([disabled])';
   function SiriusModal(props) {
@@ -18,7 +23,7 @@
       return function () { clearTimeout(t); document.body.style.overflow = ov; if (prev && prev.focus && document.contains(prev)) prev.focus(); };
     }, [open]);
     if (!open) return null;
-    var size = W[props.size] ? props.size : 'md', align = props.align || 'center';
+    var size = W[props.size] ? props.size : 'md', align = props.align || 'center'; if (size === 'xl') cssXl();
     function onKey(e) { var n = ref.current; if (!n || !n.contains(e.target)) return;
       if (e.key === 'Escape' && props.closeOnEsc !== false) { e.stopPropagation(); var f = cb.current.onClose; if (f) f(); return; }
       if (e.key === 'Tab') { var list = Array.prototype.slice.call(n.querySelectorAll(FOC)).filter(function (x) { return x.offsetParent !== null || x === document.activeElement; }); if (!list.length) { e.preventDefault(); return; }
@@ -34,7 +39,7 @@
       close, head,
       h('div', { ref: body, className: 'sirius-modal__body', style: Object.assign({ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', overflowWrap: 'anywhere', padding: head ? '4px 32px 8px' : '28px 32px 8px', paddingRight: !head && showClose ? 64 : 32 }, props.bodyStyle || {}) }, props.children),
       props.footer ? h('div', { ref: foot, style: { flex: '0 0 auto', display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 'var(--space-3, 12px)', padding: '16px 32px 24px', borderTop: '1px solid var(--border-subtle)' } }, props.footer) : null);
-    return h('div', { className: 'ads-modal__scrim', onClick: function () { var p = cb.current; if (p.closeOnOverlay !== false && p.onClose) p.onClose(); },
+    return h('div', { className: 'ads-modal__scrim' + (size === 'xl' ? ' ads-modal__scrim--xl' : ''), onClick: function () { var p = cb.current; if (p.closeOnOverlay !== false && p.onClose) p.onClose(); },
       style: { position: 'fixed', inset: 0, zIndex: 'var(--z-modal)', background: 'var(--modal-scrim)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '24px 20px', boxSizing: 'border-box', animation: 'ads-fade-in var(--dur-action) var(--ease-standard)' } }, dialog);
   }
   window.SiriusModal = SiriusModal;

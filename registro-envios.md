@@ -4,6 +4,212 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO EX-0b3 · Nueva solicitud y plantilla con el catálogo central: marca obligatoria, modelo opcional, extras del catálogo; vista previa del Excel más amplia (DEC-326)
+
+Publiqué la versión 464 de SIRIUS. Los archivos subieron en la 463 y esta versión cierra el registro con el tiempo de la etapa.
+
+El prototipo usa ahora el catálogo central de la base 1.2: 9 marcas en MAYÚSCULAS (con FORD y HONDA), wmi y colores en MAYÚSCULAS y el catálogo de 11 extras. En la Nueva solicitud, en la plantilla y en la base simulada, la marca es obligatoria y del catálogo y el modelo es opcional. La vista previa de la carga por Excel usa un modal de min(1200 px, 96 %).
+
+### Mapa de impacto
+
+- **`datos-catalogos-maestros.js`:** `version` "1.2"; `marcas`, `wmi`, `colores` e `historialColores` reemplazados y `extras` e `historialExtras` agregados con el contenido exacto del adjunto `catalogos-maestros-base-1.2.json` (mismo texto y mismo orden). Lo demás no cambia.
+- **`sirius-grilla.js`:** `SG.catVals('extras')` lee solo `SIRIUS_CATALOGOS_MAESTROS.extras` (el «nombre» de los que no están «Inactivo»); se quitó el respaldo de `SIRIUS_EJEMPLO`. `SG.leerHoja` deja los valores de catálogo escritos como en el catálogo («aros de aleacion» → «Aros de aleación»; «otro: x» → «Otro: x»).
+- **`NuevaSolicitud.dc.html`:**
+  - Formulario: Marca obligatoria con la lista del catálogo; Modelo sin asterisco, con la ayuda «Opcional: si no lo tienes, déjalo vacío» y la lista de la marca. Sin modelo, la tarjeta y la Revisión muestran «KIA · 2024» (con modelo, «KIA · SPORTAGE · 2024»).
+  - Plantilla: hoja Catálogos con las marcas, los modelos de cada marca y los extras del catálogo central; Modelo con encabezado de opcional y la lista dependiente; ejemplos TOYOTA · COROLLA CROSS y KIA · SPORTAGE; Instrucciones 3 y 4 explican la regla.
+  - Importar: «falta la marca», «marca fuera del catálogo», modelo vacío sin error, «modelo fuera del catálogo de MARCA (déjalo vacío si no lo tienes)»; lo aceptado queda escrito como en el catálogo. En la hoja Extras, «Spoiler» da «no está en el catálogo de «Extra» (elige «Otro» y escríbelo)».
+  - Vista previa en el modal ancho; la tabla usa todo el ancho y se desplaza dentro de su contenedor; fila, placa y montos sin cortes; montos a la derecha. Con errores solo en la hoja Extras, el distintivo dice «1 error en la hoja Extras» (antes «0 filas con errores»).
+  - Datos de las escenas en MAYÚSCULAS del catálogo; KIA Rio y KIA Sportage GT pasan a KIA SOLUTO y KIA SPORTAGE, y Suzuki GN125 a HONDA CB190R. Escena cxexcelcatalogo.
+- **`sirius-modal.js`:** tamaño `xl` (min(1200 px, 96 % de la ventana); hasta 640 px de ancho ocupa toda la pantalla).
+- **`sirius-solicitud-equipos.js`:** la vista previa de Equipo usa el modal ancho y la tabla se desplaza dentro de su contenedor. Marcas y modelos de Equipo no cambian.
+- **`datos-cx-fases.js`:** crearCaso valida marca y modelo del vehículo con los mensajes de la base y los guarda como en el catálogo; escena cxexcelcatalogo.
+- **Ajustes por el catálogo en MAYÚSCULAS:**
+  - `MotoresIA.dc.html`: Codificación del VIN compara marca y país sin mayúsculas ni tildes. Sin esto, todos los VIN darían «Con novedad» (TOYOTA ≠ Toyota).
+  - `Catalogos.dc.html`: «Usado en» de Marcas y modelos compara igual.
+  - `SIRIUS Back-office.dc.html`: el aviso «no está en el catálogo de marcas y modelos» acepta un vehículo sin modelo; escena cxexcelcatalogo.
+- **`datos-escenas.js`:** la escena (907). **`inventario-proyecto.md`:** filas de los 10 archivos.
+- No se tocaron `sirius-conexion.js` (70 bytes), `datos-motores-ia.js`, las marcas de Equipo, el informe ni el PDF. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **Catálogo:** comparación de texto (JSON) de `datos-catalogos-maestros.js` con el adjunto: igual en version, marcas, wmi, colores, historialColores, extras e historialExtras (7 de 7). Las demás claves no cambiaron.
+- **cxexcelcatalogo:**
+  - fila 2 queda «KIA · SPORTAGE · 2024» con el error «Hoja Extras, fila 2: «Spoiler» no está en el catálogo de «Extra» (elige «Otro» y escríbelo)»;
+  - fila 3 «TOYOTA · 2023» se acepta sin modelo;
+  - fila 4 da «marca fuera del catálogo»;
+  - fila 5 da «modelo fuera del catálogo de KIA (déjalo vacío si no lo tienes)».
+  Al agregar y registrar: el pedido lleva TOYOTA con modelo vacío y la base lo acepta.
+- **Plantilla:** hoja Catálogos con las 9 marcas en MAYÚSCULAS (CHEVROLET, FORD, HONDA, HYUNDAI, KIA, MAZDA, NISSAN, RENAULT, TOYOTA), los 22 pares de modelos y los 11 extras. La descargué desde la pantalla y la llené en minúsculas («toyota / corolla cross», «Honda» sin modelo, «tucson gl», «aros de aleacion», «otro: Spoiler trasero», «CAMARA DE RETRO»). Cargó sin errores; el pedido y lo guardado quedaron como en el catálogo (TOYOTA · COROLLA CROSS, HONDA · sin modelo, HYUNDAI · TUCSON GL; «Aros de aleación», «Otro: Spoiler trasero», «Cámara de retro»).
+- **Formulario:** sin marca, «Selecciona la marca.» y no se guarda. Con KIA y sin modelo se guarda; la tarjeta y la Revisión dicen «KIA · 2024» y la base crea el caso.
+- **Base simulada:** sin marca → «Riesgo 1: indica la marca (del catálogo de marcas)»; Peugeot → «Riesgo 1: la marca «Peugeot» no está en el catálogo de marcas (pide al Administrador que la agregue en Catálogos maestros)»; kia / Rio → «Riesgo 1: el modelo «Rio» no está en el catálogo de KIA (si no lo tienes, déjalo vacío)»; kia / sportage lx → aceptado.
+- **Modal:**
+  - a 1440 px, cxexcelimpl y cxexcelextras abren con 1200 px y la tabla entra completa (1134 de 1134, sin desplazamiento);
+  - a 390 px ocupan la pantalla (390 × 844) y la tabla (840 y 760 px) se desplaza dentro del modal;
+  - los montos van a la derecha y sin corte.
+- **Regresión (versión 462 contra esta):**
+  - embulk, cxnuevaimpl, cxnuevarg, cxexcelimpl y emsolicitudcompleta: texto idéntico;
+  - nsbulk, cxexcelextras y cxnuevaextras cambian solo en las marcas en MAYÚSCULAS con «·», el Modelo opcional y la lista de extras sin «Spoiler»;
+  - registrar cxnuevaveh, cxnuevaerror («PRB1212 está repetida») y cxnuevaplaca da la misma respuesta de la base;
+  - Codificación del VIN da «Sin novedad» con VIN de prueba de JTD, KND y 9BG, como antes (sin el ajuste daría «Con novedad»).
+- **Sintaxis:** `node --check` de los 6 .js tocados; los scripts de NuevaSolicitud, Back-office, Catálogos y Motores de IA compilan.
+
+### Diferencias y pendientes
+
+- **Mayúsculas en otras pantallas:** colores y países del WMI salen ahora en MAYÚSCULAS y sin tildes (BLANCO, JAPON) en las listas del formulario del inspector, en la Codificación del VIN y en el color de Equipo, porque leen el mismo catálogo. Los valores guardados («Blanco») se siguen aceptando.
+- **Casos de ejemplo:** los ya guardados (datos-ejemplo, datos-cx-*) conservan «Toyota», «Kia Rio» o «Sportage GT»; solo se cambiaron los datos de la Nueva solicitud.
+- **Página detrás del modal:** a 390 px el Back-office ya mide 615 px de ancho con o sin el modal; el modal sí ocupa la pantalla.
+- **Modal ancho:** solo en la vista previa. El paso de subir el archivo sigue con el ancho de antes (720 px).
+
+### Escenas
+
+- cxexcelcatalogo (907); cxexcelimpl y cxexcelextras para el modal; nsbulk, embulk, cxnuevaextras y cxnuevaimpl para la regresión.
+
+Tiempo de la etapa: inicio 30/11/2026 12:34 · fin 30/11/2026 13:00 · 26 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO EX-0b2 · Carga por Excel: hoja «Extras» (Vehículos) y hoja «Implementos» (Equipo) con la tabla del formulario; «Total de los N equipos» en lugar de «Línea» (DEC-323)
+
+Publiqué la versión 462 de SIRIUS. Los archivos subieron en la 461 y esta versión cierra el registro con el tiempo de la etapa.
+
+La plantilla de Excel trae la misma tabla de la solicitud en una hoja propia: «Extras» en Vehículos (unida por la placa o «Fila N») e «Implementos» en Equipo (unida por el número de fila de la hoja Equipos). Lo que entra por Excel termina igual que lo escrito en el formulario. La tarjeta de un equipo ya no dice «Línea × 2» sino «Total de los 2 equipos».
+
+### Mapa de impacto
+
+- **`sirius-grilla.js`:** `SG.leerHoja(grid, m, { hoja, ref })` (columnas por encabezado, «Valor total» no se lee, filas sin datos no cuentan), `SG.erroresHoja` (los mensajes de la solicitud con «Hoja Extras, fila N: …»), `SG.resumenFilas` («2 · USD 1.180,50» o «1 · sin valor») y `SG.hojaPlantilla` (encabezado con el estilo de la hoja principal, montos #,##0.00, «Valor total» con la fórmula =Cantidad×Valor unitario (cantidad vacía = 1) y validaciones de cantidad, valor y lista).
+- **`NuevaSolicitud.dc.html` (Vehículos):**
+  - Plantilla: hoja «Extras» después de Vehículos (Vehículo, Extra, Marca, Modelo, Cantidad, Valor unitario, Valor total), con la lista del catálogo Extras en «Extra» y la nota «Si no está, escribe Otro: …»; «Catálogos» con la columna Extras; «Instrucciones» con la hoja y un ejemplo de 2 vehículos (uno sin placa); la hoja Vehículos ya no trae «Extras».
+  - Importar: lee la hoja Extras, une cada fila por la placa o «Fila N», valida con los mensajes de la solicitud y marca el vehículo con error; una fila cuyo vehículo no existe da «Hoja Extras, fila N: la placa X no está en la hoja Vehículos» (o «la fila N»). La vista previa muestra «Extras: N · USD …» por vehículo.
+  - Compatibilidad: la columna vieja «Extras» se lee como en EX-0b solo si el vehículo no tiene filas en la hoja; si tiene en las dos, manda la hoja y la vista previa avisa.
+  - Revisión de Equipo: «Total de los N equipos» en lugar de «Línea».
+- **`sirius-solicitud-equipos.js` (Equipo):** plantilla con la hoja «Implementos» (Equipo, Descripción, Marca, Modelo, Serie, Cantidad, Valor unitario, Valor total) y sin la columna vieja; importar con la misma regla y errores «Hoja Implementos, fila N: la fila N no está en la hoja Equipos»; la columna vieja «Implementos (descripción: valor; …)» solo sin filas en la hoja, con aviso si hay en las dos. Tarjeta: «Total de los N equipos» (con un equipo, «Total»); comentarios sin «línea» salvo la línea de negocio.
+- **`SIRIUS Back-office.dc.html`:** escenas cxexcelextras y cxexcelimpl; las escenas de Nueva solicitud de EX-0b y EX-0b2 ya no abren detrás el caso de ejemplo 20137 (con la conexión daba «No encontramos el caso 20137»).
+- **`datos-cx-fases.js`** y **`datos-escenas.js`:** las 2 escenas (906).
+- **`inventario-proyecto.md`:** filas de los 6 archivos.
+- No se tocaron `sirius-conexion.js` (70 bytes), `datos-motores-ia.js`, el formulario, el detalle del caso, el informe ni el PDF. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **cxexcelextras:** PBA4521 «Extras: 2 · USD 1.180,50» (total USD 29.680,50); el Kia sin placa (fila 3) «Extras: 1 · sin valor»; error «Hoja Extras, fila 5: la placa PZZ0000 no está en la hoja Vehículos». Al agregar y registrar, el pedido lleva suma 28500 y 34990 y las tablas de extras, idénticas (comparación de texto) a las que da el formulario con las mismas filas.
+- **Columna vieja:** un archivo con «Extras» = 1.500 y sin hoja Extras da «Extras: 1 · USD 1.500,00» (la fila «Otro: Extras sin detalle» × 1) con el aviso de conversión. Con filas en la hoja para el mismo vehículo manda la hoja (USD 1.000,00) y avisa «Fila 2 (PBA4521): se ignoró la columna «Extras» (USD 1.500,00) porque el vehículo tiene filas en la hoja Extras».
+- **Errores:** «Turbo» → «Hoja Extras, fila 2: «Turbo» no está en el catálogo de «Extra» (elige «Otro» y escríbelo)»; «1,5» → «Hoja Extras, fila 3: «Cantidad» debe ser un número entero»; «Otro: » → «escribe cuál es en «Extra» (Otro)»; solo la marca → «indica «Extra»»; «Fila 9» → «la fila 9 no está en la hoja Vehículos». Los vehículos con error no se agregan.
+- **cxexcelimpl:** «1 · USD 18.500,00»; al agregar, la tarjeta dice «Suma USD 90.000,00 · Implementos USD 18.500,00 | Por unidad USD 108.500,00 | Total de los 2 equipos USD 217.000,00»; la Revisión dice «Total de los 2 equipos USD 217.000,00»; el pedido lleva suma 90000 y la fila del implemento.
+- **Ida y vuelta:** la plantilla de Vehículos y la de Equipo se descargaron desde la pantalla, se llenaron (casco cambiado y un extra más) y se volvieron a cargar sin errores. Las hojas tienen la fórmula de «Valor total», el formato #,##0.00 y la lista de extras (Catálogos!H2:H13).
+- **Archivos viejos:** el de Equipo con «Implementos (descripción: valor; …)» da 2 filas (USD 21.500,50); con hoja y columna, manda la hoja y avisa. nsbulk y embulk cargan como antes (nsbulk ahora muestra «Extras: 1 · USD …» por vehículo y el aviso menciona la hoja «Extras»; los totales no cambian).
+- **Sintaxis:** `node --check` de `sirius-grilla.js`, `sirius-solicitud-equipos.js`, `datos-cx-fases.js` y `datos-escenas.js`; los scripts de NuevaSolicitud y del Back-office compilan.
+
+### Diferencias y pendientes
+
+- **«Equipo» en la hoja Implementos** es el número de fila de la hoja Equipos (el primer equipo está en la fila 2, como «Fila N» en Vehículos). La escena cxexcelimpl usa «2»; la definición de la escena decía «Equipo 1».
+- **La tarjeta del vehículo** (EX-0b, sin cambios) dice «Extras 1 · USD 0,00» para una fila sin valor; la vista previa del Excel dice «1 · sin valor».
+- **Escenas de Nueva solicitud anteriores** con la conexión (cxnuevaveh y otras) siguen abriendo detrás el caso de ejemplo 20137, como antes.
+
+### Escenas
+
+- cxexcelextras y cxexcelimpl (906); nsbulk y embulk para la regresión.
+
+Tiempo de la etapa: inicio 30/11/2026 11:33 · fin 30/11/2026 11:51 · 18 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO EX-0b · Nueva solicitud: tabla de Extras (Vehículos) e Implementos (Equipo) con la definición del formulario; suma sin extras ni implementos (DEC-322 · DEC-323)
+
+Publiqué la versión 460 de SIRIUS. Los archivos subieron en la 459 y esta versión cierra el registro con el tiempo de la etapa.
+
+La Nueva solicitud trae siempre la tabla de Extras (Vehículos) y la de Implementos (Equipo), con la misma definición de la grilla del formulario y solo las columnas de la solicitud. En la solicitud todo es opcional. La «suma» que viaja a la base es solo el casco o solo la suma del equipo; los extras y los implementos viajan en su tabla.
+
+### Mapa de impacto
+
+- **`sirius-grilla.js`:**
+  - `SG.DEF_SOLICITUD` (veh_extras y em_implementos, las mismas de las escenas grillaextras y grillaimpl).
+  - `SG.defGrilla(formulario, clave)`: con la conexión, el campo de la versión Vigente en SIRIUS_FORMULARIOS (con colsT); si no está, la constante. `SG.formularioVeh(tipo)`: Moto → Motos; Camión o Pesado → Pesados; los demás → Vehículos livianos. `SG.defExtrasVeh(tipo)`: si ese formulario no tiene la grilla, Vehículos livianos.
+  - `SG.modeloSolicitud(def)` (solo las columnas de la solicitud), `SG.validarSolicitud` y `SG.errorSolicitud` con los mensajes de la base: «indica «Extra»», «Cantidad» debe ser un número entero / mayor o igual que 1 / menor o igual que 99, «Valor unitario» debe ser mayor o igual que 0, «X» no está en el catálogo de «Extra» (elige «Otro» y escríbelo), escribe cuál es en «Extra» (Otro).
+  - `SG.filaSolicitud` / `SG.filasSolicitud`: { clave: valor } solo con las columnas con dato, números como número, sin la columna de cálculo; las filas vacías no se envían. `SG.calcular` y `SG.total` con `{ defectos }`: la cantidad vacía vale 1.
+  - `SiriusGrillaCaptura` modo «solicitud»: sin asteriscos, error por celda (la primera columna vacía se marca al tocarla o al guardar), «Agregar …» como botón secundario, «Quitar» por fila y el total debajo en solo lectura.
+- **`NuevaSolicitud.dc.html` (Vehículos):** la sección «Extras» del formulario del vehículo reemplaza al campo «Extras (USD)», con «Valor de extras» y debajo Casco y Total del vehículo. Las tarjetas y la Revisión muestran Casco, Extras («3 · USD 1.180,50» o «Sin extras») y Total; el total del caso suma los totales. «Guardar vehículo» y «Registrar» no avanzan con celdas por corregir. `cxPayload`: suma = casco y `grillas.veh_extras` (solo si hay filas). Excel: la columna vieja «Extras» con monto pasa a una fila «Otro: Extras sin detalle», cantidad 1, con aviso en la vista previa.
+- **`sirius-solicitud-equipos.js` (Equipo):** la lista de implementos pasa a la tabla em_implementos con «Agregar implemento»; «Valor de implementos»; por equipo Suma asegurada · Implementos · Total por unidad y el total de la línea × cantidad. Ya no exige descripción y valor en cada implemento: rige la regla de la solicitud. Los implementos de antes y los del Excel («descripción: valor; …») se leen como filas Descripción + Valor unitario. `cxPayload`: suma = la del equipo (null si no hay) y `grillas.em_implementos`; ya no se envía «implementos».
+- **`SIRIUS Back-office.dc.html`:** `cxObjeto`: «Extras declarados» desde datos.grillas.veh_extras («Aros de aleación × 4 · USD 1.000,00», «Otro: …» sin el prefijo); sin tablas, como antes. En Equipo, «Implementos» (datos.grillas.em_implementos o datos.implementos) y los valores Suma asegurada, Implementos y Total. Duplicar copia la tabla de extras de un caso de la base (`solExtrasDe`). En modo demostración el total del equipo usa el valor de la tabla.
+- **`datos-cx-fases.js` (base simulada):** crearCaso recibe grillas por bien, valida con la misma definición y los mismos mensajes («Riesgo 1 · Extras, fila 2: indica «Extra»»), rechaza columnas que no son de la solicitud y la de cálculo, calcula el total de cada fila con `SG.calcular` y guarda datos.grillas.<clave> = { formulario, version, columnas, filas }, más datos.extras y datos.valorExtras (Vehículo) o datos.implementos y datos.valorImplementos (Equipo; cada bien de la cantidad con su tabla). La suma queda tal como llega.
+- **`datos-escenas.js`:** cxnuevaextras y cxnuevaimpl (904).
+- **`inventario-proyecto.md`:** filas de los 6 archivos.
+- No se tocaron `sirius-conexion.js` (70 bytes), `datos-motores-ia.js`, el informe ni el PDF. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **cxnuevaextras:** Valor total por fila USD 1.000,00 · USD 180,50 · vacío; Valor de extras USD 1.180,50; Total del vehículo USD 29.680,50. La tarjeta y la Revisión: «Casco USD 28.500,00 · Extras 3 · USD 1.180,50 · Total USD 29.680,50»; total del caso USD 29.680,50.
+  - Pedido a la base: suma 28500 y grillas.veh_extras con 3 filas: Aros de aleación (Enkei, 4, 250), Otro: Spoiler trasero (Momo, 1, 180.5) y Láminas de seguridad solo con veh_extra.
+  - Caso creado: datos.valorExtras 1180.5, datos.extras con los 3 nombres y la tabla con veh_valor_total 1000 · 180.5 · null. El detalle muestra «Aros de aleación × 4 · USD 1.000,00; Spoiler trasero · USD 180,50; Láminas de seguridad», Casco USD 28.500,00, Extras USD 1.180,50 y Valor total asegurado USD 29.680,50.
+- **Errores por celda, sin guardar el vehículo:** fila con solo la marca → «Indica «Extra»»; cantidad 1,5 → «Cantidad» debe ser un número entero; «Turbo» → no está en el catálogo de «Extra» (elige «Otro» y escríbelo); «Otro» sin texto → «Escribe cuál es en «Extra» (Otro)». La base simulada da los mismos mensajes con «Riesgo 1 · Extras, fila N: …».
+- **cxnuevaimpl:** Implementos USD 18.500,00, Total por unidad USD 108.500,00 y Total de los 2 equipos USD 217.000,00. Pedido: suma 90000 y la fila del implemento (sin «implementos»). El caso tiene 2 bienes, cada uno con su implemento y valorImplementos 18500; el detalle muestra Suma asegurada 90.000, Implementos 18.500 y Total 108.500.
+- **Vehículo sin extras (cxnuevaveh) y Ramos Generales (cxnuevarg):** el pedido es idéntico al de antes (sin grillas; misma suma). **Editar solicitud (soleditar) y Duplicar (solduplicar):** mismos datos y totales que antes. Con la conexión, Duplicar copia la tabla de extras del caso.
+- **Excel:** una fila con «Extras» 1.500 da la fila «Otro: Extras sin detalle» × 1 · 1.500; en Equipo, «Martillo hidráulico: 12500; Cucharón: 3.000,50» da 2 filas (15.500,50).
+- **Celular (390 px):** la tabla se desplaza dentro de su contenedor (840 px de tabla en 172 px visibles).
+- **Sintaxis:** `node --check` de `sirius-grilla.js`, `sirius-solicitud-equipos.js`, `datos-cx-fases.js` y `datos-escenas.js`; los scripts de NuevaSolicitud y del Back-office compilan.
+
+### Diferencias y pendientes
+
+- **Ancho de la página en el celular:** el Back-office ya medía 615 px de ancho en 390 px antes de este envío (también en cxnuevaflota); la tabla no lo agranda.
+- **Definición de la base sin colsT:** si la versión Vigente trae el campo sin colsT (aún sin la definición nueva), se usa la constante.
+- **Duplicar un caso de Equipo** no copia los equipos (como antes); los vehículos sí copian su tabla.
+- **Valor unitario vacío** muestra el marcador gris «USD 0,00» de SiriusMonto; no es un valor.
+
+### Escenas
+
+- cxnuevaextras y cxnuevaimpl (904); cxnuevaveh, cxnuevarg, soleditar y solduplicar para la regresión.
+
+Tiempo de la etapa: inicio 30/11/2026 09:27 · fin 30/11/2026 09:49 · 22 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO EX-0a · Formularios: columna «Cálculo» por fila y propiedades nuevas de las columnas de una grilla (DEC-323)
+
+Publiqué la versión 458 de SIRIUS. Los archivos subieron en la 457 y esta versión cierra el registro con el tiempo de la etapa.
+
+El editor de grillas y la captura compartida (`sirius-grilla.js`) ya conocen la columna «Cálculo» por fila y las propiedades nuevas de una columna (otro en Catálogo maestro, «Solo en la inspección» y «Si es No, libera la fila»). Editar el formulario ya no las pierde: una columna que no se tocó sale con el mismo JSON. La Nueva solicitud y el informe no cambian (EX-0b y EX-0c).
+
+### Mapa de impacto
+
+- **`sirius-grilla.js`:**
+  - Tipo «Cálculo» en TIPOS. En el editor: «Fórmula de la fila», las claves que puede usar (las columnas Número o Moneda de la grilla, como botones que las agregan) y «Formato del resultado» (Moneda o Número); sin «Obligatoria» ni «Valor por defecto».
+  - `SG.errorFormula(col, cols)`: fórmula vacía, funciones (SUMA u otras), sintaxis que `SiriusFormula.valida` no lee, una clave que no existe, su propia clave o una columna que no es Número ni Moneda. El error se ve bajo el campo (con `aria-invalid` y `aria-describedby`).
+  - Casillas nuevas, con el mismo estilo de «Obligatoria»: «Acepta «Otro» con texto» (Catálogo maestro y Lista propia), «Solo en la inspección» (todas las columnas) y «Si es No, libera la fila» (solo Sí/No; al marcarla se desmarca en las demás de la grilla). La cabecera de la columna lo indica (· Se calcula, · Solo en la inspección, · Con «No» libera la fila).
+  - `SG.tipar` conserva cada columna de colsT con sus propiedades y su orden (solo completa para el editor las que falten); `SG.patch` no agrega lo que la columna no traía si sigue vacío, ni las propiedades nuevas vacías a una columna nueva. Las grillas guardadas como textos (Neumáticos, Averías, Ramos Generales) se tipan igual que antes.
+  - Captura: la columna Cálculo se ve en solo lectura (fondo de solo lectura, cabecera con «Se calcula») y se recalcula al escribir; Moneda con el formato de la compañía, vacía si falta un dato. Catálogo maestro con otro: selector con «Otro» y el texto debajo («Otro: texto»). En una fila con «exime» en «No», las obligatorias vacías no se marcan y los cálculos dan 0.
+  - Validación: `errorCelda` no da error en una columna Cálculo y acepta «Otro: texto» en Catálogo maestro con otro («Escribe cuál» sin texto); `validar` aplica exime por fila.
+  - Funciones nuevas: `SG.calcular(m, fila)`, `SG.total(m, filas)` (suma la primera columna Cálculo; las filas libres suman 0), `SG.columnasSolicitud(m)` (sin «insp» ni Foto), `SG.libre`, `SG.colExime` y `SG.fmtCalc`. Redondeo con `Math.round((x + Number.EPSILON) * 100) / 100`.
+  - `catVals('extras')` lee `SIRIUS_CATALOGOS_MAESTROS.extras` (el nombre de los que no están «Inactivo»); hoy no existe y sigue con `SIRIUS_EJEMPLO.catalogos.extras`.
+  - Prop `filasIniciales` de `SiriusGrillaCaptura` (filas de ejemplo de una escena).
+- **`Formularios.dc.html`:** escenas grillaextras (Vehículos livianos v5 › Extras) y grillaimpl (Equipo y maquinaria v2 › Implementos y accesorios) con la definición de la base en colsT, cada columna con las propiedades de siempre del editor en vacío; la vista previa del formulario recibe las filas de ejemplo.
+- **`SIRIUS Back-office.dc.html`:** las dos escenas abren Formularios.
+- **`datos-escenas.js`:** escenas grillaextras y grillaimpl (902).
+- **`inventario-proyecto.md`:** filas de los 4 archivos.
+- No se tocaron `sirius-conexion.js` (70 bytes), `datos-motores-ia.js` (solo lectura), la Nueva solicitud, el informe, la base ni la app. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **grillaextras, pestaña Vista previa:** Valor total 1.000,00 · 180,50 · 0,00 (USD 1.000,00, USD 180,50 y USD 0,00). En la fila «Neblineros» con «Lo tiene = No», Marca vacía no se marca como obligatoria al tocarla; en la fila 1, «Lo tiene» sí («Obligatorio»). `SG.total` = 1.180,50.
+- **Redondeo y vacíos:** una fila nueva con cantidad 3 y valor unitario 0,335 da 1,01; al borrar la cantidad, el total queda vacío.
+- **Errores:** la fórmula «{veh_cantidad} × {veh_otra}» muestra «No existe la columna {veh_otra} en esta grilla» bajo el campo; «Otro» sin texto muestra «Escribe cuál». También probados: su propia clave, SUMA y una columna Texto.
+- **Guardar sin cambios:** con el editor, reescribir la etiqueta de Modelo con el mismo texto y pulsar «Guardar» deja colsT con el mismo JSON (grillaextras: 1.465 caracteres, 9 columnas; grillaimpl: 1.589 caracteres, 10 columnas; comparación exacta de texto: igual). Cambiar solo la etiqueta de Modelo a «Modelo o versión» cambia solo esa columna y solo su propiedad `l`. Con la definición tal cual (sin las propiedades del editor) el resultado también es idéntico.
+- **grillaimpl:** Martillo hidráulico Stanley MBX11872, 1 × 18.500 = USD 18.500,00; mismos resultados de guardar sin cambios y del error de fórmula.
+- **«Si es No, libera la fila»:** al marcarla en otra columna Sí/No se desmarca en «Lo tiene», y al revés.
+- **Regresión:** la captura de la vista previa de Vehículos livianos (Estado de neumáticos, Extras, Averías y Verificaciones externas, escena presencial19) y de Equipo y maquinaria (Estado por componentes, Averías e Implementos, escena grillafijas) tiene el mismo HTML que antes. `tipar`, `patch`, `validar` e `inicial` dan lo mismo que antes en las 11 grillas de las plantillas y módulos (Vehículos y 7 de Ramos Generales), con 12 valores de prueba por celda.
+- **Sintaxis:** `node --check` de `sirius-grilla.js` y de `datos-escenas.js`; el script de `Formularios.dc.html` y del Back-office compila.
+
+### Diferencias y pendientes
+
+- **Escena en dos pantallas:** grillaextras y grillaimpl abren el campo en la pestaña Campos (editor de columnas); las filas de ejemplo con los totales están en la pestaña Vista previa del mismo formulario.
+- **En el editor** la casilla «Solo en la inspección» aparece en todas las columnas, también en las grillas viejas (como pide la definición); la captura de esas grillas no cambia.
+- **Total de la grilla:** `SG.total` queda listo para EX-0b y EX-0c; la captura no muestra todavía una fila de total.
+
+### Escenas
+
+- grillaextras y grillaimpl (902); presencial19 y grillafijas para la regresión.
+
+Tiempo de la etapa: inicio 30/11/2026 08:09 · fin 30/11/2026 08:31 · 22 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO PE-2d · PDF con las garantías de la base en «Seguimientos del caso» (DEC-320)
 
 Publiqué la versión 456 de SIRIUS. Los archivos subieron en la 455 y esta versión cierra el registro con el tiempo de la etapa.

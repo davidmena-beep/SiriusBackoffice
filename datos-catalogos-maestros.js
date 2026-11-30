@@ -1,10 +1,10 @@
-// SIRIUS · Catálogos maestros (etapa 10a) · v1.3 · PROVISIONAL (CT-1 · DEC-308: Países y Marcas y modelos de maquinaria, SQL 108; versión de datos 1.1 · v1.3: motivos de no inspección de un vehículo, etapa R-0 · v1.1: Sail, Soluto y CX-30, etapa 16g · v1.2: catálogo Colores, etapa C2-7b)
+// SIRIUS · Catálogos maestros (etapa 10a) · v1.4 · PROVISIONAL (v1.4: catálogo central de la base 1.2 — marcas, wmi, colores y extras —, etapa EX-0b3 · DEC-326 · CT-1 · DEC-308: Países y Marcas y modelos de maquinaria, SQL 108; versión de datos 1.1 · v1.3: motivos de no inspección de un vehículo, etapa R-0 · v1.1: Sail, Soluto y CX-30, etapa 16g · v1.2: catálogo Colores, etapa C2-7b)
 // Preparado en asesoría el 31/10/26. Solo datos: la interfaz los lee de aquí. Fuente única de cada catálogo; nada se duplica en otro archivo.
 // Todo el contenido es provisional (insumos del negocio por conseguir: Suscripción, ANT, catálogo WMI completo, fuentes oficiales de mapas).
 // Decisiones: DEC-077 a DEC-082. Los resultados ya guardados de los casos no se recalculan.
 
 window.SIRIUS_CATALOGOS_MAESTROS = {
-  version: "1.1", // CT-1 · DEC-308: la versión de la base (SIRIUS_CATALOGOS_MAESTROS 1.1, SQL 108); manda la base
+  version: "1.2", // EX-0b3 · DEC-326: la versión del catálogo central de la base (1.2: marcas, wmi y colores en MAYÚSCULAS; extras, SQL 121); manda la base
   historial: { fecha: "18/10/2026 20:20", persona: "Andrea Salazar", motivo: "Carga de los catálogos maestros (etapa 10a)" },
 
   // 1 · Catálogo de seguimientos: valores por código (DEC-077). Reemplazan norma, prioridad y evidencia de la lista de datos-ejemplo.js
@@ -67,32 +67,34 @@ window.SIRIUS_CATALOGOS_MAESTROS = {
     { codigo: "G", tipo: "Especial", descripcion: "Maquinaria agrícola y equipo caminero" },
   ],
 
-  // 3 · Marcas, modelos y versiones (DEC-079). Opciones de veh_marca (7, sin cambio) y de veh_modelo filtradas por la marca.
-  //     Opción visible de veh_modelo: el modelo y cada "modelo versión" (Sportage y Sportage LX son válidos).
+  // 3 · Marcas, modelos y versiones (DEC-079 · EX-0b3 · DEC-326: las 9 del catálogo central 1.2, en MAYÚSCULAS). Opciones de veh_marca (obligatoria) y de veh_modelo (opcional) filtradas por la marca.
+  //     Opción visible de veh_modelo: el modelo y cada "modelo versión" (SPORTAGE y SPORTAGE LX son válidos). Las comparaciones no distinguen mayúsculas ni tildes.
   //     Incluye todos los pares de datos-ejemplo.js y de datos-pruebas-ia.js, más Chevrolet Sail, Kia Soluto y Mazda CX-30 (carga masiva de demo, etapa 16g; Chery queda fuera a propósito). "Otra" no existe: un valor fuera del catálogo queda Por confirmar.
   marcas: [
-    { marca: "Chevrolet", modelos: [{ modelo: "Onix", versiones: ["LT"] }, { modelo: "D-Max", versiones: [] }, { modelo: "Sail", versiones: [] }] },
-    { marca: "Kia", modelos: [{ modelo: "Sportage", versiones: ["LX"] }, { modelo: "Seltos", versiones: [] }, { modelo: "Soluto", versiones: [] }] },
-    { marca: "Hyundai", modelos: [{ modelo: "Tucson", versiones: ["GL"] }, { modelo: "Creta", versiones: [] }] },
-    { marca: "Toyota", modelos: [{ modelo: "Corolla Cross", versiones: [] }, { modelo: "Hilux", versiones: ["4x4"] }, { modelo: "Fortuner", versiones: [] }] },
-    { marca: "Mazda", modelos: [{ modelo: "CX-5", versiones: [] }, { modelo: "CX-30", versiones: [] }] },
-    { marca: "Renault", modelos: [{ modelo: "Duster", versiones: [] }] },
-    { marca: "Nissan", modelos: [{ modelo: "Frontier", versiones: [] }] },
+    {"marca":"CHEVROLET","modelos":[{"modelo":"ONIX","versiones":["LT"]},{"modelo":"D-MAX","versiones":[]},{"modelo":"SAIL","versiones":[]}]},
+    {"marca":"KIA","modelos":[{"modelo":"SPORTAGE","versiones":["LX"]},{"modelo":"SELTOS","versiones":[]},{"modelo":"SOLUTO","versiones":[]},{"modelo":"NIRO","versiones":[]}]},
+    {"marca":"HYUNDAI","modelos":[{"modelo":"TUCSON","versiones":["GL"]},{"modelo":"CRETA","versiones":[]}]},
+    {"marca":"TOYOTA","modelos":[{"modelo":"COROLLA CROSS","versiones":[]},{"modelo":"HILUX","versiones":["4X4"]},{"modelo":"FORTUNER","versiones":[]}]},
+    {"marca":"MAZDA","modelos":[{"modelo":"CX-5","versiones":[]},{"modelo":"CX-30","versiones":[]}]},
+    {"marca":"RENAULT","modelos":[{"modelo":"DUSTER","versiones":[]}]},
+    {"marca":"NISSAN","modelos":[{"modelo":"FRONTIER","versiones":[]}]},
+    {"marca":"FORD","modelos":[{"modelo":"FUSION HIBRIDO","versiones":[]}]},
+    {"marca":"HONDA","modelos":[{"modelo":"CB190R","versiones":[]}]},
   ],
 
   // 4 · WMI (ISO 3780) para la fila "Codificación del VIN" de IA-04-VL (DEC-080). Carga parcial: códigos de los VIN de ejemplo y de las
   //     marcas del catálogo. Un WMI que no está aquí: "Servicio no disponible" con la observación "WMI no registrado en el catálogo".
   //     Fabricante o país distintos de veh_marca o veh_pais_origen: "Con novedad".
   wmi: [
-    { wmi: "9BG", fabricante: "General Motors do Brasil", marca: "Chevrolet", pais: "Brasil" },
-    { wmi: "9BR", fabricante: "Toyota do Brasil", marca: "Toyota", pais: "Brasil" },
-    { wmi: "JTD", fabricante: "Toyota Motor Corporation", marca: "Toyota", pais: "Japón" },
-    { wmi: "KNA", fabricante: "Kia Corporation", marca: "Kia", pais: "Corea del Sur" },
-    { wmi: "KND", fabricante: "Kia Corporation (SUV y MPV)", marca: "Kia", pais: "Corea del Sur" },
-    { wmi: "KMH", fabricante: "Hyundai Motor Company", marca: "Hyundai", pais: "Corea del Sur" },
-    { wmi: "JM3", fabricante: "Mazda Motor Corporation (SUV)", marca: "Mazda", pais: "Japón" },
-    { wmi: "3N1", fabricante: "Nissan Mexicana", marca: "Nissan", pais: "México" },
-    { wmi: "VF1", fabricante: "Renault", marca: "Renault", pais: "Francia" },
+    {"wmi":"9BG","pais":"BRASIL","marca":"CHEVROLET","fabricante":"General Motors do Brasil"},
+    {"wmi":"9BR","pais":"BRASIL","marca":"TOYOTA","fabricante":"Toyota do Brasil"},
+    {"wmi":"JTD","pais":"JAPON","marca":"TOYOTA","fabricante":"Toyota Motor Corporation"},
+    {"wmi":"KNA","pais":"COREA DEL SUR","marca":"KIA","fabricante":"Kia Corporation"},
+    {"wmi":"KND","pais":"COREA DEL SUR","marca":"KIA","fabricante":"Kia Corporation (SUV y MPV)"},
+    {"wmi":"KMH","pais":"COREA DEL SUR","marca":"HYUNDAI","fabricante":"Hyundai Motor Company"},
+    {"wmi":"JM3","pais":"JAPON","marca":"MAZDA","fabricante":"Mazda Motor Corporation (SUV)"},
+    {"wmi":"3N1","pais":"MEXICO","marca":"NISSAN","fabricante":"Nissan Mexicana"},
+    {"wmi":"VF1","pais":"FRANCIA","marca":"RENAULT","fabricante":"Renault"},
   ],
 
   // 5 · Mapas de referencia por amenaza (DEC-081, completa DEC-070). Una fuente por instancia fija de m04. IA-04 la usa para ev_mapa_amenaza
@@ -109,8 +111,25 @@ window.SIRIUS_CATALOGOS_MAESTROS = {
 
   // 7 · Colores del vehículo (etapa C2-7b · DEC-186 ampliada, 18/10/2026 20:30, Andrea Salazar, motivo: «Color con catálogo maestro»). Son los 15 colores que
   //     ya usaba el prototipo (antes en datos-llenado.js). Catálogo de origen del campo veh_color.
-  colores: ["Blanco", "Negro", "Gris", "Plata", "Rojo", "Azul", "Verde", "Amarillo", "Naranja", "Café", "Beige", "Vino", "Dorado", "Celeste", "Otro"],
-  historialColores: { fecha: "18/10/2026 20:30", persona: "Andrea Salazar", motivo: "Color con catálogo maestro (etapa C2-7b): los 15 colores que ya usaba la plantilla" },
+  colores: ["BLANCO","NEGRO","GRIS","PLATA","ROJO","AZUL","VERDE","AMARILLO","NARANJA","CAFE","BEIGE","VINO","DORADO","CELESTE","OTRO"],
+  historialColores: {"fecha":"18/10/2026 20:30","motivo":"Color con catálogo maestro (etapa C2-7b): los 15 colores que ya usaba la plantilla","persona":"Andrea Salazar"},
+
+  // 7b · Extras del vehículo (etapa EX-0b3 · DEC-326 · DEC-322, SQL 121): catálogo de origen de la columna «Extra» de veh_extras (Nueva solicitud, plantilla de Excel y formularios).
+  //      { nombre, estado, aplicaA ("Todas" o tipos), foto, detalle }. Los «Inactivo» no se ofrecen. Copia exacta del catálogo central de la base 1.2.
+  extras: [
+    {"foto":true,"estado":"Vigente","nombre":"Aros de aleación","aplicaA":"Todas","detalle":["Marca","Rin (pulgadas)"]},
+    {"foto":true,"estado":"Vigente","nombre":"Láminas de seguridad","aplicaA":"Todas","detalle":["Marca"]},
+    {"foto":true,"estado":"Vigente","nombre":"Neblineros","aplicaA":"Todas","detalle":["Marca"]},
+    {"foto":true,"estado":"Vigente","nombre":"Estribos","aplicaA":["suv","camioneta"],"detalle":["Material"]},
+    {"foto":true,"estado":"Vigente","nombre":"Barra antivuelco","aplicaA":["camioneta"],"detalle":["Material"]},
+    {"foto":true,"estado":"Vigente","nombre":"Cubre balde","aplicaA":["camioneta"],"detalle":["Tipo (lona, rígido)"]},
+    {"foto":true,"estado":"Vigente","nombre":"Radio con pantalla","aplicaA":"Todas","detalle":["Marca","Modelo"]},
+    {"foto":true,"estado":"Vigente","nombre":"Cámara de retro","aplicaA":"Todas","detalle":["Marca"]},
+    {"foto":true,"estado":"Vigente","nombre":"Sensores de parqueo","aplicaA":"Todas","detalle":["Marca"]},
+    {"foto":true,"estado":"Vigente","nombre":"Portaequipaje","aplicaA":["suv","camioneta"],"detalle":["Marca"]},
+    {"foto":true,"estado":"Vigente","nombre":"Sistema de sonido","aplicaA":"Todas","detalle":["Marca","Componentes"]},
+  ],
+  historialExtras: {"fecha":"30/11/2026","motivo":"DEC-322: catálogo de extras de vehículo (desde los extras publicados de la autoinspección)","persona":"Asesoría SIRIUS (SQL 121)"},
 
   // 8 · Motivos de no inspección de un vehículo en una visita (etapa R-0 · DEC-245, 18/10/2026 20:30, Andrea Salazar, motivo: «Varios vehículos en una visita»). Dos listas: la del inspector (app del inspector)
   //     y la del cliente (autoinspección). «Otro» exige detalle. Las apps leen este catálogo; el back-office muestra el motivo que guarda la base en casos[].riesgos[].noInspeccionado.

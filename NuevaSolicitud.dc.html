@@ -17,6 +17,7 @@
 <script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="sirius-motivo.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script>
 <script src="sirius-fecha.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-ejemplo.js"></script>
+<script src="sirius-formulas.js"></script><script src="sirius-grilla.js"></script>
 </helmet>
 <section data-screen-label="BO-04 Nueva solicitud" style="display:flex;flex-direction:column;gap:20px;min-width:0;font-family:var(--font-brand)">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
@@ -66,7 +67,7 @@
 <span aria-hidden="true" style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--surface-subtle);font-size:13px;font-weight:700;color:var(--text-strong)">{{ v.n }}</span>
 <span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:15px;font-weight:700;color:var(--text-strong);white-space:{{ v.titleWs }}">{{ v.title }}</span><span style="font-size:13px;color:var(--text-muted)">{{ v.sub }}</span><sc-if value="{{ v.hasNote }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;font-weight:700;color:{{ v.noteColor }}">{{ v.note }}</span></sc-if></span>
 <span style="font-size:14px;color:var(--text-body)">{{ v.cobertura }}</span>
-<span style="font-size:15px;font-weight:700;color:var(--text-strong);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right">{{ v.total }}</span>
+<span data-ns-vcard-valores="{{ v.n }}" style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-variant-numeric:tabular-nums;text-align:right"><span style="font-size:13px;color:var(--text-body);white-space:nowrap">Casco {{ v.casco }}</span><span style="font-size:13px;color:var(--text-body);white-space:nowrap">Extras {{ v.extrasTxt }}</span><span style="font-size:15px;font-weight:700;color:var(--text-strong);white-space:nowrap">Total {{ v.total }}</span></span>
 <span style="display:flex;gap:12px">
 <sc-if value="{{ v.editing }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;font-weight:700;color:var(--cyan-700);white-space:nowrap">En edición</span></sc-if>
 <sc-if value="{{ v.idle }}" hint-placeholder-val="{{ true }}">
@@ -138,6 +139,7 @@
 <sc-if value="{{ g.dupAcked }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--text-body)">Continuarás con este vehículo en una solicitud nueva.</span></sc-if>
 </div>
 </sc-if>
+<sc-if value="{{ g.hasGrilla }}" hint-placeholder-val="{{ false }}"><div data-ns-grilla="{{ g.grId }}" style="display:flex;flex-direction:column;gap:12px;min-width:0"><x-import component-from-global-scope="SiriusGrillaCaptura" from="./sirius-grilla.js" campo="{{ g.grCampo }}" valores="{{ g.grValores }}" on-change="{{ g.grOnChange }}" modo="solicitud" agregar-txt="{{ g.grAgregar }}" total-txt="{{ g.grTotalTxt }}" vacio-txt="{{ g.grVacio }}" obligatorios="{{ g.grOblig }}" id-base="{{ g.grId }}" nota="{{ g.grNota }}" hint-size="100%,220px"></x-import><sc-if value="{{ g.grConTotal }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;gap:4px 24px;padding-top:12px;border-top:1px solid var(--border-subtle)"><span style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14px;color:var(--text-muted)">Casco</span><span data-ns-casco style="font-size:15px;font-weight:700;color:var(--text-strong);white-space:nowrap;font-variant-numeric:tabular-nums">{{ g.grCasco }}</span></span><span data-ns-extras hidden>{{ g.grExtras }}</span><span style="display:flex;align-items:baseline;gap:8px"><span style="font-size:14px;color:var(--text-muted)">Total del vehículo</span><span data-ns-vtotal style="font-size:20px;font-weight:700;color:var(--text-strong);white-space:nowrap;font-variant-numeric:tabular-nums">{{ g.grTotal }}</span></span></div></sc-if></div></sc-if>
 <sc-if value="{{ g.hasExtras }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:10px">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:15px;font-weight:700;color:var(--text-strong)">Extras</h3><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="sm" on-click="{{ g.addExtra }}" aria-label="{{ g.addExtraLabel }}" hint-size="140px,36px">Agregar extra</x-import></div>
@@ -216,7 +218,7 @@
 <x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="primary" size="lg" on-click="{{ onNext }}" disabled="{{ cxEnviando }}" hint-size="200px,48px">{{ nextLabel }}</x-import>
 </div>
 <input type="file" ref="{{ bulkFileRef }}" accept=".xlsx,.xls,.csv" onChange="{{ onBulkFile }}" aria-hidden="true" tabindex="-1" style="display:none">
-<x-import component-from-global-scope="SiriusModal" from="./sirius-modal.js" open="{{ bulkOpen }}" on-close="{{ closeBulk }}" size="lg" align="left" title="Carga masiva de vehículos" description="{{ bulkDesc }}" footer="{{ bulkFooter }}" hint-size="0px,0px">
+<x-import component-from-global-scope="SiriusModal" from="./sirius-modal.js" open="{{ bulkOpen }}" on-close="{{ closeBulk }}" size="{{ bulkSize }}" align="left" title="Carga masiva de vehículos" description="{{ bulkDesc }}" footer="{{ bulkFooter }}" hint-size="0px,0px">
 <div style="display:flex;flex-direction:column;gap:16px">
 <sc-if value="{{ bulkUpload }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ bulkFileErr }}" hint-placeholder-val="{{ false }}">
@@ -227,7 +229,7 @@
 </sc-if>
 <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px;color:var(--text-body)">
 <li>Descarga la plantilla y completa una fila por vehículo.</li>
-<li>Deja la placa vacía si el vehículo es nuevo o está en trámite; en ese caso, marca, modelo y año son obligatorios.</li>
+<li>La marca es obligatoria y sale del catálogo; el modelo es opcional (si no lo tienes, déjalo vacío). Deja la placa vacía si el vehículo es nuevo o está en trámite; en ese caso, la marca y el año son obligatorios.</li>
 <li>Sube el archivo y revisa la vista previa antes de confirmar.</li>
 </ol>
 <div style="display:flex;flex-wrap:wrap;gap:12px">
@@ -235,7 +237,7 @@
 <x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="primary" size="md" on-click="{{ pickBulkFile }}" hint-size="160px,40px">Subir archivo</x-import>
 </div>
 <sc-if value="{{ tplHasMsg }}" hint-placeholder-val="{{ false }}"><span role="status" style="font-size:13px;color:{{ tplMsgColor }}">{{ tplMsg }}</span></sc-if>
-<span style="font-size:13px;color:var(--text-muted)">Formatos: .xlsx, .xls o .csv · máximo 200 vehículos por archivo. Usa la plantilla para elegir marcas y modelos del catálogo.</span>
+<span style="font-size:13px;color:var(--text-muted)">Formatos: .xlsx, .xls o .csv · máximo 200 vehículos por archivo. Usa la plantilla para elegir marcas, modelos y extras del catálogo.</span>
 </sc-if>
 <sc-if value="{{ bulkPreview }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px">
@@ -253,21 +255,21 @@
 <sc-for list="{{ bulkErrors }}" as="be" hint-placeholder-count="1"><span style="font-size:14px;font-weight:600">{{ be }}</span></sc-for>
 </div>
 </sc-if>
-<div style="max-height:320px;overflow:auto;border:1px solid var(--border-subtle);border-radius:var(--radius-sm)">
-<table style="width:100%;border-collapse:collapse;font-size:14px;color:var(--text-body)">
+<div data-ns-vista="" tabindex="0" role="region" aria-label="Vista previa de la carga" style="max-height:min(60vh,560px);overflow:auto;overflow-wrap:normal;border:1px solid var(--border-subtle);border-radius:var(--radius-sm)"><!-- EX-0b3 · DEC-326: todo el ancho del modal; si no entra, se desplaza aquí -->
+<table style="width:100%;min-width:760px;border-collapse:collapse;font-size:14px;color:var(--text-body)">
 <thead><tr style="background:var(--table-row-hover)">
 <th scope="col" style="padding:8px 10px;text-align:left;font-size:13px;font-weight:700;color:var(--text-strong);white-space:nowrap">Fila</th>
-<th scope="col" style="padding:8px 10px;text-align:left;font-size:13px;font-weight:700;color:var(--text-strong)">Placa o vehículo</th>
+<th scope="col" style="padding:8px 10px;text-align:left;font-size:13px;font-weight:700;color:var(--text-strong);white-space:nowrap">Placa o vehículo</th>
 <th scope="col" style="padding:8px 10px;text-align:left;font-size:13px;font-weight:700;color:var(--text-strong)">Cobertura</th>
-<th scope="col" style="padding:8px 10px;text-align:right;font-size:13px;font-weight:700;color:var(--text-strong)">Valor total</th>
+<th scope="col" style="padding:8px 10px;text-align:right;font-size:13px;font-weight:700;color:var(--text-strong);white-space:nowrap">Valor total</th>
 <th scope="col" style="padding:8px 10px;text-align:left;font-size:13px;font-weight:700;color:var(--text-strong)">Resultado</th>
 </tr></thead>
 <tbody>
 <sc-for list="{{ bulkRows }}" as="br" hint-placeholder-count="5">
 <tr style="background:{{ br.bg }}">
-<td style="padding:8px 10px;border-top:1px solid var(--border-subtle);font-variant-numeric:tabular-nums">{{ br.fila }}</td>
+<td style="padding:8px 10px;border-top:1px solid var(--border-subtle);font-variant-numeric:tabular-nums;white-space:nowrap">{{ br.fila }}</td>
 <td style="padding:8px 10px;border-top:1px solid var(--border-subtle)"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:700;color:var(--text-strong);white-space:{{ br.ws }}">{{ br.title }}</span><span style="font-size:13px;color:var(--text-muted)">{{ br.sub }}</span></span></td>
-<td style="padding:8px 10px;border-top:1px solid var(--border-subtle)">{{ br.cobertura }}</td>
+<td style="padding:8px 10px;border-top:1px solid var(--border-subtle);min-width:120px">{{ br.cobertura }}</td>
 <td style="padding:8px 10px;border-top:1px solid var(--border-subtle);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">{{ br.total }}</td>
 <td style="padding:8px 10px;border-top:1px solid var(--border-subtle)"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="{{ br.tone }}" hint-size="80px,22px"><span style="white-space:nowrap">{{ br.result }}</span></x-import></td>
 </tr>
@@ -318,7 +320,7 @@ class Component extends DCLogic {
   geoErr(pre, p, e) { if (!p.prov) e[pre + '.prov'] = 'Selecciona la provincia.'; else if (window.SIRIUS_GEOGRAFIA && !this.geoProvCod(p.prov)) e[pre + '.prov'] = 'Selecciona la provincia de la lista.';
     if (!p.canton) e[pre + '.canton'] = 'Selecciona el cantón.'; else if (window.SIRIUS_GEOGRAFIA && p.prov && !this.geoCantonCod(p.prov, p.canton)) e[pre + '.canton'] = 'Selecciona el cantón de la lista.'; }
   c360db = { '1309876543': { nombres: 'Alfredo Antonio', apellidos: 'Mendoza Zambrano', nac: '1978-04-12', civil: 'Casado(a)', genero: 'Masculino', prov: 'Manabí', canton: 'Manta', dir: 'Av. 24 de Mayo y calle 13, barrio Córdova', correo: 'alfredo.mendoza@gmail.com', cel: '0998124471', fijo: '052621340' } };
-  placas = { 'PBA4521': { marca: 'Toyota', modelo: 'Corolla Cross', anio: '2022' }, 'GSE1098': { marca: 'Chevrolet', modelo: 'D-Max', anio: '2019' }, 'PCK2210': { marca: 'Hyundai', modelo: 'Tucson', anio: '2021' }, 'GBA7781': { marca: 'Nissan', modelo: 'Frontier', anio: '2023' } };
+  placas = { 'PBA4521': { marca: 'TOYOTA', modelo: 'COROLLA CROSS', anio: '2022' }, 'GSE1098': { marca: 'CHEVROLET', modelo: 'D-MAX', anio: '2019' }, 'PCK2210': { marca: 'HYUNDAI', modelo: 'TUCSON', anio: '2021' }, 'GBA7781': { marca: 'NISSAN', modelo: 'FRONTIER', anio: '2023' } };
   bulkFileRef = React.createRef();
   seq = 0;
   person() { return { idType: 'Cédula', idNum: '', nombres: '', apellidos: '', nac: '', civil: '', genero: '', prov: '', canton: '', dir: '', correo: '', cel: '', fijo: '' }; }
@@ -361,9 +363,9 @@ class Component extends DCLogic {
   //   riesgos [{ composicion 'Vehículo' | 'Ubicación' | 'Equipo', placa, marca, modelo, anio, tipo | null, suma, descripcion, direccion, ciudad }], modalidadSugerida, observaciones, origen 'Back-office' }
   cxPayload() { const d = this.state.d, veh = d.tipoRiesgo === 'Vehículos', em = !veh && this.esEM(d), ase = d.mismo ? d.sol : d.ase, nm = (p) => (p.nombres + ' ' + (p.idType === 'RUC' ? '' : p.apellidos)).trim();
     const L0 = this.cxLug(veh || em ? (this.tengoLugar(d) ? d.lugar : {}) : (d.ubics[0] || {}).lugar), mov = veh || em, num = (a) => (/^\d{4}$/.test(String(a || '')) ? Number(a) : null), ESx = window.SiriusEquiposSolicitud;
-    const riesgos = veh ? d.vehs.map(v => Object.assign({ composicion: 'Vehículo', placa: v.sinPlaca ? '' : this.pl(v.placa), marca: v.marca || '', modelo: v.modelo || '', anio: num(v.anio), tipo: v.tipoVeh && v.tipoVeh !== 'Sin tipo' ? v.tipoVeh : null, suma: this.vehTotal(v), descripcion: [v.marca, v.modelo, v.anio].filter(Boolean).join(', ') + (v.sinPlaca ? ' · sin placa' : '') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad })))
+    const riesgos = veh ? d.vehs.map(v => Object.assign({ composicion: 'Vehículo', placa: v.sinPlaca ? '' : this.pl(v.placa), marca: v.marca || '', modelo: v.modelo || '', anio: num(v.anio), tipo: v.tipoVeh && v.tipoVeh !== 'Sin tipo' ? v.tipoVeh : null, suma: this.money(v.casco) /* EX-0b · DEC-322: solo el casco */, descripcion: [v.marca, v.modelo, v.anio].filter(Boolean).join(', ') + (v.sinPlaca ? ' · sin placa' : '') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad }), (() => { const L = this.extEnvio(v); return L.length ? { grillas: { veh_extras: L } } : {}; })() /* EX-0b · DEC-323: la tabla de extras (sin filas vacías ni la columna de cálculo) */))
       : em ? d.eqs.map(q => { const ref = String(q.referencia || '').trim(), n = Number(q.cantidad) || 1; /* EQ-1 · DEC-309 (SQL 109): tipo solo el del catálogo; referencia, cantidad, categoría, serie y motor; suma por equipo (null si no hay) */
-        return Object.assign({ composicion: 'Equipo', placa: '', tipo: q.tipo || null, categoria: q.categoria || '', referencia: ref, cantidad: n, marca: q.marca || '', modelo: q.modelo || '', anio: num(q.anio), serie: n > 1 ? '' : String(q.serie || '').trim(), motor: String(q.motor || '').trim(), suma: this.eqUnidad(q), implementos: (q.implementos || []).map(x => ({ descripcion: String(x.desc || x.descripcion || '').trim(), marca: String(x.marca || '').trim(), serie: String(x.serie || '').trim(), valor: Number(x.valor) || 0 })) /* EQ-2 · DEC-314: la base los guarda en riesgo.datos.implementos */, descripcion: ref || [(ESx ? ESx.tipoTxt(q) : q.tipo), q.serie ? 'serie ' + q.serie : ''].filter(Boolean).join(' · ') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad })); })
+        return Object.assign({ composicion: 'Equipo', placa: '', tipo: q.tipo || null, categoria: q.categoria || '', referencia: ref, cantidad: n, marca: q.marca || '', modelo: q.modelo || '', anio: num(q.anio), serie: n > 1 ? '' : String(q.serie || '').trim(), motor: String(q.motor || '').trim(), suma: q.suma != null && q.suma !== '' ? this.money(q.suma) : null /* EX-0b · DEC-322: solo la suma del equipo */ }, (() => { const L = ESx && ESx.implEnvio ? ESx.implEnvio(q) : []; return L.length ? { grillas: { em_implementos: L } } : {}; })() /* EX-0b · DEC-323: la tabla de implementos */, { descripcion: ref || [(ESx ? ESx.tipoTxt(q) : q.tipo), q.serie ? 'serie ' + q.serie : ''].filter(Boolean).join(' · ') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad })); })
       : d.ubics.map(u => { const l = this.cxLug(u.lugar); return { composicion: 'Ubicación', placa: '', marca: '', modelo: '', anio: null, tipo: u.tipoBien || null, suma: this.money(u.suma), descripcion: [u.tipoBien, d.ramosSel.join(', ')].filter(Boolean).join(' · '), direccion: l.direccion, ciudad: l.ciudad }; });
     const obs = String(d.cxObs || '').trim(), otros = !veh && d.ramosSel.length > 1 ? 'Ramos de la solicitud: ' + d.ramosSel.join(', ') : '';
     const M = this.modo(), dup = M && M.tipo === 'duplicar' ? 'Duplicado del caso ' + M.caso : ''; /* S-1b: «Duplicado del caso N» al inicio de las observaciones */
@@ -377,6 +379,8 @@ class Component extends DCLogic {
     const r = this.props.onRegister && this.props.onRegister(Object.assign(JSON.parse(JSON.stringify(d)), { bpmFound: s.bpmSt === 'found', cxCrear: pay, duplicadoDe: M && M.tipo === 'duplicar' ? M.caso : '' }));
     if (r && typeof r.then === 'function') { this.setState({ cxEnv: true, cxErr: '' }); r.then(x => { x = x || {}; if (x.ok === false) { this.setState({ cxEnv: false, cxErr: x.mensaje || 'La base no pudo crear el caso.' }); setTimeout(() => { const el = document.querySelector('[data-ns-cx-error]'); if (el) el.scrollIntoView({ block: 'center' }); }, 60); } else this.setState({ cxEnv: false }); }, () => this.setState({ cxEnv: false, cxErr: 'No hubo respuesta de la base. Intenta de nuevo.' })); } }
   // ---------- Marca y modelo desde el catálogo (etapa 10c-c · DEC-079): SIRIUS_CATALOGOS_MAESTROS.marcas ----------
+  // EX-0b3 · DEC-326: catálogo central 1.2 (9 marcas en MAYÚSCULAS). Marca OBLIGATORIA y del catálogo; modelo OPCIONAL (si viene, de esa marca). Se compara sin mayúsculas ni tildes
+  // y se guarda como en el catálogo. Sin modelo, la tarjeta y la Revisión muestran «KIA · 2024». La vista previa del Excel usa el modal ancho (size «xl»).
   mmNorm(t) { return String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' '); }
   mmMarcas() { return ((window.SIRIUS_CATALOGOS_MAESTROS || {}).marcas || []); }
   mmMarca(t) { const n = this.mmNorm(t); return n ? this.mmMarcas().find(x => this.mmNorm(x.marca) === n) || null : null; }
@@ -415,7 +419,7 @@ class Component extends DCLogic {
     if (!pr) { d.fechaSol = this.ahoraIso(); return s; }
     Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Manta', tipo: 'Emisión nueva' });
     d.sol = Object.assign(this.person(), { idNum: '1309876543' }, this.c360db['1309876543']); s.c360.sol = 'found';
-    if (/^(cxnueva|nuevasindir|nuevasinzonas|nuevalugarcontraido)/.test(pr)) { /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
+    if (/^(cxnueva|cxexcel|nuevasindir|nuevasinzonas|nuevalugarcontraido)/.test(pr)) { /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
       const UIO = { provincia: '17', ciudad: '1701', direccion: 'Av. Amazonas N36-152 y Naciones Unidas', referencia: 'Edificio Torre Azul, parqueadero de visitas', punto: [-0.1765, -78.4845], origen: 'Búsqueda' };
       Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Quito', tipo: 'Emisión nueva', orden: '' }); d.cp = { canal_venta: 'Agencia' };
       d.sol = Object.assign(this.person(), { idType: 'Cédula', idNum: '1710034065', nombres: 'Gabriela', apellidos: 'Salazar Ortega', prov: 'Pichincha', canton: 'Quito', dir: 'Av. De los Shyris N36-120 y Suecia', correo: 'gsalazar@gmail.com', cel: '0987766554' }); s.c360.sol = 'idle';
@@ -426,18 +430,27 @@ class Component extends DCLogic {
         d.ubics = [{ id: 'u1', tipoBien: 'Bodega', suma: 250000, lugar: { provincia: '17', ciudad: '1701', direccion: 'Av. Mariscal Sucre S12-45 y Ajaví', referencia: 'Galpón 3, junto a la gasolinera', punto: [-0.2620, -78.5340], origen: 'Búsqueda' } },
           { id: 'u2', tipoBien: 'Local comercial', suma: 120000, lugar: { provincia: '09', ciudad: '0901', direccion: 'Av. Francisco de Orellana, Kennedy Norte', referencia: 'Planta baja del edificio Ejecutivo', punto: [-2.1700, -79.8950], origen: 'Búsqueda' } }];
         d.cxModalidad = 'Presencial'; s.step = 3; s.maxStep = 4; return s; }
+      // EX-0b · DEC-323: cxnuevaimpl (Equipo: Excavadora Caterpillar 320 × 2, suma 90.000 y un implemento) y cxnuevaextras (PBA4521, casco 28.500 y tres extras, abierto en el formulario).
+      // EX-0b2 · DEC-323: cxexcelimpl (Equipo, la carga por Excel con la hoja Implementos abierta en la vista previa).
+      if (pr === 'cxexcelimpl') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: ['Equipo y maquinaria'] }); d.lugar = Object.assign({}, UIO); d.cxTengoLugar = true; d.eqs = []; s.step = 3; s.maxStep = 3; return s; }
+      if (pr === 'cxnuevaimpl') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: ['Equipo y maquinaria'] }); d.lugar = Object.assign({}, UIO); d.cxTengoLugar = true;
+        d.eqs = [{ id: 'q1', referencia: 'Excavadora Caterpillar 320', cantidad: 2, categoria: '', tipo: '', descripcion: '', marca: '', modelo: '', anio: '', serie: '', motor: '', suma: 90000, implementos: [{ em_descripcion: 'Martillo hidráulico', em_marca: 'Stanley', em_serie: 'MBX11872', em_cantidad: 1, em_valor_unitario: 18500 }] }];
+        s.step = vr === 'revision' ? 4 : 3; s.maxStep = 4; return s; }
       Object.assign(d, { tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz' }); d.lugar = Object.assign({}, UIO);
-      if (pr === 'nuevasindir') { d.lugar = {}; d.vehs = [V('a1', 'PCK2210', 'Hyundai', 'Tucson', '2021', 24500, 'SUV o Jeep')]; s.step = 4; s.maxStep = 4; return s; } /* P-6f-c: la dirección de inspección se confirma en el contacto */
-      if (pr === 'nuevasinzonas') { d.vehs = [V('a1', 'PCK2210', 'Hyundai', 'Tucson', '2021', 24500, 'SUV o Jeep')]; s.step = 3; s.maxStep = 3; return s; } /* P-6f-c: dirección de Quito ubicada: solo el punto */
-      if (pr === 'nuevalugarcontraido') { d.vehs = [V('a1', 'PCK2210', 'Hyundai', 'Tucson', '2021', 24500, 'SUV o Jeep')]; d.lugar = {}; s.step = 3; s.maxStep = 3; /* P-6f-d: el lugar de la inspección empieza contraído; ?fvista=marcado (abierto), aviso (con una dirección escrita y el aviso de descarte), revision (paso 4) */
+      if (pr === 'cxexcelextras' || pr === 'cxexcelcatalogo') { d.vehs = []; s.step = 3; s.maxStep = 3; return s; } /* EX-0b3 · DEC-326: cxexcelcatalogo, marcas y modelos contra el catálogo central */ /* EX-0b2 · DEC-323: la carga por Excel con la hoja Extras en la vista previa */
+      if (pr === 'cxnuevaextras') { const v1 = Object.assign(V('x1', 'PBA4521', 'TOYOTA', 'COROLLA CROSS', '2022', 28500, 'SUV o Jeep'), { extrasFilas: [{ veh_extra: 'Aros de aleación', veh_marca: 'Enkei', veh_cantidad: 4, veh_valor_unitario: 250 }, { veh_extra: 'Otro: Spoiler trasero', veh_marca: 'Momo', veh_cantidad: 1, veh_valor_unitario: 180.5 }, { veh_extra: 'Láminas de seguridad' }] });
+        d.vehs = [v1]; if (vr === 'revision') { s.step = 4; s.maxStep = 4; return s; } d.vehForm = JSON.parse(JSON.stringify(v1)); d.vehEditId = 'x1'; s.step = 3; s.maxStep = 4; return s; }
+      if (pr === 'nuevasindir') { d.lugar = {}; d.vehs = [V('a1', 'PCK2210', 'HYUNDAI', 'TUCSON', '2021', 24500, 'SUV o Jeep')]; s.step = 4; s.maxStep = 4; return s; } /* P-6f-c: la dirección de inspección se confirma en el contacto */
+      if (pr === 'nuevasinzonas') { d.vehs = [V('a1', 'PCK2210', 'HYUNDAI', 'TUCSON', '2021', 24500, 'SUV o Jeep')]; s.step = 3; s.maxStep = 3; return s; } /* P-6f-c: dirección de Quito ubicada: solo el punto */
+      if (pr === 'nuevalugarcontraido') { d.vehs = [V('a1', 'PCK2210', 'HYUNDAI', 'TUCSON', '2021', 24500, 'SUV o Jeep')]; d.lugar = {}; s.step = 3; s.maxStep = 3; /* P-6f-d: el lugar de la inspección empieza contraído; ?fvista=marcado (abierto), aviso (con una dirección escrita y el aviso de descarte), revision (paso 4) */
         if (vr === 'marcado') d.cxTengoLugar = true;
         if (vr === 'aviso') { d.lugar = Object.assign({}, UIO); d.cxTengoLugar = true; s.lugarAviso = true; }
         if (vr === 'revision') { s.step = 4; s.maxStep = 4; }
         return s; }
-      if (pr === 'cxnuevaflota') { d.vehs = [V('f1', 'PCK2210', 'Hyundai', 'Tucson', '2021', 24500, 'SUV o Jeep'), V('f2', 'GBA7781', 'Nissan', 'Frontier', '2023', 31800, 'Camioneta'), V('f3', 'PDF3350', 'Mazda', 'CX-30', '2022', 26200, 'SUV o Jeep'), V('f4', 'TBC9087', 'Renault', 'Duster', '2024', 21400)];
-        d.vehForm = Object.assign(this.vehBlank(), { placa: 'GBA7781', marca: 'Toyota', modelo: 'Hilux', anio: '2020', cobertura: 'Todo riesgo', casco: 29900, tipoVeh: 'Camioneta', cp: { uso_comercial: 'No' } }); s.touched = { 'vehForm.placa': true }; s.step = 3; s.maxStep = 3; return s; }
-      if (pr === 'cxnuevaplaca') { d.vehs = [V('p1', 'GRZ3276', 'Kia', 'Sportage GT', '2018', 17500, 'SUV o Jeep')]; s.step = 4; s.maxStep = 4; /* L-2 · DEC-295: GRZ3276 está en el caso 50068; ?fvista=advertencia deja la advertencia abierta */ if (vr === 'advertencia') s.plAv = { lista: [{ placa: 'GRZ3276', caso: '50068', estado: 'Informe por completar', vehiculo: 'Kia Sportage GT 2018' }], motivo: '', tocado: false }; return s; }
-      d.vehs = pr === 'cxnuevaerror' ? [V('e1', 'PRB1212', 'Kia', 'Rio', '2022', 18900, 'Sedán'), V('e2', 'PRB1212', 'Kia', 'Rio', '2022', 18900, 'Sedán')] : [V('a1', 'PCK2210', 'Hyundai', 'Tucson', '2021', 24500, 'SUV o Jeep'), V('a2', 'IB456K', 'Suzuki', 'GN125', '2023', 2400, 'Sin tipo')];
+      if (pr === 'cxnuevaflota') { d.vehs = [V('f1', 'PCK2210', 'HYUNDAI', 'TUCSON', '2021', 24500, 'SUV o Jeep'), V('f2', 'GBA7781', 'NISSAN', 'FRONTIER', '2023', 31800, 'Camioneta'), V('f3', 'PDF3350', 'MAZDA', 'CX-30', '2022', 26200, 'SUV o Jeep'), V('f4', 'TBC9087', 'RENAULT', 'DUSTER', '2024', 21400)];
+        d.vehForm = Object.assign(this.vehBlank(), { placa: 'GBA7781', marca: 'TOYOTA', modelo: 'HILUX', anio: '2020', cobertura: 'Todo riesgo', casco: 29900, tipoVeh: 'Camioneta', cp: { uso_comercial: 'No' } }); s.touched = { 'vehForm.placa': true }; s.step = 3; s.maxStep = 3; return s; }
+      if (pr === 'cxnuevaplaca') { d.vehs = [V('p1', 'GRZ3276', 'KIA', 'SPORTAGE', '2018', 17500, 'SUV o Jeep')]; s.step = 4; s.maxStep = 4; /* L-2 · DEC-295: GRZ3276 está en el caso 50068; ?fvista=advertencia deja la advertencia abierta */ if (vr === 'advertencia') s.plAv = { lista: [{ placa: 'GRZ3276', caso: '50068', estado: 'Informe por completar', vehiculo: 'Kia Sportage GT 2018' }], motivo: '', tocado: false }; return s; }
+      d.vehs = pr === 'cxnuevaerror' ? [V('e1', 'PRB1212', 'KIA', 'SOLUTO', '2022', 18900, 'Sedán'), V('e2', 'PRB1212', 'KIA', 'SOLUTO', '2022', 18900, 'Sedán')] : [V('a1', 'PCK2210', 'HYUNDAI', 'TUCSON', '2021', 24500, 'SUV o Jeep'), V('a2', 'IB456K', 'HONDA', 'CB190R', '2023', 2400, 'Sin tipo')];
       s.step = 4; s.maxStep = 4; return s; }
     if (pr === 'nuevageo') { /* Etapa P-6f-c: Provincia y Cantón del catálogo del INEC (24 provincias; el cantón depende de la provincia) */
       Object.assign(d, { tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz', orden: 'OE-2026-09020' });
@@ -446,7 +459,7 @@ class Component extends DCLogic {
     if (pr === 'nsbpm') { Object.assign(d, { tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz', orden: 'EMI-408332', broker: 'Austro Brokers', aps: 'emisiones@austrobrokers.ec' }); s.bpmSt = 'dup'; s.bpmDup = '20186'; return s; }
     if (pr === 'cpersnueva') { Object.assign(d, { tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz' }); d.cp = { canal_venta: 'Agencia', numero_cotizacion: 'COT-26-4512' }; s.touched = { 'cp.numero_cotizacion': true }; return s; }
     if (pr === 'nsvacio') { Object.assign(d, { tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz', orden: 'OE-2026-09020' }); s.step = 3; s.maxStep = 3; return s; }
-    if (pr === 'nsmarca') { Object.assign(d, { tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz', orden: 'OE-2026-09020' }); d.vehForm = Object.assign(this.vehBlank(), { sinPlaca: true, marca: 'Kia' }); s.step = 3; s.maxStep = 3; s.cb = { path: 'vehForm.modelo', q: '', hi: 0 }; return s; }
+    if (pr === 'nsmarca') { Object.assign(d, { tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz', orden: 'OE-2026-09020' }); d.vehForm = Object.assign(this.vehBlank(), { sinPlaca: true, marca: 'KIA' }); s.step = 3; s.maxStep = 3; s.cb = { path: 'vehForm.modelo', q: '', hi: 0 }; return s; }
     // Etapa 8b · Equipo y maquinaria: emsolicitudcompleta (paso 3 con 2 equipos completos, como antes) y embulk (carga masiva con vista previa).
     // EQ-1 · DEC-309: emsolicitud (paso 3 con un equipo solo con referencia «3 excavadoras Caterpillar» y cantidad 3, sin suma).
     if (['emsolicitud', 'emsolicitudcompleta', 'embulk', 'emotro'].includes(pr)) {
@@ -461,9 +474,9 @@ class Component extends DCLogic {
     if (['ns3v', 'nsbulk'].includes(pr)) {
       Object.assign(d, { tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz', orden: 'OE-2026-09020' });
       d.vehs = [
-        { id: 'v1', sinPlaca: false, placa: 'PBA4521', marca: 'Toyota', modelo: 'Corolla Cross', anio: '2022', cobertura: 'Todo riesgo', casco: '$28.500,00', extras: '$1.200,00', ackDup: true, cp: { uso_comercial: 'Sí' } },
-        { id: 'v2', sinPlaca: false, placa: 'GSE1098', marca: 'Chevrolet', modelo: 'D-Max', anio: '2019', cobertura: 'Pérdida total', casco: '$21.000,00', extras: '', ackDup: true, cp: { uso_comercial: 'Sí' } },
-        { id: 'v3', sinPlaca: true, placa: '', marca: 'Kia', modelo: 'Sportage', anio: '2026', cobertura: 'Todo riesgo', casco: '$34.990,00', extras: '$850,00', ackDup: false, cp: { uso_comercial: 'Sí' } }];
+        { id: 'v1', sinPlaca: false, placa: 'PBA4521', marca: 'TOYOTA', modelo: 'COROLLA CROSS', anio: '2022', cobertura: 'Todo riesgo', casco: '$28.500,00', extras: '$1.200,00', ackDup: true, cp: { uso_comercial: 'Sí' } },
+        { id: 'v2', sinPlaca: false, placa: 'GSE1098', marca: 'CHEVROLET', modelo: 'D-MAX', anio: '2019', cobertura: 'Pérdida total', casco: '$21.000,00', extras: '', ackDup: true, cp: { uso_comercial: 'Sí' } },
+        { id: 'v3', sinPlaca: true, placa: '', marca: 'KIA', modelo: 'SPORTAGE', anio: '2026', cobertura: 'Todo riesgo', casco: '$34.990,00', extras: '$850,00', ackDup: false, cp: { uso_comercial: 'Sí' } }];
       s.step = 3; s.maxStep = 3;
       if (pr === 'nsbulk') s.bulk = { stage: 'preview', file: 'flota-distribuidora.xlsx', rows: this.demoBulk(), err: [], warn: [] };
       return s;
@@ -483,6 +496,8 @@ class Component extends DCLogic {
       .map(([placa, marca, modelo, anio, cobertura, casco, extras], i) => ({ fila: i + 2, placa, marca, modelo, anio, cobertura, casco, extras, cp: { uso_comercial: 'No' } }));
   }
   componentDidMount() { if (/^nuevageo/.test(String(this.props.preset || ''))) setTimeout(() => { const el = document.getElementById(this.state.cb && this.state.cb.path === 'sol.canton' ? 'ns-sol-canton' : 'ns-sol-prov'); if (el) { this._cbSkip = true; el.focus(); el.scrollIntoView({ block: 'center' }); } }, 400);
+    if (this.props.preset === 'cxexcelextras') setTimeout(() => this.setState({ bulk: this.demoExcelExtras() }), 0); /* EX-0b2: la vista previa se arma con el estado ya creado */
+    if (this.props.preset === 'cxexcelcatalogo') setTimeout(() => this.setState({ bulk: this.demoExcelCatalogo() }), 0); /* EX-0b3: como cxexcelextras, con el estado ya creado */
     if (this.props.preset === 'nuevasinzonas') setTimeout(() => { const el = document.querySelector('[data-lugar-mapa]'); if (el) el.scrollIntoView({ block: 'center' }); }, 600);
     if (this.props.preset === 'nsmarca') setTimeout(() => { const el = document.getElementById('ns-vehForm-modelo'); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } }, 400); }
   componentDidUpdate(prev) { if (prev.formKey !== this.props.formKey || prev.modo !== this.props.modo) this.setState(this.initial()); }
@@ -535,7 +550,7 @@ class Component extends DCLogic {
       this.setState(st => { const d = JSON.parse(JSON.stringify(st.d)); if (hit && d.vehForm) Object.assign(d.vehForm, hit); return { d, placaSt: hit ? 'found' : 'notfound' }; });
     }, 900);
   }
-  bpmDb = { 'EMI-408332': { dupCase: '20186' }, 'EMI-408400': { broker: 'Austro Brokers', aps: 'emisiones@austrobrokers.ec', tipo: 'Emisión nueva', tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz', sol: { idType: 'Cédula', idNum: '1710034065', nombres: 'Gabriela', apellidos: 'Salazar Ortega', prov: 'Pichincha', canton: 'Quito', dir: 'Av. De los Shyris N36-120 y Suecia', correo: 'gsalazar@gmail.com', cel: '0987766554' }, vehs: [{ id: 'bpm1', sinPlaca: false, placa: 'PCK2210', marca: 'Hyundai', modelo: 'Tucson', anio: '2021', cobertura: 'Todo riesgo', casco: '$24.500,00', extras: '', ackDup: false }] } };
+  bpmDb = { 'EMI-408332': { dupCase: '20186' }, 'EMI-408400': { broker: 'Austro Brokers', aps: 'emisiones@austrobrokers.ec', tipo: 'Emisión nueva', tipoRiesgo: 'Vehículos', lineaVeh: 'Automotriz', sol: { idType: 'Cédula', idNum: '1710034065', nombres: 'Gabriela', apellidos: 'Salazar Ortega', prov: 'Pichincha', canton: 'Quito', dir: 'Av. De los Shyris N36-120 y Suecia', correo: 'gsalazar@gmail.com', cel: '0987766554' }, vehs: [{ id: 'bpm1', sinPlaca: false, placa: 'PCK2210', marca: 'HYUNDAI', modelo: 'TUCSON', anio: '2021', cobertura: 'Todo riesgo', casco: '$24.500,00', extras: '', ackDup: false }] } };
   lookupBPM() {
     const o = this.state.d.orden.trim().toUpperCase(); if (!o) return;
     this.setState({ bpmSt: 'loading' }); clearTimeout(this.tb);
@@ -553,8 +568,20 @@ class Component extends DCLogic {
     const v = kind === 'id' ? String(val || '').trim().toUpperCase() : this.pl(val); if (!v) return null;
     return cs.find(c => kind === 'id' ? c.ident === v : (c.placas || [c.placa]).some(p => p && this.pl(p) === v)) || null;
   }
-  vehLabel(v) { return v.sinPlaca || !v.placa ? [v.marca, v.modelo, v.anio].filter(Boolean).join(', ') : this.pl(v.placa); }
-  vehTotal(v) { return this.money(v.casco) + this.money(v.extras); }
+  vehLabel(v) { return v.sinPlaca || !v.placa ? this.vehMma(v) : this.pl(v.placa); }
+  vehMma(v) { return [v.marca, v.modelo, v.anio].filter(x => String(x == null ? '' : x).trim()).join(' · '); } /* EX-0b3 · DEC-326: «KIA · SPORTAGE · 2024» o, sin modelo, «KIA · 2024» */
+  // EX-0b · DEC-322 · DEC-323: los extras del vehículo son la tabla veh_extras (la misma definición de la grilla del formulario, solo las columnas de la solicitud).
+  // extrasFilas: filas { clave: valor }. Un vehículo de antes (o de un Excel con la columna «Extras») con un monto y sin filas: una fila «Otro: Extras sin detalle» × 1.
+  // «Suma» del vehículo = solo el casco; Total del vehículo = casco + valor de extras (SG.total, la cantidad vacía vale 1).
+  extM(v) { const SG = window.SiriusGrilla; if (!SG || !SG.defExtrasVeh) return null; const k = (v && v.tipoVeh) || '', c = this._extM || (this._extM = {}), X = window.SIRIUS_CONEXION, key = k + '|' + (X && X.activo === true ? 'cx' : 'sin'); return c[key] || (c[key] = SG.modeloSolicitud(SG.defExtrasVeh(k))); }
+  extFilas(v) { if (!v) return []; if (Array.isArray(v.extrasFilas)) return v.extrasFilas; const n = this.money(v.extras), m = this.extM(v); if (!(n > 0) || !m) return [];
+    const o = {}, c0 = m.cols[0], cn = m.cols.find(c => c.t === 'Número'), cm = m.cols.find(c => c.t === 'Moneda'); if (c0) o[c0.k] = 'Otro: Extras sin detalle'; if (cn) o[cn.k] = 1; if (cm) o[cm.k] = n; return [o]; }
+  extCeldas(v) { const m = this.extM(v), SG = window.SiriusGrilla; return m && SG ? SG.aCeldas(m, this.extFilas(v)) : []; }
+  valorExtras(v) { const m = this.extM(v), SG = window.SiriusGrilla; if (!m || !SG) return this.money(v && v.extras); return SG.total(m, this.extCeldas(v), { defectos: true }) || 0; }
+  extErr(v) { const m = this.extM(v), SG = window.SiriusGrilla; return m && SG ? SG.validarSolicitud(m, this.extCeldas(v)).lista : []; }
+  extEnvio(v) { const m = this.extM(v), SG = window.SiriusGrilla; return m && SG ? SG.filasSolicitud(m, this.extCeldas(v)) : []; }
+  extResumen(v) { const L = this.extEnvio(v); return L.length ? L.length + ' · ' + this.usd(this.valorExtras(v)) : 'Sin extras'; }
+  vehTotal(v) { return this.money(v.casco) + this.valorExtras(v); }
   vehErrors(v, others) {
     const e = {};
     if (!v.sinPlaca) {
@@ -564,7 +591,7 @@ class Component extends DCLogic {
     }
     const mk = this.mmMarca(v.marca);
     if (!String(v.marca || '').trim()) e.marca = 'Selecciona la marca.'; else if (!mk || mk.marca !== v.marca) e.marca = 'Elige una marca de la lista.';
-    if (!String(v.modelo || '').trim()) e.modelo = 'Selecciona el modelo.'; else if (!mk || this.mmModelos(mk.marca).indexOf(v.modelo) < 0) e.modelo = 'Elige un modelo de la lista.';
+    if (String(v.modelo || '').trim() && (!mk || this.mmModelos(mk.marca).indexOf(v.modelo) < 0)) e.modelo = 'Elige un modelo de la lista o déjalo vacío.'; /* EX-0b3 · DEC-326: el modelo es opcional */
     const yMin = this.cx() ? 1950 : 1980, yMax = this.cx() ? this.anioMax() : 2027; /* P-6f: con la conexión, entre 1950 y el año próximo */
     if (!/^\d{4}$/.test(v.anio) || Number(v.anio) < yMin || Number(v.anio) > yMax) e.anio = 'Ingresa un año entre ' + yMin + ' y ' + yMax + '.';
     if (!this.coberturas.includes(v.cobertura)) e.cobertura = 'Selecciona el tipo de cobertura.';
@@ -580,6 +607,7 @@ class Component extends DCLogic {
     if (!f.sinPlaca && this.dupFor('placa', f.placa) && !f.ackDup) e['vehForm.dup'] = '!Confirma el aviso de caso existente para guardar el vehículo';
     if (!f.sinPlaca && s.placaSt === 'loading') e['vehForm.loading'] = '!Consultando el servicio de placas…';
     this.cpCampos('riesgo').forEach(x => { const m = this.cpErr(x, (f.cp || {})[x.clave]); if (m) e['vehForm.cp.' + x.clave] = m; });
+    { const ee = this.extErr(f); if (ee.length) e['vehForm.extrasG'] = '!Revisa la tabla de extras: ' + (ee.length === 1 ? '1 celda por corregir' : ee.length + ' celdas por corregir'); } /* EX-0b */
     return e;
   }
   ramoTotal(r) { const x = this.state.d.ramoData[r] || {}; return this.money(x.valor) + (x.extras || []).reduce((a, y) => a + this.money(y.monto), 0); }
@@ -625,7 +653,8 @@ class Component extends DCLogic {
       }
     }
     if (step === 3 && this.editando()) return {}; /* S-1b: en «Editar solicitud» los riesgos no se editan */
-    if (step === 3 && d.tipoRiesgo === 'Vehículos' && !d.vehForm) { const sp = d.vehs.findIndex(v => !v.sinPlaca && !String(v.placa || '').trim()); if (sp >= 0) e['vehs.placa'] = '!Completa la placa del vehículo ' + (sp + 1) + ' (duplicado: la placa y el VIN quedan vacíos)'; }
+    if (step === 3 && d.tipoRiesgo === 'Vehículos' && !d.vehForm) { const sp = d.vehs.findIndex(v => !v.sinPlaca && !String(v.placa || '').trim()); if (sp >= 0) e['vehs.placa'] = '!Completa la placa del vehículo ' + (sp + 1) + ' (duplicado: la placa y el VIN quedan vacíos)';
+      const xe = d.vehs.findIndex(v => this.extErr(v).length); if (xe >= 0) e['vehs.extras'] = '!Revisa los extras del vehículo ' + (xe + 1) + ' (' + this.vehLabel(d.vehs[xe]) + ')'; /* EX-0b */ }
     if (step === 4 && this.editando()) { if (String(this.state.edMotivo || '').trim().length < 10) e.edMotivo = 'Escribe el motivo del cambio (10 caracteres o más).'; return e; }
     if (step === 4) { this.cpCampos('caso').forEach(x => { const m = this.cpErr(x, (d.cp || {})[x.clave]); if (m) e['cp.' + x.clave] = m; }); if (d.tipoRiesgo === 'Vehículos') Object.assign(e, this.vehsCpErrors()); }
     return e;
@@ -711,7 +740,7 @@ class Component extends DCLogic {
     const base = [
       { key: 'placa', label: 'Placa', alias: ['placa'], req: true },
       { key: 'marca', label: 'Marca', alias: ['marca'], req: true },
-      { key: 'modelo', label: 'Modelo', alias: ['modelo'], req: true },
+      { key: 'modelo', label: 'Modelo', alias: ['modelo'], req: false }, /* EX-0b3 · DEC-326: opcional */
       { key: 'anio', label: 'Año', alias: ['ano', 'anio'], req: true },
       { key: 'cobertura', label: 'Cobertura', alias: ['cobertura'], req: true },
       { key: 'casco', label: 'Valor del casco', alias: ['valordelcasco', 'valorcasco', 'casco'], req: true },
@@ -789,15 +818,37 @@ class Component extends DCLogic {
     const nm = wb.SheetNames.find(n => this.hdrNorm(n) === 'vehiculos') || wb.SheetNames[0], ws = nm && wb.Sheets[nm];
     if (!ws || !ws['!ref']) return { err: ['El archivo está vacío.'], warn: [], rows: [] };
     const rg = X.utils.decode_range(ws['!ref']);
-    return this.bulkRead(X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: true }), rg.s.r);
+    const res = this.bulkRead(X.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '', blankrows: true }), rg.s.r);
+    // EX-0b2 · DEC-323: la hoja «Extras» (una fila por extra, unida a su vehículo por la placa o «Fila N»).
+    const ne = wb.SheetNames.find(n => this.hdrNorm(n) === 'extras'), we = ne && wb.Sheets[ne];
+    if (we && we['!ref']) { const ex = this.bulkLeerExtras(X.utils.sheet_to_json(we, { header: 1, raw: true, defval: '', blankrows: true }), X.utils.decode_range(we['!ref']).s.r); res.err = res.err.concat(ex.err); res.warn = res.warn.concat(ex.warn); res.ext = ex.rows; if (res.err.length) res.rows = []; }
+    return res;
   }
+  // EX-0b2 · escena cxexcelextras: el archivo «flota-con-extras.xlsx» leído por la misma ruta (hoja Vehículos con PBA4521 y un Kia sin placa; hoja Extras con 4 filas).
+  demoExcelExtras() { const cols = this.bulkCols().filter(c => c.key !== 'extras'), mk = this.mmMarca('KIA') || this.mmMarcas()[0] || { marca: '' }, val = (o) => cols.map(c => c.cp ? (c.cp.tipo === 'sino' ? 'No' : '') : o[c.key] == null ? '' : o[c.key]);
+    const gv = [cols.map(c => c.label), val({ placa: 'PBA4521', marca: 'TOYOTA', modelo: 'COROLLA CROSS', anio: 2022, cobertura: this.coberturas[0], casco: 28500 }), val({ placa: '', marca: mk.marca, modelo: this.mmModelos(mk.marca)[0] || '', anio: 2026, cobertura: this.coberturas[0], casco: 34990 })];
+    const ge = [['Vehículo', 'Extra', 'Marca', 'Modelo', 'Cantidad', 'Valor unitario', 'Valor total'], ['PBA4521', 'Aros de aleación', 'Enkei', '', 4, 250, ''], ['PBA4521', 'Otro: Spoiler trasero', '', '', 1, 180.5, ''], ['Fila 3', 'Neblineros', '', '', '', '', ''], ['PZZ0000', 'Barras de techo', '', '', '', '', '']];
+    const rv = this.bulkRead(gv, 0), re = this.bulkLeerExtras(ge, 0); return { stage: 'preview', file: 'flota-con-extras.xlsx', rows: rv.rows, ext: re.rows, err: [], warn: rv.warn.concat(re.warn) }; }
+  // EX-0b3 · DEC-326 · escena cxexcelcatalogo: «flota-catalogo.xlsx» con 4 vehículos («kia / sportage», «TOYOTA» sin modelo, «Peugeot / 208», «KIA / Rio») y una fila «Spoiler» del primero en la hoja Extras.
+  demoExcelCatalogo() { const cols = this.bulkCols().filter(c => c.key !== 'extras'), val = (o) => cols.map(c => c.cp ? (c.cp.tipo === 'sino' ? 'No' : '') : o[c.key] == null ? '' : o[c.key]), cob = this.coberturas[0];
+    const gv = [cols.map(c => c.label), val({ placa: 'PCX1201', marca: 'kia', modelo: 'sportage', anio: 2024, cobertura: cob, casco: 31500 }), val({ placa: 'PCX1202', marca: 'TOYOTA', modelo: '', anio: 2023, cobertura: cob, casco: 27800 }),
+      val({ placa: 'PCX1203', marca: 'Peugeot', modelo: '208', anio: 2022, cobertura: cob, casco: 18900 }), val({ placa: 'PCX1204', marca: 'KIA', modelo: 'Rio', anio: 2021, cobertura: cob, casco: 15400 })];
+    const ge = [['Vehículo', 'Extra', 'Marca', 'Modelo', 'Cantidad', 'Valor unitario', 'Valor total'], ['PCX1201', 'Spoiler', '', '', 1, 220, '']];
+    const rv = this.bulkRead(gv, 0), re = this.bulkLeerExtras(ge, 0); return { stage: 'preview', file: 'flota-catalogo.xlsx', rows: rv.rows, ext: re.rows, err: [], warn: rv.warn.concat(re.warn) }; }
+  bulkLeerExtras(grid, r0) { const SG = window.SiriusGrilla, m = this.extM({}); if (!SG || !m) return { err: [], warn: [], rows: [] }; return SG.leerHoja(grid, m, { hoja: 'Extras', ref: { l: 'Vehículo', alias: ['vehiculo', 'placa', 'vehiculoplaca', 'placaofila'] }, r0 }); }
+  // Une cada fila de la hoja Extras a su vehículo: «Fila N» (la fila de la hoja Vehículos) o la placa. { porFila: { fila: [filas] }, errores: [...] }
+  bulkUnirExtras(rows, ext) { const porFila = {}, errores = [];
+    (ext || []).forEach(x => { const t = String(x.ref || '').trim(), mf = /^(?:fila\s*)?(\d+)$/i.exec(t), r = mf ? rows.find(y => Number(y.fila) === Number(mf[1])) : t ? rows.find(y => this.pl(String(y.placa || '')) === this.pl(t)) : null;
+      if (!r) { errores.push('Hoja Extras, fila ' + x.fila + ': ' + (!t ? 'falta el «Vehículo» (la placa o «Fila N»)' : mf ? 'la fila ' + mf[1] + ' no está en la hoja Vehículos' : 'la placa ' + this.pl(t) + ' no está en la hoja Vehículos')); return; }
+      (porFila[r.fila] = porFila[r.fila] || []).push(x); });
+    return { porFila, errores }; }
   bulkCob(t) {
     const n = this.mmNorm(t); if (!n) return '';
     return this.coberturas.find(c => this.mmNorm(c) === n || this.mmNorm(c.replace(/\s*\(.*\)\s*$/, '')) === n) || String(t).trim();
   }
   // Valida cada fila y reúne todos sus errores; las válidas llevan sus campos personalizados.
-  bulkCheck(rows) {
-    const existing = this.state.d.vehs.slice(), seen = {}, cps = this.bulkCp();
+  bulkCheck(rows, ext) {
+    const existing = this.state.d.vehs.slice(), seen = {}, cps = this.bulkCp(), U = this.bulkUnirExtras(rows, ext), SG = window.SiriusGrilla, mX = this.extM({});
     return rows.map(r => {
       const txt = x => String(x == null ? '' : x).trim(), mk = this.mmMarca(r.marca), placa = this.pl(txt(r.placa)), m = [];
       const cas = this.numParse(r.casco), ext = this.numParse(r.extras);
@@ -805,11 +856,13 @@ class Component extends DCLogic {
       const e = this.vehErrors(v, []);
       if (placa) { if (!this.plateOk(placa)) m.push('placa con formato inválido'); else if (existing.some(x => !x.sinPlaca && this.pl(x.placa) === placa) || seen[placa]) m.push('placa repetida en este caso'); }
       if (e.marca) m.push(v.marca ? 'marca fuera del catálogo' : 'falta la marca');
-      if (!v.modelo) m.push('falta el modelo'); else if (e.modelo && mk) m.push('modelo fuera del catálogo para esa marca');
+      if (v.modelo && e.modelo && mk) m.push('modelo fuera del catálogo de ' + mk.marca + ' (déjalo vacío si no lo tienes)'); /* EX-0b3 · DEC-326: el modelo es opcional */
       if (e.anio) m.push('año inválido');
       if (e.cobertura) m.push(v.cobertura ? 'cobertura no reconocida' : 'falta la cobertura');
       if (e.casco) m.push(txt(r.casco) && cas === null ? 'valor del casco inválido' : 'falta el valor del casco');
-      if (txt(r.extras) && ext === null) m.push('valor de extras inválido');
+      const its = U.porFila[r.fila] || []; let aviso = ''; /* EX-0b2 · DEC-323: las filas de la hoja Extras mandan; sin ellas, la columna vieja «Extras» como en EX-0b */
+      if (its.length && SG && mX) { v.extrasFilas = its.map(x => x.obj); v.extras = SG.total(mX, SG.aCeldas(mX, v.extrasFilas), { defectos: true }) || ''; SG.erroresHoja(mX, its, 'Extras').forEach(t => m.push(t)); if (txt(r.extras)) aviso = 'se ignoró la columna «Extras» (' + (ext != null ? this.usd(ext) : txt(r.extras)) + ') porque el vehículo tiene filas en la hoja Extras'; }
+      else if (txt(r.extras) && ext === null) m.push('valor de extras inválido');
       cps.forEach(x => {
         const raw = txt((r.cp || {})[x.clave]), lab = x.etiqueta; let val = raw;
         if (!raw) { if (x.momento === 'Nueva solicitud') m.push('falta ' + lab); return; }
@@ -821,25 +874,27 @@ class Component extends DCLogic {
       });
       if (placa) seen[placa] = true;
       const msg = m.join('; ');
-      return { r, v, msg, dup: !msg && !v.sinPlaca ? this.dupFor('placa', v.placa) : null };
+      return { r, v, msg, aviso, hoja: its.length > 0, dup: !msg && !v.sinPlaca ? this.dupFor('placa', v.placa) : null };
     });
   }
   // Plantilla .xlsx (ExcelJS, bajo demanda): hoja Vehículos con listas y validaciones, hoja Catálogos e Instrucciones.
+  // EX-0b2 · DEC-323: hoja «Extras» con la misma tabla de la solicitud (una fila por extra, unida por la placa o «Fila N»); la hoja Vehículos ya no trae la columna «Extras».
   async buildTemplate() {
     const E = await this.loadExcelJS(), wb = new E.Workbook();
     wb.creator = 'SIRIUS'; wb.created = new Date();
     const marcas = this.mmMarcas().slice().sort((a, b) => a.marca.localeCompare(b.marca, 'es')), pares = [];
     marcas.forEach(mk => this.mmModelos(mk.marca).forEach(x => pares.push([mk.marca, x])));
-    const cobs = this.coberturas.slice(), cols = this.bulkCols(), nP = pares.length + 1, nM = marcas.length + 1, nC = cobs.length + 1, CAT = "'Catálogos'!", LAST = 201;
+    const SG = window.SiriusGrilla, mX = this.extM({}), xs = SG ? SG.catVals('extras') : [], nX = xs.length + 1;
+    const cobs = this.coberturas.slice(), cols = this.bulkCols().filter(c => c.key !== 'extras'), nP = pares.length + 1, nM = marcas.length + 1, nC = cobs.length + 1, CAT = "'Catálogos'!", LAST = 201;
     const ws = wb.addWorksheet('Vehículos', { views: [{ state: 'frozen', ySplit: 1 }] });
     ws.columns = cols.map(c => ({ header: c.label, key: c.key, width: Math.max(14, c.label.length + 6) }));
     const hdr = ws.getRow(1); hdr.height = 28;
     hdr.eachCell((cell, n) => { const req = cols[n - 1].req; cell.font = { bold: true, color: { argb: req ? 'FFFFFFFF' : 'FF0B3C49' }, name: 'Calibri', size: 11 }; cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: req ? 'FF0E7490' : 'FFCFE8EF' } }; cell.alignment = { vertical: 'middle', wrapText: true }; });
-    const ex = (placa, mk, k) => { const m = marcas.find(x => x.marca === mk) || marcas[0], row = { placa, marca: m.marca, modelo: this.mmModelos(m.marca)[0], anio: 2024 + k, cobertura: cobs[0], casco: k ? 34990 : 30000, extras: k ? 850 : 1000 };
+    const ex = (placa, mk, k) => { const m = marcas.find(x => this.mmNorm(x.marca) === this.mmNorm(mk)) || marcas[0], /* EX-0b3: el ejemplo con valores del catálogo */ row = { placa, marca: m.marca, modelo: this.mmModelos(m.marca)[0], anio: 2024 + k, cobertura: cobs[0], casco: k ? 34990 : 30000 };
       cols.filter(c => c.cp).forEach(c => { row[c.key] = c.cp.tipo === 'sino' ? 'No' : c.cp.tipo === 'lista' && c.req ? ((c.cp.opciones || []).find(o => o.activa !== false) || {}).v || '' : ''; }); return row; };
-    ws.addRow(ex('PBA4521', 'Toyota', 0)); ws.addRow(ex('', 'Kia', 1));
+    ws.addRow(ex('PBA4521', 'TOYOTA', 0)); ws.addRow(ex('', 'KIA', 1));
     const L = key => ws.getColumn(key).letter;
-    ['casco', 'extras'].forEach(k => { ws.getColumn(k).numFmt = '#,##0.00'; });
+    ['casco'].forEach(k => { ws.getColumn(k).numFmt = '#,##0.00'; });
     // Una validación por columna (rango B2:B201): las fórmulas relativas se leen desde la primera celda del rango.
     const set = (key, dv) => ws.dataValidations.add(L(key) + '2:' + L(key) + LAST, Object.assign({ allowBlank: true, showErrorMessage: true, errorStyle: 'stop' }, dv));
     set('marca', { type: 'list', formulae: [CAT + '$D$2:$D$' + nM], errorTitle: 'Marca no válida', error: 'Elige una marca de la lista. Si no está, pídele al Administrador que la agregue en Catálogos maestros.' });
@@ -850,21 +905,31 @@ class Component extends DCLogic {
       if (x.tipo === 'sino') set(c.key, { type: 'list', formulae: ['"Sí,No"'], errorTitle: x.etiqueta, error: 'Elige Sí o No.' });
       else if (x.tipo === 'lista') { const o = (x.opciones || []).filter(q => q.activa !== false).map(q => q.v); if (o.length && o.join(',').length < 250 && !o.some(t => t.includes(','))) set(c.key, { type: 'list', formulae: ['"' + o.join(',') + '"'], errorTitle: x.etiqueta, error: 'Elige una opción de la lista.' }); }
       else if ((x.tipo === 'numero' || x.tipo === 'moneda') && v.min != null && v.max != null) set(c.key, { type: 'decimal', operator: 'between', formulae: [v.min, v.max], errorTitle: x.etiqueta, error: 'Ingresa un número entre ' + v.min + ' y ' + v.max + '.' }); });
+    if (SG && SG.hojaPlantilla && mX) { const k0 = mX.cols[0].k, kn = (mX.cols.find(c => c.t === 'Número') || {}).k, km = (mX.cols.find(c => c.t === 'Moneda') || {}).k, km2 = (mX.cols.find(c => /marca/i.test(c.l)) || {}).k, o = (a) => { const r = {}; Object.keys(a).forEach(k => { if (k && k !== 'undefined' && a[k] != null) r[k] = a[k]; }); return r; };
+      SG.hojaPlantilla(wb, { hoja: 'Extras', m: mX, ref: { l: 'Vehículo', ancho: 14, nota: 'La placa del vehículo (hoja Vehículos) o «Fila N» si no tiene placa.' }, listas: { [k0]: CAT + '$H$2:$H$' + nX }, notas: { [k0]: 'Elige un extra de la lista. Si no está, escribe Otro: … (por ejemplo «Otro: Spoiler trasero»).' },
+        ejemplos: [['PBA4521', o({ [k0]: xs[0] || 'Aros de aleación', [km2]: 'Enkei', [kn]: 4, [km]: 250 })], ['PBA4521', o({ [k0]: 'Otro: Spoiler trasero', [kn]: 1, [km]: 180.5 })], ['Fila 3', o({ [k0]: xs.find(x => /neblin/i.test(x)) || xs[1] || 'Neblineros' })]] }); } /* EX-0b2 · DEC-323: después de Vehículos */
     const cat = wb.addWorksheet('Catálogos', { views: [{ state: 'frozen', ySplit: 1 }] });
-    cat.columns = [{ header: 'Marca', width: 18 }, { header: 'Modelo', width: 30 }, { width: 4 }, { header: 'Marcas', width: 18 }, { width: 4 }, { header: 'Coberturas', width: 30 }];
+    cat.columns = [{ header: 'Marca', width: 18 }, { header: 'Modelo', width: 30 }, { width: 4 }, { header: 'Marcas', width: 18 }, { width: 4 }, { header: 'Coberturas', width: 30 }, { width: 4 }, { header: 'Extras', width: 28 }];
+    xs.forEach((x, i) => { cat.getCell(i + 2, 8).value = x; }); /* EX-0b2: catálogo Extras */
     pares.forEach((p, i) => { cat.getCell(i + 2, 1).value = p[0]; cat.getCell(i + 2, 2).value = p[1]; });
     marcas.forEach((mk, i) => { cat.getCell(i + 2, 4).value = mk.marca; });
     cobs.forEach((c, i) => { cat.getCell(i + 2, 6).value = c; });
-    [1, 2, 4, 6].forEach(n => { const c = cat.getCell(1, n); c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E7490' } }; });
+    [1, 2, 4, 6, 8].forEach(n => { const c = cat.getCell(1, n); c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E7490' } }; });
     const ins = wb.addWorksheet('Instrucciones'); ins.columns = [{ width: 110 }];
     const lines = ['Plantilla de carga masiva de vehículos · SIRIUS', '',
       '1. Completa una fila por vehículo en la hoja «Vehículos». Máximo 200 vehículos por archivo.',
       '2. Borra las 2 filas de ejemplo antes de subir el archivo. No cambies los encabezados ni el nombre de la hoja.',
-      '3. Placa: ABC1234 (auto) o AB123C (moto); se aceptan guiones, espacios y minúsculas, y se guarda sin guion. Déjala vacía si el vehículo es nuevo o está en trámite; en ese caso marca, modelo y año son obligatorios.',
-      '4. Marca y Modelo se eligen de las listas (hoja «Catálogos»); el modelo depende de la marca. Si no está, pídele al Administrador que lo agregue en Catálogos maestros.',
-      '5. Año entero entre 1980 y 2027. Cobertura: elige de la lista. Valor del casco y Extras: en dólares.']
+      '3. Placa: ABC1234 (auto) o AB123C (moto); se aceptan guiones, espacios y minúsculas, y se guarda sin guion. Déjala vacía si el vehículo es nuevo o está en trámite; en ese caso la marca y el año son obligatorios.',
+      '4. Marca (obligatoria): elígela de la lista (hoja «Catálogos», catálogo central de marcas). Modelo (opcional): elígelo de la lista de esa marca; si no lo tienes, déjalo vacío. Se aceptan mayúsculas o minúsculas y se guardan como en el catálogo. Si una marca o un modelo no está, pídele al Administrador que lo agregue en Catálogos maestros.',
+      '5. Año entero entre 1980 y 2027. Cobertura: elige de la lista. Valor del casco: en dólares (solo el casco; los extras van en la hoja «Extras»).']
       .concat(cols.filter(c => c.cp).map((c, i) => (6 + i) + '. ' + c.label + (c.req ? ' (obligatorio)' : ' (opcional)') + (c.cp.tipo === 'sino' ? ': Sí o No.' : '.') + (c.cp.ayuda ? ' ' + c.cp.ayuda : '')))
-      .concat(['', 'Los encabezados en azul oscuro son obligatorios; los de azul claro son opcionales.']);
+      .concat(['', 'Hoja «Extras» (opcional): una fila por extra, unida a su vehículo.',
+        '· Vehículo: la placa (por ejemplo PBA4521) o «Fila N» si el vehículo no tiene placa (N es su fila en la hoja Vehículos; el primer vehículo está en la fila 2).',
+        '· Extra: elige de la lista (hoja «Catálogos», catálogo de extras); si no está, escribe «Otro: …», por ejemplo «Otro: Spoiler trasero». Marca y Modelo son opcionales.',
+        '· Cantidad: número entero de 1 a 99; vacía cuenta como 1. Valor unitario: en dólares, 0 o más. «Valor total» se calcula solo (cantidad × valor unitario); no hace falta escribirlo.',
+        '· Todo es opcional, pero una fila con algún dato necesita su «Extra». Las filas vacías no se cargan.',
+        '· Ejemplo con 2 vehículos: en la hoja Vehículos, PBA4521 (TOYOTA · COROLLA CROSS) en la fila 2 y un KIA sin placa en la fila 3. En la hoja Extras: «PBA4521 · Aros de aleación · Enkei · 4 · 250», «PBA4521 · Otro: Spoiler trasero · 1 · 180,50» y «Fila 3 · Neblineros» (sin valor).',
+        '', 'Los encabezados en azul oscuro son obligatorios; los de azul claro son opcionales.']);
     lines.forEach((t, i) => { const c = ins.getCell(i + 1, 1); c.value = t; c.alignment = { wrapText: true, vertical: 'top' }; if (!i) c.font = { bold: true, size: 14 }; });
     const buf = await wb.xlsx.writeBuffer(), name = 'plantilla-carga-vehiculos.xlsx';
     const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -878,27 +943,29 @@ class Component extends DCLogic {
   }
   bulkVals(btn) {
     const b = this.state.bulk;
-    const checked = b && b.stage === 'preview' ? this.bulkCheck(b.rows) : [];
+    const checked = b && b.stage === 'preview' ? this.bulkCheck(b.rows, b.ext) : [], extErr = b && b.stage === 'preview' ? this.bulkUnirExtras(b.rows, b.ext).errores : [];
     const ok = checked.filter(x => !x.msg), bad = checked.filter(x => x.msg);
+    const exW = checked.filter(x => !x.msg && !x.hoja && this.money(x.v.extras) > 0).length, warnX = exW ? ['La columna «Extras» trae un monto: en ' + (exW === 1 ? '1 vehículo' : exW + ' vehículos') + ' se convierte en una fila «Otro: Extras sin detalle», cantidad 1 y valor unitario igual al monto. Detalla los extras en la hoja «Extras» o en el formulario del vehículo.'] : []; /* EX-0b · DEC-323 */
+    checked.filter(x => x.aviso).forEach(x => warnX.push('Fila ' + x.r.fila + ' (' + (x.v.sinPlaca ? 'sin placa' : x.v.placa) + '): ' + x.aviso + '.')); /* EX-0b2 */
     const close = () => this.setState({ bulk: null });
     return {
-      bulkOpen: !!b, closeBulk: close, bulkFileRef: this.bulkFileRef,
+      bulkOpen: !!b, closeBulk: close, bulkFileRef: this.bulkFileRef, bulkSize: b && b.stage === 'preview' ? 'xl' : 'lg', /* EX-0b3 · DEC-326: la vista previa usa el modal ancho */
       bulkUpload: !!b && b.stage === 'upload', bulkPreview: !!b && b.stage === 'preview',
       bulkDesc: b && b.stage === 'preview' ? 'Revisa la vista previa. Solo se agregarán las filas válidas; corrige las demás en el archivo y vuelve a subirlo.' : 'Agrega muchos vehículos a este caso con un archivo Excel.',
-      bulkFile: b ? b.file : '', bulkOkLabel: ok.length === 1 ? '1 fila válida' : ok.length + ' filas válidas', bulkHasErr: bad.length > 0, bulkErrLabel: bad.length === 1 ? '1 fila con error' : bad.length + ' filas con errores',
-      bulkErrors: bad.map(x => 'Fila ' + x.r.fila + ': ' + x.msg),
+      bulkFile: b ? b.file : '', bulkOkLabel: ok.length === 1 ? '1 fila válida' : ok.length + ' filas válidas', bulkHasErr: bad.length > 0 || extErr.length > 0, bulkErrLabel: !bad.length && extErr.length ? (extErr.length === 1 ? '1 error en la hoja Extras' : extErr.length + ' errores en la hoja Extras') : bad.length === 1 ? '1 fila con error' : bad.length + ' filas con errores', /* EX-0b3: sin «0 filas con errores» */
+      bulkErrors: extErr.concat(bad.map(x => 'Fila ' + x.r.fila + ': ' + x.msg)),
       bulkFileErr: !!b && (b.err || []).length > 0, bulkFileErrTitle: b ? 'No se pudo cargar ' + b.file : '', bulkFileErrs: b ? b.err || [] : [],
-      bulkHasWarn: !!b && b.stage === 'preview' && (b.warn || []).length > 0, bulkWarns: b ? b.warn || [] : [],
+      bulkHasWarn: !!b && b.stage === 'preview' && (b.warn || []).concat(warnX).length > 0, bulkWarns: b ? (b.warn || []).concat(warnX) : [],
       tplBusy: !!(this.state.tpl || {}).busy, tplLabel: (this.state.tpl || {}).busy ? 'Generando plantilla…' : 'Descargar plantilla',
       tplHasMsg: !!((this.state.tpl || {}).ok || (this.state.tpl || {}).err), tplMsg: (this.state.tpl || {}).err || ((this.state.tpl || {}).ok ? 'Plantilla descargada · ' + this.state.tpl.ok : ''), tplMsgColor: (this.state.tpl || {}).err ? 'var(--color-danger)' : 'var(--text-muted)',
-      bulkRows: checked.map(x => ({ fila: String(x.r.fila), title: x.v.sinPlaca ? [x.v.marca, x.v.modelo, x.v.anio].filter(Boolean).join(', ') || '—' : x.v.placa || '—', ws: x.v.sinPlaca ? 'normal' : 'nowrap', sub: [x.v.sinPlaca ? 'Sin placa' : [x.v.marca, x.v.modelo, x.v.anio].filter(Boolean).join(', ')].concat(this.bulkCp().filter(c => (x.v.cp || {})[c.clave]).map(c => c.etiqueta + ': ' + window.SIRIUS_CAMPOS.mostrar(c, this.cpParse(c, x.v.cp[c.clave])))).join(' · '), cobertura: x.v.cobertura || '—', total: this.vehTotal(x.v) ? this.usd(this.vehTotal(x.v)) : '—',
+      bulkRows: checked.map(x => ({ fila: String(x.r.fila), title: x.v.sinPlaca ? this.vehMma(x.v) || '—' : x.v.placa || '—', ws: x.v.sinPlaca ? 'normal' : 'nowrap', sub: [x.v.sinPlaca ? 'Sin placa' : this.vehMma(x.v)].concat(this.bulkCp().filter(c => (x.v.cp || {})[c.clave]).map(c => c.etiqueta + ': ' + window.SIRIUS_CAMPOS.mostrar(c, this.cpParse(c, x.v.cp[c.clave])))).concat((() => { const SG = window.SiriusGrilla, mX = this.extM({}), L = this.extFilas(x.v); return L.length && SG && mX ? ['Extras: ' + SG.resumenFilas(mX, L)] : []; })() /* EX-0b2 */).join(' · '), cobertura: x.v.cobertura || '—', total: this.vehTotal(x.v) ? this.usd(this.vehTotal(x.v)) : '—',
         result: x.msg ? 'Error' : x.dup ? 'Válida · caso ' + x.dup.id + ' en curso' : 'Válida', tone: x.msg ? 'danger' : x.dup ? 'warning' : 'success', bg: x.msg ? 'var(--color-danger-bg)' : '#FFFFFF' })),
       downloadTpl: () => this.downloadTpl(),
       pickBulkFile: () => this.bulkFileRef.current && this.bulkFileRef.current.click(),
       onBulkFile: (ev) => {
         const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
         const fail = (err) => this.setState({ bulk: { stage: 'upload', file: f.name, rows: [], err: [err], warn: [] } });
-        this.bulkParseFile(f).then(res => this.setState({ bulk: res.err.length ? { stage: 'upload', file: f.name, rows: [], err: res.err, warn: [] } : { stage: 'preview', file: f.name, rows: res.rows, err: [], warn: res.warn } }),
+        this.bulkParseFile(f).then(res => this.setState({ bulk: res.err.length ? { stage: 'upload', file: f.name, rows: [], err: res.err, warn: [] } : { stage: 'preview', file: f.name, rows: res.rows, ext: res.ext || [], err: [], warn: res.warn } }),
           e => fail(e && /^XLSX$/.test(e.message) ? 'No se pudo cargar el lector de Excel. Revisa tu conexión o sube el archivo en .csv.' : 'No se pudo leer el archivo. Revisa que sea un .xlsx, .xls o .csv válido.'));
       },
       bulkFooter: React.createElement(React.Fragment, null,
@@ -957,17 +1024,20 @@ class Component extends DCLogic {
         this.F('vehForm.sinPlaca', 'Vehículo sin placa (nuevo o en trámite)', 'check', { span: '1 / -1', after: () => this.setState({ placaSt: 'idle' }) }),
       ].concat(v.sinPlaca ? [] : [this.F('vehForm.placa', 'Placa', 'input', { req: true, upper: true, ph: 'ABC1234', help: 'Auto ABC1234 o moto AB123C; puedes escribirla con guion o espacios.', onBlur: () => this.lookupPlaca(), after: () => this.set('vehForm.ackDup', false) })], [
         this.F('vehForm.marca', 'Marca', 'combo', { req: true, ph: 'Busca la marca', options: this.mmMarcas().map(m => m.marca), noText: 'No hay marcas con ese nombre.', after: () => this.set('vehForm.modelo', '') }),
-        this.F('vehForm.modelo', 'Modelo', 'combo', { req: true, ph: this.mmMarca(v.marca) ? 'Busca el modelo' : 'Elige primero la marca', disabled: !this.mmMarca(v.marca), options: this.mmModelos(v.marca), noText: 'No hay modelos con ese nombre.', help: '¿No está? Pídele al Administrador que lo agregue en Catálogos maestros.' }), this.F('vehForm.anio', 'Año', 'input', { req: true, inputMode: 'numeric', ph: '2025' }),
+        this.F('vehForm.modelo', 'Modelo', 'combo', { req: false, ph: this.mmMarca(v.marca) ? 'Busca el modelo' : 'Elige primero la marca', disabled: !this.mmMarca(v.marca), options: this.mmModelos(v.marca), noText: 'No hay modelos con ese nombre.', help: 'Opcional: si no lo tienes, déjalo vacío.' }) /* EX-0b3 · DEC-326 */, this.F('vehForm.anio', 'Año', 'input', { req: true, inputMode: 'numeric', ph: '2025' }),
         this.cx() ? this.F('vehForm.tipoVeh', 'Tipo de vehículo', 'select', { options: this.TIPOS_VEH, help: '«Sin tipo»: se confirma en la inspección.' }) : null,
         this.F('vehForm.cobertura', 'Tipo de cobertura', 'select', { req: true, options: this.coberturas }),
         this.F('vehForm.casco', 'Valor del casco (' + window.SIRIUS_COMPANIA.moneda.codigo + ')', 'input', { req: true, money: true, inputMode: 'decimal' }),
-        this.F('vehForm.extras', 'Extras (' + window.SIRIUS_COMPANIA.moneda.codigo + ')', 'input', { money: true, inputMode: 'decimal' }),
-        this.F('vtotal', 'Total del vehículo', 'ro', { value: this.usd(this.vehTotal(v)), roSize: '20px' }),
       ].filter(Boolean)),
         hasStatus: s.placaSt === 'loading', loading: s.placaSt === 'loading', statusText: 'Consultando el servicio de placas…',
-        hasAlert: s.placaSt === 'notfound' && !v.sinPlaca, alertText: 'No se encontró la placa; ingresa marca, modelo y año manualmente.',
+        hasAlert: s.placaSt === 'notfound' && !v.sinPlaca, alertText: 'No se encontró la placa; ingresa la marca y el año manualmente (el modelo es opcional).',
         hasDup: !!dup, dupText: dup ? 'Ya existe el caso ' + dup.id + ' en curso para esta placa.' : '', dupPending: !!dup && !v.ackDup, dupAcked: !!dup && !!v.ackDup,
         onVerCaso: () => dup && this.props.onOpenCase && this.props.onOpenCase(dup.id), onAck: () => this.set('vehForm.ackDup', true) }];
+      { const m = this.extM(v), SG = window.SiriusGrilla; /* EX-0b · DEC-323: la tabla de Extras con la definición del formulario */
+        groups.push({ hid: 'ns-gvext', title: 'Extras', frame: '2px solid var(--cyan-300)', fields: [], hasGrilla: !!m, grId: 'ns-ext', grCampo: m ? m.def : null, grValores: this.extCeldas(v),
+          grOnChange: (filas) => this.patchD(x => { x.vehForm.extrasFilas = SG.aObjetos(m, filas); x.vehForm.extras = SG.total(m, filas, { defectos: true }) || ''; }),
+          grAgregar: 'Agregar extra', grTotalTxt: 'Valor de extras', grVacio: 'Sin extras. Usa «Agregar extra» para declarar aros, láminas, neblineros u otros.', grOblig: !!s.touched['vehForm.extrasG'], grNota: 'Todo opcional; la cantidad vacía vale 1.',
+          grConTotal: true, grCasco: this.usd(this.money(v.casco)), grExtras: this.usd(this.valorExtras(v)), grTotal: this.usd(this.vehTotal(v)) }); }
       const cpv = this.cpFields('vehForm.', 'riesgo', v.cp); if (cpv.length) groups.push({ hid: 'ns-gvcp', title: 'Datos adicionales del vehículo ' + (ix + 1), frame: '2px solid var(--cyan-300)', fields: cpv });
     }
     if (step === 3 && rg && !this.esEM(d)) {
@@ -999,7 +1069,7 @@ class Component extends DCLogic {
         aviso ? this.F('cxLugarConservar', 'Conservarla', 'boton', { btnLabel: 'Conservarla', variant: 'ghost', onBtn: () => this.setState({ lugarAviso: false }) }) : null,
         tengo ? this.F('lugar', 'Lugar de la inspección', 'lugar', { span: '1 / -1', opcional: true }) : null ].filter(Boolean) }]); }
       groups = groups.concat([{ hid: 'ns-gobs', title: 'Para la coordinación', fields: [this.F('cxModalidad', 'Modalidad sugerida', 'select', { options: this.MODALIDADES }), this.F('cxObs', 'Observaciones (opcional)', 'textarea', { span: '2 / -1', ph: 'Horario del cliente, acceso, persona que recibe…' })] }]); }
-    groups = groups.map(g => Object.assign({ frame: '1px solid var(--border-subtle)', hasBadge: false, badge: '', hasStatus: false, loading: false, statusText: '', hasAlert: false, alertText: '', hasInfo: false, infoText: '', hasDup: false, dupText: '', dupPending: false, dupAcked: false, onVerCaso: () => {}, onAck: () => {}, hasExtras: false, noExtras: false, extras: [], addExtra: () => {}, addExtraLabel: '', hasRamos: false }, g));
+    groups = groups.map(g => Object.assign({ frame: '1px solid var(--border-subtle)', hasBadge: false, badge: '', hasStatus: false, loading: false, statusText: '', hasAlert: false, alertText: '', hasInfo: false, infoText: '', hasDup: false, dupText: '', dupPending: false, dupAcked: false, onVerCaso: () => {}, onAck: () => {}, hasExtras: false, noExtras: false, extras: [], addExtra: () => {}, addExtraLabel: '', hasGrilla: false, grId: '', grCampo: null, grValores: [], grOnChange: () => {}, grAgregar: '', grTotalTxt: '', grVacio: '', grOblig: false, grNota: '', grConTotal: false, grCasco: '', grExtras: '', grTotal: '', hasRamos: false }, g));
     const q = s.ramoQ.trim().toLowerCase(), opts = this.ramosRG.filter(r => !q || r.toLowerCase().includes(q));
     const toggleRamo = (r) => this.patchD(x => { x.ramosSel = x.ramosSel.includes(r) ? x.ramosSel.filter(y => y !== r) : x.ramosSel.concat(r); });
     const ramosErrShow = !!(s.touched.ramos && errs.ramos);
@@ -1011,9 +1081,9 @@ class Component extends DCLogic {
       { title: 'Datos de la solicitud', edit: () => this.setState({ step: 1 }), editLabel: 'Editar datos de la solicitud', fields: [fv('Fecha y hora', this.fechaTxt(d.fechaSol || this.ahoraIso()), 1), fv('Broker', d.broker), fv('Correo APS', d.aps), fv('Orden de emisión', d.orden || 'Sin orden de emisión', 1), fv('Origen', s.bpmSt === 'found' ? 'BPM de Emisión' : 'Manual'), fv('Tipo de riesgo', d.tipoRiesgo)].concat([fv('Línea de negocio', d.lineaVeh)]).concat([fv('Tipo de solicitud', d.tipo)]).concat(this.cpReview(d.cp, 'caso', '')) },
       { title: 'Solicitante y asegurado', edit: () => this.setState({ step: 2 }), editLabel: 'Editar solicitante y asegurado', fields: [fv(d.mismo ? 'Solicitante y asegurado' : 'Solicitante', nm(d.sol)), fv('Identificación', d.sol.idType + ' ' + d.sol.idNum, 1), fv('Celular (WhatsApp)', d.sol.cel, 1), fv('Correo', d.sol.correo), fv('Ubicación', [d.sol.canton, d.sol.prov].filter(Boolean).join(', '))].concat(d.mismo ? [] : [fv('Asegurado', nm(d.ase)), fv('Identificación del asegurado', d.ase.idType + ' ' + d.ase.idNum, 1)]) },
       { title: 'Objeto a asegurar', edit: () => this.setState({ step: 3 }), editLabel: 'Editar objeto a asegurar', fields: veh
-        ? d.vehs.reduce((acc, v, i) => acc.concat([fv('Vehículo ' + (i + 1) + ' · ' + this.vehLabel(v), (v.sinPlaca ? 'Sin placa' : [v.marca, v.modelo, v.anio].join(', ')) + ' · ' + v.cobertura + ' · ' + this.usd(this.vehTotal(v)))], this.cpReview(v.cp, 'riesgo', 'Datos adicionales · vehículo ' + (i + 1))), []).concat([fv(d.vehs.length === 1 ? 'Total del caso · 1 vehículo' : 'Total del caso · ' + d.vehs.length + ' vehículos', this.usd(vehTotalAll), 1, 1)])
+        ? d.vehs.reduce((acc, v, i) => acc.concat([fv('Vehículo ' + (i + 1) + ' · ' + this.vehLabel(v), (v.sinPlaca ? 'Sin placa' : this.vehMma(v)) + ' · ' + v.cobertura + ' · Casco ' + this.usd(this.money(v.casco)) + ' · Extras ' + this.extResumen(v) + ' · Total ' + this.usd(this.vehTotal(v)))], /* EX-0b */ this.cpReview(v.cp, 'riesgo', 'Datos adicionales · vehículo ' + (i + 1))), []).concat([fv(d.vehs.length === 1 ? 'Total del caso · 1 vehículo' : 'Total del caso · ' + d.vehs.length + ' vehículos', this.usd(vehTotalAll), 1, 1)])
         : this.esEM(d) ? (() => { const ES = window.SiriusEquiposSolicitud, nb = (q) => Number(q.cantidad) || 1, N = d.eqs.reduce((a, q) => a + nb(q), 0); /* EQ-1: referencia y cantidad; datos que falten no se muestran; totales con «Sin suma» */
-          return d.eqs.map((q, i) => { const t = this.eqTotal(q), im = (q.implementos || []).length; return fv('Equipo ' + (i + 1) + ' · ' + (ES && ES.nombre ? ES.nombre(q) : [q.marca, q.modelo].join(' ')) + (nb(q) > 1 ? ' × ' + nb(q) : ''), [ES ? ES.tipoTxt(q) : q.tipo, String(q.referencia || '').trim() ? [q.marca, q.modelo].filter(Boolean).join(' ') : '', q.anio, q.serie ? 'Serie ' + q.serie : nb(q) > 1 ? 'Serie: se toma en la inspección' : '', im ? im + (im === 1 ? ' implemento' : ' implementos') : '', t == null ? 'Sin suma' : this.usd(t)].filter(Boolean).join(' · ')); })
+          return d.eqs.map((q, i) => { const t = this.eqTotal(q), im = ES && ES.implEnvio ? ES.implEnvio(q).length : (q.implementos || []).length; return fv('Equipo ' + (i + 1) + ' · ' + (ES && ES.nombre ? ES.nombre(q) : [q.marca, q.modelo].join(' ')) + (nb(q) > 1 ? ' × ' + nb(q) : ''), [ES ? ES.tipoTxt(q) : q.tipo, String(q.referencia || '').trim() ? [q.marca, q.modelo].filter(Boolean).join(' ') : '', q.anio, q.serie ? 'Serie ' + q.serie : nb(q) > 1 ? 'Serie: se toma en la inspección' : '', 'Suma ' + (q.suma != null && q.suma !== '' ? this.usd(this.money(q.suma)) : 'sin suma'), 'Implementos ' + (ES && ES.implResumen ? ES.implResumen(q) : im), 'Por unidad ' + (this.eqUnidad(q) == null ? 'sin suma' : this.usd(this.eqUnidad(q))), (nb(q) > 1 ? 'Total de los ' + nb(q) + ' equipos ' : 'Total ') + (t == null ? 'sin suma' : this.usd(t)) /* EX-0b2: «línea» solo para la línea de negocio */].filter(Boolean).join(' · ')); }) /* EX-0b */
             .concat([fv(N === 1 ? 'Total del caso · 1 equipo' : 'Total del caso · ' + N + ' equipos', this.eqTotalTxt(d.eqs), 1, 1)]); })()
         : [fv('Ubicación del bien', [d.ubic.tipoBien, d.ubic.dir, d.ubic.canton, d.ubic.prov].filter(Boolean).join(', '))].concat(d.ramosSel.map(r => fv(r, this.usd(this.ramoTotal(r)))), [fv(d.ramosSel.length === 1 ? 'Total del caso · 1 ramo' : 'Total del caso · ' + d.ramosSel.length + ' ramos', this.usd(rgTotal), 1, 1)]) },
     ];
@@ -1046,7 +1116,7 @@ class Component extends DCLogic {
       vehCount: String(d.vehs.length), formOpen: step === 3 && veh && !!d.vehForm, formOpenTip: step === 3 && veh && d.vehForm ? 'Guarda o cancela el vehículo en edición' : undefined, vehEmpty: !d.vehs.length && !d.vehForm,
       showSuggest: step === 3 && veh && d.manualAdds >= 10,
       vehCards: d.vehs.map((v, i) => { const dup = !v.sinPlaca && this.dupFor('placa', v.placa); const ed = editing === v.id; return {
-        n: String(i + 1), title: this.vehLabel(v), titleWs: v.sinPlaca ? 'normal' : 'nowrap', sub: v.sinPlaca ? 'Sin placa' : [v.marca, v.modelo, v.anio].join(', '), cobertura: v.cobertura, total: this.usd(this.vehTotal(v)),
+        n: String(i + 1), title: this.vehLabel(v), titleWs: v.sinPlaca ? 'normal' : 'nowrap', sub: v.sinPlaca ? 'Sin placa' : this.vehMma(v), cobertura: v.cobertura, total: this.usd(this.vehTotal(v)), casco: this.usd(this.money(v.casco)), extrasTxt: this.extResumen(v), /* EX-0b */
         hasNote: (!!dup && v.ackDup) || this.cpCampos('riesgo').some(x => s.touched['vehs.' + i + '.cp.' + x.clave] && this.cpErr(x, (v.cp || {})[x.clave])),
         noteColor: this.cpCampos('riesgo').some(x => s.touched['vehs.' + i + '.cp.' + x.clave] && this.cpErr(x, (v.cp || {})[x.clave])) ? 'var(--color-danger)' : 'var(--text-body)',
         note: [dup && v.ackDup ? 'Caso ' + dup.id + ' en curso · continuaste igual' : '', this.cpCampos('riesgo').filter(x => s.touched['vehs.' + i + '.cp.' + x.clave] && this.cpErr(x, (v.cp || {})[x.clave])).map(x => 'Falta ' + x.etiqueta).join(' · ')].filter(Boolean).join(' · '),

@@ -347,7 +347,7 @@ class Component extends DCLogic {
     else if (c.id === 'gruposramos') { const rs = ((this.state && this.state.reg && this.state.reg.ramos) || []).filter(x => x.grupo === r.nombre).map(x => x.nombre), F = window.SIRIUS_FLUJO; ids = L.filter(x => rs.includes(x.ramo) && !(F && F.estado(x.estado) && F.estado(x.estado).tipo === 'cierre') && !['Emitida', 'No emitida', 'Cancelado'].includes(x.estado)).map(x => x.id); }
     else if (c.id === 'eqcat') ids = (E.equipos || []).filter(v => p ? v.categoria === p.nombre && v.tipo === r.tipo : v.categoria === r.nombre).map(v => v.caso);
     else if (c.id === 'eqmarcas') ids = (E.equipos || []).filter(v => p ? this.mayus(v.marca) === this.mayus(p.marca) && this.mayus(v.modelo) === this.mayus(r.modelo) : this.mayus(v.marca) === this.mayus(r.marca)).map(v => v.caso); /* CT-1: catálogo en MAYÚSCULAS */
-    else if (c.id === 'marcas') ids = (E.vehiculos || []).filter(v => p ? v.marca === p.marca && v.modelo === r.modelo : v.marca === r.marca).map(v => v.caso);
+    else if (c.id === 'marcas') ids = (E.vehiculos || []).filter(v => p ? this.mayus(v.marca) === this.mayus(p.marca) && this.mayus(v.modelo) === this.mayus(r.modelo) : this.mayus(v.marca) === this.mayus(r.marca)).map(v => v.caso); /* EX-0b3 · DEC-326: catálogo central en MAYÚSCULAS */
     else if (c.id === 'ciiu') { const RGc = ((window.SIRIUS_INFORMES_RG || {}).casos || {}); ids = L.filter(x => { const vs = (x.informe && x.informe.valores) || (RGc[x.id] && RGc[x.id].informe && RGc[x.id].informe.valores) || {}; const v = Array.isArray(vs) ? vs.filter(z => z.clave === 'rg_gen_ciiu') : vs.rg_gen_ciiu; return !!v && JSON.stringify(v).indexOf(r.codigo) >= 0; }).map(x => x.id); }
     return ids.filter((x, i) => ids.indexOf(x) === i && rec(x));
   }
