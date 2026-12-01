@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/tokens/components.css">
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/styles.css">
 <script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="sirius-motivo.js"></script>
-<script src="sirius-fecha.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script><script src="sirius-grilla.js"></script>
+<script src="sirius-fecha.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script><script src="sirius-vis.js"></script><script src="sirius-grilla.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-ejemplo.js"></script><script src="datos-presencial.js"></script><script src="datos-equipo-maquinaria.js"></script><script src="sirius-equipos.js"></script><script src="datos-autoinspeccion.js"></script><script src="sirius-autoinspeccion.js"></script><script src="sirius-ayuda-vin.js"></script><script src="sirius-portal-cliente.js"></script><script src="datos-flujo.js"></script><script src="datos-agenda-liquidaciones.js"></script><script src="datos-red.js"></script><script src="sirius-red-fuente.js"></script><script src="sirius-agenda.js"></script><script src="datos-portal-cliente.js"></script><script src="sirius-portal-caso.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
 </helmet>
@@ -381,7 +381,8 @@
 <section aria-labelledby="fp-vis" style="display:flex;flex-direction:column;gap:10px">
 <h4 id="fp-vis" style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Visibilidad condicional</h4>
 <x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Switch" checked="{{ fp.visOn }}" on-change="{{ fp.onVisToggle }}" unavailable-reason="{{ fp.visWhy }}" label="Mostrar solo si se cumple una condición" hint-size="300px,24px"></x-import>
-<sc-if value="{{ fp.visOn }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr);align-items:center;gap:8px"><select aria-describedby="fm-ro-note" aria-label="Campo de la condición" key="{{ fp.visK }}" defaultValue="{{ fp.visK }}" onChange="{{ fp.onVisK }}" disabled="{{ fp.ro }}" style="width:100%;height:36px;padding:0 6px;border:1.5px solid var(--input-outlined-border);border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:13px;color:var(--text-strong)"><sc-for list="{{ fp.visCands }}" as="c" hint-placeholder-count="4"><option value="{{ c.v }}">{{ c.l }}</option></sc-for></select><span style="font-size:13px;color:var(--text-muted)">=</span><select aria-describedby="fm-ro-note" aria-label="Valor de la condición" key="{{ fp.visV }}" defaultValue="{{ fp.visV }}" onChange="{{ fp.onVisV }}" disabled="{{ fp.ro }}" style="width:100%;height:36px;padding:0 6px;border:1.5px solid var(--input-outlined-border);border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:13px;color:var(--text-strong)"><sc-for list="{{ fp.visVals }}" as="o" hint-placeholder-count="2"><option value="{{ o }}">{{ o }}</option></sc-for></select></div></sc-if>
+<sc-if value="{{ fp.visOn }}" hint-placeholder-val="{{ false }}"><div style="display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr);align-items:center;gap:8px"><select aria-describedby="fm-ro-note" aria-label="Campo de la condición" key="{{ fp.visK }}" defaultValue="{{ fp.visK }}" onChange="{{ fp.onVisK }}" disabled="{{ fp.ro }}" style="width:100%;height:36px;padding:0 6px;border:1.5px solid var(--input-outlined-border);border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:13px;color:var(--text-strong)"><sc-for list="{{ fp.visCands }}" as="c" hint-placeholder-count="4"><option value="{{ c.v }}">{{ c.l }}</option></sc-for></select><sc-if value="{{ fp.visUno }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;color:var(--text-muted)">=</span><select aria-describedby="fm-ro-note" aria-label="Valor de la condición" key="{{ fp.visV }}" defaultValue="{{ fp.visV }}" onChange="{{ fp.onVisV }}" disabled="{{ fp.ro }}" style="width:100%;height:36px;padding:0 6px;border:1.5px solid var(--input-outlined-border);border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:13px;color:var(--text-strong)"><sc-for list="{{ fp.visVals }}" as="o" hint-placeholder-count="2"><option value="{{ o }}">{{ o }}</option></sc-for></select></sc-if><sc-if value="{{ fp.visMulti }}" hint-placeholder-val="{{ false }}"><span style="grid-column:2 / 4;font-size:13px;color:var(--text-muted)">es uno de</span></sc-if></div></sc-if>
+<sc-if value="{{ fp.visMulti }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Valores de la condición (es uno de)" data-vis-multi style="display:flex;flex-wrap:wrap;gap:8px 18px;padding:10px 12px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface-subtle)"><sc-for list="{{ fp.visChecks }}" as="o" hint-placeholder-count="4"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Checkbox" checked="{{ o.on }}" on-change="{{ o.toggle }}" unavailable-reason="{{ o.why }}" label="{{ o.l }}" hint-size="140px,24px"></x-import></sc-for></div></sc-if>
 <span style="font-size:12px;color:var(--text-muted)">{{ fp.visNote }}</span>
 </section>
 <section aria-labelledby="fp-beh" style="display:flex;flex-direction:column;gap:10px">
@@ -1034,6 +1035,12 @@ class Component extends DCLogic {
         if (!v5.steps.some(x => x.id === id)) v5.steps.splice(last + 1, 0, { id, group: 'Exteriores', name: 'Tanque de combustible', req: { P: true, V: true, A: false, D: false }, min: 1, max: 1, rep: false, ex: [], feeds: [], link: '', guide: 'Libre · tanque de combustible' });
         const na = v5.pasosNoAplica; v5.tipos.filter(t => t !== 'camioneta').forEach(t => { na[t] = (na[t] || []).filter(x => x !== id).concat([id]); });
         Object.assign(out, { view: 'editor', fid: 'f1', vn: 5, sec: null, tab: 1, step: id, dirty: true, mapaCambios: 1, mapaEsc: { mod: 'P', tipo: 'camioneta', sel: id }, live: 'Tanque de combustible: solo para Camioneta' }); } }
+    // Etapa T-2c · DEC-328 · formmostrarsilista (aquí llega como «mostrarsilista»): Vehículos livianos v5 (borrador) con el campo de sistema «Tipo de vehículo inspeccionado» (como en la vigente) y
+    // «Número de ejes», que solo se muestra y es obligatorio si ese tipo es uno de Motocicleta o Camión o pesado (vis.v con lista).
+    if (e === 'mostrarsilista') { /* escena formmostrarsilista del Back-office (le quita «form») */ const f1 = s.forms.find(x => x.id === 'f1'), v5 = f1 && f1.versions.find(x => x.n === 5), vg = f1 && this.vigente(f1), TF = window.SIRIUS_TIPOS_FORMULARIO;
+      if (v5 && TF && TF.campoSistema) { const sec = v5.secs.find(sc => sc.fields.some(x => x.key === 'veh_tipo_carroceria')); if (sec && !sec.fields.some(x => x.key === 'veh_tipo_inspeccion')) { const i = sec.fields.findIndex(x => x.key === 'veh_tipo_carroceria');
+          sec.fields.splice(i + 1, 0, JSON.parse(JSON.stringify(TF.campoSistema)), Object.assign(this.fld(sec.id, 'Número de ejes', 'Número', { key: 'veh_numero_ejes', req: 'PVA', help: 'Ejes del vehículo, incluido el delantero.', min: 1, max: 9 }), { vis: { k: 'veh_tipo_inspeccion', v: ['Motocicleta', 'Camión o pesado'] } })); }
+        if (sec) Object.assign(out, { view: 'editor', fid: 'f1', vn: 5, sec: sec.id, fld: 'veh_numero_ejes', open: { [sec.id]: true }, tab: 0, irA: 'fp-vis' }); } }
     if (e === 'mapasinubicar') { const v5 = ((s.forms.find(x => x.id === 'f1') || {}).versions || []).find(x => x.n === 5); if (v5) v5.mapaPos = { sedan: { identificacion_numero_motor: null } }; }
     if (e === 'mapaguia') { const f2 = s.forms.find(x => x.id === 'f2'), vg = f2 && (f2.versions.find(x => x.estado === 'Vigente') || f2.versions[f2.versions.length - 1]);
       if (vg) { const n = Math.max(...f2.versions.map(x => x.n)) + 1, nv = JSON.parse(JSON.stringify(vg)); Object.assign(nv, { n, estado: 'Borrador', desde: '', vigenteDesde: '', motivo: '', informes: 0, enCurso: 0, log: [], mod: '2026-10-18', by: 'Andrea Salazar' });
@@ -1261,12 +1268,28 @@ class Component extends DCLogic {
   // Etapa C2-12 · configuración viva (DEC-187): cada versión guarda su estado («Borrador», «Vigente» o «Retirada»; «Programada» mientras espera su
   // fecha), vigenteDesde y motivo; solo una «Vigente» por plantilla. Contrato: la app y los portales usan solo la versión «Vigente»; un borrador nunca se
   // usa fuera de Formularios. Las versiones usadas por casos no se eliminan, solo se retiran; los casos en curso conservan la suya.
+  // T-2c-2 · DEC-328: una sola puerta para toda versión que llega (de la base, de la conexión simulada o de los datos del prototipo): si le faltan «ext» (umbrales y
+  // prioridad de la extracción), «auto» (autoinspección), «log», «secs» o «steps», se completan por omisión para que la pantalla nunca falle. Lo completado no se publica
+  // como cambio: la versión guarda en `_om` lo que había (null si no existía) y cómo quedó al completarse; pubDatos devuelve lo original si el usuario no lo tocó.
+  verCompleta(v) { if (!v || typeof v !== 'object') return v; const om = {}, J = (x) => JSON.stringify(x), esO = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+    const lleno = (k, def, esLista) => { const ant = v[k], ok = esLista ? Array.isArray(ant) : esO(ant); if (ok && (esLista || Object.keys(def).every(c => ant[c] != null && (!Array.isArray(def[c]) || Array.isArray(ant[c]))))) return;
+      const nuevo = esLista ? [] : Object.assign(this.clone(def), esO(ant) ? this.clone(ant) : {}); if (!esLista) Object.keys(def).forEach(c => { if (nuevo[c] == null || (Array.isArray(def[c]) && !Array.isArray(nuevo[c]))) nuevo[c] = this.clone(def[c]); });
+      om[k] = { orig: ant === undefined ? null : this.clone(ant) }; v[k] = nuevo; om[k].lleno = J(nuevo); };
+    lleno('ext', { hi: 90, lo: 60, prio: this.PRIO.slice() }); lleno('auto', { flow: [], sel: [], vig: '', rec: '', ret: '' }); lleno('log', [], true); lleno('secs', [], true); lleno('steps', [], true);
+    // Dentro de cada paso y cada campo también se completa lo que la pantalla lee (la base entrega los pasos sin «feeds», por ejemplo).
+    const lista = (k, fn) => { const a = v[k]; if (!Array.isArray(a) || !a.length) return; const b = a.map(fn); if (J(b) !== J(a)) { om[k] = { orig: this.clone(a), lleno: J(b) }; v[k] = b; } };
+    const arr = (x) => Array.isArray(x) ? x : [], obj = (x, d) => esO(x) ? x : d;
+    lista('steps', (s0) => { const s1 = esO(s0) ? this.clone(s0) : { id: String(s0) }; s1.ex = arr(s1.ex); if (!Array.isArray(s1.feeds)) s1.feeds = Array.from(new Set([].concat(...s1.ex.map(e => this.EXMAP[e] || []), arr(s1.feedsX)))); s1.req = obj(s1.req, {}); if (s1.link == null) s1.link = ''; if (s1.rep == null) s1.rep = false; if (s1.min == null) s1.min = 1; if (s1.max == null) s1.max = 1; if (s1.vis === undefined) s1.vis = null; if (s1.group == null) s1.group = ''; if (s1.name == null) s1.name = s1.id; return s1; });
+    lista('secs', (c0) => { const c1 = esO(c0) ? this.clone(c0) : { id: String(c0), label: String(c0) }; c1.fields = arr(c1.fields).map(f0 => { const f1 = esO(f0) ? f0 : { key: String(f0), label: String(f0) }; f1.req = obj(f1.req, {}); f1.by = obj(f1.by, {}); f1.src = arr(f1.src); if (f1.type == null) f1.type = 'Texto'; return f1; }); return c1; });
+    if (Object.keys(om).length) v._om = Object.assign(v._om || {}, om); return v; }
+  // pubDatos: quita `_om` y devuelve lo que traía la versión en lo que no se tocó (si el usuario cambió «ext» o «auto», se publica lo nuevo).
+  verSinOmision(v) { if (!v || !v._om) return v; const o = Object.assign({}, v), om = v._om; delete o._om; Object.keys(om).forEach(k => { if (JSON.stringify(o[k]) === om[k].lleno) { if (om[k].orig === null) delete o[k]; else o[k] = this.clone(om[k].orig); } }); return o; }
   verNorm(forms) { const E = window.SIRIUS_EJEMPLO || {}, usos = (E.vehiculos || []).concat(E.equipos || []);
-    forms.forEach(f => { const vgs = f.versions.filter(v => v.estado === 'Vigente').sort((a, b) => b.n - a.n); vgs.slice(1).forEach(v => { v.estado = 'Retirada'; });
+    forms.forEach(f => { f.versions.forEach(v => this.verCompleta(v)); const vgs = f.versions.filter(v => v.estado === 'Vigente').sort((a, b) => b.n - a.n); vgs.slice(1).forEach(v => { v.estado = 'Retirada'; });
       f.versions.forEach(v => { if (v.estado === 'Dada de baja') v.estado = 'Retirada'; v.vigenteDesde = v.estado === 'Borrador' ? '' : (v.vigenteDesde || v.desde || '');
         if (v.motivo == null) { const l = (v.log || []).filter(x => x.reason).pop(); v.motivo = l ? l.reason : ''; } v.enCurso = usos.filter(x => x.formulario === f.name + ' v' + v.n).length; }); this.ayNorm(f); });
     return forms; }
-  pubDatos(forms, cambio, hist) { return { publicadoEn: this.nowStr(), publicadoPor: this.user(), historial: this.clone((hist || this.state.hist || []).slice(0, 200)), formularios: forms.map(f => Object.assign({}, f, { versions: f.versions.map(v => Object.assign({}, v, { estado: v.estado, vigenteDesde: v.vigenteDesde || '', motivo: v.motivo || '' }, this.cfgV(f, v))) })), /* P-6e-1: cada versión con modalidades, criteriosA y documentos */
+  pubDatos(forms, cambio, hist) { return { publicadoEn: this.nowStr(), publicadoPor: this.user(), historial: this.clone((hist || this.state.hist || []).slice(0, 200)), formularios: forms.map(f => Object.assign({}, f, { versions: f.versions.map(v0 => { const v = this.verSinOmision(v0); return Object.assign({}, v, { estado: v.estado, vigenteDesde: v.vigenteDesde || '', motivo: v.motivo || '' }, this.cfgV(f, v)); }) })), /* P-6e-1: cada versión con modalidades, criteriosA y documentos */
     vigentes: forms.reduce((o, f) => { const vg = this.vigente(f); o[f.id] = vg ? vg.n : null; return o; }, {}), eliminados: ((this.state && this.state.eliminados) || []).slice(), contrato: 'La app y los portales usan solo la versión «Vigente» de cada plantilla; un borrador nunca se usa fuera de Formularios.', cambio }; }
   quedaPublicado(datos) { const X = window.SIRIUS_CONEXION; if (X && X.activo === true) { window.SIRIUS_FORMULARIOS = JSON.parse(JSON.stringify(datos)); this.setState({ deBase: true, basePub: { en: datos.publicadoEn, por: datos.publicadoPor } }); } } // C2-13: con { ok: true } lo publicado queda en window.SIRIUS_FORMULARIOS; con { ok: false } no cambia
   pubBase(f, n, accion, motivo, prev, aviso, formsPub) { const SP = window.SiriusPublicar; if (!SP || !SP.activo()) return;
@@ -1759,7 +1782,7 @@ class Component extends DCLogic {
     const choice = ['Sí/No', 'Opción única', 'Opción múltiple'].includes(x.type);
     const visF = x.vis ? this.findF(v, x.vis.k) : null;
     const notes = [];
-    if (x.vis) notes.push('Visible si ' + (visF ? visF.f.label : x.vis.k) + ' = ' + x.vis.v);
+    if (x.vis) notes.push('Visible si ' + (visF ? visF.f.label : x.vis.k) + (Array.isArray(x.vis.v) ? ' es uno de ' + x.vis.v.join(', ') : ' = ' + x.vis.v)); /* T-2c */
     if (x.locked) notes.push('Bloqueado para el inspector');
     if (x.ui === 'switch') notes.push('Presentación: switch de tres estados');
     if (x.src.length && !x.vis) notes.push('Precarga: ' + x.src.join(' › '));
@@ -1882,7 +1905,7 @@ class Component extends DCLogic {
     const st = this.state, r = this.findF(v, key), x = r.f, u = this.usesOf(x, v);
     const numeric = ['Número', 'Moneda'].includes(x.type), textual = x.type === 'Texto';
     const optT = ['Catálogo', 'Opción única', 'Opción múltiple'];
-    const visCands = this.all(v).filter(y => y.key !== x.key && ['Sí/No', 'Opción única', 'Catálogo'].includes(y.type));
+    const visCands = this.all(v).filter(y => y.key !== x.key && ['Sí/No', 'Opción única', 'Catálogo', 'Lista'].includes(y.type)); /* T-2c: también Lista */
     const visF = x.vis ? this.findF(v, x.vis.k) : null;
     const optsOf = (y) => y.type === 'Sí/No' ? ['Sí', 'No'] : y.opts;
     const set = (p) => this.setF(x.key, p);
@@ -1936,7 +1959,11 @@ class Component extends DCLogic {
       numeric, min: String(x.min), max: String(x.max), onMin: (e) => set({ min: e.target.value }), onMax: (e) => set({ max: e.target.value }),
       textual, fmt: x.fmt, fmts: this.FMT, onFmt: (e) => set({ fmt: e.target.value }), lmax: String(x.lmax), onLmax: (e) => set({ lmax: e.target.value }),
       hasVal: numeric || textual, noVal: !(numeric || textual),
-      visOn: !!x.vis, visDis: ro || x.core, visWhy: ro ? this.roWhyOf(v) : x.core ? 'Los campos de Integración BPM no se pueden ocultar.' : undefined, visNote: x.core ? 'Los campos de Integración BPM no se pueden ocultar.' : 'Muestra el campo solo cuando se cumple la condición.',
+      visOn: !!x.vis, visDis: ro || x.core, visWhy: ro ? this.roWhyOf(v) : x.core ? 'Los campos de Integración BPM no se pueden ocultar.' : undefined, visNote: x.core ? 'Los campos de Integración BPM no se pueden ocultar.' : x.vis && window.SiriusVis ? window.SiriusVis.texto(x.vis, visF ? visF.f.label : x.vis.k) + ' Un campo oculto no es obligatorio.' : 'Muestra el campo solo cuando se cumple la condición.',
+      /* T-2c · DEC-328: si el campo de la condición es Catálogo o Lista, «es uno de» con casillas (vis.v texto si hay uno, lista si hay varios) */
+      visMulti: !!visF && ['Catálogo', 'Lista'].includes(visF.f.type), visUno: !(visF && ['Catálogo', 'Lista'].includes(visF.f.type)),
+      visChecks: visF && ['Catálogo', 'Lista'].includes(visF.f.type) ? (() => { const sel = window.SiriusVis ? window.SiriusVis.lista(x.vis) : [].concat(x.vis.v); return optsOf(visF.f).map((o, i) => { const on = sel.indexOf(String(o)) >= 0, solo = on && sel.length === 1;
+        return { id: 'fp-vis-' + i, l: o, on, dis: ro || solo, why: ro ? this.roWhyOf(v) : solo ? 'Deja al menos un valor marcado' : undefined, toggle: (val) => { if (ro || (solo && !val)) return; const L = optsOf(visF.f).filter(z => z === o ? val : sel.indexOf(String(z)) >= 0); set({ vis: Object.assign({}, x.vis, { v: L.length === 1 ? L[0] : L }) }); } }; }); })() : [],
       onVisToggle: (val) => { const c = visCands[0]; set({ vis: val && c ? { k: c.key, v: optsOf(c)[0] } : null }); },
       visCands: visCands.map(y => ({ v: y.key, l: y.label })), visK: x.vis ? x.vis.k : '',
       onVisK: (e) => { const y = this.findF(v, e.target.value).f; set({ vis: { k: y.key, v: optsOf(y)[0] } }); },
@@ -2053,7 +2080,7 @@ class Component extends DCLogic {
         feeds: sel.feeds.filter(k => this.findF(v, k)).map(k => ({ l: label(k), k, remove: () => set(s => ({ feeds: s.feeds.filter(x => x !== k) })), aria: 'Quitar ' + label(k) })),
         noFeeds: !sel.feeds.filter(k => this.findF(v, k)).length,
         feedAvail: all.filter(x => !sel.feeds.includes(x.key)).map(x => ({ v: x.key, l: x.label })), onAddFeed: (e) => { const k = e.target.value; if (k) set(s => ({ feeds: s.feeds.concat(k) })); },
-        hasLink: !!sel.link || !!sel.vis, linkTxt: sel.vis ? 'Solo se muestra y es obligatorio si «' + label(sel.vis.k) + '» es ' + sel.vis.v + '.' : sel.link ? 'Cada foto se vincula a una fila de la grilla «' + label(sel.link) + '».' + (sel.link === 'veh_averias' ? ' La foto marcada señala el daño de esa fila.' : '') : '',
+        hasLink: !!sel.link || !!sel.vis, linkTxt: sel.vis ? (window.SiriusVis ? window.SiriusVis.texto(sel.vis, label(sel.vis.k)) : '') /* T-2c */ : sel.link ? 'Cada foto se vincula a una fila de la grilla «' + label(sel.link) + '».' + (sel.link === 'veh_averias' ? ' La foto marcada señala el daño de esa fila.' : '') : '',
         onDelete: () => { const nm = sel.name; this.upd(vv => { vv.steps = vv.steps.filter(s => s.id !== sel.id); vv.auto.sel = vv.auto.sel.filter(id => id !== sel.id); }, { step: null }); this.toast('Paso «' + nm + '» eliminado'); },
         canDel: !ro,
         // Etapa LP-4 · DEC-313: «Lectura automática» (lector, mapeo y valores fijos del paso). La propiedad «lectura» solo cambia cuando la persona cambia algo aquí.
@@ -2106,7 +2133,7 @@ class Component extends DCLogic {
   prevVals(v) {
     const st = this.state, M = st.pvMod, modL = (this.MODS.find(m => m[0] === M) || [])[1];
     const ans = { veh_telemetria: 'No', veh_satelital: 'No', veh_blindaje: 'No', veh_conductor_habitual: 'Es el asegurado', veh_decision_inspector: '', veh_modalidad_realizada: modL };
-    const vis = (x) => !x.vis || ans[x.vis.k] === x.vis.v;
+    const vis = (x) => !window.SiriusVis || window.SiriusVis.cumple(x.vis, ans); /* T-2c · DEC-328: «Mostrar si» con texto o lista */
     let hidden = 0, missing = 0;
     const secs = v.secs.map(s => {
       const fs = s.fields.filter(x => { const ok = vis(x); if (!ok) hidden++; return ok; });

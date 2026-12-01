@@ -12,7 +12,7 @@
 <script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script><script src="sirius-motivo.js"></script><script src="datos-salida-rg.js"></script><style>.irg-gal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}@media (min-width:1700px){.irg-gal{grid-template-columns:repeat(6,minmax(0,1fr))}}@media (max-width:1099px){.irg-gal{grid-template-columns:repeat(2,minmax(0,1fr))}}.irg-obs2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}</style>
 <script src="datos-catalogo-ciiu.js"></script>
 <script src="datos-informe-rg.js"></script>
-<script src="motor-calificacion.js"></script>
+<script src="sirius-vis.js"></script><script src="motor-calificacion.js"></script>
 <style>a{color:var(--text-link)}a:hover{opacity:.8}</style>
 </helmet>
 <div style="display:flex;flex-direction:column;gap:16px;min-width:0;font-family:var(--font-brand)">
@@ -264,7 +264,7 @@ class Component extends DCLogic {
   has(v) { return !!v && v.valor !== null && v.valor !== undefined && v.valor !== '' && !(Array.isArray(v.valor) && !v.valor.length); }
   st(v) { if (!v) return 'vacio'; const o = v.origen || {}; if (o.tipo === 'No aplica') return 'final'; if (o.tipo === 'No visible' || o.tipo === 'No consultado') return 'vacio'; if (o.tipo === 'Grilla') return 'final'; if (o.estado === 'Por confirmar') return this.has(v) ? 'pc' : 'vacio'; if (o.tipo === 'Redacción' && (o.estado === 'Propuesto por IA' || o.estado === 'Descartado')) return 'vacio'; return this.has(v) ? 'final' : 'vacio'; }
   pcOf(v) { if (!v) return 0; const o = v.origen || {}; if (o.tipo === 'Grilla') { let n = (o.estadoPorFila || []).filter(x => x === 'Por confirmar').length; Object.values(o.columnas || {}).forEach(c => { if (c.porFila) n += Object.values(c.porFila).filter(z => z.estado === 'Por confirmar').length; else if (c.estado === 'Por confirmar') n++; }); return n; } return o.estado === 'Por confirmar' && this.has(v) ? 1 : 0; }
-  visOk(c, inst) { if (!c.vis) return true; const v = this.visV(c.vis.k, inst), x = v ? v.valor : undefined; if (c.vis.op === '≠') return x !== c.vis.v; return Array.isArray(x) ? x.includes(c.vis.v) : x === c.vis.v; }
+  visOk(c, inst) { if (!c.vis) return true; const v = this.visV(c.vis.k, inst), x = v ? v.valor : undefined; return window.SiriusVis.cumple(c.vis, { [c.vis.k]: x }); } /* T-2c · DEC-328: SiriusVis (texto o lista; op ≠) */
   // Campos que evalúan las políticas activas para los ramos y el giro del caso; un cálculo se sustituye por las claves de las que depende (dep).
   polReq() { if (this._pr) return this._pr; const X = this.X(), E = this.E(), ramos = X ? X.caso.ramos.map(r => r.ramo) : [], giro = X ? X.caso.giro : '', F = {}, out = new Set();
     Object.values(this.MM()).forEach(m => (m.estructura || []).forEach(s => (s.campos || []).forEach(c => { F[c.k] = c; })));

@@ -211,7 +211,7 @@ class Component extends DCLogic {
     if (e === 'catrecomagregar') { const q0 = this.recLista().find(x => x.estado === 'Pendiente' && x.campo === 'veh_marca') || this.recLista().find(x => x.estado === 'Pendiente'); if (q0) s.modal = this.mkRecModal('recadd', q0, 'La lectura automática encontró esta marca en la matrícula de varios casos.', reg); }
     if (e === 'equiposcat') open('eqvrn');
     if (e === 'catpaises') open('paises'); if (e === 'cateqmarcas') open('eqmarcas'); // CT-1 · DEC-308
-    if (e === 'siluetas' || e === 'siluetaszonas') open('siluetas');
+    if (e === 'siluetas' || e === 'siluetaszonas' || e === 'tiponuevo') open('siluetas'); /* T-2c: tiponuevo abre la pestaña «Tipos» */
     if (e === 'extrascat') { open('extras'); const CR = { sedan: 'Sedán', suv: 'SUV o Jeep', camioneta: 'Camioneta', moto: 'Moto' }; if (this.props.carroceria) s.exCarr = CR[this.props.carroceria] || this.props.carroceria; } // etapa 12d-1d: desde Formularios › Autoinspección con la carrocería elegida
     if (e === 'cxnuevaramos') open('ramos'); // P-6f: la marca «Requiere inspección»
     if (e === 'catalogoramos') { open('ramos'); s.panel = this.mkPanel(s, 'ramos', 'edit', reg.ramos.find(r => r.nombre === 'Incendio y líneas aliadas').id); }

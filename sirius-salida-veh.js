@@ -137,6 +137,10 @@
       extras: [] /* como Informe con la conexión: la grilla de extras sale de las respuestas (extManual); los de la solicitud no se repiten */, accesorios: rbD.valorExtras,
       informe: { estado: INF_EQ(inf0 && inf0.estado), inspeccion: isoTxt(autoI && inf0 && inf0.enviadoEn ? inf0.enviadoEn : (vis.llegada || vis.inicio || '')), carga: isoTxt(inf0 && inf0.enviadoEn), campos: IC, grillas: G } }; /* P-1c5: en autoinspección, la hora del envío del cliente */
     const ctx = contextoDe(v, String(ref), ov, c.id, asegurado || c.asegurado || '');
+    /* T-2c · DEC-328: como el informe, la plantilla suma de la versión publicada «Tipo de vehículo inspeccionado» y los campos que dependen de él («Mostrar si … es uno de»), con su valor del informe */
+    if (TPv && window.SiriusVis && window.SiriusVis.conCamposTipo) { const pub = [].concat(...Object.keys(TPv.campos || {}).map(s0 => TPv.campos[s0] || [])), T2 = window.SiriusVis.conCamposTipo(ctx.T, pub);
+      if (T2 !== ctx.T) { const ant = new Set([].concat(...Object.keys(ctx.T.campos || {}).map(s0 => (ctx.T.campos[s0] || []).map(f => f.k)))); ctx.T = T2;
+        [].concat(...Object.keys(T2.campos).map(s0 => T2.campos[s0])).filter(f => !ant.has(f.k)).forEach(f => { const r0 = ((inf0 || {}).respuestas || {})[f.k], x = r0 && typeof r0 === 'object' && 'valor' in r0 ? r0.valor : r0; if (x != null && x !== '' && (ctx.val[f.k] == null || ctx.val[f.k] === '')) ctx.val[f.k] = x; }); } }
     // Trazabilidad (eventos[caso]): solicitud, inicio de la inspección, envío del informe, calificación y emisión, con fecha y hora.
     const ev = ((X.eventos || {})[c.id] || []).slice().reverse(), pl = ctx.placa || '', deVeh = (e) => RS.length < 2 || [pl, String(ref)].some(q => q && String(e.detalle || '').indexOf(q) >= 0);
     const busca = (re0, veh) => { const e = ev.find(x => x && re0.test(String(x.accion || '')) && (!veh || deVeh(x))); return e ? isoTxt(e.hora) : ''; };
@@ -336,7 +340,7 @@
     const T = ctx.T || {}, campos = T.campos || {}, def = {}; Object.keys(campos).forEach(s => (campos[s] || []).forEach(f => { def[f.k] = Object.assign({ sec: s }, f); }));
     const esInf = id === 'informe', val = ctx.val, R = ctx.res, POL = S.polaridad || {};
     const lab = (k) => (def[k] || {}).l || k;
-    const visible = (k) => { const f = def[k]; if (!f || !f.vis) return true; return String(val[f.vis.k] == null ? '' : val[f.vis.k]) === String(f.vis.v); };
+    const visible = (k) => { const f = def[k]; if (!f || !f.vis) return true; return window.SiriusVis.cumple(f.vis, val); /* T-2c · DEC-328 */ };
     const txt = (k) => { const t = fmt(k, val[k]); return t == null ? null : k === 'veh_kilometraje' || k === 'veh_kilometraje_anual' ? t + ' km' : /^veh_valor_/.test(k) && typeof val[k] === 'number' ? usd(val[k]) : t; };
     const polCell = (k, t) => { if (t === 'No aplica') return COL.gris; const F = POL.favorable || {}, D = POL.desfavorable || {}, m = (o) => Object.keys(o).find(p => p === k || (p.endsWith('*') && k.indexOf(p.slice(0, -1)) === 0)); const f = m(F), x = m(D); if (f && F[f] === t) return COL.fav; if (x && D[x] === t) return COL.des; return {}; };
     const origen = (k) => { const m = ctx.meta[k]; return esInf && m && m.doc ? 'Extraído de ' + m.doc + (m.conf != null ? ' · ' + m.conf + ' %' : '') : ''; };

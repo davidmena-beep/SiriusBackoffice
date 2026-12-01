@@ -300,7 +300,10 @@
   // La definición de la grilla: la de la base (con la conexión) o la constante.
   SG.defGrilla = function (formulario, clave) { var b = SG.defBase(formulario, clave); if (b) return b; var d = SG.DEF_SOLICITUD[clave]; return d ? Object.assign(JSON.parse(JSON.stringify(d)), { origen: 'constante' }) : null; };
   // Formulario del vehículo por su tipo: Moto → Motos; Camión o Pesado → Pesados; los demás o sin tipo → Vehículos livianos (si ese formulario no tiene la grilla, Vehículos livianos).
-  SG.formularioVeh = function (tipo) { var t = nrmF(tipo); return /moto/.test(t) ? 'Motos' : /camion|pesado/.test(t) ? 'Pesados' : 'Vehículos livianos'; };
+  // T-2c · DEC-328: el formulario que tiene ese tipo en su versión vigente (version.tipos; el tipo se reconoce por nombre o «incluye» del catálogo); si ninguno, Vehículos livianos.
+  // Sin la biblioteca de tipos (otra página), la regla de antes.
+  SG.formularioVeh = function (tipo) { var B = window.SIRIUS_SILUETAS, U = window.SiriusSiluetasUI; if (B && B.tipoDe && U && U.formularioDeTipo) { var c = B.tipoDe(tipo, { grupo: 'Vehículos' }); return (c && U.formularioDeTipo(c.id)) || 'Vehículos livianos'; }
+    var t = nrmF(tipo); return /moto/.test(t) ? 'Motos' : /camion|pesado/.test(t) ? 'Pesados' : 'Vehículos livianos'; };
   SG.defExtrasVeh = function (tipo) { var f = SG.formularioVeh(tipo); return SG.defBase(f, 'veh_extras') || SG.defGrilla('Vehículos livianos', 'veh_extras'); };
   // Modelo de la solicitud: la definición tipada con solo sus columnas (sin «Solo en la inspección» ni Foto).
   SG.modeloSolicitud = function (def) { if (!def) return null; var m = SG.tipar(def, ''); m.cols = SG.columnasSolicitud(m); m.def = def; return m; };

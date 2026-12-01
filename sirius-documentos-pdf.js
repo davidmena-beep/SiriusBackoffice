@@ -126,6 +126,7 @@
   function campo(d, spec, modo) {
     const md = String(modo || 'conValor'); if (md === 'nunca') return null;
     const s = String(spec), k = (/^(veh_\w+)/.exec(s) || [])[1], val = d.val; let l = '', v = null;
+    if (k && d.def && d.def[k] && d.def[k].vis && window.SiriusVis && !window.SiriusVis.cumple(d.def[k].vis, val)) return null; /* T-2c · DEC-328: «Mostrar si» (texto o lista), la misma regla del informe */
     if (k === 'veh_kilometraje' && /km por año/.test(s)) { l = 'Kilometraje'; const t = txt(d, k); v = t == null ? null : t + (val.veh_kilometraje_anual != null ? ' · ' + miles(val.veh_kilometraje_anual) + ' km/año' : ''); /* P-1c3: sin «— km/año» */ }
     else if (k === 'veh_persona_atiende') { l = 'Atendió'; const t = txt(d, k); v = t == null ? null : t + (val.veh_relacion_asegurado ? ' · ' + lc1(val.veh_relacion_asegurado) : ''); }
     else if (k) { l = LBL[k] || lab(d, k); v = txt(d, k); }
@@ -334,7 +335,10 @@
     const ref = s.mostrarReferencia ? [txt(d, 'veh_valor_comercial_referencia') ? 'Valor comercial de referencia: ' + txt(d, 'veh_valor_comercial_referencia') : '', txt(d, 'veh_fuente_valor') ? 'Fuente del valor: ' + txt(d, 'veh_fuente_valor') : ''].filter(Boolean).join(' · ') : '';
     return H2(n, s.titulo) + TABLE(head, rows) + (ref ? P(esc(ref) + '.', ';font-size:8.5pt;color:' + C.muted + ';margin-top:4px') : ''); };
   R.campos = (d, s, n) => { if (!cumple(d, s.condiciones || s.condicion)) { if (s.resumenSiNo && !vacio(d.val.veh_conductor_habitual) && d.val.veh_conductor_habitual !== 'Otra persona') { /* P-1c4: una frase completa, nunca un fragmento suelto */ const q = String(d.val.veh_conductor_habitual).trim().replace(/^es\s+/i, '').replace(/\.+$/, ''), fr = /^(el\s+)?asegurad[oa]$/i.test(q) ? 'El ' + lc1(s.titulo) + ' es ' + lc1(quitaTitulo(s.resumenSiNo, s.titulo)) : 'El ' + lc1(s.titulo) + ' es ' + lc1(q) + '.'; /* P-1c5: la opción es «Es el asegurado»: una sola frase, sin «es es» */ return RUN(n, s.titulo, esc(fr)); } return ''; }
-    const L = (s.campos || []).map(c => { const x = Array.isArray(c) ? campo(d, c[0], c[1]) : campo(d, c, s.modoPorDefecto); return x && Array.isArray(c) && c[2] ? { l: c[2], v: x.v } : x; }).filter(Boolean); if (!L.length || L.every(x => x.v === RAYA)) return ''; /* P-1f: [campo, modo, etiqueta] */
+    const C0 = s.campos || [], kc = (c) => Array.isArray(c) ? c[0] : c, iC = C0.findIndex(c => kc(c) === 'veh_tipo_carroceria'); /* T-2c · DEC-328: después de «Tipo de Vehículo», el tipo inspeccionado y los campos que dependen de él (de la versión del informe) */
+    const XT = iC < 0 ? [] : Object.keys(d.def || {}).filter(k => (k === 'veh_tipo_inspeccion' || ((d.def[k] || {}).vis && d.def[k].vis.k === 'veh_tipo_inspeccion')) && !C0.some(c => kc(c) === k)).map(k => [k, 'conValor']);
+    const CS = XT.length ? C0.slice(0, iC + 1).concat(XT, C0.slice(iC + 1)) : C0;
+    const L = CS.map(c => { const x = Array.isArray(c) ? campo(d, c[0], c[1]) : campo(d, c, s.modoPorDefecto); return x && Array.isArray(c) && c[2] ? { l: c[2], v: x.v } : x; }).filter(Boolean); if (!L.length || L.every(x => x.v === RAYA)) return ''; /* P-1f: [campo, modo, etiqueta] */
     const grid = (cols) => H2(n, s.titulo) + '<div style="display:grid;grid-template-columns:repeat(' + cols + ',minmax(0,1fr));gap:4px 16px">' + L.map(x => campoHtml(x.l, x.v)).join('') + '</div>';
     return { html: grid(s.columnas || 2), media: grid(2) }; };
   function quitaTitulo(t, tit) { const s = String(t || ''), p = String(tit || '') + ':'; if (tit && s.toLowerCase().indexOf(p.toLowerCase()) === 0) return uc1(s.slice(p.length).trim()); if (tit && s.toLowerCase().indexOf(String(tit).toLowerCase() + ' ') === 0) return uc1(s.slice(String(tit).length + 1)); return s; }

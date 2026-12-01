@@ -4,6 +4,221 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO T-2c-2 · Formularios no se rompe con una versión incompleta (error en renderVals: «reading 'hi'») y respaldo de la guía superior sin contorno
+
+Publiqué la versión 479 de SIRIUS. Los archivos subieron en la 478 y esta versión cierra el registro con el tiempo de la etapa.
+
+Dos correcciones:
+- Formularios abre cualquier versión, aunque la base o la conexión simulada la manden incompleta: se completa al cargarla, en un solo lugar, y lo completado no se publica como cambio.
+- La «Guía de cámara» de una vista sin contorno (la superior de Camión, Tractor, Retroexcavadora y Tractor oruga) dibuja el marco de encuadre con su nota, sin errores en la consola.
+
+### Mapa de impacto
+
+- **`Formularios.dc.html`:** `verCompleta(v)`, llamada desde `verNorm`, que es por donde pasa toda versión (la de la base, la de la conexión simulada y las de los datos del prototipo):
+  - «ext» = { hi: 90, lo: 60, prio: PRIO } (la lista de siempre); «auto» = { flow: [], sel: [], vig: '', rec: '', ret: '' }; «log», «secs» y «steps» = [] si faltan; si «ext» o «auto» vienen a medias, se completa lo que falta;
+  - dentro de cada paso se completa «ex», «feeds» (de «ex» y la tabla de siempre), «req», «link», «rep», «min», «max», «vis», «group» y «name»; en cada campo, «req», «by», «src» y «type». Esto fue necesario porque la versión de la base trae los pasos sin «feeds» y Pasos de foto fallaba también por eso («reading 'filter'»);
+  - lo completado se anota en `_om` (lo que traía y cómo quedó). `verSinOmision`, usado por `pubDatos`, devuelve lo original en lo que el usuario no tocó: publicar sin tocar nada no agrega «ext», «auto», «log», «feeds» ni `_om`. Si el usuario cambia algo (por ejemplo el umbral), eso sí se publica.
+- **`datos-cx-tipos.js` (v1.2):** Vehículos livianos 15 es una copia completa de la vigente de la base simulada (con «ext», «auto», «log», «informes» y «mod») más sus cambios: el campo de sistema «Tipo de vehículo inspeccionado» y «Número de ejes» con «Mostrar si … es uno de Motocicleta, Camión o pesado», y una línea en su historial.
+- **`sirius-siluetas-ui.js`:** `guiaSvg`, `sinContorno` y `marcoVista`: si la vista no trae «contorno», la guía es un marco de encuadre (esquinas y línea punteada, como los marcos de siempre) con la proporción del `vb` de la vista y la nota «Este tipo aún no tiene contorno en esta vista: se usa el marco» como texto secundario. Se usa en la galería de Catálogos › Siluetas y zonas (una nota bajo cada tipo afectado), en la vista previa del paso y en las miniaturas del selector de vistas de la guía. Se exportan `guiaSvg` y `sinContorno`.
+- **`inventario-proyecto.md`:** filas de los 3 archivos y la sección de la etapa.
+- No se tocaron la base ni las apps (portales y app del inspector), `datos-siluetas.js`, `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **Con la versión anterior** el error se reproducía: en la versión 15, Pasos de foto fallaba y dejaba la pantalla en blanco.
+- **mostrarsilista y después Formularios › Vehículos livianos › versión 15:**
+  - Pasos de foto, el Mapa › Camión (15 puntos), Autoinspección, Campos, Vista previa, Documento PDF, Ayuda y el Historial de cambios abren sin errores y sin pantalla en blanco;
+  - los umbrales de extracción muestran 90 y 60;
+  - el Historial muestra la línea de «Número de ejes».
+- **Versión de prueba sin «ext», «auto» ni «log» en la conexión simulada:** abre todas esas pestañas sin errores. Se creó un borrador (16) a partir de ella y se publicó sin tocar nada: la versión que sale no trae «ext», «auto», «log», «feeds» ni `_om`. Con el umbral cambiado a 80, sale «ext» y no «auto».
+- **Guía de cámara:**
+  - Camión, Tractor, Retroexcavadora y Tractor oruga: la vista superior es un marco con el mismo `vb` de la vista (320 × 159, 169, 128 y 190) y su nota; ningún `<path>` con «undefined» y la consola sin errores;
+  - la vista previa del paso con Camión y Superior muestra el marco y la nota bajo el texto de ayuda.
+- **Regresión (versión 477 contra esta):**
+  - igual: mostrarsilista (la barra de prueba y el PDF, con las mismas cuentas: 9 y 10 obligatorios), autoporseccion, tiponuevo, recorridotipo, mapatipos, mapanoaplica, mapaeditar, mapacapturaem, mapacelular, pasoseditar, pasounico, presencial19, formbase, formmostrarsilista y siluetaszonas;
+  - siluetas: solo se suma la nota bajo la guía superior de cada uno de los 4 tipos, y los 4 avisos «d: undefined» de la consola pasan a 0.
+- **Sintaxis:** `node --check` de sirius-siluetas-ui.js y datos-cx-tipos.js; Formularios y el Back-office cargan sin errores.
+
+### Diferencias y pendientes
+
+- **Versión 14:** el prototipo no tiene una versión 14 de Vehículos livianos (llega hasta la 5); la 15 simulada es copia completa de la vigente que trae la conexión simulada (la versión 4 de esa escena), más sus cambios.
+- **Apps:** el portal del cliente, el portal y la app de la visita siguen dibujando su guía con `SIRIUS_SILUETAS.svg`; si una de ellas pide la vista superior de esos 4 tipos, su guía sigue sin contorno. No se tocaron, como se pidió.
+- **`datos-siluetas.js`:** sigue sin «contorno» en esas 4 vistas, como la base; el respaldo está en la pantalla, no en los datos.
+- **Pasos completados:** en el Mapa y en Pasos de foto, los pasos de una versión de la base aparecen con «feeds» calculados desde «ex»; no se guardan si no se tocan.
+
+### Escenas
+
+- Sin escenas nuevas (918). Se recorrieron mostrarsilista (con Formularios en la misma sesión), siluetas, tiponuevo, recorridotipo y mapatipos.
+
+Tiempo de la etapa: inicio 01/12/2026 10:04 · fin 01/12/2026 10:26 · 22 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO T-2c-1 · Correcciones de T-2c: los dibujos de 4 tipos en el prototipo (como en la base) y una barra de prueba en la escena mostrarsilista
+
+Publiqué la versión 477 de SIRIUS. Los archivos subieron en la 476 y esta versión cierra el registro con el tiempo de la etapa.
+
+Dos correcciones de T-2c:
+- el prototipo ya tiene el dibujo de Camión, Tractor, Tractor oruga (bulldozer) y Retroexcavadora, igual que la base, así que la galería de «Agregar tipo» ofrece los 5 tipos de Vehículos y los 7 de Maquinaria;
+- la escena mostrarsilista trae una barra de prueba para cambiar el tipo del bien sin usar la dirección.
+
+### Mapa de impacto
+
+- **`datos-siluetas.js`:** en `geometria` se agregan camion, tractor, bulldozer y retroexcavadora, con frente, lateral, superior y posterior iguales al adjunto de la base (la comparación del contenido da igual). La versión sigue 2.2 y no cambia nada más del archivo. Con esos dibujos, `dibujoDe` devuelve el propio de cada tipo y esos 4 dejan de usar uno de respaldo.
+- **`SIRIUS Back-office.dc.html`:** barra «Simular el tipo del bien (solo en esta escena)» arriba de la cabecera del informe:
+  - aparece solo con `escena=mostrarsilista` y la conexión simulada; un informe real o con la conexión no la muestra;
+  - control segmentado Sedán · Motocicleta · Camión o pesado: al elegir, cambia el valor guardado de «Tipo de vehículo inspeccionado» en las respuestas del informe simulado y vuelve a dibujar el informe;
+  - casilla «Con valor en «Número de ejes»»: guarda o quita un valor (2) en «Número de ejes» (reemplaza ?fejes=2);
+  - el campo sigue de solo lectura (Sistema);
+  - el PDF toma esos valores cuando se genera;
+  - diseño de aviso informativo (fondo `--color-info-bg`, borde `--color-info`, texto en `--cyan-700`) con la nota «Solo para probar «Mostrar si»: no aparece en un informe real ni con la conexión.».
+- **`datos-cx-tipos.js` (v1.1):** `SIRIUS_CX_AUTO.simTiposT2c` con las opciones de la barra y `tiposT2c.opciones`. ?ftipo y ?fejes quedan como respaldo.
+- **`inventario-proyecto.md`:** filas de los 3 archivos y la sección de la etapa; se aclara la nota anterior sobre los tipos sin silueta.
+- No se tocaron `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura, igual). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen. La versión de `datos-siluetas.js` no cambia.
+
+### Verificación
+
+- **tiponuevo:**
+  - la galería de «Agregar tipo» en Vehículos muestra Sedán, SUV o Jeep, Camioneta, Motocicleta y Camión o pesado (5); en Maquinaria, Cargadora, Excavadora, Montacargas, Tractor, Retroexcavadora, Tractor oruga (bulldozer) y Equipo genérico (7); antes eran 4 y 4;
+  - con la ilustración de Camión se creó «Camión liviano»: queda con silueta camion, SIRIUS_SILUETAS pasa a 2.3 y se dibuja con el dibujo de Camión.
+- **Dibujos:** la comparación de los 4 con el adjunto da igual (mismo contenido y mismas claves); `dibujoDe` devuelve camion, tractor, bulldozer y retroexcavadora.
+- **siluetas y siluetaszonas:** muestran los 12 tipos; la galería dice «12 carrocerías (5 de Vehículos y 7 de Maquinaria)» y ya no trae la nota de tipos sin silueta propia.
+- **Mapa de captura:**
+  - Camión (mapanoaplica) y Tractor (mapacapturaem) se ven con su dibujo; los 14 y 15 puntos siguen dentro del dibujo y la nota «se dibuja con la de Camioneta» ya no aparece;
+  - los 3 tipos de Maquinaria que faltaban entran a la galería de la vista previa de la guía (Carrocería).
+- **mostrarsilista:**
+  - Sedán: «Número de ejes» no aparece y hay 9 obligatorios pendientes;
+  - Motocicleta o Camión o pesado: aparece con «Obligatorio pendiente» y son 10;
+  - el campo «Tipo de vehículo inspeccionado» cambia con la barra y queda como Sistema y bloqueado;
+  - con la casilla marcada, el PDF imprime «Número de ejes» solo con Motocicleta o Camión o pesado; con Sedán no lo imprime, y sin la casilla tampoco.
+- **Regresión (T-2c contra esta):**
+  - igual: pasounico, presencial19, formbase, versionesplantilla, solicitudtipos, formmostrarsilista, cxnuevaextras, tipoeditar, infequipo, infequipoimpl, cxinfextras, cxexcelextras y la Calificación de mostrarsilista; igual el texto de autoporseccion y el PDF de pdfvehcx (V1 y V2);
+  - cambian solo por los dibujos: la nota de Camión en mapatipos y mapanoaplica, la galería de la guía en mapacapturaem y recorridotipo, siluetas y siluetaszonas, y el subtítulo de los tipos en tiponuevo («ilustración de Camión o pesado» en vez de «de Camioneta»);
+  - mapaeditar, pasoseditar y mapacelular (borradores sin tipos guardados): muestran también Camión.
+- **Sintaxis:** `node --check` de datos-siluetas.js y datos-cx-tipos.js; las páginas cargan sin errores.
+
+### Diferencias y pendientes
+
+- **Vista superior de los 4 tipos:** el adjunto trae `imagen` (recursos/siluetas/sup-*.png) pero no `contorno`. Por eso la «Guía de cámara» superior de esos tipos queda vacía y la galería de siluetas avisa «<path> d: undefined» en la consola. Se copió tal cual, como se pidió; si se quiere, se agrega el contorno o un respaldo en el dibujo de la guía.
+- **Imagen superior:** apunta a la dirección pública de la base. En esta revisión no hay acceso a esa dirección, así que se comprobó el dibujo y la posición de los puntos con una imagen de prueba del mismo tamaño; la imagen real queda por ver en el artifact publicado. Sin la imagen, se ve el dibujo de capas (un rectángulo).
+- **Formularios sin tipos guardados (regla anterior):** muestran ahora también los tipos con dibujo propio: Camión en Vehículos livianos y los 7 en Equipo y maquinaria. Es la misma regla de la base con los 12 dibujos.
+- **Diagrama de averías de un equipo:** `siluetaEquipo` usa `dibujoDe`, así que un Tractor, una Retroexcavadora o un Tractor oruga (bulldozer) se dibuja ahora con su propio dibujo y no con el de Cargadora o Excavadora. La comparación de texto de los PDF no ve el dibujo; no se revisó una captura del diagrama de esos tipos.
+- **Textos que quedan como estaban:** el comentario del encabezado de `datos-siluetas.js` y la descripción de la escena siluetas («8 carrocerías») dicen lo de antes; no se cambiaron porque se pidió que no cambie nada más.
+- **Barra de prueba:** guarda los valores en la sesión; al recargar vuelve a Sedán sin valor en «Número de ejes».
+
+### Escenas
+
+- Sin escenas nuevas (918). mostrarsilista trae la barra; las de siluetas, Mapa y tipos se probaron con los dibujos nuevos.
+
+Tiempo de la etapa: inicio 01/12/2026 09:20 · fin 01/12/2026 09:45 · 25 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO T-2c · Catálogo de tipos (agregar y editar), tipos de la Nueva solicitud desde el catálogo y «Mostrar si … es uno de» (DEC-328)
+
+Publiqué la versión 475 de SIRIUS. Los archivos subieron en la 474 y esta versión cierra el registro con el tiempo de la etapa.
+
+Un tipo nuevo ya funciona de punta a punta:
+- se crea en el catálogo (Catálogos › Siluetas y zonas › Tipos);
+- se ofrece en el Mapa de los formularios de su grupo;
+- cuando está en un formulario vigente, aparece en la Nueva solicitud y su Excel.
+
+«Mostrar si» acepta una lista de valores («es uno de»), con una sola regla en todos lados: SiriusVis.cumple.
+
+### Mapa de impacto
+
+- **`sirius-vis.js` (nuevo):** `SiriusVis.cumple(vis, valores)`:
+  - vis.v puede ser un texto o una lista; también admite op «≠»;
+  - los valores pueden venir como objeto o como función;
+  - un valor que es lista cumple si alguno de sus elementos está en vis.v.
+  
+  Trae además `lista`, `texto` («Solo se muestra y es obligatorio si «X» es A o B.»), `unir` y `conCamposTipo`.
+- **Lugares cambiados a SiriusVis.cumple** (antes `val[vis.k] === vis.v`):
+  - `SIRIUS Back-office.dc.html`: los campos del informe (`field`), los pasos del panel de fotos del informe (`PS`) y las fotos por fuente (`vfFuente`).
+  - `Formularios.dc.html`: la vista previa (`vis`), la nota del campo («Visible si … es uno de …») y el texto de la guía del paso (`linkTxt`).
+  - `InformeRG.dc.html`: `visOk`, que conserva op «≠».
+  - `motor-calificacion.js`: `campoOculto`; sin valor no se oculta, como antes.
+  - `sirius-app-visita.js`: los campos de la app.
+  - `sirius-fotos-veh.js`: los pasos.
+  - `sirius-salida-veh.js`: `visible` del documento.
+  - `datos-ejemplo.js`: el paso del contrato de compraventa.
+  - `datos-cx-equipo.js`: no tiene ninguna comparación; solo copia `vis` tal cual, con lista incluida, y no cambió.
+  - Además, `sirius-documentos-pdf.js` (`campo`): un campo cuyo «Mostrar si» no se cumple no se imprime.
+  - Las páginas que cargan esos archivos cargan `sirius-vis.js`: Back-office, Formularios, InformeRG, CalificacionRG, ColaCalificacion, GarantiasPoliticas, Modelos, MotoresIA y SalidaVeh.
+- **`sirius-siluetas-ui.js`:** pestaña «Tipos» (`TiposCatalogo`):
+  - tabla con miniatura, nombre e identificador, grupo, estado y «En: <formulario>»;
+  - «Agregar tipo»: nombre obligatorio y sin repetir (error visible), grupo, galería de ilustraciones (se guarda en «silueta») e «incluye»; el identificador sale del nombre, no se repite y no cambia;
+  - «Editar»: nombre, incluye y estado; el grupo y la ilustración quedan fijos si el tipo está en un formulario;
+  - un tipo no se borra: pasa a «Inactivo»;
+  - guardar pide motivo y sube SIRIUS_SILUETAS (2.2 → 2.3…); con la conexión, lo publica.
+
+  También agrega `tiposEnFormularios`, `formularioDeTipo` y `tiposSolicitud`.
+- **`datos-siluetas.js`:** `tipoDe(texto, opciones)` reconoce un tipo por id, nombre o «incluye» (sin tildes ni mayúsculas, o por el comienzo); `nrmTipo`.
+- **`NuevaSolicitud.dc.html`:**
+  - `TIPOS_VEH` sale del catálogo: Sin tipo + los tipos de Vehículos Vigentes que están en algún formulario vigente, en el orden del catálogo;
+  - `tipoNombre` reconoce lo escrito antes; la base guarda el nombre, como antes;
+  - con la conexión, el Excel tiene la columna opcional «Tipo de vehículo», su lista en la hoja Catálogos y una línea en Instrucciones;
+  - escena solicitudtipos.
+- **`sirius-grilla.js`:** `formularioVeh` devuelve el formulario vigente que tiene ese tipo, para la tabla de extras; si ninguno lo tiene, Vehículos livianos.
+- **`Formularios.dc.html`:**
+  - en «Mostrar si», si el campo de la condición es Catálogo o Lista, aparece «es uno de» con casillas en una fila que se ajusta; el último valor no se puede desmarcar;
+  - la ayuda dice «Solo se muestra y es obligatorio si … es A o B. Un campo oculto no es obligatorio.»;
+  - Lista se agrega como tipo de campo de condición;
+  - escena formmostrarsilista.
+- **Informe de Vehículos con la conexión (`SIRIUS Back-office.dc.html`, `sirius-salida-veh.js`, `sirius-documentos-pdf.js`):** si la versión publicada trae «Tipo de vehículo inspeccionado» y los campos que dependen de él, se suman después de «Tipo de Vehículo». El tipo inspeccionado es de solo lectura (Sistema: lo llena la base). Se aplican en el informe (`cxConTipo` y `cxResp`), en el PDF y en el contexto del PDF.
+- **`datos-cx-tipos.js` (nuevo):** escena mostrarsilista con Vehículos livianos 15 simulada. **`Catalogos.dc.html` y `datos-cx-fases.js`:** registran las escenas. **`datos-escenas.js`:** 4 escenas (918). **`inventario-proyecto.md`:** filas de los 24 archivos (2 nuevos) y la sección T-2c.
+- No se tocaron la base ni las apps; tampoco `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js`. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **tiponuevo:**
+  - el identificador es moto_de_carrera;
+  - «Motocicleta» como nombre da «Ya existe un tipo con el nombre «Motocicleta».» y no guarda;
+  - al guardar, SIRIUS_SILUETAS pasa a 2.3 y el tipo queda con silueta moto;
+  - en el Mapa de Vehículos livianos, «Agregar tipo» ofrece Moto de carrera (y Motocicleta deshabilitada, «Está en «Motos»»);
+  - pasado a Inactivo (2.4), deja de ofrecerse.
+- **solicitudtipos:**
+  - la lista es Sin tipo, Sedán, SUV o Jeep, Camioneta, Motocicleta y Camión o pesado, y la moto escrita «Moto» queda «Motocicleta»;
+  - en el Excel, «Moto», «SUV», «camion» y «Sedán» se reconocen y «xyz» da «tipo de vehículo no reconocido»;
+  - la plantilla trae la columna y la lista en Catálogos;
+  - extras: Motocicleta → Motos, Camión o pesado → Vehículos livianos.
+- **mostrarsilista:**
+  - con Sedán, «Número de ejes» no aparece y hay 9 obligatorios pendientes;
+  - con Motocicleta, aparece con «Obligatorio pendiente» y son 10;
+  - «Tipo de vehículo inspeccionado» se ve como Sistema y bloqueado;
+  - PDF con un valor guardado: con Sedán no lo imprime; con Motocicleta o Camión o pesado, sí.
+- **Condición vieja de un solo valor (telemetría):**
+  - `cumple` da Sí → visible, No → oculto y vacío → oculto, como antes;
+  - el informe y el PDF de las escenas de siempre salen iguales.
+- **formmostrarsilista:**
+  - se ven las casillas Motocicleta y Camión o pesado marcadas, y la ayuda con «es Motocicleta o Camión o pesado»;
+  - marcar Sedán guarda una lista; dejar un solo valor guarda un texto;
+  - el último valor no se desmarca.
+- **Regresión (versión 473 contra esta):**
+  - Formularios y Mapa (mapatipos, recorridotipo, pasounico, mapaeditar, pasoseditar, presencial19, formbase y versionesplantilla): igual.
+  - Nueva solicitud (cxexcelextras, cxexcelcatalogo, cxnuevaveh, ns3v y nsbulk): igual. cxnuevaextras: la lista de tipos cambia («Moto» → «Motocicleta» y se agrega «Camión o pesado»).
+  - Informe (autoporseccion, cxinfextras, infequipo, infsino y cxr0bcompletar, todas las secciones): igual. inspform, calrg y catalogo: igual.
+  - Texto del PDF (pdfvehcx V1 y V2, pdfvehcxuno, pdfeqcx, pdfeqcxbase, pdfeqcxflota E2 e infequipoimpl): igual.
+  - siluetas y siluetaszonas: la pestaña «Tipos» y la nota de los tipos sin silueta propia.
+- **Sintaxis:** `node --check` de los 13 .js; las páginas cargan sin errores.
+
+### Diferencias y pendientes
+
+- **Informe de Vehículos:** usa la plantilla del prototipo. Solo «Tipo de vehículo inspeccionado» y los campos que dependen de él se toman de la versión publicada; los demás campos nuevos de una versión publicada siguen sin verse, como antes.
+- **PDF de Vehículos:** tiene secciones fijas. El tipo inspeccionado y sus campos dependientes se agregan en «Identificación del vehículo» solo si tienen valor; un campo vacío no se imprime.
+- **Columna «Tipo de vehículo» del Excel:** está solo con la conexión, como el selector del formulario.
+- **Orden de la lista de tipos:** es el del catálogo, así que Motocicleta va antes que Camión o pesado.
+- **Opciones de «Tipo de vehículo inspeccionado»:** son las 5 del campo de sistema de la base; un tipo nuevo como Moto de carrera no aparece entre ellas hasta que la base lo agregue.
+- **Cambios del catálogo de tipos:** sin la conexión quedan en la sesión, con su versión y su historial.
+
+### Escenas
+
+- tiponuevo, solicitudtipos, mostrarsilista (?ftipo=Motocicleta, ?fejes=2) y formmostrarsilista (918). Para la regresión, las de Formularios, Mapa, Nueva solicitud, informe y PDF.
+
+Tiempo de la etapa: inicio 01/12/2026 07:53 · fin 01/12/2026 08:31 · 38 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO T-2b · Mapa de captura por tipo: las fichas como selector, orden propio de cada tipo, «Copiar recorrido de…», y en Pasos de foto la línea de tipos y el atajo «Solo para el tipo…» (DEC-329)
 
 Publiqué la versión 473 de SIRIUS. Los archivos subieron en la 472 y esta versión cierra el registro con el tiempo de la etapa.

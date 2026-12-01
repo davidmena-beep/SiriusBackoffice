@@ -12,7 +12,7 @@
   function valores(rid) { const G = window.SiriusSalidaVeh, c = G ? G.contexto(rid, {}, '', '') : null; return c ? c.val : {}; }
   function placa(v) { const p = (v && v.placa) || ''; return window.SIRIUS_PLACA ? window.SIRIUS_PLACA.normalizar(p) : p; }
   // Pasos que aplican al vehículo («Visible si» con sus valores).
-  function pasos(rid) { const v = vehiculo(rid), T = plantilla(v), val = valores(rid); return (T.pasos || []).filter(s => !s.vis || String(val[s.vis.k] == null ? '' : val[s.vis.k]) === String(s.vis.v)); }
+  function pasos(rid) { const v = vehiculo(rid), T = plantilla(v), val = valores(rid); return (T.pasos || []).filter(s => window.SiriusVis.cumple(s.vis, val) /* T-2c · DEC-328 */); }
   function necesita(s, M) { return s.req && s.req[M] ? Math.max(1, s.min || 1) : 0; }
   // Fotos del vehículo con su paso y su estado de la sesión. extra: fotos subidas en la sesión por paso.
   // Toda foto registrada se muestra, aunque su paso no aplique hoy («Visible si»): ninguna foto se pierde.

@@ -327,7 +327,11 @@ class Component extends DCLogic {
   vehBlank() { return { sinPlaca: false, placa: '', marca: '', modelo: '', anio: '', cobertura: '', casco: '', extras: '', ackDup: false, cp: {}, tipoVeh: 'Sin tipo' }; }
   // ---------- Etapa P-6f · con la conexión, «Registrar» crea el caso en la base (crearCaso). Sin la conexión, todo queda como antes. ----------
   cx() { const X = window.SIRIUS_CONEXION; return !!(X && X.activo); }
-  TIPOS_VEH = ['Sin tipo', 'Sedán', 'SUV o Jeep', 'Camioneta', 'Moto']; // carrocerías de SIRIUS_SILUETAS; «Sin tipo» se confirma en la inspección (DEC-212)
+  // T-2c · DEC-328: «Sin tipo» + los tipos del grupo Vehículos Vigentes y en algún formulario vigente (SIRIUS_SILUETAS.carrocerias), con su nombre y en el orden del
+  // catálogo; «Sin tipo» se confirma en la inspección (DEC-212). La base guarda el nombre, como antes.
+  get TIPOS_VEH() { const U = window.SiriusSiluetasUI, L = U && U.tiposSolicitud ? U.tiposSolicitud('Vehículos').map(c => c.nombre) : []; return ['Sin tipo'].concat(L.length ? L : ['Sedán', 'SUV o Jeep', 'Camioneta', 'Motocicleta']); }
+  // Lo escrito antes («Moto», «SUV», «Sedán») se reconoce con el nombre o «incluye» del catálogo (SIRIUS_SILUETAS.tipoDe); si no se reconoce, queda como está.
+  tipoNombre(t) { const x = String(t == null ? '' : t).trim(); if (!x || x === 'Sin tipo') return 'Sin tipo'; const B = window.SIRIUS_SILUETAS, c = B && B.tipoDe ? B.tipoDe(x, { grupo: 'Vehículos' }) : null; return c ? c.nombre : x; }
   TIPOS_BIEN = ['Bodega', 'Galpón industrial', 'Local comercial', 'Oficina', 'Vivienda', 'Hotel', 'Clínica'];
   MODALIDADES = ['Presencial', 'Virtual guiada', 'Autoinspección'];
   anioMax() { const E = window.SIRIUS_EJEMPLO || {}, n = E.ahora ? E.ahora() : new Date(); return n.getFullYear() + 1; }
@@ -363,7 +367,7 @@ class Component extends DCLogic {
   //   riesgos [{ composicion 'Vehículo' | 'Ubicación' | 'Equipo', placa, marca, modelo, anio, tipo | null, suma, descripcion, direccion, ciudad }], modalidadSugerida, observaciones, origen 'Back-office' }
   cxPayload() { const d = this.state.d, veh = d.tipoRiesgo === 'Vehículos', em = !veh && this.esEM(d), ase = d.mismo ? d.sol : d.ase, nm = (p) => (p.nombres + ' ' + (p.idType === 'RUC' ? '' : p.apellidos)).trim();
     const L0 = this.cxLug(veh || em ? (this.tengoLugar(d) ? d.lugar : {}) : (d.ubics[0] || {}).lugar), mov = veh || em, num = (a) => (/^\d{4}$/.test(String(a || '')) ? Number(a) : null), ESx = window.SiriusEquiposSolicitud;
-    const riesgos = veh ? d.vehs.map(v => Object.assign({ composicion: 'Vehículo', placa: v.sinPlaca ? '' : this.pl(v.placa), marca: v.marca || '', modelo: v.modelo || '', anio: num(v.anio), tipo: v.tipoVeh && v.tipoVeh !== 'Sin tipo' ? v.tipoVeh : null, suma: this.money(v.casco) /* EX-0b · DEC-322: solo el casco */, descripcion: [v.marca, v.modelo, v.anio].filter(Boolean).join(', ') + (v.sinPlaca ? ' · sin placa' : '') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad }), (() => { const L = this.extEnvio(v); return L.length ? { grillas: { veh_extras: L } } : {}; })() /* EX-0b · DEC-323: la tabla de extras (sin filas vacías ni la columna de cálculo) */))
+    const riesgos = veh ? d.vehs.map(v => Object.assign({ composicion: 'Vehículo', placa: v.sinPlaca ? '' : this.pl(v.placa), marca: v.marca || '', modelo: v.modelo || '', anio: num(v.anio), tipo: v.tipoVeh && v.tipoVeh !== 'Sin tipo' ? this.tipoNombre(v.tipoVeh) : null, suma: this.money(v.casco) /* EX-0b · DEC-322: solo el casco */, descripcion: [v.marca, v.modelo, v.anio].filter(Boolean).join(', ') + (v.sinPlaca ? ' · sin placa' : '') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad }), (() => { const L = this.extEnvio(v); return L.length ? { grillas: { veh_extras: L } } : {}; })() /* EX-0b · DEC-323: la tabla de extras (sin filas vacías ni la columna de cálculo) */))
       : em ? d.eqs.map(q => { const ref = String(q.referencia || '').trim(), n = Number(q.cantidad) || 1; /* EQ-1 · DEC-309 (SQL 109): tipo solo el del catálogo; referencia, cantidad, categoría, serie y motor; suma por equipo (null si no hay) */
         return Object.assign({ composicion: 'Equipo', placa: '', tipo: q.tipo || null, categoria: q.categoria || '', referencia: ref, cantidad: n, marca: q.marca || '', modelo: q.modelo || '', anio: num(q.anio), serie: n > 1 ? '' : String(q.serie || '').trim(), motor: String(q.motor || '').trim(), suma: q.suma != null && q.suma !== '' ? this.money(q.suma) : null /* EX-0b · DEC-322: solo la suma del equipo */ }, (() => { const L = ESx && ESx.implEnvio ? ESx.implEnvio(q) : []; return L.length ? { grillas: { em_implementos: L } } : {}; })() /* EX-0b · DEC-323: la tabla de implementos */, { descripcion: ref || [(ESx ? ESx.tipoTxt(q) : q.tipo), q.serie ? 'serie ' + q.serie : ''].filter(Boolean).join(' · ') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad })); })
       : d.ubics.map(u => { const l = this.cxLug(u.lugar); return { composicion: 'Ubicación', placa: '', marca: '', modelo: '', anio: null, tipo: u.tipoBien || null, suma: this.money(u.suma), descripcion: [u.tipoBien, d.ramosSel.join(', ')].filter(Boolean).join(' · '), direccion: l.direccion, ciudad: l.ciudad }; });
@@ -413,13 +417,13 @@ class Component extends DCLogic {
       vehs: [], eqs: [], vehForm: null, vehEditId: null, manualAdds: 0, ubic: { tipoBien: '', prov: '', canton: '', dir: '' }, ramoData: {}, cp: {}, lugar: {}, ubics: [this.ubicBlank()], cxObs: '', cxModalidad: 'Presencial' };
     if (!d.fechaSol) d.fechaSol = ''; /* S-1b: fecha y hora de la solicitud */
     const s = { step: 1, cxEnv: false, cxErr: '', maxStep: 1, touched: {}, d, c360: { sol: 'idle', ase: 'idle' }, placaSt: 'idle', ramoQ: '', bulk: null, tpl: null, bpmSt: 'idle', bpmDup: '', cb: null };
-    const M = this.modo(); if (M) { Object.assign(d, JSON.parse(JSON.stringify(M.datos || {}))); ['sol', 'ase'].forEach(w => { d[w] = Object.assign(this.person(), d[w] || {}); }); d.vehs = (d.vehs || []).map(v => Object.assign(this.vehBlank(), v)); if (!d.ubics || !d.ubics.length) d.ubics = [this.ubicBlank()]; /* S-1b: editar o duplicar con los datos del caso */
+    const M = this.modo(); if (M) { Object.assign(d, JSON.parse(JSON.stringify(M.datos || {}))); ['sol', 'ase'].forEach(w => { d[w] = Object.assign(this.person(), d[w] || {}); }); d.vehs = (d.vehs || []).map(v => Object.assign(this.vehBlank(), v, { tipoVeh: this.tipoNombre(v.tipoVeh) /* T-2c */ })); if (!d.ubics || !d.ubics.length) d.ubics = [this.ubicBlank()]; /* S-1b: editar o duplicar con los datos del caso */
       s.d0 = JSON.parse(JSON.stringify(d)); s.maxStep = M.tipo === 'editar' ? 4 : 1; /* el duplicado recorre los pasos: la placa se completa en el paso 3 */ s.step = M.paso || 1; s.edMotivo = M.motivo || ''; s.edTocado = !!M.motivo; return s; }
     const pr0 = String(this.props.preset || ''), pr = pr0.split(':')[0], vr = pr0.split(':')[1] || ''; // «escena:variante»
     if (!pr) { d.fechaSol = this.ahoraIso(); return s; }
     Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Manta', tipo: 'Emisión nueva' });
     d.sol = Object.assign(this.person(), { idNum: '1309876543' }, this.c360db['1309876543']); s.c360.sol = 'found';
-    if (/^(cxnueva|cxexcel|nuevasindir|nuevasinzonas|nuevalugarcontraido)/.test(pr)) { /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
+    if (/^(cxnueva|cxexcel|nuevasindir|nuevasinzonas|nuevalugarcontraido|solicitudtipos)/.test(pr)) { /* T-2c: solicitudtipos */ /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
       const UIO = { provincia: '17', ciudad: '1701', direccion: 'Av. Amazonas N36-152 y Naciones Unidas', referencia: 'Edificio Torre Azul, parqueadero de visitas', punto: [-0.1765, -78.4845], origen: 'Búsqueda' };
       Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Quito', tipo: 'Emisión nueva', orden: '' }); d.cp = { canal_venta: 'Agencia' };
       d.sol = Object.assign(this.person(), { idType: 'Cédula', idNum: '1710034065', nombres: 'Gabriela', apellidos: 'Salazar Ortega', prov: 'Pichincha', canton: 'Quito', dir: 'Av. De los Shyris N36-120 y Suecia', correo: 'gsalazar@gmail.com', cel: '0987766554' }); s.c360.sol = 'idle';
@@ -440,6 +444,9 @@ class Component extends DCLogic {
       if (pr === 'cxexcelextras' || pr === 'cxexcelcatalogo') { d.vehs = []; s.step = 3; s.maxStep = 3; return s; } /* EX-0b3 · DEC-326: cxexcelcatalogo, marcas y modelos contra el catálogo central */ /* EX-0b2 · DEC-323: la carga por Excel con la hoja Extras en la vista previa */
       if (pr === 'cxnuevaextras') { const v1 = Object.assign(V('x1', 'PBA4521', 'TOYOTA', 'COROLLA CROSS', '2022', 28500, 'SUV o Jeep'), { extrasFilas: [{ veh_extra: 'Aros de aleación', veh_marca: 'Enkei', veh_cantidad: 4, veh_valor_unitario: 250 }, { veh_extra: 'Otro: Spoiler trasero', veh_marca: 'Momo', veh_cantidad: 1, veh_valor_unitario: 180.5 }, { veh_extra: 'Láminas de seguridad' }] });
         d.vehs = [v1]; if (vr === 'revision') { s.step = 4; s.maxStep = 4; return s; } d.vehForm = JSON.parse(JSON.stringify(v1)); d.vehEditId = 'x1'; s.step = 3; s.maxStep = 4; return s; }
+      // T-2c · DEC-328 · solicitudtipos: la lista «Tipo de vehículo» sale del catálogo (Camión o pesado y Motocicleta); una moto escrita «Moto» y una «SUV» se reconocen.
+      if (pr === 'solicitudtipos') { const v0 = V('t0', 'PCK2210', 'HYUNDAI', 'TUCSON', '2021', 24500, 'SUV'), v1 = V('t1', 'IB123C', 'HONDA', 'CBR 600RR', '2023', 14500, 'Moto');
+        d.vehs = [v0, v1].map(v => Object.assign(v, { tipoVeh: this.tipoNombre(v.tipoVeh) })); d.vehForm = JSON.parse(JSON.stringify(d.vehs[1])); d.vehEditId = 't1'; s.step = 3; s.maxStep = 4; return s; }
       if (pr === 'nuevasindir') { d.lugar = {}; d.vehs = [V('a1', 'PCK2210', 'HYUNDAI', 'TUCSON', '2021', 24500, 'SUV o Jeep')]; s.step = 4; s.maxStep = 4; return s; } /* P-6f-c: la dirección de inspección se confirma en el contacto */
       if (pr === 'nuevasinzonas') { d.vehs = [V('a1', 'PCK2210', 'HYUNDAI', 'TUCSON', '2021', 24500, 'SUV o Jeep')]; s.step = 3; s.maxStep = 3; return s; } /* P-6f-c: dirección de Quito ubicada: solo el punto */
       if (pr === 'nuevalugarcontraido') { d.vehs = [V('a1', 'PCK2210', 'HYUNDAI', 'TUCSON', '2021', 24500, 'SUV o Jeep')]; d.lugar = {}; s.step = 3; s.maxStep = 3; /* P-6f-d: el lugar de la inspección empieza contraído; ?fvista=marcado (abierto), aviso (con una dirección escrita y el aviso de descarte), revision (paso 4) */
@@ -745,6 +752,7 @@ class Component extends DCLogic {
       { key: 'cobertura', label: 'Cobertura', alias: ['cobertura'], req: true },
       { key: 'casco', label: 'Valor del casco', alias: ['valordelcasco', 'valorcasco', 'casco'], req: true },
       { key: 'extras', label: 'Extras', alias: ['extras'], req: false }];
+    if (this.cx()) base.splice(4, 0, { key: 'tipoVeh', label: 'Tipo de vehículo', alias: ['tipodevehiculo', 'tipovehiculo', 'tipo'], req: false }); /* T-2c · DEC-328: opcional, del catálogo de tipos (con la conexión, como el formulario) */
     return base.concat(this.bulkCp().map(x => ({ key: 'cp.' + x.clave, cp: x, label: x.etiqueta, alias: [this.hdrNorm(x.etiqueta), this.hdrNorm(x.clave)], req: x.momento === 'Nueva solicitud' })));
   }
   loadScript(url, key) {
@@ -853,6 +861,7 @@ class Component extends DCLogic {
       const txt = x => String(x == null ? '' : x).trim(), mk = this.mmMarca(r.marca), placa = this.pl(txt(r.placa)), m = [];
       const cas = this.numParse(r.casco), ext = this.numParse(r.extras);
       const v = { sinPlaca: !placa, placa: this.plateOk(placa) ? placa : txt(r.placa).toUpperCase(), marca: mk ? mk.marca : txt(r.marca), modelo: (mk && this.mmModelo(mk.marca, r.modelo)) || txt(r.modelo), anio: txt(r.anio), cobertura: this.bulkCob(r.cobertura), casco: cas > 0 ? this.usd(cas) : '', extras: ext > 0 ? this.usd(ext) : '', cp: {} };
+      if (this.cx()) { const tt = txt(r.tipoVeh); v.tipoVeh = 'Sin tipo'; if (tt) { const nm = this.tipoNombre(tt); if (this.TIPOS_VEH.indexOf(nm) > 0) v.tipoVeh = nm; else m.push('tipo de vehículo no reconocido («' + tt + '»)'); } } /* T-2c: «Moto», «SUV»… con el catálogo */
       const e = this.vehErrors(v, []);
       if (placa) { if (!this.plateOk(placa)) m.push('placa con formato inválido'); else if (existing.some(x => !x.sinPlaca && this.pl(x.placa) === placa) || seen[placa]) m.push('placa repetida en este caso'); }
       if (e.marca) m.push(v.marca ? 'marca fuera del catálogo' : 'falta la marca');
@@ -901,6 +910,7 @@ class Component extends DCLogic {
     set('modelo', { type: 'list', formulae: ['OFFSET(' + CAT + '$B$1,MATCH($' + L('marca') + '2,' + CAT + '$A$1:$A$' + nP + ',0)-1,0,COUNTIF(' + CAT + '$A$1:$A$' + nP + ',$' + L('marca') + '2),1)'], showInputMessage: true, promptTitle: 'Modelo', prompt: 'Elige primero la marca; el modelo se elige de la lista de esa marca.', errorTitle: 'Modelo no válido', error: 'Elige primero la marca y luego un modelo de su lista.' });
     set('anio', { type: 'whole', operator: 'between', formulae: [1980, 2027], errorTitle: 'Año no válido', error: 'Ingresa un año entero entre 1980 y 2027.' });
     set('cobertura', { type: 'list', formulae: [CAT + '$F$2:$F$' + nC], errorTitle: 'Cobertura no válida', error: 'Elige una cobertura de la lista.' });
+    const TVs = this.TIPOS_VEH; if (cols.some(c => c.key === 'tipoVeh')) set('tipoVeh', { type: 'list', formulae: [CAT + '$J$2:$J$' + (TVs.length + 1)], errorTitle: 'Tipo no válido', error: 'Elige un tipo de la lista (catálogo de tipos).', showErrorMessage: false }); /* T-2c: lo escrito antes («Moto», «SUV») también se reconoce al subir */
     cols.filter(c => c.cp).forEach(c => { const x = c.cp, v = x.validacion || {};
       if (x.tipo === 'sino') set(c.key, { type: 'list', formulae: ['"Sí,No"'], errorTitle: x.etiqueta, error: 'Elige Sí o No.' });
       else if (x.tipo === 'lista') { const o = (x.opciones || []).filter(q => q.activa !== false).map(q => q.v); if (o.length && o.join(',').length < 250 && !o.some(t => t.includes(','))) set(c.key, { type: 'list', formulae: ['"' + o.join(',') + '"'], errorTitle: x.etiqueta, error: 'Elige una opción de la lista.' }); }
@@ -909,12 +919,13 @@ class Component extends DCLogic {
       SG.hojaPlantilla(wb, { hoja: 'Extras', m: mX, ref: { l: 'Vehículo', ancho: 14, nota: 'La placa del vehículo (hoja Vehículos) o «Fila N» si no tiene placa.' }, listas: { [k0]: CAT + '$H$2:$H$' + nX }, notas: { [k0]: 'Elige un extra de la lista. Si no está, escribe Otro: … (por ejemplo «Otro: Spoiler trasero»).' },
         ejemplos: [['PBA4521', o({ [k0]: xs[0] || 'Aros de aleación', [km2]: 'Enkei', [kn]: 4, [km]: 250 })], ['PBA4521', o({ [k0]: 'Otro: Spoiler trasero', [kn]: 1, [km]: 180.5 })], ['Fila 3', o({ [k0]: xs.find(x => /neblin/i.test(x)) || xs[1] || 'Neblineros' })]] }); } /* EX-0b2 · DEC-323: después de Vehículos */
     const cat = wb.addWorksheet('Catálogos', { views: [{ state: 'frozen', ySplit: 1 }] });
-    cat.columns = [{ header: 'Marca', width: 18 }, { header: 'Modelo', width: 30 }, { width: 4 }, { header: 'Marcas', width: 18 }, { width: 4 }, { header: 'Coberturas', width: 30 }, { width: 4 }, { header: 'Extras', width: 28 }];
+    cat.columns = [{ header: 'Marca', width: 18 }, { header: 'Modelo', width: 30 }, { width: 4 }, { header: 'Marcas', width: 18 }, { width: 4 }, { header: 'Coberturas', width: 30 }, { width: 4 }, { header: 'Extras', width: 28 }, { width: 4 }, { header: 'Tipos de vehículo', width: 24 }];
+    TVs.forEach((t, i) => { cat.getCell(i + 2, 10).value = t; }); /* T-2c · DEC-328: del catálogo de tipos (SIRIUS_SILUETAS) */
     xs.forEach((x, i) => { cat.getCell(i + 2, 8).value = x; }); /* EX-0b2: catálogo Extras */
     pares.forEach((p, i) => { cat.getCell(i + 2, 1).value = p[0]; cat.getCell(i + 2, 2).value = p[1]; });
     marcas.forEach((mk, i) => { cat.getCell(i + 2, 4).value = mk.marca; });
     cobs.forEach((c, i) => { cat.getCell(i + 2, 6).value = c; });
-    [1, 2, 4, 6, 8].forEach(n => { const c = cat.getCell(1, n); c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E7490' } }; });
+    [1, 2, 4, 6, 8, 10].forEach(n => { const c = cat.getCell(1, n); c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E7490' } }; });
     const ins = wb.addWorksheet('Instrucciones'); ins.columns = [{ width: 110 }];
     const lines = ['Plantilla de carga masiva de vehículos · SIRIUS', '',
       '1. Completa una fila por vehículo en la hoja «Vehículos». Máximo 200 vehículos por archivo.',
@@ -922,6 +933,7 @@ class Component extends DCLogic {
       '3. Placa: ABC1234 (auto) o AB123C (moto); se aceptan guiones, espacios y minúsculas, y se guarda sin guion. Déjala vacía si el vehículo es nuevo o está en trámite; en ese caso la marca y el año son obligatorios.',
       '4. Marca (obligatoria): elígela de la lista (hoja «Catálogos», catálogo central de marcas). Modelo (opcional): elígelo de la lista de esa marca; si no lo tienes, déjalo vacío. Se aceptan mayúsculas o minúsculas y se guardan como en el catálogo. Si una marca o un modelo no está, pídele al Administrador que lo agregue en Catálogos maestros.',
       '5. Año entero entre 1980 y 2027. Cobertura: elige de la lista. Valor del casco: en dólares (solo el casco; los extras van en la hoja «Extras»).']
+      .concat(cols.some(c => c.key === 'tipoVeh') ? ['· Tipo de vehículo (opcional): elígelo de la lista (hoja «Catálogos»: ' + TVs.filter(t => t !== 'Sin tipo').join(', ') + '). Lo escrito como antes («Moto», «SUV») también se reconoce. Vacío = «Sin tipo»: se confirma en la inspección.'] : [])
       .concat(cols.filter(c => c.cp).map((c, i) => (6 + i) + '. ' + c.label + (c.req ? ' (obligatorio)' : ' (opcional)') + (c.cp.tipo === 'sino' ? ': Sí o No.' : '.') + (c.cp.ayuda ? ' ' + c.cp.ayuda : '')))
       .concat(['', 'Hoja «Extras» (opcional): una fila por extra, unida a su vehículo.',
         '· Vehículo: la placa (por ejemplo PBA4521) o «Fila N» si el vehículo no tiene placa (N es su fila en la hoja Vehículos; el primer vehículo está en la fila 2).',
