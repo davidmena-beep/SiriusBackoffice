@@ -1,4 +1,5 @@
 // SIRIUS · Cola de trabajo del calificador (etapa 11b). Una sola cola para la página «Calificación» y para los indicadores del
+// EQ-3 · DEC-327 (30/11/2026): con la conexión, un caso con varios equipos entra a la cola por bien (una fila por equipo con su informe por calificar, como los vehículos).
 // inicio del Ejecutivo de inspecciones y del Suscriptor: ambos leen SiriusCalificacion.cola(ctx), así que los números coinciden.
 // No guarda calificaciones ni datos de riesgos: reutiliza los casos del Back-office (con su responsable y SLA de SIRIUS_FLUJO), los
 // vehículos de SIRIUS_EJEMPLO, el motor de Ramos Generales (SIRIUS_MOTOR) y los honorarios (SiriusHonorarios).
@@ -82,7 +83,12 @@
 
   function filasPorCalificar(c, ctx) {
     var out = [], b = filaBase(c);
-    if (esEq(c) && c.riesgos) {
+    // EQ-3 · DEC-327: con la conexión, un caso con varios equipos se califica por bien, como con varios vehículos: una fila por equipo con su informe por calificar.
+    var ciEq = ctx.infVeh && c.riesgos && c.riesgos.length > 1 && !esVeh(c) && (esEq(c) || c.ramo === 'Equipo y maquinaria') ? c.riesgos.map(function (r) { return ctx.infVeh(c, r); }) : null;
+    if (ciEq && ciEq.some(Boolean)) {
+      c.riesgos.forEach(function (r, k) { var ci = ciEq[k]; if (!ci || !ci.pend || ['Emitida', 'No emitida', 'Cancelado'].indexOf(c.estado) >= 0) return;
+        out.push(Object.assign({}, b, { sla: ci.desde ? (slaCal(c, ci.desde) || b.sla) : b.sla }, { id: r.id, riesgo: r.id, etiqueta: r.label || r.id, sub: r.detalle || '', tipo: 'Equipo y maquinaria', ramos: [c.ramo || 'Equipo y maquinaria'], llego: ci.llego || { k: 'sinfac', label: 'Sin determinación', sub: '', title: 'Equipo y maquinaria no se determina en campo: lo califica el Ejecutivo de inspecciones' }, alertas: [], n: 1, nivel: 1, cx: true, cola: c.estado !== 'Pendiente calificación', responsable: c.estado !== 'Pendiente calificación' ? 'Ejecutivos de inspecciones' : b.responsable, desde: ci.desde || '' })); });
+    } else if (esEq(c) && c.riesgos) {
       c.riesgos.forEach(function (r) { if (!ctx.listo(r.estado) || r.aseg || r.n1 || r.estado === 'Pendiente calificación de suscripción' || ['Emitida', 'No emitida', 'Cancelado'].indexOf(c.estado) >= 0) return; var v = ctx.vehiculo(r.id), env = (v && v.envio) || r.envio || [];
         out.push(Object.assign({}, b, { id: r.id, riesgo: r.id, etiqueta: r.label || (v && v.label) || r.id, sub: (v && v.tipo ? v.tipo + ' · ' + v.anio : r.detalle) || '', tipo: 'Equipo y maquinaria', ramos: [c.ramo], llego: env.length ? { k: 'reglas', label: 'Reglas de envío', sub: env.map(function (e) { return e.regla; }).join(' · '), title: 'Reglas de envío activadas: ' + env.map(function (e) { return e.regla + (e.pct ? ' (' + e.pct + ')' : ''); }).join(' · ') } : { k: 'sinfac', label: 'Sin determinación', sub: '', title: 'Equipo y maquinaria no se determina en campo: lo califica el Ejecutivo de inspecciones' }, alertas: [], n: 1 })); });
     } else if (esVeh(c)) {

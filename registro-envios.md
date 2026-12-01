@@ -4,6 +4,162 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO EX-0c · Informe y PDF con las grillas nuevas de Extras e Implementos (cantidad, valor unitario, total, «Lo tiene», motivo y foto) (DEC-322 · DEC-323)
+
+Publiqué la versión 469 de SIRIUS. Los archivos subieron en la 468 y esta versión cierra el registro con el tiempo de la etapa.
+
+Cada informe dibuja veh_extras y em_implementos con la definición de SU versión (colsT y filas). Vehículos livianos 14 y la versión nueva de Equipo y maquinaria tienen Cantidad, Valor unitario, Valor total (calculado), Lo tiene, Motivo y Foto; las sumas usan la columna Valor total. Las versiones anteriores se ven como antes. Una sola forma de leer una fila: `SiriusCxInforme.fila` (por la clave de la columna; si no está, por la etiqueta, su forma simple o los nombres de antes).
+
+### Mapa de impacto
+
+- **`sirius-cx-informe.js` (v1.3):** `celda`, `fila`, `calcular`, `grillaDef` y `filasResp`. `grillas(L, defs)`: con la definición de veh_extras arma `extN` (columnas, filas con total, libre y motivo, y el total) y deriva `extManual`; sin ella, como antes.
+- **`SIRIUS Back-office.dc.html`:**
+  - `cxTplForm` copia colsT y filas. `genCampoGrilla` marca la grilla nueva.
+  - `genFilas` lee las filas por la definición: las del informe; si no hay, las de la solicitud del bien elegido (datos.grillas.<clave>.filas, origen «Solicitud»); si tampoco, datos.implementos. La precarga de implementos de antes también toma el bien elegido (no el primero; EQ-3).
+  - `cxOrgFila`: el Origen dice «Solicitud», «Cliente», «Inspector» o «Back-office».
+  - `genColumna` calcula la columna Cálculo, así que SUMA({em_implementos}.valor_total) suma Valor total (0 si no lo tiene). `genFilaObj` manda las filas por la clave de cada columna, sin el total (lo calcula la base). `genNota`: «Total: USD …».
+  - Vehículos: `cxDefGrilla` lee veh_extras de la versión del informe. Con colsT, la sección de extras usa la captura con esas columnas; el Valor sugerido de extras es la suma de Valor total.
+  - Solo lectura: el Valor total calculado.
+  - La fila «Solicitud» no se quita.
+  - Escenas cxinfextras y cxinfimpl.
+- **`sirius-grilla.js`:** `SiriusGrillaCaptura` acepta `origenFijo`: las filas con ese origen no se pueden quitar.
+- **`sirius-salida-veh.js`:** `tplPublicada` copia colsT y filas. Vehículos pasa la definición a `grillas` (ctx.extN; Valor sugerido de extras = suma de Valor total). Equipo lee los implementos por la definición (`grillas.em_implementosN`; el valor de cada uno es su Valor total) con la misma precarga del bien; con la versión anterior, las 4 columnas de antes.
+- **`sirius-documentos-pdf.js`:** `tablaGrillaN` para «Extras verificados» e «Implementos y accesorios»:
+  - las columnas de la versión, sin Motivo ni Foto;
+  - «Lo tiene» = «No · motivo» y la fila en gris;
+  - montos a la derecha y fila Total;
+  - en el resumen, una frase con lo mismo y el total;
+  - versiones anteriores, como antes.
+- **`datos-cx-extras.js` (nuevo):**
+  - publica en Formularios simulado Vehículos livianos 14 y Equipo y maquinaria v4, con las grillas de la base (SG.DEF_SOLICITUD) y SUMA(...valor_total);
+  - escenas cxinfextras (caso 50007) y cxinfimpl (caso 50087);
+  - registro del PDF de cxinfextras.
+- **`datos-cx-equipo.js`:** registra cxinfimpl. **`datos-escenas.js`:** las 2 escenas (910). **`inventario-proyecto.md`:** filas de los 8 archivos (una nueva).
+- No se tocaron la solicitud, Formularios, la base, `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js`. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **cxinfextras, informe:**
+  - plantilla «Vehículos livianos · Autoinspección · v14 (vigente)»;
+  - Extras con las columnas Extra, Marca, Modelo, Cantidad, Valor unitario, Valor total, Lo tiene, Motivo, Foto y Origen;
+  - totales USD 1.000,00 · 0,00 · 320,00; Origen «Solicitud», «Solicitud» e «Inspector»;
+  - las 2 filas de la solicitud no se quitan («Es una fila de la solicitud: no se quita en el informe»);
+  - Valor de extras sugerido USD 1.320,00; nota «Total: USD 1.320,00 · 3 filas»;
+  - «Guardar borrador» manda veh_extras por la clave de cada columna con su origen.
+- **cxinfextras, PDF:** «Extras verificados» con 7 columnas (Extra, Marca, Modelo, Cantidad, Valor unitario, Valor total, Lo tiene), Neblineros «No · Lo retiré» en gris con USD 0,00 y Total USD 1.320,00. En el resumen: «Aros de aleación (Enkei) USD 1.000,00, Neblineros: no lo tiene (Lo retiré) y Otro: Barras de techo (Thule) USD 320,00. Total USD 1.320,00.».
+- **cxinfimpl:**
+  - informe con la plantilla v4 y las 10 columnas de la versión;
+  - Martillo hidráulico Stanley MBX11872 1 × USD 18.500,00 = USD 18.500,00, origen Solicitud;
+  - Valor de implementos USD 18.500,00;
+  - PDF con Descripción, Marca, Modelo, Serie, Cantidad, Valor unitario, Valor total y Lo tiene, Total USD 18.500,00.
+- **Sin filas en el informe:** quitadas las del informe, la grilla toma las de la solicitud del bien (2 extras de 50007 y el martillo de 50087), con origen Solicitud.
+- **PDF:** se revisó con el HTML que dibuja el documento (el mismo que pasa a PDF). La vista previa también genera el PDF de cxinfextras con jsPDF, html2canvas y pdf.js locales.
+- **Regresión (versión 467 contra esta):**
+  - Pantalla, idéntica:
+    - Vehículos con la versión anterior: autoporseccion, autovideovisor, valorestotal, autonoaplica, pdfvehcx, pdfvehcxuno, cxr0b y cxr0bcompletar.
+    - Equipo con la versión anterior: infequipo, infequipoimpl, infequipocalc, aseequipo, ubiequipo, pdfeqcx, pdfeqcxflota y pdfeqcxbase.
+    - cxinfeqflota (EQ-3).
+    - Escenas de demostración y de la solicitud: infextras, veh, emcalif, cxnuevaextras, cxnuevaimpl, cxexcelextras y grillaextras.
+  - Texto del PDF (informe y resumen), idéntico: pdfvehcx V1 y V2, pdfvehcxuno, pdfeqcx, pdfeqcxbase, pdfeqcxflota E2 e infequipoimpl.
+- **Sintaxis:** `node --check` de los 7 .js; el script del Back-office compila.
+
+### Diferencias y pendientes
+
+- **«Barras de techo»** no está en el catálogo de extras (11), así que la escena la usa como «Otro: Barras de techo» para que la fila sea válida.
+- **cxinfextras** parte del caso 50007 de autoinspección. La escena le da su vehículo en riesgosBase (como lo guarda la base) para que tenga PDF; el Origen «Inspector» de la tercera fila viene en la fila.
+- **Vista del informe:** la grilla de extras de Vehículos livianos 14 usa la misma captura que las grillas de Equipo; la grilla de extras de antes (descripción, marca, valor) queda para las versiones anteriores.
+- **Fotos de la grilla:** la columna Foto elige una evidencia del caso, como en Equipo; el PDF no la imprime (columnas pedidas).
+- **Filas en el Back-office:** se puede agregar una fila (como en Equipo); quitar las de la solicitud y las reglas de agregar y quitar van en EX-3.
+
+### Escenas
+
+- cxinfextras y cxinfimpl (910); las de Vehículos y Equipo anteriores y cxinfeqflota para la regresión.
+
+Tiempo de la etapa: inicio 30/11/2026 21:47 · fin 30/11/2026 22:32 · 45 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO EQ-3 · Un informe por bien también en los casos con varios equipos (Informe, Evidencias del informe, Calificación y bandeja) (DEC-327)
+
+Publiqué la versión 467 de SIRIUS. Los archivos subieron en la 466 y esta versión cierra el registro con el tiempo de la etapa.
+
+Con la conexión, un caso con varios equipos trabaja por bien, igual que uno con varios vehículos. Una sola regla, `cxPorBien(c)`, lo decide: conexión activa, varios bienes y que sean vehículos o equipos. `cxVeh(c)` ahora llama a esa regla. Un equipo se reconoce por la composición «Equipo móvil» de riesgosBase o por el ramo «Equipo y maquinaria». Los casos con varias Ubicaciones siguen como antes.
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - `cxPorBien`, `cxEsVehC`, `cxEsEqC`; `cxVeh(c)` = `cxPorBien(c)`. Con eso trabajan por bien `cxInformes`, `cxConInf`, `cxSinInf`, `cxVehActual`, `cxInfEstadoRid`/`infEstado`, `cxPorInf`, `cxInfVeh`, `cxEvidenciasV`, `cpCaso`, la bandeja «Informes por completar» y la calificación.
+  - Informe: `cxVehProy` proyecta el equipo elegido con su bien y su riesgosBase. `cxResp` lee las claves del formulario del equipo elegido (antes, «Secciones 0 de 0»). La lista dice «nombre · tipo» (sin «Sin placa»). El texto vacío dice «Ningún equipo tiene informe todavía…».
+  - Calificación por equipo (`vehVals`): textos «equipo/equipos», coberturas de equipo (em_cobertura), conclusión y averías del informe del equipo. La calificación por ramo (`calRG`) y la del caso (`showCalif`/`noCalif`) no aparecen con trabajo por bien.
+  - Riesgos: «Equipos del caso», columnas Equipo, Cobertura y Suma asegurada (la de riesgosBase).
+  - Bandeja «Informes por completar»: el bien es el nombre del equipo («Caterpilar 250 · 1 de 3»).
+  - Evidencias del caso: el filtro dice «Equipo». La lista de casos dice «N equipos».
+  - La conexión simulada aplica las acciones del informe en las escenas de SIRIUS_CX_AUTO que lo definen (`CAu.aplicar`).
+  - Escena cxinfeqflota.
+- **`sirius-calificacion.js`:** con la conexión, varios equipos entran a la cola de calificación por bien: una fila por equipo con su informe por calificar.
+- **`sirius-cal-garantias.js`** y **`Calificacion.dc.html`:** `coberturas` opcional en la cobertura (las de un equipo). **`sirius-cal-borrador.js`:** «Aplicar a otros equipos». **`sirius-evidencias.js`:** `sustantivo` del filtro.
+- **`datos-cx-equipo.js`:** escena cxinfeqflota, caso 50085 con 3 equipos (riesgos 50085-E1 a E3, como el resto de escenas de Equipo):
+  - el 1 con informe «Datos de campo» (formulario Equipo y maquinaria v3, campos de la lectura de la placa del fabricante y del tablero, 21 fotos del equipo 1);
+  - el 2 y el 3 con «Enlace enviado» (una visita de autoinspección por equipo; el 2 ya subió 2 fotos sin enviar);
+  - `A.aplicar` guarda el informe del equipo que viene en riesgo (regla r0b).
+- **`datos-escenas.js`:** la escena (908). **`inventario-proyecto.md`:** filas de los 8 archivos.
+- No se tocaron el PDF, la solicitud, Formularios, la base, `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js`. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Los 36 lugares con `tipoRiesgo === 'Vehículos'` en el Back-office (29 líneas)
+
+**Cambiados (deciden el trabajo por bien):**
+- `cxVeh` (1): ahora `cxPorBien`; es la regla de los 13 usos de `cxVeh`.
+- `vehVals` (1): la calificación por bien también con varios equipos.
+- `showCalif` y `noCalif` (2): no muestran la calificación del caso cuando trabaja por bien.
+- `riesgosTitle` y la columna Riesgo de `riesgoCols` (2): «Equipos del caso» y «Equipo».
+
+**Sin cambio (contenido propio de vehículos o decisiones que no son por bien):**
+- `rzEjemplo`, `cxEnlaceAntes` y la modalidad del enlace (2), `put` de campos de la solicitud.
+- `flotaLike`, `cxInfForm` (un solo bien), el formulario del informe de vehículos (3535).
+- `evVehVals` y fotos de vehículo (4173, 4189), `svVals` y adjuntos de la salida (4206, 4386).
+- 4373 y 4584 (envío por regla de vehículo), 4463 y 4487 (contexto del BPM y montos), `calAbrir` (4698), 5105 (nueva solicitud), 5281 (bloqueo de daños).
+- 5669 (bien «placa +N»), Casco/Extras/«Tipo y plantilla» de `riesgoCols`, 5712 (origen del veredicto), 5721 (daños de un vehículo), 6162–6165 (lista de casos: placa y estado).
+
+**Otros archivos:**
+- `sirius-calificacion.js` (`esVeh`) y `sirius-modalidades.js` (plantilla por ramo): sin cambio; la cola agrega una rama para equipos antes de la de `esEq`.
+- `NuevaSolicitud.dc.html` (6): sin cambio (no se toca la solicitud).
+
+### Verificación
+
+- **cxinfeqflota (Informe):**
+  - el equipo 1 dice «Por completar»; el 2 y el 3 están bajo «Sin informe todavía (Enlace enviado)»;
+  - con el equipo 1: plantilla «Equipo y maquinaria · Autoinspección · v3 (vigente)», «Secciones 5 de 11 completas», 12 de 53 campos aplicables, campos de la lectura con su confianza;
+  - Fotos «Todas (21)»: las 21 del equipo 1; las 2 del equipo 2 no aparecen (la base tiene 23).
+- **Pestañas:** Riesgos y Resumen dicen «1 de 3 con informe». La bandeja «Informes por completar» muestra «50085 · Caterpilar 250 · 1 de 3».
+- **Borrador:** guardar el borrador del equipo 1 (número de motor C9.3-RTX40217) manda `guardarInforme` con riesgo 50085-E1. En la base cambia solo ese informe; el 2 y el 3 siguen sin informe y con «Enlace enviado».
+- **Calificación:** por equipo («0 de 3 equipos calificados»; el 1, «Esperando el informe de este equipo»). En pdfeqcxflota, 2 equipos enviados:
+  - antes salía la calificación por ramo; ahora sale la lista por equipo, la cobertura con las 4 opciones de un equipo y sus evidencias (16 fotos · 5 documentos, no las 32 del caso);
+  - grabar manda `calificar` con riesgo 50085-E1 y queda «1 de 2 equipos calificados»;
+  - el módulo Calificación lista una fila por equipo.
+- **Regresión (versión 464 contra esta, texto de Inicio, Resumen, Informe, Calificación y Riesgos):** idénticas.
+  - Vehículos: cxr0b, cxr0bcompletar, cxr0cauto, cxr0dcalidad, cxr0dadmin, cxr0dcalificar, cxr0emodulo, cxr0ebandeja, cxr0eresumen, r0evidencias, r0informes, pdfvehcx, pdfvehcxuno, calveh, calvehapply, caldeterminado, modcal y veh.
+  - Un equipo: infequipo, pdfeqcx, resumenequipo, resumenequipos2 y emcalif.
+  - Ubicación: lugarrg, infrgev y cxlimpio.
+  - La pestaña Evidencias de r0evidencias y cxr0b, idéntica.
+  - pdfeqcxflota cambia en Informe, Calificación, Riesgos y el filtro de Evidencias (lo de este envío); el panel del PDF, igual.
+- **Sintaxis:** `node --check` de los 6 .js; los scripts del Back-office y de Calificacion compilan.
+
+### Diferencias y pendientes
+
+- **Equipos 2 y 3:** como con vehículos, los equipos sin informe salen aparte, bajo «Sin informe todavía (…)» con su estado de coordinación («Enlace enviado»), no como «Sin informe» en la lista. Se mantuvo el diseño de vehículos.
+- **Ficha del informe:** con el informe «Por completar», la ficha (visita, modalidad, inspector) no aparece, igual que con un solo equipo; la versión va en la línea «Plantilla». Con el informe enviado, la ficha sale completa (pdfeqcxflota).
+- **Ids de riesgo:** la escena usa 50085-E1 a E3, como el resto de escenas de Equipo y la base simulada; el caso real usa «50085-U1». La regla no depende del sufijo.
+- **Fuera de lo pedido:** columnas de la pestaña Riesgos, coberturas de equipo en la calificación, filtro «Equipo», «Aplicar a otros equipos» y cola de Calificación por equipo. Los textos debían decir «equipo».
+- **No verificado en pantalla:** «N equipos» en la lista de Solicitudes (la bandeja de la escena no muestra el caso para este usuario).
+
+### Escenas
+
+- cxinfeqflota (908); pdfeqcxflota y las de vehículos, un equipo y Ubicación para la regresión.
+
+Tiempo de la etapa: inicio 30/11/2026 19:23 · fin 30/11/2026 20:21 · 58 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO EX-0b3 · Nueva solicitud y plantilla con el catálogo central: marca obligatoria, modelo opcional, extras del catálogo; vista previa del Excel más amplia (DEC-326)
 
 Publiqué la versión 464 de SIRIUS. Los archivos subieron en la 463 y esta versión cierra el registro con el tiempo de la etapa.

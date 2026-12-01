@@ -1,4 +1,4 @@
-// SIRIUS · Lectura del informe de la base (v1.2 · etapa L-1 · DEC-292 a DEC-294 · 26/11/2026: procedencia de la lectura automática, __lecturas; v1.1 · etapa P-1f · DEC-273: la foto de cada extra y la avería sin pieza; v1.0 · etapa P-1c2 · DEC-272)
+// SIRIUS · Lectura del informe de la base (v1.3 · etapa EX-0c · DEC-322 · DEC-323 · 30/11/2026: las grillas con la definición de su versión (celda, fila, calcular, grillaDef, filasResp) y grillas(L, defs) con extN; v1.2 · etapa L-1 · DEC-292 a DEC-294 · 26/11/2026: procedencia de la lectura automática, __lecturas; v1.1 · etapa P-1f · DEC-273: la foto de cada extra y la avería sin pieza; v1.0 · etapa P-1c2 · DEC-272)
 // Una sola lectura de informes[caso].respuestas para la pestaña Informe (etapa C2-8) y el PDF de Vehículos: cada campo por su clave de la plantilla
 // (veh_*) y, si no está, por la clave de la app (APP_K). El valor llega como texto o como { valor, org, conf, solicitud, confirmadoPor, documento }.
 // Lo guardado o completado en el back-office llega con la clave de la plantilla y por eso tiene prioridad sobre lo de la app. Antes vivía en el
@@ -49,12 +49,39 @@
     return out; }
   // Grillas de las respuestas (neumáticos, extras, averías y verificaciones externas), con la forma de informe.grillas del prototipo:
   // neu { posición: { marca, medida, labrado } } · ext { descripción: { marca, valor } } y extManual [] · ave [] · vex { fuente: { res, at, obs, forma } }.
-  function grillas(L) { const pick = (k) => { for (const inf of L || []) { const r = (inf && inf.respuestas) || {}; if (has(r, k) && r[k] != null) { const x = r[k], v = x && typeof x === 'object' && !Array.isArray(x) ? x.valor : x; if (Array.isArray(v)) return v; } } return null; };
+  function grillas(L, defs) { const pick = (k) => { for (const inf of L || []) { const r = (inf && inf.respuestas) || {}; if (has(r, k) && r[k] != null) { const x = r[k], v = x && typeof x === 'object' && !Array.isArray(x) ? x.valor : x; if (Array.isArray(v)) return v; } } return null; };
     const out = {}, s = (x) => x == null ? '' : String(x);
     const neu = pick('veh_neumaticos'); if (neu) { out.neu = {}; neu.forEach((n) => { const p = s(n.pos || n.posicion); if (p) out.neu[p] = { marca: s(n.marca), medida: s(n.medida), labrado: s(n.labrado) }; }); }
-    const ext = pick('veh_extras'); if (ext) { out.extManual = ext.map((e) => ({ desc: s(e.desc || e.descripcion), marca: s(e.marca), valor: s(e.valor), foto: s(e.foto || e.fotoPaso), src: 'inspector' })).filter((e) => e.desc); }
+    const ext = pick('veh_extras'), dX = defs && defs.veh_extras; /* EX-0c: con la definición de la versión (colsT), por sus columnas; las versiones anteriores, como antes */
+    if (ext && dX) { const GX = grillaDef(ext, dX, 'Inspector'); if (GX) { out.extN = GX; const ix = (re) => GX.cols.findIndex((c) => re.test(c.k || '') || re.test(slugG(c.l))), iX = ix(/(^|_)extra$|descripcion$/), iMa = ix(/(^|_)marca$/), iF = GX.cols.findIndex((c) => c.t === 'Foto');
+      out.extManual = GX.filas.map((f) => ({ desc: s(f.celdas[iX >= 0 ? iX : 0]), marca: iMa >= 0 ? s(f.celdas[iMa]) : '', valor: f.total == null ? '' : s(f.total), foto: iF >= 0 && f.celdas[iF] && f.celdas[iF] !== true ? s(f.celdas[iF]) : '', src: 'inspector' })).filter((e) => e.desc); } }
+    else if (ext) { out.extManual = ext.map((e) => ({ desc: s(e.desc || e.descripcion), marca: s(e.marca), valor: s(e.valor), foto: s(e.foto || e.fotoPaso), src: 'inspector' })).filter((e) => e.desc); }
     const ave = pick('veh_averias'); if (ave) out.ave = ave.map((a) => ({ pieza: s(a.pieza), tipo: s(a.tipo || a.tipoDano), grav: s(a.grav || a.gravedad), prof: s(a.prof || a.profundidad), sup: s(a.sup || a.superficie), desc: s(a.desc || a.descripcion), estado: a.estado || 'aceptada' })).filter((a) => a.pieza || a.tipo || a.desc); /* P-1f: una avería sin pieza va solo en la tabla */
     const vex = pick('veh_verificaciones_externas'); if (vex) { out.vex = {}; vex.forEach((v) => { const c = s(v.consulta || v.fuente || v.c); if (c) out.vex[c] = { res: s(v.res || v.resultado), at: s(v.at || v.consultada), obs: s(v.obs), forma: s(v.forma) }; }); }
     return out; }
-  window.SiriusCxInforme = { version: '1.2', APP_K, ORG, claves, ridDe, respuestas, lecturas, valores, spec, grillas };
+  // EX-0c · DEC-322 · DEC-323: una sola forma de leer una fila de una grilla con su definición (colsT de la versión del informe).
+  // celda(o, col): por la clave de la columna (k); si no está, por la etiqueta, su forma simple (marca, valor_total) o la clave sin prefijo, y por los nombres de antes (descripcion, desc, valor).
+  const slugG = (t) => String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const ANTES = { extra: ['desc', 'descripcion', 'extra'], descripcion: ['desc', 'descripcion', 'implemento'], valor_unitario: ['valor', 'valor_usd'], foto: ['foto', 'fotoPaso', 'evidencia'], lo_tiene: ['lo_tiene', 'tiene'] };
+  function celda(o, col) { if (!o || typeof o !== 'object' || !col) return undefined; const sl = slugG(col.l), sinPre = String(col.k || '').replace(/^[a-z]+_/, ''), keys = [col.k, col.l, sl, sinPre].concat(ANTES[sl] || []);
+    for (const k of keys) { if (k && has(o, k) && o[k] != null && o[k] !== '') return o[k]; } return undefined; }
+  const numG = (x) => { if (x == null || x === '') return null; if (typeof x === 'number') return isFinite(x) ? x : null; const t = String(x).trim(), n = Number(/,\d{1,2}$/.test(t) ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '')); return isFinite(n) ? n : null; };
+  // La fila como lista de celdas en el orden de las columnas (Número y Moneda como número; Foto como texto o false), con el origen después de las columnas.
+  function fila(o, cols, org) { const r = (cols || []).map((c) => { const x = celda(o, c); if (x === undefined) return c.t === 'Foto' ? false : ''; return c.t === 'Número' || c.t === 'Moneda' ? (numG(x) == null ? String(x) : numG(x)) : c.t === 'Foto' ? (x === true ? true : String(x)) : String(x); });
+    r.push(String((o && (o.origen || o.org)) || org || '')); return r; }
+  // Las columnas Cálculo de la fila (SiriusGrilla.calcular si está en la página; si no, el producto de las columnas de la fórmula) y si la fila está libre («Lo tiene» = No).
+  function calcular(cols, r) { const SG = window.SiriusGrilla, n = (cols || []).length; if (SG && SG.calcular) return SG.calcular({ cols }, r.slice(0, n), { defectos: true }).concat(r.slice(n));
+    const ex = cols.findIndex((c) => c.exime), libre = ex >= 0 && String(r[ex] == null ? '' : r[ex]).trim() === 'No', out = r.slice();
+    cols.forEach((c, ci) => { if (c.t !== 'Cálculo') return; if (libre) { out[ci] = 0; return; } const ks = (String(c.f || '').match(/\{(\w+)\}/g) || []).map((x) => x.slice(1, -1)); let p = ks.length ? 1 : null;
+      ks.forEach((k) => { const j = cols.findIndex((x) => x.k === k); let v = j < 0 ? null : numG(r[j]); if (v == null && j >= 0 && cols[j].def !== '' && cols[j].def != null) v = numG(cols[j].def); p = p == null || v == null ? null : p * v; }); out[ci] = p == null ? '' : Math.round(p * 100) / 100; });
+    return out; }
+  // Grilla con su definición: { cols, filas: [{ celdas, origen, libre, motivo, total }], total } (total = suma de la primera columna Cálculo; la fila libre suma 0).
+  function grillaDef(filas, def, org) { const cols = (def && (def.colsT || def.cols)) || []; if (!Array.isArray(cols) || !cols.length || typeof cols[0] !== 'object') return null;
+    const iC = cols.findIndex((c) => c.t === 'Cálculo'), iE = cols.findIndex((c) => c.exime), iM = cols.findIndex((c) => /^motivo$/i.test(c.l || '') || /_motivo$/.test(c.k || ''));
+    const out = (filas || []).filter((o) => o && typeof o === 'object').map((o) => { const r = calcular(cols, fila(o, cols, org)), libre = iE >= 0 && String(r[iE]).trim() === 'No'; return { celdas: r.slice(0, cols.length), origen: r[cols.length], libre, motivo: iM >= 0 ? String(r[iM] || '') : '', total: iC >= 0 && typeof r[iC] === 'number' ? r[iC] : null }; })
+      .filter((x) => x.celdas.some((v, i) => cols[i].t !== 'Cálculo' && v !== '' && v !== false && v != null));
+    return { cols, filas: out, total: Math.round(out.reduce((t, x) => t + (x.total || 0), 0) * 100) / 100 }; }
+  // Filas de una grilla en las respuestas del informe (la primera respuesta que la trae), o null.
+  function filasResp(L, k) { for (const inf of L || []) { const r = (inf && inf.respuestas) || {}; if (has(r, k) && r[k] != null) { const x = r[k], v = x && typeof x === 'object' && !Array.isArray(x) ? (Array.isArray(x.valor) ? x.valor : x.filas) : x; if (Array.isArray(v)) return v; } } return null; }
+  window.SiriusCxInforme = { version: '1.3', APP_K, ORG, claves, ridDe, respuestas, lecturas, valores, spec, grillas, celda, fila, calcular, grillaDef, filasResp };
 })();

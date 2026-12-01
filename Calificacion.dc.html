@@ -698,7 +698,7 @@ class Component extends DCLogic {
       respErrShow: show('resp'), respInvalid: show('resp') ? 'true' : undefined, respBorder: border('resp'),
       verOpts: [
         Object.assign(opt('si', 'Es asegurable', 'Se emite con la cobertura seleccionada', s.veredicto, () => this.setState({ veredicto: 'si' })), {
-          showSelect: s.veredicto === 'si', selId: 'cal-cob', selLabel: 'Cobertura', selValue: s.cobertura, options: this.coberturas,
+          showSelect: s.veredicto === 'si', selId: 'cal-cob', selLabel: 'Cobertura', selValue: s.cobertura, options: Array.isArray(this.props.coberturas) && this.props.coberturas.length ? this.props.coberturas : this.coberturas /* EQ-3 · DEC-327: las de un equipo cuando el caso trabaja por equipo */,
           onSel: (e) => this.setState({ cobertura: e.target.value }), onSelBlur: () => this.touch('cob'),
           selErrShow: show('cob'), selErr: 'Selecciona la cobertura.', selInvalid: show('cob') ? 'true' : undefined, selBorder: border('cob') }),
         Object.assign(opt('no', 'No asegurable', 'Se rechaza con un motivo del catálogo', s.veredicto, () => this.setState({ veredicto: 'no' })), {

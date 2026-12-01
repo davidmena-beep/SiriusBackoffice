@@ -1,4 +1,5 @@
-// SIRIUS · Informe conectado de Equipo y maquinaria con la conexión simulada (v1.7 · provisional · etapas L-7, LP-0b, EQ-2, AS-1, AS-1b, UB-1, PE-2b y PE-2c · 29/11/2026)
+// SIRIUS · Informe conectado de Equipo y maquinaria con la conexión simulada (v1.8 · provisional · etapas L-7, LP-0b, EQ-2, AS-1, AS-1b, UB-1, PE-2b, PE-2c y EQ-3 · 30/11/2026)
+// EQ-3 · DEC-327: cxinfeqflota (caso 50085 con 3 equipos «Caterpilar 250 · n de 3»: un informe por bien; el 1 en «Datos de campo», el 2 y el 3 con el enlace enviado).
 // PE-2b · DEC-310: pdfeqcx, pdfeqcxfinal y pdfeqcxflota (casos 50084 y 50085) para el PDF de Equipo con la conexión; documentoRegistrar simulado en cxEquipo.
 // PE-2c · DEC-310 · DEC-320: pdfeqcxbase (caso 50086): formulario publicado v4 con nombres de la base y sin condiciones; determinación sin facultad conocida.
 // UB-1 · DEC-319: ubiequipo, ubiequipomodal, ubiequipoguardado y ubiequipoeditado (caso 50083 · fotos en El Coca): em_ubicacion_inspeccion arranca con la mediana del GPS de las fotos
@@ -23,7 +24,11 @@
     // PE-2b · DEC-310: PDF de Equipo con la conexión (BORRADOR, final con código y un caso con dos equipos).
     pdfeqcx: ['50084', 'interno', 'ejecutivo'], pdfeqcxfinal: ['50084', 'interno', 'ejecutivo'], pdfeqcxflota: ['50085', 'interno', 'ejecutivo'],
     // PE-2c · DEC-310 · DEC-320: PDF de Equipo con la versión publicada del formulario (nombres, tipos y opciones) y una determinación sin facultad conocida.
-    pdfeqcxbase: ['50086', 'interno', 'ejecutivo'] };
+    pdfeqcxbase: ['50086', 'interno', 'ejecutivo'],
+    // EQ-3 · DEC-327: un informe por bien con varios equipos (caso 50085 · 3 equipos «Caterpilar 250 · n de 3»; el 1 con su informe en «Datos de campo»).
+    cxinfeqflota: ['50085', 'interno', 'ejecutivo'],
+    // EX-0c · DEC-323: cxinfimpl (caso 50087, la versión nueva con la grilla de implementos; lo arma datos-cx-extras.js).
+    cxinfimpl: ['50087', 'interno', 'ejecutivo'] };
   const AS1 = { aseequipo: { suma: 100000, vrn: '150000' }, aseequipolimite: { suma: 180000, vrn: '195000' }, aseequipoexterno: { suma: 100000, vrn: '150000' }, ubiequipo: { suma: 100000, vrn: '150000' }, ubiequipomodal: { suma: 100000, vrn: '150000' }, ubiequipoguardado: { suma: 100000, vrn: '150000' }, ubiequipoeditado: { suma: 100000, vrn: '150000' }, pdfeqcx: { suma: 100000, vrn: '150000' }, pdfeqcxfinal: { suma: 100000, vrn: '150000' }, pdfeqcxflota: { suma: 100000, vrn: '150000' } };
   const UB = ['ubiequipo', 'ubiequipomodal', 'ubiequipoguardado', 'ubiequipoeditado'];
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = ESC[k]; });
@@ -176,9 +181,39 @@
     out.calificaciones[ID] = [];
     out.eventos[ID] = [{ hora: '2026-11-29T07:21', accion: 'Informe completado', detalle: 'Determinado como Asegurable · Montacargas KOMATSU D65PX-16', actor: AD, rol: 'Administrador' }].concat((out.eventos[ID] || []).slice(1));
     return out; };
+  // EQ-3 · DEC-327: cxinfeqflota. La solicitud «Caterpilar 250» con cantidad 3 creó 3 bienes (SQL 109); con la autoinspección V25.1 cada equipo se envía por separado
+  // y la base guarda un informe por equipo con su riesgo y sus fotos unidas a ese bien. El 1 envió su autoinspección (informe «Datos de campo», con campos de la lectura
+  // de la placa del fabricante y del tablero); el 2 y el 3 tienen el enlace enviado (el 2 ya subió 2 fotos sin enviar: no son del equipo 1). Las acciones del informe
+  // y de la calificación llevan riesgo («50085-E1») y la base guarda solo el informe de ese equipo (r0b).
+  const FLOTA = 'cxinfeqflota';
+  const simF = A.cxSim;
+  A.cxSim = function (escena) { const out = simF(escena); if (escena !== FLOTA || !out || !out.casos || !out.casos[0]) return out;
+    const c = out.casos[0], ID = c.id, inf = (out.informes[ID] || [])[0], ev = out.evidencias[ID] || [], N = 3, REF = 'Caterpilar 250', nom = (k) => REF + ' · ' + k + ' de ' + N, rid = (k) => ID + '-E' + k, R = (valor, org, conf) => Object.assign({ valor: valor, org: org }, conf ? { conf: conf } : {}); if (!inf) return out;
+    Object.assign(c, { orden: 'EMI-2026-119085', asegurado: 'Constructora Vial Andes S.A.', ident: '1791884720001', contacto: { nombre: 'Paola Jácome', cel: '0991230078' }, estado: 'En coordinación', subestado: '',
+      bien: [1, 2, 3].map(nom).join(', ') });
+    c.visita = Object.assign({}, c.visita, { modalidad: 'Autoinspección', fin: '2026-11-25T16:20' });
+    c.riesgos = [1, 2, 3].map((k) => ({ id: rid(k), label: nom(k), detalle: 'Excavadora · CATERPILLAR 250', cobertura: 'Todo riesgo', estado: k === 1 ? 'Informe por completar' : 'Enlace enviado',
+      visita: k === 1 ? { n: 1, estado: 'Realizada', modalidad: 'Autoinspección', inicio: '2026-11-25T15:58' } : { n: k, estado: 'Enlace enviado', modalidad: 'Autoinspección', inicio: null } }));
+    c.visitasBase = [1, 2, 3].map((k) => ({ n: k, modalidad: 'Autoinspección', estado: k === 1 ? 'Realizada' : 'Enlace enviado', riesgos: [rid(k)], inicio: k === 1 ? '2026-11-25T15:58' : null, fin: k === 1 ? '2026-11-25T16:20' : null,
+      enlace: { estado: k === 1 ? 'Usado' : 'Vigente', enviadoEn: '2026-11-24T11:02', destino: '0991230078' } })); /* una autoinspección (un enlace) por equipo */
+    c.riesgosBase = [1, 2, 3].map((k) => ({ id: rid(k), descripcion: nom(k), composicion: 'Equipo móvil', suma: 85000, datos: { tipoEquipo: 'Excavadora', categoria: 'Construcción y minería', marca: 'CATERPILLAR', modelo: '250', anio: '', serie: '', motor: '', referenciaEquipo: nom(k), cantidad: 1, formulario: 'Equipo y maquinaria', implementos: [] } }));
+    Object.assign(inf, { riesgo: rid(1), riesgoId: rid(1), estado: 'Datos de campo', enviadoPor: 'Paola Jácome', enviadoEn: '2026-11-25T16:20', canal: 'Autoinspección' });
+    inf.respuestas = { em_categoria: R('Construcción y minería', 'Cliente'), em_tipo: R('Excavadora', 'Cliente'), em_marca: R('CATERPILLAR', 'foto:eq_placa_fabricante', 0.95), em_modelo: R('250', 'foto:eq_placa_fabricante', 0.9),
+      em_anio_fabricacion: R('2021', 'foto:eq_placa_fabricante', 0.88), em_serie_chasis: R('CAT0250DKX1007731', 'foto:eq_placa_fabricante', 0.84), em_horometro: R('1840', 'foto:eq_tablero', 0.92), em_color: R('AMARILLO', 'Cliente'),
+      em_uso: R('Propio', 'Cliente'), em_actividad: R('Construcción', 'Cliente'), em_pernocta: R('Patio cerrado', 'Cliente'), em_suma_asegurada: R('85000', 'solicitud') };
+    ev.forEach((e) => { e.riesgo = rid(1); });
+    const ev2 = ev.filter((e) => /eq_placa_fabricante|eq_frontal|eq_lateral/.test(String(e.paso))).slice(0, 2).map((e, i) => Object.assign({}, e, { id: 'eq2-' + (i + 1), riesgo: rid(2), hora: '26/11/26 · 09:1' + i, url: svg('Equipo 2 · ' + (e.pasoNombre || e.paso), '#6B4E2E') }));
+    out.evidencias[ID] = ev.concat(ev2.length ? ev2 : ev.slice(0, 2).map((e, i) => Object.assign({}, e, { id: 'eq2-' + (i + 1), riesgo: rid(2), url: svg('Equipo 2', '#6B4E2E') })));
+    out.informes[ID] = [inf]; out.calificaciones[ID] = []; out.r0b = true;
+    out.eventos[ID] = [{ hora: '2026-11-26T09:11', accion: 'Fotos recibidas (sin enviar)', detalle: '2 fotos · ' + nom(2), actor: 'Paola Jácome', rol: 'Cliente' }, { hora: '2026-11-25T16:20', accion: 'Autoinspección recibida', detalle: ev.length + ' evidencias · ' + nom(1), actor: 'Paola Jácome', rol: 'Cliente' },
+      { hora: '2026-11-24T11:02', accion: 'Enlace de autoinspección enviado', detalle: 'Un enlace por equipo · ' + [1, 2, 3].map(nom).join(', '), actor: 'Andrea Salazar', rol: 'Coordinador de inspecciones' }, { hora: '2026-11-24T09:10', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión · 1 equipo con cantidad 3', actor: 'BPM de Emisión', rol: 'Sistema' }];
+    return out; };
+  // EQ-3: en cxinfeqflota la base simulada guarda el informe, la decisión y la calificación del equipo que viene en riesgo (la misma regla r0b de varios vehículos).
+  A.aplicar = function (X, tipo, d) { const CC = window.SIRIUS_CX_COORD; if (!X || !X.r0b || !X.equipo || X.equipo.escena !== FLOTA || !CC || !CC.aplicar) return null;
+    return ['completarInforme', 'guardarInforme', 'devolverCoordinacion', 'calificar'].indexOf(tipo) >= 0 ? CC.aplicar(X, tipo, d) : null; };
   // documentoRegistrar de la base simulada para estos casos: código de 8 caracteres de la huella, con el estado y el veredicto de riesgo_estado del equipo.
   const regEq = function (X, d) { const c = ((X && X.casos) || []).find((k) => String(k.id) === String((d || {}).caso)), r = c ? (c.riesgos || []).find((x) => String(x.id) === String((d || {}).riesgo)) : null;
     if (!c || !r) return Promise.resolve({ ok: false, mensaje: 'La base no encontró el equipo del documento.' }); const re = r.riesgo_estado || {}, cod = String(d.huella || '').slice(0, 8).toUpperCase(), pre = /resumen/.test(String(d.documento)) ? 'RV' : 'IV', eq = String(d.riesgo).slice(String(c.id).length + 1);
     return Promise.resolve({ ok: true, codigo: cod, mostrar: pre + '-' + c.id + '-' + eq + '-' + cod, generadoEn: '2026-11-28T10:30', por: ((X.usuario || {}).nombre) || '', estado: re.estado || r.estado || '', veredicto: re.veredicto || null }); };
-  A.cxEquipo = { documentoRegistrar: regEq, escenas: Object.keys(ESC), caso: ID, plantillaClave: CLAVE, version: VER, casos: { infequipocalc: '50078', infequipoimpl: '50079', aseequipo: '50080', aseequipolimite: '50081', aseequipoexterno: '50082', ubiequipo: '50083', ubiequipomodal: '50083', ubiequipoguardado: '50083', ubiequipoeditado: '50083', pdfeqcx: '50084', pdfeqcxfinal: '50084', pdfeqcxflota: '50085', pdfeqcxbase: '50086' }, evidenciaDano: '' };
+  A.cxEquipo = { documentoRegistrar: regEq, escenas: Object.keys(ESC), caso: ID, plantillaClave: CLAVE, version: VER, casos: { infequipocalc: '50078', infequipoimpl: '50079', aseequipo: '50080', aseequipolimite: '50081', aseequipoexterno: '50082', ubiequipo: '50083', ubiequipomodal: '50083', ubiequipoguardado: '50083', ubiequipoeditado: '50083', pdfeqcx: '50084', pdfeqcxfinal: '50084', pdfeqcxflota: '50085', pdfeqcxbase: '50086', cxinfeqflota: '50085', cxinfimpl: '50087' }, evidenciaDano: '' };
 })();

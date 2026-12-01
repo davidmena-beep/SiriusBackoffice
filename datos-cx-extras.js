@@ -1,0 +1,57 @@
+// SIRIUS · Informe y PDF con las grillas nuevas de Extras e Implementos con la conexión simulada (v1.0 · provisional · etapa EX-0c · DEC-322 · DEC-323 · 30/11/2026)
+// El SQL 121 publicó Vehículos livianos 14 y la versión siguiente de Equipo y maquinaria con grillas nuevas: veh_extras (Extra, Marca, Modelo, Cantidad, Valor unitario,
+// Valor total, Lo tiene, Motivo y Foto) y em_implementos (Descripción, Marca, Modelo, Serie, Cantidad, Valor unitario, Valor total, Lo tiene, Motivo y Foto); las sumas
+// pasan a SUMA({veh_extras}.valor_total) y SUMA({em_implementos}.valor_total). Al crear el informe la base copia las filas de la solicitud con origen «Solicitud»;
+// cada fila trae la clave de cada columna, su etiqueta (marca, valor_total…) y los nombres de antes (descripcion, valor).
+// Esta base simulada solo sirve a las escenas:
+//   cxinfextras (caso 50007 · Vehículos livianos 14 · 3 extras: Aros de aleación Enkei 4 × 250 de la solicitud; Neblineros 1 × 90 de la solicitud que ya no tiene
+//               «Lo retiré»; Otro: Barras de techo Thule 1 × 320 que agregó el inspector).
+//   cxinfimpl   (caso 50087 · Equipo y maquinaria v4 · Excavadora Caterpillar 320 GX con 1 implemento de la solicitud: Martillo hidráulico Stanley MBX11872, 1 × 18.500).
+// Las definiciones de las grillas son las de la base (SiriusGrilla.DEF_SOLICITUD, que copia el SQL 121).
+(function () {
+  const A = window.SIRIUS_CX_AUTO; if (!A || !A.cxSim || !A.cxEscenas) return;
+  const esc0 = () => { try { return new URLSearchParams(location.search).get('escena') || ''; } catch (e) { return ''; } };
+  A.cxEscenas.cxinfextras = ['50007', 'interno', 'ejecutivo']; /* cxinfimpl se registra en datos-cx-equipo.js (arma el caso de Equipo) */
+  const DEF = (k) => { const SG = window.SiriusGrilla, d = SG && SG.DEF_SOLICITUD && SG.DEF_SOLICITUD[k]; return d ? JSON.parse(JSON.stringify(d)) : null; };
+  // La versión nueva publicada en Formularios: la anterior queda Retirada (los informes tomados con ella se ven como antes).
+  const NUEVA = { cxinfextras: { nom: 'Vehículos livianos', clave: 'veh_extras', suma: 'veh_valor_sugerido_extras', n: 14 }, cxinfimpl: { nom: 'Equipo y maquinaria', clave: 'em_implementos', suma: 'em_valor_implementos', n: 4 } };
+  const baseF = A.formularios;
+  A.formularios = function (E) { const r = baseF(E), X = NUEVA[esc0()]; if (!r || !X || !Array.isArray(r.formularios)) return r;
+    const f = r.formularios.find((x) => x && x.name === X.nom), d = DEF(X.clave); if (!f || !d || !Array.isArray(f.versions) || !f.versions.length) return r;
+    const v = JSON.parse(JSON.stringify(f.versions[f.versions.length - 1]));
+    Object.assign(v, { n: X.n, estado: 'Vigente', desde: '2026-11-30', vigenteDesde: '2026-11-30', by: 'Asesoría SIRIUS', motivo: 'SQL 121: ' + d.label + ' con cantidad, valor unitario, valor total, «Lo tiene», motivo y foto' });
+    (v.secs || []).forEach((s) => (s.fields || []).forEach((x) => { if (x.key === X.clave) Object.assign(x, { cols: d.colsT.map((c) => c.l), colsT: d.colsT, filas: d.filas, rows: [] }); if (x.key === X.suma) x.formula = 'SUMA({' + X.clave + '}.valor_total)'; }));
+    f.versions.forEach((x) => { x.estado = 'Retirada'; }); f.versions.push(v); r.vigentes[f.id] = X.n; return r; };
+  // Una fila como la deja la base: la clave de cada columna, la etiqueta en su forma simple y los nombres de antes.
+  const fila = (p, o) => { const r = { origen: o.origen }; const put = (k, v) => { if (v == null || v === '') return; r[p + '_' + k] = v; r[k] = v; };
+    put(p === 'veh' ? 'extra' : 'descripcion', o.nombre); put('marca', o.marca); put('modelo', o.modelo); put('serie', o.serie); put('cantidad', o.cantidad); put('valor_unitario', o.vu); put('lo_tiene', o.tiene); put('motivo', o.motivo); put('foto', o.foto);
+    const tot = o.tiene === 'No' ? 0 : Math.round((o.cantidad || 1) * (o.vu || 0) * 100) / 100; r[p + '_valor_total'] = tot; r.valor_total = tot; r.descripcion = o.nombre; r.valor = tot; return r; };
+  const R = (valor, org, conf) => Object.assign({ valor: valor, org: org }, conf ? { conf: conf } : {});
+  // documentoRegistrar de la base simulada para el PDF de cxinfextras (el de Equipo sigue con el suyo): código de 8 caracteres de la huella.
+  if (A.cxEquipo && A.cxEquipo.documentoRegistrar) { const regEq = A.cxEquipo.documentoRegistrar; A.cxEquipo.escenas = (A.cxEquipo.escenas || []).concat(['cxinfextras']);
+    A.cxEquipo.documentoRegistrar = function (X, d) { if (esc0() !== 'cxinfextras') return regEq(X, d); const cod = String((d || {}).huella || '').slice(0, 8).toUpperCase(), pre = /resumen/.test(String((d || {}).documento)) ? 'RV' : 'IV';
+      return Promise.resolve({ ok: true, codigo: cod, mostrar: pre + '-' + d.caso + '-V1-' + cod, generadoEn: '2026-11-30T10:30', por: ((X && X.usuario) || {}).nombre || '', estado: 'Informe por completar', veredicto: null }); }; }
+  const simX = A.cxSim;
+  A.cxSim = function (escena) {
+    if (escena === 'cxinfextras') { const out = simX('autoporseccion'); if (!out || !out.casos || !out.casos[0]) return out; const c = out.casos[0], inf = (out.informes[c.id] || [])[0]; if (!inf) return out;
+      const ev = (out.evidencias[c.id] || []), fx = (ev.find((e) => /extra/i.test(String(e.paso))) || ev[0] || {}).id || '';
+      const F = [fila('veh', { nombre: 'Aros de aleación', marca: 'Enkei', cantidad: 4, vu: 250, tiene: 'Sí', origen: 'Solicitud' }), fila('veh', { nombre: 'Neblineros', cantidad: 1, vu: 90, tiene: 'No', motivo: 'Lo retiré', origen: 'Solicitud' }),
+        fila('veh', { nombre: 'Otro: Barras de techo', marca: 'Thule', cantidad: 1, vu: 320, tiene: 'Sí', foto: fx, origen: 'Inspector' })];
+      Object.assign(inf, { plantillaVersion: 14 }); inf.respuestas = Object.assign({}, inf.respuestas, { veh_extras: R(F, 'Campo') });
+      if (!Array.isArray(c.riesgosBase) || !c.riesgosBase.length) { const so = c.solicitud || {}; c.riesgosBase = [{ id: c.id + '-V1', descripcion: [so.marca, so.modelo, so.anio].filter(Boolean).join(' ') + ' · ' + (so.placa || c.placa || ''), composicion: 'Vehículo', suma: 31500, datos: { placa: so.placa || c.placa || '', marca: so.marca || '', modelo: so.modelo || '', anio: so.anio || '' } }]; } /* el vehículo de la solicitud (como lo guarda la base) */
+      const rb = (c.riesgosBase || [])[0]; if (rb) { rb.datos = Object.assign({}, rb.datos, { grillas: { veh_extras: { formulario: 'Vehículos livianos', version: 14, filas: F.slice(0, 2).map((o) => { const s = {}; Object.keys(o).forEach((k) => { if (/^veh_/.test(k) && !/lo_tiene|motivo|foto/.test(k)) s[k] = o[k]; }); return s; }) } }, extras: ['Aros de aleación', 'Neblineros'], valorExtras: 1090 }); }
+      out.extrasEx0c = { escena }; return out; }
+    const out = simX(escena); if (escena !== 'cxinfimpl' || !out || !out.casos || !out.casos[0]) return out;
+    const c = out.casos[0], ID = c.id, RID = ID + '-E1', inf = (out.informes[ID] || [])[0]; if (!inf) return out; const bien = 'Excavadora Caterpillar 320 GX · serie CAT0320GXK2004417';
+    const IMP = fila('em', { nombre: 'Martillo hidráulico', marca: 'Stanley', serie: 'MBX11872', cantidad: 1, vu: 18500, tiene: 'Sí', origen: 'Solicitud' });
+    Object.assign(c, { orden: 'EMI-2026-119087', asegurado: 'Constructora Vial Andes S.A.', ident: '1791884720001', bien, contacto: { nombre: 'Paola Jácome', cel: '0991230078' },
+      riesgos: [{ id: RID, label: 'Excavadora Caterpillar 320 GX', detalle: 'Excavadora · 2020', cobertura: 'Todo riesgo', estado: 'Informe por completar' }],
+      riesgosBase: [{ id: RID, descripcion: bien, composicion: 'Equipo móvil', suma: 100000, datos: { tipoEquipo: 'Excavadora', categoria: 'Construcción y minería', marca: 'CATERPILLAR', modelo: '320 GX', anio: '2020', serie: 'CAT0320GXK2004417', motor: '', referenciaEquipo: '', formulario: 'Equipo y maquinaria',
+        grillas: { em_implementos: { formulario: 'Equipo y maquinaria', version: 4, filas: [{ em_descripcion: 'Martillo hidráulico', em_marca: 'Stanley', em_serie: 'MBX11872', em_cantidad: 1, em_valor_unitario: 18500, em_valor_total: 18500 }] } }, valorImplementos: 18500 } }] });
+    Object.assign(inf, { riesgo: RID, riesgoId: RID, plantillaVersion: 4 });
+    inf.respuestas = { em_categoria: R('Construcción y minería', 'Cliente'), em_tipo: R('Excavadora', 'Cliente'), em_marca: R('CATERPILLAR', 'foto:eq_placa_fabricante', 0.95), em_modelo: R('320 GX', 'foto:eq_placa_fabricante', 0.92),
+      em_anio_fabricacion: R('2020', 'foto:eq_placa_fabricante', 0.93), em_serie_chasis: R('CAT0320GXK2004417', 'foto:eq_placa_fabricante', 0.9), em_horometro: R('952', 'foto:eq_tablero', 0.94), em_color: R('AMARILLO', 'Cliente'),
+      em_uso: R('Propio', 'Cliente'), em_actividad: R('Construcción', 'Cliente'), em_suma_asegurada: R('100000', 'solicitud'), em_vrn: R('150000', 'Campo'), em_vrn_fuente: R('Cotización', 'Campo'), em_implementos: R([IMP], 'Solicitud') };
+    (out.eventos[ID] || []).forEach((e) => { e.detalle = String(e.detalle || '').replace('Montacargas Toyota 8FGCU25', 'Excavadora Caterpillar 320 GX'); });
+    return out; };
+})();

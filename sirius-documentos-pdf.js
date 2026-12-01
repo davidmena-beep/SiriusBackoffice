@@ -1,4 +1,6 @@
 // SIRIUS · Renderizador de documentos PDF desde el modelo común (etapa DP1 · DEC-125 y DEC-126).
+// EX-0c · DEC-322 · DEC-323 (30/11/2026): con una versión que define las grillas con colsT, «Extras verificados» y «Implementos y accesorios» salen con sus columnas
+//   (tablaGrillaN: Cantidad, Valor unitario, Valor total y «Lo tiene» como «No · motivo» en gris, total = suma de Valor total); las versiones anteriores, como antes.
 // Lee SIRIUS_DOCUMENTOS_PDF (documentos, secciones, tiposSeccion, modosCampo, hallazgosVeh, logos, estilo) y arma cada documento
 // como bloques HTML atómicos que pagina el motor común (sirius-pdf.js): un renderizador por tipo de sección.
 // Valores: SiriusSalidaVeh.contexto (SIRIUS_EJEMPLO.vehiculos, SIRIUS_INFORME_VEH) y SIRIUS_EJEMPLO.evidencias. Nada se inventa:
@@ -359,6 +361,7 @@
     const todo = sn.concat(it); if (!todo.length) return '';
     return RUN(n, s.titulo, esc(String(s.frase || 'Tiene: {lista}').replace(/\{lista[^}]*\}/, unir(todo)) + '.')); };
   R.tabla = (d, s, n) => { if (!cumple(d, s.condicion)) return '';
+    if (s.grilla === 'ext' && d.extN) return tablaGrillaN(d.extN, s, n); /* EX-0c · DEC-323: Vehículos livianos 14 y siguientes */
     if (s.grilla === 'ext') { const LX = d.ext.filter(x => [x.desc, x.marca, x.valor].some(y => !vacio(y))); /* P-1c3: la fila sin ningún valor no se imprime */ if (!LX.length) return ''; let tot = 0;
       // P-1f · DEC-273: la foto de cada extra (F-n de su paso o de su evidencia) y, en el resumen, una frase con lo verificado.
       const fotoX = (x) => { const k = x.foto || x.fotoPaso || ''; if (!k) return ''; const f = d.fotos.find(y => y.p.id === k || y.f.id === k || y.F === k); return f ? f.F : ''; }, conFoto = (s.columnas || []).includes('Foto') && LX.some(x => fotoX(x));
@@ -534,7 +537,18 @@
     const partes = ks.map(k => { const t = txtE(d, k), x = d.val[k], malo = (MALO_NO.includes(k) && (x === 'No' || x === 'En trámite')) || (/vigencia/.test(k) && vencida(x));
       const v = /vigencia/.test(k) && vencida(x) ? t + ' (vencida)' : t, lb = labE(d, k).replace(/ \(cada N horas\)$/, ''); return (lc1(lb) === lc1(s.titulo || '') ? '' : esc(lc1(lb)) + ': ') + (malo ? '<span style="color:' + C.bad + ';font-weight:700">' + esc(v) + '</span>' : '<b style="font-weight:700">' + esc(v) + '</b>'); });
     return (MP ? H2(n, s.titulo) + MP + P(uc1(partes.join(' · ')) + '.') : RUN(n, s.titulo, uc1(partes.join(' · ').replace(/^([a-záéíóúñ])/, (m) => m)) + '.')); };
+  // EX-0c · DEC-322 · DEC-323: extras o implementos con la definición de su versión: sus columnas (sin Motivo ni Foto), «Lo tiene» como «Sí» o «No · motivo»
+  // (la fila que no lo tiene va en gris y su total es 0), montos a la derecha y el total = suma de Valor total. En el resumen (formato frase), una frase con lo mismo.
+  function tablaGrillaN(GN, s, n) { const F = (GN.filas || []); if (!F.length) return ''; const cols = GN.cols.map((c, i) => ({ c, i })).filter(x => x.c.t !== 'Foto' && !/^motivo$/i.test(x.c.l || '') && !/_motivo$/.test(x.c.k || ''));
+    const iC = GN.cols.findIndex(c => c.t === 'Cálculo'), iX = cols.length ? cols[0].i : 0, iMa = GN.cols.findIndex(c => /(^|_)marca$/.test(c.k || '')), mon = (c) => c.t === 'Moneda' || (c.t === 'Cálculo' && (c.fmt || 'Moneda') === 'Moneda'), der = (c) => mon(c) || c.t === 'Número' || c.t === 'Cálculo';
+    const val = (f, x) => { const v = f.celdas[x.i], c = x.c; if (c.exime) return f.libre ? 'No' + (f.motivo ? ' · ' + f.motivo : '') : (v === '' || v == null ? RAYA : String(v)); if (x.i === iC) return usd(f.libre ? 0 : (f.total || 0)); if (v === '' || v == null || v === false) return RAYA; if (mon(c)) { const k = Number(v); return isFinite(k) ? usd(k) : String(v); } return String(v); };
+    if (s.formato === 'frase') return RUN(n, s.titulo, esc(unir(F.map(f => { const nm = String(f.celdas[iX] || RAYA), ma = iMa >= 0 && f.celdas[iMa] ? ' (' + f.celdas[iMa] + ')' : ''; return f.libre ? nm + ma + ': no lo tiene' + (f.motivo ? ' (' + f.motivo + ')' : '') : nm + ma + ' ' + usd(f.total || 0); })) + '. Total ' + usd(GN.total || 0) + '.'));
+    const gris = ';color:' + C.muted + ';background:' + C.soft;
+    const rows = F.map(f => '<tr data-fila-libre="' + (f.libre ? '1' : '') + '">' + cols.map((x, j) => TD(esc(val(f, x)), (j === 0 ? ';font-weight:700' : '') + (der(x.c) ? ';text-align:right;white-space:nowrap' : '') + (f.libre ? gris : ''))).join('') + '</tr>').join('')
+      + '<tr>' + cols.map((x, j) => TD(j === 0 ? 'Total' : x.i === iC ? usd(GN.total || 0) : '', ';font-weight:800;border-top:1.5px solid ' + C.ink + (x.i === iC ? ';text-align:right;white-space:nowrap' : ''))).join('') + '</tr>';
+    return H2(n, s.titulo) + TABLE(cols.map(x => TH(esc(x.c.l), der(x.c) ? 'right' : '')).join(''), rows); }
   REM.tabla = (d, s, n) => { const G = d.grillas || {}, L = G[s.grilla] || [];
+    if (s.grilla === 'em_implementos' && G.em_implementosN) return tablaGrillaN(G.em_implementosN, s, n); /* EX-0c · DEC-323: la versión nueva de Equipo y maquinaria */
     if (s.grilla === 'em_componentes') { if (!L.length) return ''; const ex = s.porExcepcion || ['Regular', 'Malo'], mal = L.filter(r => ex.includes(r.estado)), bien = L.filter(r => r.estado === 'Bueno').map(r => lc1(r.componente)), na = L.filter(r => r.estado === 'No aplica').map(r => lc1(r.componente));
       if (!mal.length) return RUN(n, s.titulo, '<span style="color:' + C.ok + ';font-weight:700">' + esc(String(s.textoTodosNormales || 'Todos en buen estado ({n} revisados).').replace('{n}', L.length - na.length)) + '</span>' + (na.length ? ' No aplica: ' + esc(unir(na)) + '.' : ''));
       const col = (e) => e === 'Malo' ? tag('Malo', C.badbg, C.bad) : tag('Regular', C.warnbg, C.warn);
