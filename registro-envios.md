@@ -4,6 +4,74 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO T-2a · Mapa de captura: los tipos del formulario (agregar y quitar, un tipo en un solo formulario) y «No aplica a este tipo» por paso (DEC-328)
+
+Publiqué la versión 471 de SIRIUS. Los archivos subieron en la 470 y esta versión cierra el registro con el tiempo de la etapa.
+
+Los tipos del Mapa de captura salen ahora de una sola fuente: «tipos» de la versión, en el orden del catálogo de tipos. Se quitó la regla de carrForm; sin «tipos» (configuración vieja) se usa esa regla como respaldo, con el aviso «Este formulario aún no tiene sus tipos: guárdalos al publicar». En un borrador se agregan y quitan tipos, y cada paso puede marcarse «No aplica a este tipo» (pasosNoAplica[tipo]).
+
+### Mapa de impacto
+
+- **`sirius-siluetas-ui.js`:**
+  - `tiposForm` (tipos de la versión; sin ellos, `respaldoTipos` con la regla anterior), `grupoForm` y `geoId` (dibujo del tipo: su silueta o la de respaldo). `carrForm` se quitó.
+  - Cabecera del mapa: fichas «Tipos del formulario» con «Quitar» y «Agregar tipo» (botón secundario) solo en borrador. La lista ofrece los tipos Vigentes del catálogo del mismo grupo; los que están en otro formulario vigente salen deshabilitados con «Está en «Motos»».
+  - «Quitar» de un tipo con posiciones o «No aplica» pide confirmación (SiriusModal) y borra esos datos de ese tipo en el borrador; sin datos, lo quita directo.
+  - El selector «Carrocería» se llama «Tipo» y lista los tipos del formulario.
+  - Detalle del paso: casilla «No aplica a este tipo». En ese tipo el paso queda tachado y en gris con la nota «No aplica a <tipo>», sin número, fuera del dibujo, de «Sin ubicar» y de la vista previa en la app; el contador «N pasos» de cada modalidad lo descuenta.
+  - «Copiar posiciones de» copia también los «No aplica» del tipo de origen.
+  - La biblioteca de Catálogos y la vista previa de la guía listan solo los tipos con silueta propia (sin la conexión, 8 como antes) y nombran aparte los que no la tienen.
+- **`Formularios.dc.html`:**
+  - el mapa recibe `tipos`, `pasos-no-aplica` y `tipos-otros` (`tiposOtros`: tipos de los otros formularios vigentes);
+  - crear el borrador copia «tipos» y «pasosNoAplica» de la vigente; `tiposPublicar`: publicar los manda (sin «tipos», los de la regla anterior que no estén en otro formulario vigente; «pasosNoAplica» solo de sus tipos). Si la base rechaza, se muestra su mensaje y se revierte (SiriusPublicar, como hoy);
+  - `tiposSemilla`: «tipos» de las vigentes y el campo de sistema en Vehículos livianos v4;
+  - el mapa también se muestra en un formulario de Vehículos con «tipos» (Pesados);
+  - un formulario nuevo copiado de otro empieza sin tipos;
+  - escenas mapatipos y mapanoaplica.
+- **`datos-siluetas.js` (v2.2):** `carrocerias` = catalogoTipos (12 tipos con silueta y estado). `dibujoDe`: la silueta del tipo o la de respaldo (camión → camioneta; tractor y retroexcavadora → cargadora; bulldozer → excavadora). `siluetaEquipo` devuelve un dibujo que existe.
+- **`datos-tipos-formulario.js` (nuevo):** `tiposPorFormulario`, `campoSistema` y `versionSiluetas`, iguales al adjunto.
+- **`SIRIUS Back-office.dc.html`:** carga `datos-tipos-formulario.js` y registra las 2 escenas. **`datos-escenas.js`:** 2 escenas (912). **`inventario-proyecto.md`:** filas de los 6 archivos (una nueva) y la sección T-2a.
+- No se tocaron la autoinspección, el inspector, la base, la solicitud ni el informe, ni `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js`. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **mapatipos:**
+  - fichas Sedán, SUV o Jeep, Camioneta y Camión o pesado;
+  - «Agregar tipo» ofrece Motocicleta deshabilitada «Está en «Motos»»; el clic no la agrega;
+  - quitar Camión (46 posiciones guardadas) pide confirmación; al confirmar se borran sus posiciones. Quitar SUV (sin datos) no pide confirmación. Al volver a agregarlos quedan en el orden del catálogo.
+- **mapanoaplica:**
+  - Camión: 14 puntos, sin «Habitáculo del motor» (tachado, «No aplica a Camión o pesado»); Presencial 19 → 18 pasos, Virtual guiada 38 → 37, Autoinspección 15 → 14.
+  - Sedán: 15 puntos con el habitáculo.
+  - La vista previa en la app de Camión tiene 14 puntos, sin el habitáculo.
+  - Al publicar, v5 queda vigente con `pasosNoAplica.camion = ["motor_habitaculo_del_motor"]` y lo mismo va en lo que se manda a la base (SIRIUS_FORMULARIOS).
+- **Copiar de Sedán a SUV:** copia las posiciones (Frontal movido a 150, 20 llega a SUV) y el «No aplica» de Sedán (Llanta de emergencia).
+- **Base rechaza:** con una respuesta `{ ok: false }` simulada se muestra su mensaje («… ya está en el formulario vigente «Pesados». Se deshizo el cambio.») y v5 sigue en borrador.
+- **Sin «tipos»** (v5 de siempre): aviso y los 3 tipos de la regla anterior; al publicar se guardan.
+- **Equipo y maquinaria v1:** sus 7 tipos; tractor, retroexcavadora y bulldozer se dibujan con la de respaldo y lo dicen.
+- **Motos v2:** Motocicleta. **Pesados v2:** mapa sin tipos. **Crear borrador de Motos:** copia «tipos» y «pasosNoAplica».
+- **Datos contra el adjunto:** catalogoTipos, versión 2.2, tiposPorFormulario, los «tipos» de las 5 vigentes y campoSistema (después de «Tipo de Vehículo» en Vehículos livianos v4) son iguales.
+- **Regresión (versión 469 contra esta):**
+  - Texto igual: autopasos, autotaller, autotallerpaso, autopasosmoto, autopasosem, formautomapa, formbase, portalcliente, portalmapa, portalcamara, portaltipo, portalextras, danosfoto, inspmapa, formayudavin, formayudavinpesados, catalogo, siluetaszonas, infequipo, infequipoimpl y danoscalif (Informe y todas las secciones).
+  - Formularios › Pasos de foto (presencial19, pasoseditar, mapacaptura, mapacapturaem, mapaeditar, mapasinubicar, mapaguia, mapacelular, siluetanueva, autoayudavin, formautomapapasos): solo cambia la cabecera del mapa («Tipos del formulario», «Tipo» en lugar de «Carrocería», el aviso y la casilla «No aplica»); el resto, igual.
+  - versionesplantilla: Vehículos livianos v4 pasa de 97 a 98 campos (el campo de sistema).
+  - siluetas: los «incluye» de cargadora y excavadora son los del catálogo y una línea nombra los tipos sin silueta propia.
+- **Sintaxis:** `node --check` de los 4 .js; Formularios y el Back-office cargan sin errores.
+
+### Diferencias y pendientes
+
+- **Siluetas sin la conexión:** camión, tractor, retroexcavadora y bulldozer no tienen silueta en `datos-siluetas.js`. Se dibujan con una de respaldo y con la nota «… aún no tiene su silueta en esta biblioteca»; con la conexión, la biblioteca 2.2 de la base trae la suya.
+- **Regla anterior:** sin la conexión no incluye Camión (no tiene silueta propia). Por eso el v5 sin «tipos» muestra 3 tipos y, si se publica, guarda esos 3.
+- **Pesados:** su vigente tiene «tipos» vacíos, así que ahora muestra el Mapa de captura vacío; en un borrador se le pueden agregar tipos.
+- **«No aplica»:** solo en pasos de foto; los documentos no lo tienen.
+- **Agregar una silueta:** el diálogo ahora lista los 12 tipos del catálogo. `siluetaEquipo('Bulldozer')` da excavadora (antes genérico), porque «Bulldozer» es un término nuevo del catálogo.
+
+### Escenas
+
+- mapatipos y mapanoaplica (912); las de Pasos de foto, autoinspección, portal, inspector, Catálogos e informe para la regresión.
+
+Tiempo de la etapa: inicio 30/11/2026 23:44 · fin 01/12/2026 00:14 · 30 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO EX-0c · Informe y PDF con las grillas nuevas de Extras e Implementos (cantidad, valor unitario, total, «Lo tiene», motivo y foto) (DEC-322 · DEC-323)
 
 Publiqué la versión 469 de SIRIUS. Los archivos subieron en la 468 y esta versión cierra el registro con el tiempo de la etapa.

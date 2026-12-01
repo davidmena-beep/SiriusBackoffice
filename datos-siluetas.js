@@ -1,4 +1,7 @@
-// SIRIUS · Biblioteca de siluetas de vehículos (v1.6 · provisional · etapa 12d · 04/11/2026)
+// SIRIUS · Biblioteca de siluetas de vehículos (v2.2 · provisional · etapa T-2a · 30/11/2026)
+// v2.2 (T-2a · DEC-328): «carrocerias» es el catálogo de tipos de la base (catalogoTipos, SQL 123): 12 tipos con «silueta» y «estado»; los tipos de cada
+//   formulario están en su versión («tipos»). Sin la conexión, los tipos sin silueta propia en este archivo (camión, tractor, retroexcavadora y bulldozer)
+//   se dibujan con una de respaldo (dibujoDe); con la conexión, la biblioteca de la base trae su silueta.
 // v1.6: caja ajustada al contorno (cajaContorno) para la guía de cámara: el frente y el posterior ya no quedan pequeños.
 // v1.5: laterales de sedán, SUV y camioneta con proporciones reales (capó y maletero más altos, vidrios más bajos); contornos recalculados sin espejos.
 // v1.4: todas las fotos del vehículo o equipo en horizontal; documentos en vertical y al final.
@@ -11,21 +14,25 @@
 // rectángulo; el resto son trazos SVG. Zonas: piezas con su posición en cada vista (marcas de avería y puntos del selector).
 // Decisiones: DEC-133 (siluetas) y DEC-134 (registro de daños).
 window.SIRIUS_SILUETAS = {
- "version": "1.6",
+ "version": "2.2",
  "vigencia": "Provisional",
  "carrocerias": [
   {
    "id": "sedan",
+   "grupo": "Vehículos",
+   "estado": "Vigente",
    "nombre": "Sedán",
    "incluye": [
     "Sedán",
     "Hatchback (hasta tener silueta propia)",
     "Coupé"
    ],
-   "grupo": "Vehículos"
+   "silueta": "sedan"
   },
   {
    "id": "suv",
+   "grupo": "Vehículos",
+   "estado": "Vigente",
    "nombre": "SUV o Jeep",
    "incluye": [
     "SUV",
@@ -33,60 +40,120 @@ window.SIRIUS_SILUETAS = {
     "Crossover",
     "Station wagon"
    ],
-   "grupo": "Vehículos"
+   "silueta": "suv"
   },
   {
    "id": "camioneta",
+   "grupo": "Vehículos",
+   "estado": "Vigente",
    "nombre": "Camioneta",
    "incluye": [
     "Camioneta doble cabina",
     "Camioneta cabina simple (usa la misma silueta)"
    ],
-   "grupo": "Vehículos"
+   "silueta": "camioneta"
   },
   {
    "id": "moto",
+   "grupo": "Vehículos",
+   "estado": "Vigente",
    "nombre": "Motocicleta",
    "incluye": [
     "Motocicleta",
     "Tricimoto (usa la misma silueta)"
    ],
-   "grupo": "Vehículos"
+   "silueta": "moto"
+  },
+  {
+   "id": "camion",
+   "grupo": "Vehículos",
+   "estado": "Vigente",
+   "nombre": "Camión o pesado",
+   "incluye": [
+    "Camión",
+    "Volqueta",
+    "Tracto camión",
+    "Furgón",
+    "Cabezal",
+    "CAMION",
+    "VOLQUETA",
+    "TRACTO CAMION",
+    "FURGON",
+    "CABEZAL-T"
+   ],
+   "silueta": "camion"
   },
   {
    "id": "cargadora",
-   "nombre": "Cargadora",
    "grupo": "Maquinaria",
+   "estado": "Vigente",
+   "nombre": "Cargadora",
    "incluye": [
     "Cargadora de ruedas",
-    "Retroexcavadora",
-    "Manipulador telescópico",
-    "Tractor agrícola"
-   ]
+    "Manipulador telescópico"
+   ],
+   "silueta": "cargadora"
   },
   {
    "id": "excavadora",
-   "nombre": "Excavadora",
    "grupo": "Maquinaria",
+   "estado": "Vigente",
+   "nombre": "Excavadora",
    "incluye": [
     "Excavadora",
-    "Tractor de oruga",
     "Motoniveladora (usa la de cargadora hasta tener propia)"
-   ]
+   ],
+   "silueta": "excavadora"
   },
   {
    "id": "montacargas",
-   "nombre": "Montacargas",
    "grupo": "Maquinaria",
+   "estado": "Vigente",
+   "nombre": "Montacargas",
    "incluye": [
     "Montacargas",
     "Plataforma elevadora"
-   ]
+   ],
+   "silueta": "montacargas"
+  },
+  {
+   "id": "tractor",
+   "grupo": "Maquinaria",
+   "estado": "Vigente",
+   "nombre": "Tractor",
+   "incluye": [
+    "Tractor agrícola",
+    "Tractor"
+   ],
+   "silueta": "tractor"
+  },
+  {
+   "id": "retroexcavadora",
+   "grupo": "Maquinaria",
+   "estado": "Vigente",
+   "nombre": "Retroexcavadora",
+   "incluye": [
+    "Retroexcavadora"
+   ],
+   "silueta": "retroexcavadora"
+  },
+  {
+   "id": "bulldozer",
+   "grupo": "Maquinaria",
+   "estado": "Vigente",
+   "nombre": "Tractor oruga (bulldozer)",
+   "incluye": [
+    "Tractor de oruga",
+    "Tractor oruga",
+    "Bulldozer"
+   ],
+   "silueta": "bulldozer"
   },
   {
    "id": "generico",
-   "nombre": "Equipo genérico",
    "grupo": "Maquinaria",
+   "estado": "Vigente",
+   "nombre": "Equipo genérico",
    "incluye": [
     "Generador portátil",
     "Compresor portátil",
@@ -97,7 +164,8 @@ window.SIRIUS_SILUETAS = {
     "Cosechadora",
     "Fumigadora autopropulsada",
     "Otro (describir)"
-   ]
+   ],
+   "silueta": "generico"
   }
  ],
  "vistas": [
@@ -4550,8 +4618,13 @@ window.SIRIUS_SILUETAS = {
 };
 (function () {
   const B = window.SIRIUS_SILUETAS;
-  // Equipo: por tipo del catálogo de equipos.
-  B.siluetaEquipo = (tipo) => { const c = B.carrocerias.find(x => x.grupo === 'Maquinaria' && x.incluye.some(i => i.toLowerCase().startsWith(String(tipo || '').toLowerCase()))); return c ? c.id : 'generico'; };
+  // T-2a · DEC-328: dibujo de un tipo del catálogo: su «silueta» si la biblioteca la tiene; si no (sin la conexión: camión, tractor, retroexcavadora y
+  // bulldozer), la de respaldo, que es la que esos tipos usaban antes (sus «incluye» estaban en cargadora o excavadora) o la camioneta para el camión.
+  const RESPALDO = { camion: 'camioneta', tractor: 'cargadora', retroexcavadora: 'cargadora', bulldozer: 'excavadora' };
+  B.dibujoDe = (id) => { const G = B.geometria || {}, c = (B.carrocerias || []).find(x => x.id === id), s = (c && c.silueta) || id, ok = (k) => !!(G[k] && G[k].superior && G[k].lateral && G[k].frente && G[k].posterior); if (ok(s)) return s; if (ok(id)) return id;
+    const r = RESPALDO[s] || RESPALDO[id]; if (r && G[r]) return r; return c && c.grupo === 'Maquinaria' ? 'generico' : 'sedan'; };
+  // Equipo: por tipo del catálogo de equipos (T-2a: devuelve un dibujo que la biblioteca tiene, con dibujoDe).
+  B.siluetaEquipo = (tipo) => { const c = B.carrocerias.find(x => x.grupo === 'Maquinaria' && x.incluye.some(i => i.toLowerCase().startsWith(String(tipo || '').toLowerCase()))); return c ? B.dibujoDe(c.id) : 'generico'; };
   B.carroceriaDe = (texto) => { const t = String(texto || '').toLowerCase(); if (/moto|trici/.test(t)) return 'moto'; if (/camioneta|pick|cabina/.test(t)) return 'camioneta'; if (/suv|jeep|cross|wagon/.test(t)) return 'suv'; return 'sedan'; };
   // SVG como texto con estilos en atributos (sin clases ni <use>), para pantalla, html2canvas y PDF.
   B.svg = (tipo, vista, estilo, opts) => {

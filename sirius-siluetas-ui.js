@@ -6,6 +6,8 @@
 //     opcionales por modalidad, los documentos aparte y el orden sugerido (solo vista y orden en esta etapa).
 //   Etapa C2-15 · DEC-190: SiriusMapaCaptura con editor (prop editor): orden por modalidad (ordenP, ordenV, ordenA), posición por carrocería
 //     (mapaPos), «Sin ubicar», copiar posiciones, guía de cada paso desde la biblioteca y vista previa en la app; SiriusSiluetaNueva agrega una silueta.
+//   Etapa T-2a · DEC-328: los tipos del mapa son «tipos» de la versión (fichas «Tipos del formulario» con «Agregar tipo» y «Quitar» en un borrador; un tipo en un
+//     solo formulario vigente) y cada paso puede marcarse «No aplica a este tipo» (pasosNoAplica[tipo]: tachado, fuera del dibujo y del recorrido). Sin «tipos», la regla anterior.
 //   SiriusGuiaPaso · Formularios › paso de foto › propiedad «Guía» (silueta o marco, vista, orientación, ayuda, zona objetivo,
 //     validaciones activas y cuáles bloquean el disparador) con su vista previa sobre un fondo de cámara.
 (function () {
@@ -40,12 +42,17 @@
   if (typeof document !== 'undefined' && !window.__siriusSilImgErr) { window.__siriusSilImgErr = true;
     document.addEventListener('error', (e) => { const t = e.target; if (!t || !t.getAttribute || t.getAttribute('data-sil-img') !== '1') return; t.setAttribute('data-sil-img', 'error'); t.style.display = 'none';
       const g = t.parentNode && t.parentNode.querySelector ? t.parentNode.querySelector('[data-sil-vec]') : null; if (g) g.style.display = ''; }, true); }
-  // Carrocerías por formulario desde la biblioteca (las nuevas aparecen solas): veh (no maquinaria ni moto), moto, em (maquinaria).
-  const carrForm = (f) => carrocerias().filter(c => (S().geometria || {})[c.id] && (f === 'em' ? c.grupo === 'Maquinaria' : f === 'moto' ? c.id === 'moto' : c.grupo !== 'Maquinaria' && c.id !== 'moto'));
+  // T-2a · DEC-328: los tipos del formulario son «tipos» de la versión (una sola fuente), en el orden del catálogo de tipos (SIRIUS_SILUETAS.carrocerias).
+  // Sin «tipos» (configuración vieja) se usa la regla de antes como respaldo: veh (no maquinaria ni moto), moto, em (maquinaria), solo las que tienen dibujo.
+  const respaldoTipos = (f) => carrocerias().filter(c => (S().geometria || {})[c.id] && (f === 'em' ? c.grupo === 'Maquinaria' : f === 'moto' ? c.id === 'moto' : c.grupo !== 'Maquinaria' && c.id !== 'moto')).map(c => c.id);
+  const tiposForm = (f, tipos) => { if (!Array.isArray(tipos)) return respaldoTipos(f); const ids = carrocerias().map(c => c.id); return ids.filter(id => tipos.indexOf(id) >= 0).concat(tipos.filter(id => ids.indexOf(id) < 0)); };
+  const grupoForm = (f) => f === 'em' ? 'Maquinaria' : 'Vehículos';
+  // Dibujo de un tipo: su silueta si la biblioteca la tiene; si no, la de respaldo (SIRIUS_SILUETAS.dibujoDe).
+  const geoId = (t) => { const B = S(); if (!B) return t; if (B.dibujoDe) return B.dibujoDe(t); return B.geometria && B.geometria[t] ? t : (esMaq(t) ? 'generico' : 'sedan'); };
 
   // ---------- Mapa de captura (dibujo) ----------
   // Puntos sobre la vista superior en estilo «icono»; el lienzo se amplía 26 px por lado para los puntos que quedan en el borde.
-  function mapaSvg(tipo, puntos, o) { const B = S(); if (!B) return ''; const vb = B.geometria[tipo].superior.vb, M = 26, W = vb[2] + 2 * M, H = vb[3] + 2 * M;
+  function mapaSvg(tipo, puntos, o) { const B = S(); if (!B) return ''; tipo = geoId(tipo); /* T-2a */ const vb = B.geometria[tipo].superior.vb, M = 26, W = vb[2] + 2 * M, H = vb[3] + 2 * M;
     const base = svgPantalla(tipo, 'superior', 'icono', { etiqueta: 'Vista superior' }).replace(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" /, '<svg x="' + M + '" y="' + M + '" width="' + vb[2] + '" height="' + vb[3] + '" ');
     const F = 'font-family="Mulish, Arial, sans-serif"';
     const pts = puntos.map(p => { const x = M + p.pos[0], y = M + p.pos[1], st = p.estado || 'pendiente';
@@ -53,7 +60,7 @@
       return '<g data-paso="' + p.paso + '">' + (st === 'actual' ? '<circle cx="' + x + '" cy="' + y + '" r="15" fill="rgba(11,92,173,0.22)"/>' : '') + '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2"' + (p.opcional ? ' stroke-dasharray="3 2"' : '') + '/><text ' + F + ' x="' + x + '" y="' + (y + 4) + '" font-size="10" font-weight="800" text-anchor="middle" fill="' + txt + '">' + (st === 'hecho' ? '✓' : st === 'repetir' ? '!' : p.n) + '</text></g>'; }).join('');
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + (o && o.aria ? o.aria : 'Mapa de captura') + '">' + '<rect x="0" y="0" width="' + W + '" height="' + H + '" rx="10" fill="#F4F7FA"/>' + base + pts + '</svg>'; }
   // Pasos del mapa: los de la plantilla (exigidos u opcionales en la modalidad) con su punto en mapaCaptura; los documentos aparte.
-  function pasosMapa(tipo, pasos, M) { const B = S(), MC = (B || {}).mapaCaptura || {}, L = esMaq(tipo) ? (MC.maquinaria || []) : (MC[tipo] || MC.sedan || []), docsIds = esMaq(tipo) ? (MC.documentosMaquinaria || []) : (MC.documentos || []);
+  function pasosMapa(tipo, pasos, M) { const B = S(), MC = (B || {}).mapaCaptura || {}, L = esMaq(tipo) ? (MC.maquinaria || []) : (MC[tipo] || MC[geoId(tipo)] || MC.sedan || []), docsIds = esMaq(tipo) ? (MC.documentosMaquinaria || []) : (MC.documentos || []);
     const P = pasos && pasos.length ? pasos : L.map(x => ({ id: x.paso, name: x.paso, req: { P: true, V: true, A: true, D: false } }));
     // Exigido: el paso pide foto en la modalidad. Opcional: el paso existe pero no es exigido en ella. En Documental solo los exigidos.
     const enMapa = L.map(x => { const s = P.find(y => y.id === x.paso); if (!s) return null; const ex = !!(s.req && s.req[M]); return { paso: x.paso, nombre: s.name || x.paso, pos: x.pos, guia: x.guia, exigido: ex, opcional: !ex }; }).filter(Boolean);
@@ -86,12 +93,12 @@
         q.maq || p.formulario === 'moto' ? null : bloque('Extras', Mo.extras.map(x => 'Extra: ' + x.nombre + (x.detalle.length ? ' · ' + x.detalle.join(', ') : '')), 'Ningún extra del catálogo aplica a esta carrocería.', 'ext'),
         bloque('Documentos (al final, en vertical)', Mo.docs.map(x => x.nombre), 'Sin documentos.', 'doc'))); }
 
-  function SiriusMapaCaptura(p) { if (p.editor) return h(MapaEditor, p); /* C2-15 · DEC-190: mapa editable */ const B = S(); const maq = p.formulario === 'em', moto = p.formulario === 'moto'; const opts = carrocerias().filter(c => (c.grupo === 'Maquinaria') === maq && (moto ? c.id === 'moto' : maq || c.id !== 'moto')).map(c => [c.id, c.nombre]);
+  function SiriusMapaCaptura(p) { if (p.editor) return h(MapaEditor, p); /* C2-15 · DEC-190: mapa editable */ const B = S(); const maq = p.formulario === 'em', moto = p.formulario === 'moto'; const opts = tiposForm(maq ? 'em' : moto ? 'moto' : 'veh', p.tipos).map(id => [id, nombreCarr(id)]); /* T-2a: los tipos de la versión; sin ellos, la regla de antes */
     const AU = window.SiriusAuto, conAuto = !!AU && (p.pasos || []).some(x => x.auto || x.autoDes);
     const s0 = R().useState(p.tipo || (maq ? 'cargadora' : moto ? 'moto' : 'sedan')), tipo = s0[0], setTipo = s0[1], s1 = R().useState(p.modalidad || (conAuto ? 'A' : 'P')), M = s1[0], setM = s1[1];
     if (!B) return h('p', null, 'Biblioteca de siluetas no disponible.');
-    if (M === 'A' && conAuto) return h(MapaAuto, { p, tipo: B.geometria[tipo] ? tipo : opts[0][0], setTipo, setM, opts, maq });
-    const t = B.geometria[tipo] ? tipo : opts[0][0], pm = pasosMapa(t, p.pasos || [], M), pre = p.pre || 'mc';
+    if (M === 'A' && conAuto) return h(MapaAuto, { p, tipo: opts.some(o => o[0] === tipo) ? tipo : opts[0][0], setTipo, setM, opts, maq });
+    const t = opts.some(o => o[0] === tipo) ? tipo : opts[0][0], pm = pasosMapa(t, p.pasos || [], M), pre = p.pre || 'mc';
     const puntos = pm.puntos.map((x, i) => Object.assign({}, x, { estado: i === 0 ? 'actual' : x.opcional ? 'opcional' : 'pendiente' }));
     const MODTXT = (MODS.find(x => x[0] === M) || [0, ''])[1];
     return h('section', { id: p.id || undefined, 'aria-labelledby': pre + '-t', style: { display: 'flex', flexDirection: 'column', gap: 14, padding: '20px 24px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: '#FFFFFF', minWidth: 0 } },
@@ -153,7 +160,7 @@
     const s0 = R().useState(maq ? 'cargadora' : p.formulario === 'moto' ? 'moto' : 'sedan'), sil = s0[0], setSil = s0[1], s1 = R().useState([]), simula = s1[0], setSimula = s1[1];
     const set = (patch) => { if (ro || !p.onChange) return; const n = Object.assign({}, g, patch); if (patch.tipo || patch.vista || patch.marco) { const t0 = (CAP().textosPorGuia || {})[claveTexto(g)] || ''; if (!g.texto || g.texto === t0) n.texto = (CAP().textosPorGuia || {})[claveTexto(n)] || ''; }
       if (patch.activas) n.bloquean = (g.bloquean || []).filter(x => patch.activas.includes(x)); p.onChange(n); };
-    const V = CAP().validaciones || [], opcSil = carrocerias().filter(c => (c.grupo === 'Maquinaria') === maq).map(c => [c.id, c.nombre]);
+    const V = CAP().validaciones || [], opcSil = conDib().filter(c => (c.grupo === 'Maquinaria') === maq).map(c => [c.id, c.nombre]); /* T-2a: las siluetas que la biblioteca dibuja */
     const chk = (id, label, on, onCh, dis, desc) => h('label', { key: id, htmlFor: id, title: typeof dis === 'string' ? dis : undefined, style: { display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, lineHeight: 1.4, color: dis ? 'var(--text-muted)' : 'var(--text-body)', cursor: dis ? 'not-allowed' : 'pointer' } }, h('input', { id, type: 'checkbox', checked: !!on, 'aria-disabled': dis ? 'true' : undefined, title: typeof dis === 'string' ? dis : undefined, onChange: (e) => { if (!dis) onCh(e.target.checked); }, style: { width: 18, height: 18, margin: 0, flex: 'none', accentColor: 'var(--cyan-700)' } }), h('span', null, h('b', { style: { color: 'var(--text-strong)' } }, label), desc ? ' · ' + desc : ''));
     return h('section', { id: 'fm-guia', 'aria-labelledby': pre + '-t', style: { display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' } },
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 2 } }, h('h3', { id: pre + '-t', tabIndex: -1, style: { margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-strong)' } }, 'Guía'),
@@ -212,19 +219,19 @@
   const ALIAS_SUG = [[/lateral_izq/, ['exteriores_lateral_izquierdo_de_ade']], [/lateral_der/, ['exteriores_lateral_derecho_de_ade']], [/vin|chasis/, ['identificacion_chasis_en_relieve', 'identificacion_sticker_vin']],
     [/motor/, ['motor_habitaculo_del_motor']], [/kilometraje|odometro/, ['interiores_kilometraje', 'interiores_tablero_de_instrumento']], [/tablero|radio|aire/, ['interiores_tablero_de_instrumento']],
     [/neumatic|llanta/, ['llantas_delantera_derecha', 'llantas_trasera_derecha']], [/emergencia|repuesto|cajuela|balde/, ['interiores_cajuela_o_balde']], [/asiento/, ['interiores_asientos_delanteros']], [/placa_?tras|posterior/, ['identificacion_placa_trasera', 'exteriores_posterior']], [/placa|frontal/, ['identificacion_placa_delantera', 'exteriores_frontal']]];
-  function sugeridas(tipo, ids) { const MC = (S() || {}).mapaCaptura || {}, L = esMaq(tipo) ? (MC.maquinaria || []) : (MC[tipo] || MC.sedan || []), o = {}; L.forEach(x => { o[x.paso] = x.pos; });
+  function sugeridas(tipo, ids) { const MC = (S() || {}).mapaCaptura || {}, L = esMaq(tipo) ? (MC.maquinaria || []) : (MC[tipo] || MC[geoId(tipo)] || MC.sedan || []), o = {}; L.forEach(x => { o[x.paso] = x.pos; });
     if (!ids) return o; const out = {}, usados = [], vb = vbSup(tipo), libre = (q) => { let p0 = q.slice(), k = 0; while (usados.some(u => Math.abs(u[0] - p0[0]) < 18 && Math.abs(u[1] - p0[1]) < 18) && k < 12) { k++; p0 = [Math.max(4, Math.min(vb[2] - 4, q[0] + (k % 2 ? 1 : -1) * 20 * Math.ceil(k / 2))), q[1]]; } usados.push(p0); return p0; };
     ids.forEach(id => { if (o[id]) { out[id] = o[id]; usados.push(o[id]); } });
     ids.forEach(id => { if (out[id]) return; const al = ALIAS_SUG.find(a => a[0].test(id)), base = al && al[1].map(k => o[k]).find(Boolean); if (base) out[id] = libre(base); }); return out; }
   function posDe(mapaPos, tipo, id, ids) { const g = (mapaPos || {})[tipo] || {}; if (Object.prototype.hasOwnProperty.call(g, id)) return g[id] || null; return sugeridas(tipo, ids)[id] || null; }
-  function vbSup(tipo) { const B = S(); return B && B.geometria[tipo] ? B.geometria[tipo].superior.vb : [0, 0, 320, 124]; }
+  function vbSup(tipo) { const B = S(); tipo = geoId(tipo); /* T-2a */ return B && B.geometria[tipo] ? B.geometria[tipo].superior.vb : [0, 0, 320, 124]; }
   // «Copiar posiciones de <otra carrocería>»: las de origen (guardadas o sugeridas), escaladas a la caja de la vista superior de destino.
   function copiarPos(mapaPos, de, a, ids) { const v0 = vbSup(de), v1 = vbSup(a), kx = v1[2] / v0[2], ky = v1[3] / v0[3], out = {};
     ids.forEach(id => { const p0 = posDe(mapaPos, de, id, ids); out[id] = p0 ? [Math.round(p0[0] * kx), Math.round(p0[1] * ky)] : null; }); return out; }
   const btnS = (txt, on, o) => { o = o || {}; return h('button', Object.assign({ type: 'button', onClick: (e) => { if (o.dis) { e.preventDefault(); return; } on && on(e); }, 'aria-disabled': o.dis ? 'true' : undefined, title: o.dis ? (typeof o.dis === 'string' ? o.dis : undefined) : o.title }, o.attrs || {}, { style: Object.assign({ height: 34, padding: '0 12px', border: '1.5px solid ' + (o.prim ? 'var(--color-brand)' : 'var(--border-default)'), borderRadius: 'var(--radius-sm)', background: o.prim ? 'var(--color-brand)' : '#FFFFFF', color: o.prim ? '#FFFFFF' : o.dis ? 'var(--text-muted)' : 'var(--text-strong)', cursor: o.dis ? 'not-allowed' : 'pointer', fontFamily: 'var(--font-brand)', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap', opacity: o.dis ? .7 : 1 }, o.st || {}) }), txt); };
 
   // Selector de la guía de la cámara: «Silueta» (vistas de la biblioteca, miniaturas de la carrocería) o «Marco» (marcos de mapaCaptura.marcos).
-  function GuiaSelector(p) { const B = S(), g = normGuia(p.guia) || { tipo: 'marco', marco: 'libre' }, dis = p.dis, pre = p.pre || 'gs', tipo = p.tipo && B && B.geometria[p.tipo] ? p.tipo : 'sedan';
+  function GuiaSelector(p) { const B = S(), g = normGuia(p.guia) || { tipo: 'marco', marco: 'libre' }, dis = p.dis, pre = p.pre || 'gs', tipo = p.tipo && B && B.geometria[geoId(p.tipo)] ? geoId(p.tipo) : 'sedan'; /* T-2a: el dibujo del tipo */
     const set = (n) => { if (dis || !p.onChange) return; const o = Object.assign({}, g, n); o.orientacion = o.tipo === 'marco' && o.marco === 'documento' ? 'vertical' : 'horizontal'; if (o.tipo === 'silueta') { delete o.marco; o.vista = o.vista || 'frente'; } else { delete o.vista; o.marco = o.marco || 'libre'; } p.onChange(o); };
     const mini = (k, l, on, svg, onClick) => h('button', { key: k, type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false', 'aria-disabled': dis ? 'true' : undefined, title: dis ? (typeof dis === 'string' ? dis : undefined) : l, 'data-guia-op': k, onClick: () => { if (!dis) onClick(); },
       style: { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 4, border: '2px solid ' + (on ? 'var(--color-brand)' : 'var(--border-subtle)'), borderRadius: 8, background: on ? 'var(--color-brand-wash)' : '#FFFFFF', cursor: dis ? 'not-allowed' : 'pointer', minWidth: 0 } },
@@ -241,21 +248,25 @@
 
   // Vista previa oscura con el contorno en estilo guía (DEC-147) y la orientación.
   function PreviaGuia(p) { const maq = esMaq(p.tipo), g = completar(normGuia(p.guia), p.paso, p.grupo, maq, p.guide);
-    return h('div', { 'data-guia-previa': g.tipo, style: { display: 'flex', flexDirection: 'column', gap: 4 } }, h(VistaPrevia, { guia: g, silueta: p.tipo, simula: [] })); }
+    return h('div', { 'data-guia-previa': g.tipo, style: { display: 'flex', flexDirection: 'column', gap: 4 } }, h(VistaPrevia, { guia: g, silueta: geoId(p.tipo), simula: [] })); }
 
-  // Panel derecho del mapa: el paso elegido, su posición y su guía.
-  function PanelPaso(q) { const s = q.paso, ro = q.ro, pos = q.pos, sug = q.sug;
+  // Panel derecho del mapa: el paso elegido, su posición y su guía. T-2a · DEC-328: «No aplica a este tipo» (por paso y por tipo, en pasosNoAplica[tipo]).
+  function PanelPaso(q) { const s = q.paso, ro = q.ro, pos = q.pos, sug = q.sug, na = !!q.na, nomT = q.tipoNombre || nombreCarr(q.tipo), naWhy = 'El paso no aplica a ' + nomT;
     if (!s) return h('div', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'Elige un paso en la lista o en el dibujo.');
+    const idNa = 'mna-' + s.id;
     return h('div', { 'data-mapa-panel': s.id, style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } },
-      h('div', null, h('h3', { style: { margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-strong)' } }, (q.n ? q.n + '. ' : '') + s.name), h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, q.doc ? 'Documento: va al final, en vertical; no va en el dibujo.' : pos ? 'Posición ' + pos[0] + ', ' + pos[1] + (q.esSug ? ' · sugerida' : ' · movida') : 'Sin ubicar: en la app queda en su lista, sin punto.')),
+      h('div', null, h('h3', { style: { margin: 0, fontSize: 15, fontWeight: 700, color: na ? 'var(--text-muted)' : 'var(--text-strong)', textDecoration: na ? 'line-through' : 'none' } }, (q.n ? q.n + '. ' : '') + s.name), h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, q.doc ? 'Documento: va al final, en vertical; no va en el dibujo.' : na ? 'No aplica a ' + nomT + ': no se pide en su recorrido ni va en su dibujo.' : pos ? 'Posición ' + pos[0] + ', ' + pos[1] + (q.esSug ? ' · sugerida' : ' · movida') : 'Sin ubicar: en la app queda en su lista, sin punto.')),
+      q.doc ? null : h('label', { htmlFor: idNa, 'data-mapa-noaplica': s.id, title: ro ? RO_MAPA : undefined, style: { display: 'flex', alignItems: 'flex-start', gap: 8, padding: '8px 10px', borderRadius: 'var(--radius-sm)', background: na ? 'var(--surface-subtle, #f3f5f8)' : 'transparent', border: '1px solid var(--border-subtle)', cursor: ro ? 'not-allowed' : 'pointer' } },
+        h('input', { id: idNa, type: 'checkbox', checked: na, 'aria-disabled': ro ? 'true' : undefined, 'aria-describedby': idNa + '-d', onChange: () => { if (!ro && q.onNoAplica) q.onNoAplica(!na); }, style: { width: 18, height: 18, margin: '1px 0 0', accentColor: 'var(--color-brand)', cursor: ro ? 'not-allowed' : 'pointer' } }),
+        h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, h('span', { style: { fontSize: 13.5, fontWeight: 700, color: 'var(--text-strong)' } }, 'No aplica a este tipo'),
+          h('span', { id: idNa + '-d', style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Solo en ' + nomT + ': el paso no se pide, no va en el dibujo ni cuenta en el recorrido. Distinto de «Sin ubicar», que se pide sin punto.'))),
       q.doc ? null : h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } },
-        btnS('Volver a la sugerida', q.onSugerida, { dis: ro ? RO_MAPA : !sug ? 'Este paso no tiene posición sugerida en la biblioteca' : q.esSug ? 'Ya está en la posición sugerida' : false, attrs: { 'data-mapa-sugerida': '1' } }),
-        btnS('Quitar del dibujo', q.onQuitar, { dis: ro ? RO_MAPA : !pos ? 'El paso ya está sin ubicar' : false, attrs: { 'data-mapa-quitar': '1' } })),
+        btnS('Volver a la sugerida', q.onSugerida, { dis: ro ? RO_MAPA : na ? naWhy : !sug ? 'Este paso no tiene posición sugerida en la biblioteca' : q.esSug ? 'Ya está en la posición sugerida' : false, attrs: { 'data-mapa-sugerida': '1' } }),
+        btnS('Quitar del dibujo', q.onQuitar, { dis: ro ? RO_MAPA : na ? naWhy : !pos ? 'El paso ya está sin ubicar' : false, attrs: { 'data-mapa-quitar': '1' } })),
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 8, borderTop: '1px solid var(--border-subtle)' } },
         h('span', { style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, 'Guía de la cámara'), h('span', { 'data-mapa-guide': s.id, style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Texto para la app: «' + (s.guide || '—') + '»'),
         h(GuiaSelector, { guia: normGuia(s.guia) || guiaDeTexto(s.guide) || completar(null, s.id, s.group, esMaq(q.tipo)), tipo: q.tipo, dis: ro ? RO_MAPA : false, onChange: q.onGuia, pre: 'mg-' + s.id }),
         h(PreviaGuia, { guia: normGuia(s.guia) || guiaDeTexto(s.guide), tipo: q.tipo, paso: s.id, grupo: s.group, guide: s.guide }))); }
-
   // Vista previa en la app: el celular con el mapa de la modalidad y la carrocería, los puntos en sus estados y lo que va sin punto.
   function Celular(q) { const E = (((S() || {}).mapaCaptura || {}).estados) || {}, en = q.puntos, sig = en[1] || en[0];
     const pts = en.map((x, i) => ({ paso: x.id, pos: x.pos, n: x.n, estado: i === 0 ? 'hecho' : i === 1 ? 'actual' : 'pendiente' }));
@@ -272,29 +283,74 @@
         h('span', null, 'En la vista previa el primer paso aparece hecho, el segundo como actual y el resto pendientes; colores y formas de SIRIUS_SILUETAS.mapaCaptura.estados.'),
         h('span', { style: { color: 'var(--text-muted)' } }, 'Es una vista previa: la app y el portal siguen usando su recorrido hasta que lean el mapa de la plantilla.'))); }
 
-  function MapaEditor(p) { const B = S(), maq = p.formulario === 'em', moto = p.formulario === 'moto', pre = p.pre || 'fmm', E0 = p.escena || {}, ro = !!p.ro;
-    const opts = carrocerias().filter(c => (c.grupo === 'Maquinaria') === maq && (moto ? c.id === 'moto' : maq || c.id !== 'moto')).map(c => [c.id, c.nombre]);
-    const s0 = R().useState(E0.tipo || (maq ? 'cargadora' : moto ? 'moto' : 'sedan')), tipo0 = s0[0], setTipo = s0[1], s1 = R().useState(E0.mod || 'P'), M = s1[0], setM = s1[1];
+  // T-2a · DEC-328: «Tipos del formulario» como fichas (Agregar tipo y Quitar en un borrador). Al agregar, los tipos Vigentes del catálogo del mismo grupo;
+  // los que están en otro formulario vigente, deshabilitados con «Está en «<formulario>»». Quitar un tipo con posiciones o «No aplica» pide confirmación.
+  function TiposForm(q) { const ro = q.ro, T = q.T, pre = q.pre, Mo = window.SiriusModal, B0 = NS().Button;
+    const cand = carrocerias().filter(c => c.grupo === q.grupo && (c.estado || 'Vigente') === 'Vigente' && T.indexOf(c.id) < 0);
+    const ficha = (id) => { const on = id === q.tipo; return h('li', { key: id, 'data-tipo-ficha': id, style: { display: 'inline-flex', alignItems: 'center', gap: 2, height: 30, padding: ro ? '0 12px' : '0 4px 0 12px', borderRadius: 999, border: '1px solid ' + (on ? 'var(--color-brand)' : 'var(--border-default)'), background: on ? 'var(--color-brand-wash)' : 'var(--surface-subtle, #f3f5f8)', fontSize: 13, fontWeight: 700, color: 'var(--text-strong)', whiteSpace: 'nowrap' } },
+      h('span', null, nombreCarr(id)), ro ? null : h('button', { type: 'button', 'data-tipo-quitar': id, 'aria-label': 'Quitar ' + nombreCarr(id) + ' de los tipos del formulario', onClick: () => q.onQuitar(id),
+        style: { height: 24, padding: '0 8px', border: 'none', borderRadius: 999, background: 'transparent', color: 'var(--color-brand)', fontFamily: 'var(--font-brand)', fontSize: 12.5, fontWeight: 700, cursor: 'pointer' } }, 'Quitar')); };
+    const conf = q.conf, cuenta = conf ? conf.pos + conf.na : 0;
+    const txtConf = conf ? 'En este borrador ' + nombreCarr(conf.id) + ' tiene ' + [conf.pos ? conf.pos + (conf.pos === 1 ? ' posición guardada' : ' posiciones guardadas') : '', conf.na ? conf.na + (conf.na === 1 ? ' paso marcado «No aplica»' : ' pasos marcados «No aplica»') : ''].filter(Boolean).join(' y ') + '. Al quitarlo se borran esos datos de este tipo; los demás tipos no cambian.' : '';
+    const botonesConf = conf ? [B0 ? h(B0, { key: 'c', variant: 'ghost', size: 'md', onClick: q.onCancelar }, 'Cancelar') : btnS('Cancelar', q.onCancelar), B0 ? h(B0, { key: 'q', variant: 'primary', size: 'md', onClick: () => q.onConfirmar(conf.id), 'data-tipo-quitar-ok': conf.id }, 'Quitar tipo') : btnS('Quitar tipo', () => q.onConfirmar(conf.id), { prim: true, attrs: { 'data-tipo-quitar-ok': conf.id } })] : null;
+    return h('div', { 'data-tipos-form': String(T.length), style: { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 } },
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 } }, h('span', { id: pre + '-tipos', style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, 'Tipos del formulario'),
+        T.length ? h('ul', { 'aria-labelledby': pre + '-tipos', style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 6 } }, T.map(ficha)) : h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'Ninguno todavía.'),
+        ro ? null : btnS('Agregar tipo', q.onAbrir, { attrs: { 'data-tipo-agregar': '1', 'aria-expanded': q.agr ? 'true' : 'false', 'aria-controls': pre + '-agr' } })),
+      q.sinTipos ? h('div', { role: 'note', 'data-tipos-respaldo': '1', style: { padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--alert-warning-bg, #FDF3DC)', color: '#6B4700', fontSize: 13, lineHeight: 1.45 } }, h('b', null, 'Este formulario aún no tiene sus tipos: guárdalos al publicar.'), ' Mientras tanto se muestran los de la regla anterior.') : null,
+      q.agr && !ro ? h('div', { id: pre + '-agr', role: 'group', 'aria-label': 'Agregar un tipo de ' + q.grupo, 'data-tipo-lista': '1', style: { display: 'flex', flexDirection: 'column', gap: 8, padding: '10px 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', background: '#FFFFFF' } },
+        h('span', { style: { fontSize: 13, color: 'var(--text-body)' } }, 'Tipos Vigentes de ' + q.grupo + ' en el catálogo. Un tipo pertenece a un solo formulario vigente.'),
+        cand.length ? h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', gap: 6 } }, cand.map(c => { const en = q.otros[c.id], why = en ? 'Está en «' + en + '»' : '';
+          return h('li', { key: c.id }, btnS(en ? h(R().Fragment, null, c.nombre, h('span', { style: { fontWeight: 600, marginLeft: 6 } }, '· ' + why)) : c.nombre, () => q.onAgregar(c.id), { dis: en ? why : false, attrs: { 'data-tipo-op': c.id, 'aria-label': c.nombre + (en ? ' · ' + why : '') } })); }))
+          : h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'No quedan tipos Vigentes de ' + q.grupo + ' por agregar.'),
+        h('div', null, btnS('Cerrar', q.onCerrar, { attrs: { 'data-tipo-cerrar': '1' } }))) : null,
+      conf ? (Mo ? h(Mo, { open: true, onClose: q.onCancelar, size: 'sm', align: 'left', title: '¿Quitar ' + nombreCarr(conf.id) + '?', description: txtConf, footer: h(R().Fragment, null, botonesConf) }, h('div', { 'data-tipo-confirmar': conf.id, style: { fontSize: 14, color: 'var(--text-body)' } }, 'Se guarda al publicar la versión.'))
+        : h('div', { role: 'alertdialog', 'data-tipo-confirmar': conf.id, 'aria-label': '¿Quitar ' + nombreCarr(conf.id) + '?', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '10px 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)' } }, h('span', { style: { flex: '1 1 260px', fontSize: 13 } }, txtConf), botonesConf)) : null); }
+
+  function MapaEditor(p) { const B = S(), maq = p.formulario === 'em', pre = p.pre || 'fmm', E0 = p.escena || {}, ro = !!p.ro;
+    const sinTipos = !Array.isArray(p.tipos), T = tiposForm(p.formulario, p.tipos), grupo = grupoForm(p.formulario), NAall = p.pasosNoAplica || {}; /* T-2a · DEC-328 */
+    const opts = T.map(id => [id, nombreCarr(id)]);
+    const s0 = R().useState(E0.tipo || T[0] || (maq ? 'cargadora' : 'sedan')), tipo0 = s0[0], setTipo = s0[1], s1 = R().useState(E0.mod || 'P'), M = s1[0], setM = s1[1];
     const s2 = R().useState(E0.sel || null), selId = s2[0], setSel = s2[1], s3 = R().useState(E0.armar ? E0.sel : null), armado = s3[0], setArmado = s3[1], s4 = R().useState(!!E0.celular), cel = s4[0], setCel = s4[1];
     const s5 = R().useState(null), arr = s5[0], setArr = s5[1], s6 = R().useState(null), tmp = s6[0], setTmp = s6[1], s7 = R().useState(''), copiaDe = s7[0], setCopiaDe = s7[1], s8 = R().useState(''), live = s8[0], setLive = s8[1];
+    const s9 = R().useState(!!E0.agregar), agr = s9[0], setAgr = s9[1], s10 = R().useState(null), conf = s10[0], setConf = s10[1];
     const svgRef = R().useRef(null), drag = R().useRef(null);
     if (!B) return h('p', null, 'Biblioteca de siluetas no disponible.');
-    const tipo = B.geometria[tipo0] ? tipo0 : opts[0][0], steps = p.pasos || [], mapaPos = p.mapaPos || {}, ordenes = p.ordenes || {};
+    const tipo = T.indexOf(tipo0) >= 0 ? tipo0 : T[0], gt = tipo ? geoId(tipo) : null, steps = p.pasos || [], mapaPos = p.mapaPos || {}, ordenes = p.ordenes || {};
+    const NA = (tipo && NAall[tipo]) || [], esNA = (id) => NA.indexOf(id) >= 0;
     const O = ordenModo(steps, ordenes[M], M), byId = {}; steps.forEach(s => { byId[s.id] = s; });
     const fotos = O.map(id => byId[id]).filter(s => s && !esDoc(s)), docs = O.map(id => byId[id]).filter(s => s && esDoc(s));
-    const idsF = steps.filter(s => !esDoc(s)).map(s => s.id), SG = sugeridas(tipo, idsF); /* sugeridas de todos los pasos con foto: iguales en las tres modalidades */
-    const lista = fotos.map((s, i) => { const pz = tmp && tmp.id === s.id ? tmp.pos : posDe(mapaPos, tipo, s.id, idsF), g = ((mapaPos[tipo] || {})); return { id: s.id, name: s.name, n: i + 1, pos: pz, esSug: !Object.prototype.hasOwnProperty.call(g, s.id), s }; });
-    const enDib = lista.filter(x => x.pos), sinUbicar = lista.filter(x => !x.pos), elegido = lista.find(x => x.id === selId) || (docs.find(d => d.id === selId) ? { id: selId, s: byId[selId], doc: true } : null);
-    const MODTXT = (MODS3.find(x => x[0] === M) || [0, ''])[1], cuenta = (m) => steps.filter(s => s.req && s.req[m]).length;
+    const idsF = steps.filter(s => !esDoc(s)).map(s => s.id), SG = tipo ? sugeridas(tipo, idsF) : {}; /* sugeridas de todos los pasos con foto: iguales en las tres modalidades */
+    let nn = 0; /* T-2a: un paso que no aplica al tipo no se numera ni cuenta en el recorrido */
+    const lista = tipo ? fotos.map(s => { const na = esNA(s.id), pz = na ? null : tmp && tmp.id === s.id ? tmp.pos : posDe(mapaPos, tipo, s.id, idsF), g = ((mapaPos[tipo] || {})); return { id: s.id, name: s.name, n: na ? null : ++nn, na, pos: pz, esSug: !Object.prototype.hasOwnProperty.call(g, s.id), s }; }) : [];
+    const enDib = lista.filter(x => !x.na && x.pos), sinUbicar = lista.filter(x => !x.na && !x.pos), nNA = lista.filter(x => x.na).length, elegido = lista.find(x => x.id === selId) || (docs.find(d => d.id === selId) ? { id: selId, s: byId[selId], doc: true } : null);
+    const MODTXT = (MODS3.find(x => x[0] === M) || [0, ''])[1], cuenta = (m) => steps.filter(s => s.req && s.req[m] && !esNA(s.id)).length;
     const why = ro ? RO_MAPA : false;
     const cambiar = (patch, txt) => { if (ro || !p.onCambio) return; p.onCambio(patch, txt); setLive(txt || ''); };
     const ponPos = (id, pos, txt) => { const g = Object.assign({}, mapaPos[tipo] || {}); if (pos === undefined) delete g[id]; else g[id] = pos; cambiar({ mapaPos: Object.assign({}, mapaPos, { [tipo]: g }) }, txt); };
+    const ponNA = (id, on) => { const L = NA.filter(x => x !== id).concat(on ? [id] : []), o = Object.assign({}, NAall); if (L.length) o[tipo] = L; else delete o[tipo]; if (on && selId === id) setArmado(null);
+      cambiar({ pasosNoAplica: o }, byId[id].name + (on ? ' no aplica a ' : ' vuelve a aplicar a ') + nombreCarr(tipo)); };
+    // Tipos: agregar (en el orden del catálogo) y quitar (borra posiciones y «No aplica» de ese tipo en el borrador).
+    const agregarTipo = (id) => { const L = tiposForm(p.formulario, T.concat([id])); cambiar({ tipos: L }, nombreCarr(id) + ' agregado a los tipos del formulario'); setAgr(false); setTipo(id); setArmado(null); };
+    const quitarYa = (id) => { const L = T.filter(x => x !== id), mp = Object.assign({}, mapaPos), na = Object.assign({}, NAall); delete mp[id]; delete na[id];
+      cambiar({ tipos: L, mapaPos: mp, pasosNoAplica: na }, nombreCarr(id) + ' quitado de los tipos del formulario'); setConf(null); if (id === tipo) { setTipo(L[0] || ''); setArmado(null); } if (copiaDe === id) setCopiaDe(''); };
+    const quitarTipo = (id) => { if (ro) return; const nPos = Object.keys(mapaPos[id] || {}).length, nNa = (NAall[id] || []).length; if (nPos || nNa) setConf({ id, pos: nPos, na: nNa }); else quitarYa(id); };
+    const fichas = h(TiposForm, { ro, T, pre, tipo, grupo, sinTipos, agr, conf, otros: p.tiposOtros || {}, onAbrir: () => setAgr(!agr), onCerrar: () => setAgr(false), onAgregar: agregarTipo, onQuitar: quitarTipo, onConfirmar: quitarYa, onCancelar: () => setConf(null) });
+    const cabecera = h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px 16px' } },
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 320px', minWidth: 0 } }, h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 } }, h('h2', { id: pre + '-t', tabIndex: -1, style: { margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--text-strong)' } }, p.titulo || 'Mapa de captura'),
+            p.cambios ? h('span', { 'data-mapa-cambios': String(p.cambios), role: 'status', style: { padding: '2px 9px', borderRadius: 999, background: 'var(--alert-warning-bg, #FDF3DC)', color: '#8A5A00', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' } }, p.cambios === 1 ? '1 cambio sin guardar' : p.cambios + ' cambios sin guardar') : null),
+          h('p', { style: { margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' } }, 'Orden del recorrido por modalidad y posición de cada paso por tipo (compartida entre modalidades). Arrastra los puntos o muévelos con las flechas; reordena la lista arrastrando o con Alt + ↑ / ↓. Los documentos van aparte, al final.')));
+    const roNota = ro ? h('div', { role: 'note', 'data-mapa-ro': '1', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle, #f3f5f8)', fontSize: 13.5, color: 'var(--text-body)' } }, h('b', null, RO_MAPA), h('span', null, '· ' + (p.roWhy || 'esta versión no se edita.')), p.onEditar && p.editarTxt ? btnS(p.editarTxt, p.onEditar, { prim: true }) : null) : null;
+    const seccion = (kids) => h('section', { id: p.id || undefined, 'aria-labelledby': pre + '-t', 'data-mapa-editor': ro ? 'lectura' : 'borrador', style: { display: 'flex', flexDirection: 'column', gap: 14, padding: '20px 24px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: '#FFFFFF', minWidth: 0 } }, kids);
+    const vivo = h('span', { key: 'live', 'aria-live': 'polite', style: { position: 'absolute', left: -9999 } }, live);
+    if (!tipo) return seccion([h(R().Fragment, { key: 'c' }, cabecera), h(R().Fragment, { key: 'r' }, roNota), h(R().Fragment, { key: 'f' }, fichas), vivo,
+      h('p', { key: 'v', 'data-mapa-sintipos': '1', style: { margin: 0, fontSize: 14, color: 'var(--text-muted)' } }, ro ? 'Esta versión no tiene tipos: el mapa de captura queda vacío.' : 'Agrega un tipo para ubicar los pasos en su dibujo.')]);
     const reordenar = (id, d) => { const i = fotos.findIndex(s => s.id === id), j = i + d; if (i < 0 || j < 0 || j >= fotos.length) return; const a = O.indexOf(fotos[i].id), b = O.indexOf(fotos[j].id), L = O.slice(); L[a] = fotos[j].id; L[b] = fotos[i].id;
       cambiar({ ['orden' + M]: L }, fotos[i].name + ' pasa a la posición ' + (j + 1) + ' de ' + fotos.length + ' en ' + MODTXT); setTimeout(() => { const el = document.querySelector('[data-mapa-orden="' + id + '"]'); if (el) el.focus(); }, 40); };
     const mover = (desde, hasta) => { const i = fotos.findIndex(s => s.id === desde), j = fotos.findIndex(s => s.id === hasta); if (i < 0 || j < 0 || i === j) return; const F = fotos.map(s => s.id); F.splice(j, 0, F.splice(i, 1)[0]); const slots = O.map((id, k) => byId[id] && !esDoc(byId[id]) ? k : -1).filter(k => k >= 0), L = O.slice(); slots.forEach((k, t) => { L[k] = F[t]; });
       cambiar({ ['orden' + M]: L }, byId[desde].name + ' pasa a la posición ' + (j + 1) + ' de ' + fotos.length + ' en ' + MODTXT); };
-    // Coordenadas del puntero en el viewBox de la vista superior (el lienzo suma 26 por lado).
-    const vb = B.geometria[tipo].superior.vb, MG = 26, W = vb[2] + 2 * MG, H = vb[3] + 2 * MG;
+    // Coordenadas del puntero en el viewBox de la vista superior (el lienzo suma 26 por lado). T-2a: el dibujo es el del tipo (gt, con respaldo).
+    const vb = B.geometria[gt].superior.vb, MG = 26, W = vb[2] + 2 * MG, H = vb[3] + 2 * MG;
     const aPos = (e) => { const sv = svgRef.current; if (!sv || !sv.getScreenCTM) return null; const pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(sv.getScreenCTM().inverse()); return [Math.round(Math.max(-MG + 6, Math.min(vb[2] + MG - 6, q.x - MG))), Math.round(Math.max(-MG + 6, Math.min(vb[3] + MG - 6, q.y - MG)))]; };
     const onDown = (e, x) => { setSel(x.id); if (ro) return; e.preventDefault(); drag.current = { id: x.id, mov: false }; try { svgRef.current.setPointerCapture(e.pointerId); } catch (er) {} };
     const onMove = (e) => { const d = drag.current; if (!d) return; const q = aPos(e); if (!q) return; d.mov = true; setTmp({ id: d.id, pos: q }); };
@@ -303,7 +359,7 @@
     const onKey = (e, x) => { const k = e.key, dd = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[k]; if (!dd || ro) return; e.preventDefault(); const p0 = (tmp && tmp.id === x.id ? tmp.pos : x.pos) || [vb[2] / 2, vb[3] / 2]; setTmp({ id: x.id, pos: [p0[0] + dd[0], p0[1] + dd[1]] }); };
     const onKeyUp = (e, x) => { if (!/^Arrow/.test(e.key) || ro || !tmp || tmp.id !== x.id) return; const q = tmp.pos; setTmp(null); ponPos(x.id, q, x.name + ' movido a ' + q[0] + ', ' + q[1]); };
     // Dibujo: la vista superior (estilo ícono), el recorrido punteado en orden y los puntos numerados.
-    const base = svgPantalla(tipo, 'superior', 'icono', { etiqueta: 'Vista superior' }).replace(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" /, '<svg x="' + MG + '" y="' + MG + '" width="' + vb[2] + '" height="' + vb[3] + '" ');
+    const base = svgPantalla(gt, 'superior', 'icono', { etiqueta: 'Vista superior' }).replace(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" /, '<svg x="' + MG + '" y="' + MG + '" width="' + vb[2] + '" height="' + vb[3] + '" ');
     const ruta = enDib.map(x => (x.pos[0] + MG) + ',' + (x.pos[1] + MG)).join(' ');
     const dibujo = h('svg', { ref: svgRef, viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': 'Mapa de captura de ' + nombreCarr(tipo) + ' en ' + MODTXT + ': ' + enDib.length + ' puntos' + (armado ? ' · haz clic donde va ' + byId[armado].name : ''), 'data-mapa-dibujo': tipo,
         onPointerMove: onMove, onPointerUp: onUp, style: { width: '100%', height: 'auto', display: 'block', cursor: armado ? 'crosshair' : 'default', touchAction: 'none', userSelect: 'none' } },
@@ -314,44 +370,42 @@
           onPointerDown: (e) => onDown(e, x), onKeyDown: (e) => onKey(e, x), onKeyUp: (e) => onKeyUp(e, x), onFocus: () => setSel(x.id), style: { cursor: ro ? 'pointer' : 'grab', outline: 'none' } },
           on ? h('circle', { cx, cy, r: 14, fill: 'rgba(11,92,173,0.22)' }) : null, h('circle', { cx, cy, r: 9.5, fill: on ? '#0B5CAD' : '#FFFFFF', stroke: '#0B5CAD', strokeWidth: 2, strokeDasharray: x.esSug ? undefined : '3 2' }),
           h('text', { x: cx, y: cy + 3.6, fontSize: 10, fontWeight: 800, textAnchor: 'middle', fill: on ? '#FFFFFF' : '#0B2E59', fontFamily: 'Mulish, Arial, sans-serif', style: { pointerEvents: 'none' } }, String(x.n))); }));
-    const itemLista = (x) => { const on = x.id === selId, g = normGuia(x.s.guia) || guiaDeTexto(x.s.guide);
-      return h('li', { key: x.id, draggable: !ro, onDragStart: (e) => { setArr(x.id); try { e.dataTransfer.setData('text/plain', x.id); } catch (er) {} }, onDragOver: (e) => { if (arr) e.preventDefault(); }, onDrop: (e) => { e.preventDefault(); if (arr) mover(arr, x.id); setArr(null); }, onDragEnd: () => setArr(null) },
-        h('button', { type: 'button', 'data-mapa-orden': x.id, 'aria-pressed': on ? 'true' : 'false', 'aria-label': x.n + '. ' + x.name + (x.pos ? '' : ' · sin ubicar') + (ro ? '' : ' · Alt + flechas para reordenar'), onClick: () => setSel(x.id),
+    const itemLista = (x) => { const on = x.id === selId, g = normGuia(x.s.guia) || guiaDeTexto(x.s.guide), notaNA = 'No aplica a ' + nombreCarr(tipo);
+      return h('li', { key: x.id, 'data-mapa-na': x.na ? '1' : undefined, draggable: !ro, onDragStart: (e) => { setArr(x.id); try { e.dataTransfer.setData('text/plain', x.id); } catch (er) {} }, onDragOver: (e) => { if (arr) e.preventDefault(); }, onDrop: (e) => { e.preventDefault(); if (arr) mover(arr, x.id); setArr(null); }, onDragEnd: () => setArr(null) },
+        h('button', { type: 'button', 'data-mapa-orden': x.id, 'aria-pressed': on ? 'true' : 'false', 'aria-label': (x.na ? '' : x.n + '. ') + x.name + (x.na ? ' · ' + notaNA.toLowerCase() : x.pos ? '' : ' · sin ubicar') + (ro ? '' : ' · Alt + flechas para reordenar'), onClick: () => setSel(x.id),
           onKeyDown: (e) => { if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); if (!ro) reordenar(x.id, e.key === 'ArrowUp' ? -1 : 1); } },
           style: { width: '100%', display: 'grid', gridTemplateColumns: '24px minmax(0,1fr)', gap: '0 8px', alignItems: 'start', padding: '6px 8px', border: 'none', borderRadius: 'var(--radius-sm)', background: on ? 'var(--color-brand-wash)' : arr === x.id ? '#f3f5f8' : 'transparent', cursor: ro ? 'pointer' : 'grab', textAlign: 'left', fontFamily: 'var(--font-brand)' } },
-          h('b', { style: { fontSize: 13, color: x.pos ? 'var(--color-brand)' : 'var(--text-muted)', paddingTop: 1 } }, x.n + '.'), h('span', { style: { display: 'flex', flexDirection: 'column', minWidth: 0 } }, h('span', { style: { fontSize: 13.5, fontWeight: 600, color: 'var(--text-strong)', lineHeight: 1.3 } }, x.name), h('span', { style: { fontSize: 11.5, color: 'var(--text-muted)' } }, (x.s.guide || (g ? g.tipo : '')) + (x.pos ? '' : ' · sin ubicar'))))); };
-    const X = elegido, panel = X ? h(PanelPaso, { paso: X.s, n: X.n, doc: !!X.doc, pos: X.pos, esSug: X.esSug, sug: SG[X.id] || null, tipo, ro,
-      onSugerida: () => ponPos(X.id, undefined, X.s.name + ': vuelve a la posición sugerida'), onQuitar: () => ponPos(X.id, null, X.s.name + ' quitado del dibujo: queda sin ubicar'),
+          h('b', { style: { fontSize: 13, color: x.na || !x.pos ? 'var(--text-muted)' : 'var(--color-brand)', paddingTop: 1 } }, x.na ? '–' : x.n + '.'), h('span', { style: { display: 'flex', flexDirection: 'column', minWidth: 0 } }, h('span', { style: { fontSize: 13.5, fontWeight: 600, color: x.na ? 'var(--text-muted)' : 'var(--text-strong)', lineHeight: 1.3, textDecoration: x.na ? 'line-through' : 'none' } }, x.name), h('span', { style: { fontSize: 11.5, color: 'var(--text-muted)' } }, x.na ? notaNA : (x.s.guide || (g ? g.tipo : '')) + (x.pos ? '' : ' · sin ubicar'))))); };
+    const X = elegido, panel = X ? h(PanelPaso, { paso: X.s, n: X.n, doc: !!X.doc, na: !!X.na, pos: X.pos, esSug: X.esSug, sug: SG[X.id] || null, tipo, ro,
+      onSugerida: () => ponPos(X.id, undefined, X.s.name + ': vuelve a la posición sugerida'), onQuitar: () => ponPos(X.id, null, X.s.name + ' quitado del dibujo: queda sin ubicar'), onNoAplica: (on) => ponNA(X.id, on),
       onGuia: (g) => { if (!ro && p.onGuia) { p.onGuia(X.id, g); setLive('Guía de ' + X.s.name + ': ' + textoDeGuia(g, X.s.guide, X.s.name)); } } }) : h(PanelPaso, {});
-    const sel_ = sel;
-    return h('section', { id: p.id || undefined, 'aria-labelledby': pre + '-t', 'data-mapa-editor': ro ? 'lectura' : 'borrador', style: { display: 'flex', flexDirection: 'column', gap: 14, padding: '20px 24px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: '#FFFFFF', minWidth: 0 } },
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px 16px' } },
-        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, flex: '1 1 320px', minWidth: 0 } }, h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 } }, h('h2', { id: pre + '-t', tabIndex: -1, style: { margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--text-strong)' } }, p.titulo || 'Mapa de captura'),
-            p.cambios ? h('span', { 'data-mapa-cambios': String(p.cambios), role: 'status', style: { padding: '2px 9px', borderRadius: 999, background: 'var(--alert-warning-bg, #FDF3DC)', color: '#8A5A00', fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' } }, p.cambios === 1 ? '1 cambio sin guardar' : p.cambios + ' cambios sin guardar') : null),
-          h('p', { style: { margin: 0, fontSize: 13, lineHeight: 1.5, color: 'var(--text-muted)' } }, 'Orden del recorrido por modalidad y posición de cada paso por carrocería (compartida entre modalidades). Arrastra los puntos o muévelos con las flechas; reordena la lista arrastrando o con Alt + ↑ / ↓. Los documentos van aparte, al final.'))),
-      ro ? h('div', { role: 'note', 'data-mapa-ro': '1', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle, #f3f5f8)', fontSize: 13.5, color: 'var(--text-body)' } }, h('b', null, RO_MAPA), h('span', null, '· ' + (p.roWhy || 'esta versión no se edita.')), p.onEditar && p.editarTxt ? btnS(p.editarTxt, p.onEditar, { prim: true }) : null) : null,
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12 } },
+    const sel_ = sel, nomRespaldo = gt !== ((carrocerias().find(c => c.id === tipo) || {}).silueta || tipo) ? nombreCarr(gt) : '';
+    // «Copiar posiciones de»: posiciones (escaladas) y «No aplica» del tipo de origen; así un tipo nuevo se arma desde Sedán.
+    const copiar = () => { if (!copiaDe) return; const ids = steps.filter(s => !esDoc(s)).map(s => s.id), out = copiarPos(mapaPos, copiaDe, tipo, ids), na = Object.assign({}, NAall), L = (NAall[copiaDe] || []).slice(); if (L.length) na[tipo] = L; else delete na[tipo];
+      cambiar({ mapaPos: Object.assign({}, mapaPos, { [tipo]: out }), pasosNoAplica: na }, 'Posiciones y «No aplica» de ' + nombreCarr(copiaDe) + ' copiados a ' + nombreCarr(tipo) + ', escaladas a su caja'); };
+    return seccion([h(R().Fragment, { key: 'c' }, cabecera), h(R().Fragment, { key: 'r' }, roNota), h(R().Fragment, { key: 'f' }, fichas),
+      h('div', { key: 'ctl', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12 } },
         lab('Modalidad', pre + '-mod', sel_(pre + '-mod', M, MODS3.map(([k, l]) => [k, l + ' · ' + cuenta(k) + (cuenta(k) === 1 ? ' paso' : ' pasos')]), (v) => { setM(v); setArmado(null); }), { width: 230 }),
-        lab(maq ? 'Silueta del tipo de equipo' : 'Carrocería', pre + '-car', sel_(pre + '-car', tipo, opts, (v) => { setTipo(v); setArmado(null); }), { width: 190 }),
-        opts.length > 1 ? h('div', { style: { display: 'flex', alignItems: 'flex-end', gap: 6 } }, lab('Copiar posiciones de', pre + '-cop', sel_(pre + '-cop', copiaDe, [['', 'Elige una carrocería']].concat(opts.filter(o => o[0] !== tipo)), setCopiaDe, why), { width: 190 }),
-          btnS('Copiar', () => { if (!copiaDe) return; const ids = steps.filter(s => !esDoc(s)).map(s => s.id), out = copiarPos(mapaPos, copiaDe, tipo, ids); cambiar({ mapaPos: Object.assign({}, mapaPos, { [tipo]: out }) }, 'Posiciones de ' + nombreCarr(copiaDe) + ' copiadas a ' + nombreCarr(tipo) + ', escaladas a su caja'); }, { dis: why || (!copiaDe ? 'Elige la carrocería de origen' : false), attrs: { 'data-mapa-copiar': '1' } })) : null,
+        lab('Tipo', pre + '-car', sel_(pre + '-car', tipo, opts, (v) => { setTipo(v); setArmado(null); }), { width: 190 }),
+        opts.length > 1 ? h('div', { style: { display: 'flex', alignItems: 'flex-end', gap: 6 } }, lab('Copiar posiciones de', pre + '-cop', sel_(pre + '-cop', copiaDe, [['', 'Elige un tipo']].concat(opts.filter(o => o[0] !== tipo)), setCopiaDe, why), { width: 190 }),
+          btnS('Copiar', copiar, { dis: why || (!copiaDe ? 'Elige el tipo de origen' : false), title: 'Copia las posiciones y los pasos «No aplica» del tipo de origen', attrs: { 'data-mapa-copiar': '1' } })) : null,
         h('span', { style: { flex: '1 1 auto' } }), btnS(cel ? 'Volver al editor' : 'Vista previa en la app', () => setCel(!cel), { attrs: { 'data-mapa-celular-btn': '1', 'aria-pressed': cel ? 'true' : 'false' } })),
-      h('span', { 'aria-live': 'polite', style: { position: 'absolute', left: -9999 } }, live),
-      cel ? h(Celular, { M, modTxt: MODTXT, tipo, puntos: enDib, sinPunto: sinUbicar, docs }) :
-      h('div', { 'data-mapa-cuerpo': '1', style: { display: 'grid', gridTemplateColumns: 'minmax(190px, 240px) minmax(0, 1.4fr) minmax(250px, 1fr)', gap: 16, alignItems: 'start' } },
+      vivo,
+      cel ? h(Celular, { key: 'cel', M, modTxt: MODTXT, tipo, puntos: enDib, sinPunto: sinUbicar, docs }) :
+      h('div', { key: 'cuerpo', 'data-mapa-cuerpo': '1', style: { display: 'grid', gridTemplateColumns: 'minmax(190px, 240px) minmax(0, 1.4fr) minmax(250px, 1fr)', gap: 16, alignItems: 'start' } },
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 } }, h('h3', { style: { margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, 'Orden del recorrido · ' + MODTXT),
           h('ol', { 'aria-label': 'Orden del recorrido en ' + MODTXT, style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 1, maxHeight: 520, overflowY: 'auto' } }, lista.map(itemLista)),
           docs.length ? h('div', { 'data-mapa-docs': '1', style: { paddingTop: 8, borderTop: '1px solid var(--border-subtle)' } }, h('h4', { style: { margin: '0 0 4px', fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, 'Documentos (al final, en vertical)'),
             h('ul', { style: { listStyle: 'none', margin: 0, padding: 0 } }, docs.map(d => h('li', { key: d.id }, h('button', { type: 'button', onClick: () => setSel(d.id), 'aria-pressed': selId === d.id ? 'true' : 'false', style: { width: '100%', padding: '4px 8px', border: 'none', borderRadius: 6, background: selId === d.id ? 'var(--color-brand-wash)' : 'transparent', textAlign: 'left', fontFamily: 'var(--font-brand)', fontSize: 13, color: 'var(--text-body)', cursor: 'pointer' } }, d.name))))) : null),
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } }, dibujo,
+          nomRespaldo ? h('span', { 'data-mapa-respaldo': gt, style: { fontSize: 12, color: 'var(--text-muted)' } }, nombreCarr(tipo) + ' aún no tiene su silueta en esta biblioteca: se dibuja con la de ' + nomRespaldo + '.') : null,
           armado ? h('div', { role: 'status', 'data-mapa-armado': armado, style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 10px', borderRadius: 'var(--radius-sm)', background: 'var(--color-brand-wash)', fontSize: 13, color: 'var(--text-strong)' } }, h('span', null, 'Haz clic en el dibujo donde va «' + byId[armado].name + '».'),
             btnS('Ubicar al centro', () => { ponPos(armado, [Math.round(vb[2] / 2), Math.round(vb[3] / 2)], byId[armado].name + ' ubicado al centro'); setSel(armado); setArmado(null); }), btnS('Cancelar', () => setArmado(null))) : null,
           h('div', { 'data-mapa-sinubicar': String(sinUbicar.length), style: { display: 'flex', flexDirection: 'column', gap: 6 } }, h('h3', { style: { margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, 'Sin ubicar · ' + sinUbicar.length),
             sinUbicar.length ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, sinUbicar.map(x => btnS(x.n + '. ' + x.name, () => { setSel(x.id); if (!ro) setArmado(armado === x.id ? null : x.id); }, { dis: false, attrs: { 'data-mapa-ubicar': x.id, 'aria-pressed': armado === x.id ? 'true' : 'false', title: ro ? RO_MAPA : 'Elige el paso y haz clic en el dibujo donde va' }, st: armado === x.id ? { borderColor: 'var(--color-brand)', background: 'var(--color-brand-wash)' } : {} })))
               : h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'Todos los pasos de foto tienen su punto.'),
-            h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Un paso sin posición se permite: en la app queda en su lista, sin punto. ' + enDib.length + ' de ' + lista.length + ' pasos en el dibujo · ' + docs.length + ' documentos aparte.'))),
-        h('div', { style: { minWidth: 0 } }, panel))); }
-
+            h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Un paso sin posición se permite: en la app queda en su lista, sin punto. ' + enDib.length + ' de ' + (lista.length - nNA) + ' pasos en el dibujo' + (nNA ? ' · ' + nNA + (nNA === 1 ? ' no aplica' : ' no aplican') + ' a ' + nombreCarr(tipo) : '') + ' · ' + docs.length + ' documentos aparte.'))),
+        h('div', { style: { minWidth: 0 } }, panel))]); }
   // ---------- «Agregar una silueta a la biblioteca» (antes «Cargar silueta», sin acción) · DEC-133 y DEC-147 ----------
   // Un SVG con un solo contorno (un único path o polígono, con un solo trazo cerrado) se agrega a la biblioteca única para la carrocería y la vista.
   function validarSvg(txt) { let doc; try { doc = new DOMParser().parseFromString(String(txt || ''), 'image/svg+xml'); } catch (e) { return { ok: false, msg: 'El archivo no es un SVG válido.' }; }
@@ -395,18 +449,21 @@
   function zonasSvg(t, vista, sel) { const B = S(), Z = (B.zonas || {})[t] || [], F = 'font-family="Mulish, Arial, sans-serif"';
     const extra = Z.map((z, k) => { const q = B.posicion(t, z.id, vista); if (!q) return ''; const on = sel === z.id; return '<g data-zona="' + z.id + '"><circle cx="' + q[0] + '" cy="' + q[1] + '" r="' + (on ? 11 : 9) + '" fill="' + (on ? '#0B5CAD' : '#FFFFFF') + '" stroke="#0B5CAD" stroke-width="2"/><text ' + F + ' x="' + q[0] + '" y="' + (q[1] + 3.5) + '" font-size="9.5" font-weight="800" text-anchor="middle" fill="' + (on ? '#FFFFFF' : '#0B2E59') + '">' + (k + 1) + '</text></g>'; }).join('');
     return svgPantalla(t, vista, 'pdf', { extra, etiqueta: nombreCarr(t) + ' · ' + vista + ' con ' + Z.length + ' zonas' }); }
+  // T-2a: la biblioteca muestra los tipos con silueta propia en este archivo; los demás tipos del catálogo se nombran aparte (se dibujan con la de respaldo).
+  const conDib = () => carrocerias().filter(c => { const g = ((S() || {}).geometria || {})[c.id]; return !!(g && g.superior && g.lateral && g.frente && g.posterior); });
   function SiriusSiluetasCatalogo(p) { const B = S(), e = p.escena || '';
     const s0 = R().useState(e === 'siluetaszonas' ? 'zonas' : 'galeria'), tab = s0[0], setTab = s0[1], s1 = R().useState(e === 'siluetaszonas' ? 'cargadora' : 'sedan'), tz = s1[0], setTz = s1[1];
     const s2 = R().useState(null), ed = s2[0], setEd = s2[1], s3 = R().useState(0), ver = s3[0], setVer = s3[1], s4 = R().useState('sedan'), tm = s4[0], setTm = s4[1], s5 = R().useState(null), zSel = s5[0], setZSel = s5[1];
     if (!B) return h('p', null, 'La biblioteca de siluetas (datos-siluetas.js) no está cargada.');
-    const q = String(p.q || '').trim().toLowerCase(), C = carrocerias().filter(c => !q || (c.nombre + ' ' + c.incluye.join(' ') + ' ' + c.grupo).toLowerCase().includes(q));
+    const q = String(p.q || '').trim().toLowerCase(), C = conDib().filter(c => !q || (c.nombre + ' ' + c.incluye.join(' ') + ' ' + c.grupo).toLowerCase().includes(q));
     const TABS = [['galeria', 'Galería'], ['zonas', 'Zonas'], ['mapa', 'Mapa de captura']];
     const tabs = h('div', { role: 'tablist', 'aria-label': 'Siluetas y zonas', style: { display: 'flex', gap: 4, borderBottom: '1px solid var(--border-subtle)' } }, TABS.map(([k, l], i) => h('button', { key: k, id: 'sil-tab-' + k, type: 'button', role: 'tab', 'aria-selected': tab === k ? 'true' : 'false', 'aria-controls': 'sil-panel', tabIndex: tab === k ? 0 : -1, onClick: () => setTab(k),
       onKeyDown: (ev) => { const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0; if (!d) return; ev.preventDefault(); const n = TABS[(i + d + TABS.length) % TABS.length][0]; setTab(n); setTimeout(() => { const b = document.getElementById('sil-tab-' + n); if (b) b.focus(); }, 0); },
       style: { height: 42, padding: '0 16px', border: 'none', borderBottom: '3px solid ' + (tab === k ? 'var(--color-brand)' : 'transparent'), background: 'transparent', cursor: 'pointer', fontFamily: 'var(--font-brand)', fontSize: 15, fontWeight: tab === k ? 700 : 600, color: tab === k ? 'var(--text-strong)' : 'var(--text-muted)' } }, l)));
     let cuerpo;
     if (tab === 'galeria') {
-      cuerpo = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } }, h('p', { style: { margin: 0, fontSize: 14, color: 'var(--text-body)' } }, carrocerias().length + ' carrocerías (' + carrocerias().filter(c => c.grupo === 'Vehículos').length + ' de Vehículos y ' + carrocerias().filter(c => c.grupo === 'Maquinaria').length + ' de Maquinaria) con sus 4 vistas en los 3 estilos. ' + (B.notaVistas || '')),
+      cuerpo = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16 } }, h('p', { style: { margin: 0, fontSize: 14, color: 'var(--text-body)' } }, conDib().length + ' carrocerías (' + conDib().filter(c => c.grupo === 'Vehículos').length + ' de Vehículos y ' + conDib().filter(c => c.grupo === 'Maquinaria').length + ' de Maquinaria) con sus 4 vistas en los 3 estilos. ' + (B.notaVistas || '')),
+        carrocerias().length > conDib().length ? h('p', { 'data-sil-sinpropia': '1', style: { margin: 0, fontSize: 13, color: 'var(--text-muted)' } }, 'Tipos del catálogo sin silueta propia en esta biblioteca (se dibujan con una de respaldo): ' + carrocerias().filter(c => conDib().indexOf(c) < 0).map(c => c.nombre).join(', ') + '.') : null,
         !C.length ? h('p', { role: 'status', style: { margin: 0, fontSize: 14, color: 'var(--text-muted)' } }, 'Ninguna carrocería coincide con la búsqueda.') : null,
         C.map(c => card([h('div', { key: 'h', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 12px' } }, h('h2', { style: { margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--text-strong)' } }, c.nombre),
             h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, c.grupo + ' · incluye ' + c.incluye.join(', '))),
@@ -420,7 +477,7 @@
         setTimeout(() => { const b = document.getElementById('sil-z-ed-' + z.id); if (b) b.focus(); }, 0); };
       const VZ = (VISTAS.find(x => x[0] === 'superior') || []);
       cuerpo = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14 } },
-        h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12 } }, lab('Carrocería', 'sil-z-car', sel('sil-z-car', tz, carrocerias().map(c => [c.id, c.nombre + ' · ' + c.grupo]), (v) => { setTz(v); setEd(null); setZSel(null); }), { width: 260 }),
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12 } }, lab('Carrocería', 'sil-z-car', sel('sil-z-car', tz, conDib().map(c => [c.id, c.nombre + ' · ' + c.grupo]), (v) => { setTz(v); setEd(null); setZSel(null); }), { width: 260 }),
           h('span', { style: { flex: '1 1 300px', fontSize: 13, color: 'var(--text-muted)' } }, 'Piezas donde el sistema marca las averías detectadas (diagrama del PDF y selector de zonas). El nombre se puede cambiar con motivo; la posición y la forma vienen de la biblioteca.')),
         h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1.2fr) minmax(280px,1fr)', gap: 18, alignItems: 'start' } },
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } }, ['superior', 'lateral_der', 'frente', 'posterior'].map(v => h('figure', { key: v, style: { margin: 0, padding: 8, border: '1px solid var(--border-subtle)', borderRadius: 8, background: '#F4F7FA' } }, svgHtml(ancho(zonasSvg(tz, v, zSel)), { aria: true }), h('figcaption', { style: { fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textAlign: 'center', marginTop: 4 } }, (VISTAS.find(x => x[0] === v) || [0, v])[1])))),
@@ -439,13 +496,13 @@
                     h('button', { type: 'button', onClick: () => setEd(null), style: { height: 34, padding: '0 14px', border: '1.5px solid var(--color-brand)', borderRadius: 'var(--radius-sm)', background: '#FFFFFF', color: 'var(--color-brand)', fontFamily: 'var(--font-brand)', fontSize: 13, fontWeight: 700, cursor: 'pointer' } }, 'Cancelar'))) : null); })),
             ZHIST.length ? h('div', null, h('h3', { style: { margin: '6px 0', fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, 'Cambios de zonas en esta sesión'), h('ul', { style: { margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.5, color: 'var(--text-body)' } }, ZHIST.map((x, k) => h('li', { key: k }, x.when + ' · ' + x.by + ' · ' + x.what + ' · Motivo: ' + x.motivo)))) : null))); }
     else { const E = window.SIRIUS_EJEMPLO || {}, maq = esMaq(tm), T = (E.plantillas || {})[maq ? 'Equipo y maquinaria v1' : 'Vehículos livianos v1'] || {};
-      cuerpo = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } }, h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12 } }, lab('Carrocería', 'sil-m-car', sel('sil-m-car', tm, carrocerias().map(c => [c.id, c.nombre + ' · ' + c.grupo]), setTm), { width: 260 }),
+      cuerpo = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } }, h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 12 } }, lab('Carrocería', 'sil-m-car', sel('sil-m-car', tm, conDib().map(c => [c.id, c.nombre + ' · ' + c.grupo]), setTm), { width: 260 }),
           h('span', { style: { flex: '1 1 300px', fontSize: 13, color: 'var(--text-muted)' } }, 'Vista previa con los pasos de «' + (maq ? 'Equipo y maquinaria v1' : 'Vehículos livianos v1') + '». El mapa se configura en Formularios › Pasos de foto.')),
         h(SiriusMapaCaptura, { key: tm, formulario: maq ? 'em' : 'veh', tipo: tm, pasos: T.pasos || [], titulo: 'Vista previa del mapa de captura · ' + nombreCarr(tm), pre: 'silm' })); }
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 } }, tabs, h('div', { id: 'sil-panel', role: 'tabpanel', 'aria-labelledby': 'sil-tab-' + tab, style: { minWidth: 0 } }, cuerpo)); }
 
   Object.assign(window, { SiriusSiluetasCatalogo, SiriusMapaCaptura, SiriusGuiaPaso });
   window.SiriusSiluetaSvg = svgPantalla; // L-4: vista superior con ilustración en pantalla (no en el PDF)
-  window.SiriusSiluetasUI = { svgPantalla, imgSup, carrForm, mapaSvg, pasosMapa, completar, claveTexto, marcoSvg, VistaPrevia, guiaDeTexto, normGuia, textoDeGuia, ordenModo, posDe, copiarPos, validarSvg, agregarSilueta, esDoc }; // C2-15: utilidades del mapa editable y la guía
+  window.SiriusSiluetasUI = { svgPantalla, imgSup, tiposForm, respaldoTipos, grupoForm, geoId, /* T-2a: carrForm se quitó (tipos de la versión) */ mapaSvg, pasosMapa, completar, claveTexto, marcoSvg, VistaPrevia, guiaDeTexto, normGuia, textoDeGuia, ordenModo, posDe, copiarPos, validarSvg, agregarSilueta, esDoc }; // C2-15: utilidades del mapa editable y la guía
   window.SiriusSiluetaNueva = SiriusSiluetaNueva;   // etapa 12d-1c: VistaPrevia para el panel del espacio de trabajo
 })();

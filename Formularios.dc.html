@@ -465,7 +465,7 @@
 <p style="margin:0;font-size:14px;line-height:1.5;color:var(--text-body)">Cada foto registra su propio GPS y precisión; no se reutiliza la ubicación de otra foto.</p>
 </section>
 </div>
-<sc-if value="{{ ps.mapaShow }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusMapaCaptura" from="./sirius-siluetas-ui.js" id="fm-mapa" key="{{ ps.mapaKey }}" editor="{{ true }}" formulario="{{ ps.mapaForm }}" pasos="{{ ps.mapaPasos }}" titulo="{{ ps.mapaTitulo }}" ordenes="{{ ps.mapaOrdenes }}" mapa-pos="{{ ps.mapaPos }}" ro="{{ ps.mapaRo }}" ro-why="{{ ps.mapaRoWhy }}" editar-txt="{{ ps.mapaEditarTxt }}" on-editar="{{ ps.mapaOnEditar }}" cambios="{{ ps.mapaCambios }}" on-cambio="{{ ps.onMapaCambio }}" on-guia="{{ ps.onMapaGuia }}" escena="{{ ps.mapaEsc }}" rev="{{ ps.silRev }}" pre="fmm" hint-size="100%,620px"></x-import></sc-if>
+<sc-if value="{{ ps.mapaShow }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusMapaCaptura" from="./sirius-siluetas-ui.js" id="fm-mapa" key="{{ ps.mapaKey }}" editor="{{ true }}" formulario="{{ ps.mapaForm }}" pasos="{{ ps.mapaPasos }}" titulo="{{ ps.mapaTitulo }}" ordenes="{{ ps.mapaOrdenes }}" mapa-pos="{{ ps.mapaPos }}" tipos="{{ ps.mapaTipos }}" pasos-no-aplica="{{ ps.mapaNoAplica }}" tipos-otros="{{ ps.mapaTiposOtros }}" ro="{{ ps.mapaRo }}" ro-why="{{ ps.mapaRoWhy }}" editar-txt="{{ ps.mapaEditarTxt }}" on-editar="{{ ps.mapaOnEditar }}" cambios="{{ ps.mapaCambios }}" on-cambio="{{ ps.onMapaCambio }}" on-guia="{{ ps.onMapaGuia }}" escena="{{ ps.mapaEsc }}" rev="{{ ps.silRev }}" pre="fmm" hint-size="100%,620px"></x-import></sc-if>
 <sc-if value="{{ ps.silOpen }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusSiluetaNueva" from="./sirius-siluetas-ui.js" open="{{ true }}" formulario="{{ ps.mapaForm }}" conexion="{{ ps.silCx }}" ejemplo="{{ ps.silEjemplo }}" on-close="{{ ps.silCerrar }}" on-agregar="{{ ps.silAgregar }}" hint-size="0px,0px"></x-import></sc-if>
 <sc-if value="{{ ps.autoShow }}" hint-placeholder-val="{{ false }}"><div id="fm-autopasos" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 16px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#FFFFFF"><span style="flex:1 1 320px;font-size:14px;color:var(--text-body)">{{ ps.autoNota }}</span><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="sm" on-click="{{ ps.irTaller }}" hint-size="200px,36px">Abrir Autoinspección</x-import></div></sc-if>
 <sc-if value="{{ ps.pres.show }}" hint-placeholder-val="{{ false }}"><section data-presencial="{{ ps.pres.n }}" aria-labelledby="ps-pres-t" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;padding:14px 18px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--surface-subtle)"><div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px"><h2 id="ps-pres-t" style="margin:0;font-size:15px;font-weight:700;color:var(--text-strong)">{{ ps.pres.titulo }}</h2><span style="font-size:13px;line-height:1.45;color:var(--text-muted)">{{ ps.pres.nota }}</span></div><ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 20px;font-size:13px;line-height:1.4;color:var(--text-body)"><sc-for list="{{ ps.pres.items }}" as="it" hint-placeholder-count="6"><li data-pres-paso="{{ it.id }}"><b style="color:var(--text-strong)">{{ it.nombre }}</b><span style="color:var(--text-muted)"> · {{ it.det }}</span><sc-if value="{{ it.nuevo }}" hint-placeholder-val="{{ false }}"><span style="margin-left:6px;font-size:11.5px;font-weight:800;color:var(--cyan-700);white-space:nowrap">Paso nuevo</span></sc-if></li></sc-for></ol></section></sc-if>
@@ -801,6 +801,7 @@ class Component extends DCLogic {
     const cuenta = () => (st.dirty ? (st.mapaCambios || 0) : 0) + 1;
     return { mapaKey: st.fid + '-' + v.n + '-' + (st.mapaEscN || 0), mapaOrdenes: { P: v.ordenP || null, V: v.ordenV || null, A: v.ordenA || null }, mapaPos: v.mapaPos || {}, mapaRo: !!ro, mapaRoWhy: ro ? this.roWhyOf(v).replace(/^Solo lectura: /, '') : '', mapaEditarTxt: pb ? this.textoEditar(fM) : '', mapaOnEditar: () => this.editarEnBorrador(st.fid),
       mapaCambios: st.dirty ? (st.mapaCambios || 0) : 0, mapaEsc: st.mapaEsc || {}, silRev: st.silRev || 0,
+      mapaTipos: Array.isArray(v.tipos) ? v.tipos : null, mapaNoAplica: v.pasosNoAplica || {}, mapaTiposOtros: this.tiposOtros(st.forms, st.fid), /* T-2a · DEC-328: tipos de la versión, «No aplica» por tipo y los tipos de los otros formularios vigentes */
       onMapaCambio: (patch, txt) => { if (ro) return; const cp = JSON.parse(JSON.stringify(patch)), n = cuenta(); this.upd(vv => { Object.assign(vv, cp); ['V', 'A'].forEach(M => { if (cp['orden' + M] && UI) vv['orden' + M] = UI.ordenModo(vv.steps, vv['orden' + M], M); }); }, { mapaCambios: n, live: txt || '' }); },
       onMapaGuia: (id, g) => { if (ro) return; const n = cuenta(); this.upd(vv => this.ponGuia(vv, id, g), { mapaCambios: n }); },
       silOpen: !!st.silDlg, silCx: !!(SP && SP.activo()), silEjemplo: !!st.silEjemplo, silAbrir: () => this.setState({ silDlg: true, silEjemplo: false }), silCerrar: () => this.setState({ silDlg: false }),
@@ -808,6 +809,20 @@ class Component extends DCLogic {
         const deshacer = UI.agregarSilueta(Object.assign({}, o, { por: this.user(), fecha: this.nowStr() })), txt = (o.reemplaza ? 'Reemplazó' : 'Agregó') + ' la silueta ' + nom + ' · ' + vis + ' en la biblioteca' + (o.archivo ? ' (' + o.archivo + ')' : '');
         this.setState(s => ({ silDlg: false, silRev: (s.silRev || 0) + 1, hist: [{ when: this.nowStr(), by: this.user(), where: 'Biblioteca de siluetas', what: txt, motivo: o.motivo }].concat(s.hist) })); this.toast(txt + ' · disponible en las guías y el mapa');
         if (SP && SP.activo()) SP.publicar({ clave: 'SIRIUS_SILUETAS', base: 0, datos: B, motivo: o.motivo, pantalla: 'Formularios › Biblioteca de siluetas', revertir: () => { deshacer(); this.setState(s => ({ silRev: (s.silRev || 0) + 1 })); } }); } }; }
+  // Etapa T-2a · DEC-328: un tipo pertenece a un solo formulario vigente. tiposOtros: { id del tipo: nombre del formulario } de los otros formularios vigentes.
+  tiposOtros(forms, fid) { const o = {}; (forms || []).forEach(f => { if (f.id === fid) return; const vg = this.vigente(f); ((vg && vg.tipos) || []).forEach(t => { if (!o[t]) o[t] = f.name; }); }); return o; }
+  formMapa(f) { return !f ? null : f.id === 'f5' || f.alcance === 'Equipo y maquinaria' ? 'em' : f.id === 'f2' || f.alcance === 'Motos' ? 'moto' : f.tipo === 'Vehículos' ? 'veh' : null; }
+  // Al publicar: una versión sin «tipos» (configuración vieja) guarda los de la regla anterior que no estén en otro formulario vigente; «pasosNoAplica» solo de sus tipos.
+  tiposPublicar(forms, f, v) { const UI = window.SiriusSiluetasUI, fm = this.formMapa(f); if (!fm || !UI || !UI.respaldoTipos) return;
+    if (!Array.isArray(v.tipos)) { const otros = this.tiposOtros(forms, f.id); v.tipos = UI.respaldoTipos(fm).filter(t => !otros[t]); }
+    const na = {}; Object.keys(v.pasosNoAplica || {}).forEach(t => { const L = (v.pasosNoAplica[t] || []).filter(id => v.steps.some(x => x.id === id)); if (v.tipos.indexOf(t) >= 0 && L.length) na[t] = L; }); v.pasosNoAplica = na; }
+  // Datos del prototipo (SIRIUS_TIPOS_FORMULARIO, iguales a la base): «tipos» de las versiones vigentes por nombre del formulario y el campo de sistema
+  // «Tipo de vehículo inspeccionado» en Vehículos livianos vigente, después de «Tipo de Vehículo».
+  tiposSemilla(forms) { const TF = window.SIRIUS_TIPOS_FORMULARIO; if (!TF) return forms; const TP = TF.tiposPorFormulario || {};
+    forms.forEach(f => { const vg = this.vigente(f); if (!vg || !Array.isArray(TP[f.name])) return; vg.tipos = TP[f.name].slice(); vg.pasosNoAplica = {};
+      if (f.name === 'Vehículos livianos' && TF.campoSistema) { const cs = TF.campoSistema; let hecho = false;
+        (vg.secs || []).forEach(sc => { if (hecho || (sc.fields || []).some(x => x.key === cs.key)) { hecho = true; return; } const i = (sc.fields || []).findIndex(x => x.key === 'veh_tipo_carroceria'); if (i >= 0) { sc.fields.splice(i + 1, 0, JSON.parse(JSON.stringify(cs))); hecho = true; } }); } });
+    return forms; }
   normVA(v) { const UI = window.SiriusSiluetasUI; if (!UI || !v) return v; ['V', 'A'].forEach(M => { const k = 'orden' + M; if (Array.isArray(v[k])) v[k] = UI.ordenModo(v.steps, v[k], M); }); return v; }
   // Guía de un paso (mapa o editor de Pasos de foto): guarda guia y, si cambia la silueta o el marco, el texto guide con el formato de hoy.
   ponGuia(vv, id, g) { const UI = window.SiriusSiluetasUI, s = vv.steps.find(x => x.id === id); if (!s || !UI) return; const ant = UI.normGuia(s.guia) || UI.guiaDeTexto(s.guide), nueva = Object.assign({}, UI.normGuia(s.guia) || {}, g);
@@ -860,11 +875,11 @@ class Component extends DCLogic {
     const m2 = this.prAplicar(JSON.parse(JSON.stringify(m1)), 'Motos'); if (m2) Object.assign(m1, { estado: 'Retirada' }); // C2-11: Motos v2 con los 12 pasos de la app
     const p1 = this.seedVersion(1, 'Retirada', '2026-03-01', '2026-02-20', 'Andrea Salazar', 3108);
     const p2 = this.seedVersion(2, 'Vigente', '2026-09-01', '2026-08-25', 'Andrea Salazar', 415);
-    return this.verNorm([
+    return this.tiposSemilla(this.verNorm([ /* T-2a · DEC-328: tipos de las vigentes y el campo de sistema */
       { id: 'f1', name: 'Vehículos livianos', tipo: 'Vehículos', alcance: 'Vehículos livianos', versions: [v1, vL, vC, vP, v2].filter(Boolean) },
       { id: 'f2', name: 'Motos', tipo: 'Vehículos', alcance: 'Motos', versions: [m1, m2].filter(Boolean) },
       { id: 'f3', name: 'Pesados', tipo: 'Vehículos', alcance: 'Pesados', versions: [p1, p2] },
-    ].map(x => Object.assign(x, { compania: 'Aseguradora del Sur', modoCaptura: 'Guiado', prefijo: 'veh_' })).concat(this.seedRG(), this.seedEM())); // C2-12: estado, vigenteDesde y motivo de cada versión
+    ].map(x => Object.assign(x, { compania: 'Aseguradora del Sur', modoCaptura: 'Guiado', prefijo: 'veh_' })).concat(this.seedRG(), this.seedEM()))); // C2-12: estado, vigenteDesde y motivo de cada versión
   }
   // Etapa 8a · plantilla «Equipo y maquinaria v1» (composición Equipo móvil): secciones, campos y pasos salen de SIRIUS_EJEMPLO.plantillas (los arma sirius-equipos.js desde SIRIUS_EQUIPOS).
   // C2-15: si datos-ejemplo.js se volvió a cargar (nuevo SIRIUS_EJEMPLO) la plantilla de equipos se arma de nuevo con SiriusEquipos.construir().
@@ -932,7 +947,7 @@ class Component extends DCLogic {
       if (e === 'ayudavinpesados') Object.assign(s, { view: 'editor', fid: 'f3', vn: vgN('f3'), sec: null, tab: 5 });
       if (e === 'ayudaserie') Object.assign(s, { view: 'editor', fid: 'f5', vn: vgN('f5'), sec: null, tab: 5 }); }
     if (e === 'mapacapturaem') Object.assign(s, { view: 'editor', fid: 'f5', vn: 1, sec: null, tab: 1, irA: 'fm-mapa' });
-    const MPE = { mapaeditar: { mod: 'P', tipo: 'sedan', sel: 'exteriores_frontal' }, mapasinubicar: { mod: 'P', tipo: 'sedan', sel: 'identificacion_numero_motor', armar: true }, mapacelular: { mod: 'P', tipo: 'sedan', celular: true }, siluetanueva: { mod: 'P', tipo: 'sedan' } }[e];
+    const MPE = { mapaeditar: { mod: 'P', tipo: 'sedan', sel: 'exteriores_frontal' }, mapasinubicar: { mod: 'P', tipo: 'sedan', sel: 'identificacion_numero_motor', armar: true }, mapacelular: { mod: 'P', tipo: 'sedan', celular: true }, siluetanueva: { mod: 'P', tipo: 'sedan' }, mapatipos: { mod: 'P', tipo: 'camion', agregar: true }, mapanoaplica: { mod: 'P', tipo: 'camion', sel: 'motor_habitaculo_del_motor' } }[e]; /* T-2a: mapatipos y mapanoaplica */
     if (MPE) Object.assign(s, { view: 'editor', fid: 'f1', vn: 5, sec: null, tab: 1, irA: 'fm-mapa', mapaEsc: MPE, silDlg: e === 'siluetanueva', silEjemplo: e === 'siluetanueva' });
     Object.assign(s, this.escenaMapa(s.forms, s.hist)); // C2-15: también al volver a sembrar cuando llegan los datos del prototipo
     if (e === 'grillaeditor') Object.assign(s, { view: 'editor', fid: 'f5', vn: 2, sec: 'eqm', fld: 'em_registro_revisiones', open: { eqm: true }, tab: 0 });
@@ -982,6 +997,12 @@ class Component extends DCLogic {
     // en la columna Autoinspección sin configuración «auto»; antes la pestaña Autoinspección no lo contaba y el Mapa de captura sí. autoform abre el borrador v2 en Autoinspección › Recorrido.
     if (e === 'autopasosem' || e === 'autoform') { const f5 = s.forms.find(x => x.id === 'f5'); if (f5) f5.versions.forEach(vv => { const st = vv.steps.find(x => x.id === 'eq_cabina_int'); if (st) { st.req = Object.assign({}, st.req, { A: true }); delete st.auto; delete st.autoDes; } });
       if (e === 'autoform' && f5 && f5.versions.some(x => x.n === 2)) Object.assign(out, { view: 'editor', fid: 'f5', vn: 2, sec: null, tab: 2, aiSub: 'recorrido', irA: 'fm-taller' }); }
+    // Etapa T-2a · DEC-328: mapatipos (Vehículos livianos v5 en borrador con los 4 tipos de la vigente; Camión con posiciones copiadas de Sedán y «Agregar tipo» abierto)
+    // y mapanoaplica (Camión con «Habitáculo del motor» marcado «No aplica»).
+    if (e === 'mapatipos' || e === 'mapanoaplica') { const f1 = s.forms.find(x => x.id === 'f1'), v5 = f1 && f1.versions.find(x => x.n === 5), vg = f1 && this.vigente(f1), U = window.SiriusSiluetasUI;
+      if (v5 && vg && Array.isArray(vg.tipos)) { v5.tipos = vg.tipos.slice(); v5.pasosNoAplica = JSON.parse(JSON.stringify(vg.pasosNoAplica || {}));
+        if (e === 'mapatipos' && U && U.copiarPos && U.esDoc) { const F = v5.steps.filter(x => !U.esDoc(x)).map(x => x.id); v5.mapaPos = Object.assign({}, v5.mapaPos || {}, { camion: U.copiarPos(v5.mapaPos || {}, 'sedan', 'camion', F) }); }
+        if (e === 'mapanoaplica') { v5.pasosNoAplica = Object.assign({}, v5.pasosNoAplica, { camion: ['motor_habitaculo_del_motor'] }); Object.assign(out, { dirty: true, mapaCambios: 1, live: 'Habitáculo del motor no aplica a Camión o pesado' }); } } }
     if (e === 'mapasinubicar') { const v5 = ((s.forms.find(x => x.id === 'f1') || {}).versions || []).find(x => x.n === 5); if (v5) v5.mapaPos = { sedan: { identificacion_numero_motor: null } }; }
     if (e === 'mapaguia') { const f2 = s.forms.find(x => x.id === 'f2'), vg = f2 && (f2.versions.find(x => x.estado === 'Vigente') || f2.versions[f2.versions.length - 1]);
       if (vg) { const n = Math.max(...f2.versions.map(x => x.n)) + 1, nv = JSON.parse(JSON.stringify(vg)); Object.assign(nv, { n, estado: 'Borrador', desde: '', vigenteDesde: '', motivo: '', informes: 0, enCurso: 0, log: [], mod: '2026-10-18', by: 'Andrea Salazar' });
@@ -1202,6 +1223,7 @@ class Component extends DCLogic {
     const base = this.vigente(f) || f.versions[f.versions.length - 1];
     const forms = this.clone(this.state.forms), ff = forms.find(x => x.id === fid);
     const n = this.nSig(ff);
+    /* T-2a · DEC-328: el borrador copia de la vigente sus «tipos» y «pasosNoAplica» (con el resto de la versión) */
     ff.versions.push(Object.assign(this.clone(base), { n, estado: 'Borrador', desde: '', mod: this.todayISO(), by: this.user(), informes: 0, log: [] }));
     this.setState({ forms, hist: [{ when: this.nowStr(), by: this.user(), where: f.name + ' · versión ' + n, what: 'Creó la versión ' + n + ' como borrador a partir de la versión ' + base.n, motivo: '' }].concat(this.state.hist) }, () => { this.openVersion(fid, n); this.toast('Versión ' + n + ' creada como borrador a partir de la versión ' + base.n); });
   }
@@ -1318,6 +1340,7 @@ class Component extends DCLogic {
     if (badDate || noMot) { this.setState({ pub: Object.assign({}, p, { err: badDate, motErr: noMot }) }); setTimeout(() => { const el = document.getElementById(badDate ? 'pub-date' : 'pub-mot'); if (el) el.focus(); }, 30); return; }
     const forms = this.clone(this.state.forms), f = forms.find(x => x.id === this.state.fid), v = f.versions.find(x => x.n === this.state.vn);
     if (Array.isArray(v.ordenP)) v.ordenP = this.ordenPres(v.steps, v.ordenP); /* C2-13: ordenP con exactamente los pasos marcados en Presencial */ this.normVA(v); /* C2-15 */
+    this.tiposPublicar(forms, f, v); /* T-2a · DEC-328: la versión publicada lleva «tipos» y «pasosNoAplica»; si la base rechaza un tipo que ya está en otro formulario vigente, se muestra su mensaje y se revierte */
     if (p.when === 'hoy') { f.versions.forEach(x => { if (x.estado === 'Vigente') { x.estado = 'Retirada'; x.retiradaEl = today; } }); v.estado = 'Vigente'; v.desde = today; v.vigenteDesde = today; }
     else { v.estado = 'Programada'; v.desde = p.date; v.vigenteDesde = p.date; }
     v.motivo = String(p.mot || '').trim(); /* C2-12: estado, vigenteDesde y motivo en la versión */
@@ -1336,7 +1359,7 @@ class Component extends DCLogic {
     else if (this.state.forms.some(f => f.alcance === nf.alcance)) err.alcance = 'Ya existe un formulario para ' + nf.alcance + '. Crea una nueva versión desde ese formulario.';
     if (Object.keys(err).length) { this.setState({ nf: Object.assign({}, nf, { err }) }); return; }
     let v;
-    if (nf.base === 'copia') { const src = this.state.forms.find(f => f.id === nf.from); v = Object.assign(this.clone(this.vigente(src) || src.versions[0]), { log: [] }); }
+    if (nf.base === 'copia') { const src = this.state.forms.find(f => f.id === nf.from); v = Object.assign(this.clone(this.vigente(src) || src.versions[0]), { log: [] }); if (Array.isArray(v.tipos)) Object.assign(v, { tipos: [], pasosNoAplica: {} }); /* T-2a: los tipos son del formulario de origen (un tipo en un solo formulario vigente) */ }
     else { v = this.seedVersion(1, 'Borrador', '', '', '', 0); if (nf.tipo === 'Vehículos') { v.secs = v.secs.filter(s => ['veh', 'val', 'ase'].includes(s.id)).map(s => Object.assign(s, { fields: s.fields.filter(f => f.core) })); v.secs.unshift(this.seedSecs()[0]); } else { v.secs = [this.seedSecs()[0]]; v.steps = []; v.auto.sel = []; } }
     Object.assign(v, { n: 1, estado: 'Borrador', desde: '', mod: this.todayISO(), by: this.user(), informes: 0 });
     const id = 'f' + Date.now().toString(36);
@@ -1981,7 +2004,8 @@ class Component extends DCLogic {
       hasStep: !!sel,
       // Etapa C2-15 · DEC-190: mapa de captura editable (solo en un borrador) y biblioteca de siluetas.
       ...this.mapaVals(v, ro),
-      mapaShow: ['f1', 'f2', 'f5'].includes(this.state.fid) && !!window.SiriusMapaCaptura, mapaForm: this.state.fid === 'f5' ? 'em' : this.state.fid === 'f2' ? 'moto' : 'veh', mapaPasos: steps, mapaTitulo: 'Mapa de captura · ' + (this.state.fid === 'f5' ? 'Equipo y maquinaria v' : this.state.fid === 'f2' ? 'Motos v' : 'Vehículos livianos v') + v.n,
+      mapaShow: (['f1', 'f2', 'f5'].includes(this.state.fid) || (Array.isArray(v.tipos) && !!this.formMapa(this.state.forms.find(x => x.id === this.state.fid)))) && !!window.SiriusMapaCaptura, /* T-2a: también un formulario de Vehículos con «tipos» (Pesados) */
+      mapaForm: this.formMapa(this.state.forms.find(x => x.id === this.state.fid)) || 'veh', mapaPasos: steps, mapaTitulo: 'Mapa de captura · ' + (this.state.fid === 'f5' ? 'Equipo y maquinaria v' : this.state.fid === 'f2' ? 'Motos v' : this.state.fid === 'f1' ? 'Vehículos livianos v' : ((this.state.forms.find(x => x.id === this.state.fid) || {}).name || '') + ' v') + v.n,
       ...this.autoPsVals(v, ro, conAutoF),
     };
     if (sel) {
