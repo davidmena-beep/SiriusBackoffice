@@ -4,6 +4,73 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO T-2b · Mapa de captura por tipo: las fichas como selector, orden propio de cada tipo, «Copiar recorrido de…», y en Pasos de foto la línea de tipos y el atajo «Solo para el tipo…» (DEC-329)
+
+Publiqué la versión 473 de SIRIUS. Los archivos subieron en la 472 y esta versión cierra el registro con el tiempo de la etapa.
+
+Cada tipo tiene ahora su recorrido, igual en todas las modalidades: el orden en ordenTipo[tipo], las posiciones en mapaPos[tipo] y lo que no aplica en pasosNoAplica[tipo]. La modalidad solo filtra qué pasos se piden. Reordenar en un tipo ya no cambia los demás. ordenP, ordenV y ordenA se conservan y ya no se editan desde el Mapa.
+
+### Mapa de impacto
+
+- **`sirius-siluetas-ui.js`:**
+  - `recorridoTipo(version, tipo, M)` aplica la REGLA DEL RECORRIDO de la base (con `ordenFotos` y `esDocR`). La usan la lista, el contador de las fichas y la vista previa en la app.
+  - Las fichas de tipos son el selector: la ficha elegida va resaltada, con el número de pasos del recorrido en la modalidad («Cargadora · 14»). «+ Agregar tipo» es la última ficha y «Quitar» va en el menú «…» de cada ficha (solo en borrador). Se quitó el selector «Tipo».
+  - La modalidad es una barra segmentada: Presencial · Virtual guiada · Autoinspección · Documental.
+  - Lista «Recorrido de <tipo> · <modalidad> · N pasos»: arrastrar o Alt+↑/↓ escribe solo ordenTipo[tipo]. Debajo, contraída y en gris, «No aplican a <tipo> (n)» con «Volver a aplicar»; los documentos siguen aparte, al final.
+  - Si el tipo no tiene posiciones guardadas, nota informativa «Posiciones sugeridas: aún no guardadas para <tipo>».
+  - «Copiar recorrido de…» copia el orden, las posiciones (escaladas) y «No aplica», con confirmación.
+  - Un tipo agregado empieza con el orden de Pasos de foto y se ofrece «Copiar recorrido de…» enseguida (nota y foco en el selector). Quitar un tipo con orden propio, posiciones o «No aplica» pide confirmación y borra su recorrido.
+  - «No aplica a este tipo» también en los documentos. La vista previa en la app dice el total del recorrido.
+  - Sin «tipos» (configuración vieja), el orden sigue siendo el de antes por modalidad.
+- **`Formularios.dc.html`:**
+  - el Mapa recibe `orden-tipo` y la modalidad Documental;
+  - `tiposSemilla` deja ordenTipo en las vigentes con tipos;
+  - el borrador copia ordenTipo (va con la versión); publicar manda ordenTipo de sus tipos, y ordenP y los demás órdenes no cambian;
+  - Pasos de foto, `tiposPaso`: la línea «Tipos: todos / solo … / todos menos …» y, en un paso creado en el borrador, «Solo para el tipo…»;
+  - escenas recorridotipo y pasounico.
+- **`SIRIUS Back-office.dc.html`:** registra las 2 escenas. **`datos-escenas.js`:** 2 escenas (914). **`inventario-proyecto.md`:** filas de los 4 archivos y la sección T-2b.
+- No se tocaron la base, las apps, la solicitud, el informe, el PDF, `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js`. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **recorridotipo (Autoinspección):**
+  - Cargadora · 14: 9 fotos que empiezan por «Neumáticos u orugas» (el rodaje) y 5 documentos.
+  - Excavadora · 14 en su orden de siempre.
+  - Montacargas · 12 con «No aplican a Montacargas (2)».
+  - Fichas, lista, vista previa y `recorridoTipo` coinciden: 14, 14 y 12.
+  - Alt+↓ en Cargadora cambia solo ordenTipo.cargadora: Excavadora queda igual y ordenA no cambia.
+- **Copiar el recorrido de Excavadora a Tractor** (con un orden propio, un punto movido y un «No aplica» en Excavadora): pide confirmación. Copia el orden (empieza por «Tablero encendido»), las posiciones (Frente en 40, 30) y el «No aplica» (Placa del fabricante); Tractor pasa a 13 y la nota de posiciones sugeridas desaparece.
+- **Tipo sin posiciones guardadas** (Tractor y los demás tipos de la vigente): muestra «Posiciones sugeridas: aún no guardadas para <tipo>».
+- **Agregar un tipo:** quitado Tractor (sin datos propios, sin confirmación) y vuelto a agregar, su orden es el de Pasos de foto, sale la nota y el foco va a «Copiar recorrido de…».
+- **pasounico:**
+  - El paso dice «Tipos: solo Camioneta» y «Solo para el tipo…» vale Camioneta.
+  - En el Mapa aparece en «No aplican» de Sedán, SUV o Jeep y Camión o pesado; Camioneta · 20 y los otros · 19.
+  - «Todos los tipos» lo devuelve a «Tipos: todos».
+  - Un paso de la vigente no ofrece el atajo; con un «No aplica» en SUV dice «Tipos: todos menos SUV o Jeep».
+- **Publicar:** se manda ordenTipo de los 4 tipos y ordenP queda igual (en la versión y en lo que se manda).
+- **Datos:** ordenTipo de las vigentes: Vehículos livianos v4 (4 tipos) y Motos v2 con el orden de Presencial; Equipo y maquinaria v1 (7 tipos) con el de Pasos de foto, porque no tiene orden de Presencial.
+- **Regresión (versión 471 contra esta):**
+  - Texto igual: formbase, autopasos, autotaller, formautomapa, portalmapa, inspmapa, siluetas y catalogo.
+  - Vista previa en la app de un formulario sin tipos (mapacelular): puntos y textos iguales en Presencial, Virtual guiada y Autoinspección.
+  - Formularios y Pasos de foto (mapacaptura, mapacapturaem, mapaeditar, mapasinubicar, mapaguia, mapacelular, presencial19, pasoseditar, siluetanueva, autoayudavin, formautomapapasos, mapatipos y mapanoaplica): cambian la cabecera del Mapa (fichas con contador, barra de modalidad, «Copiar recorrido de…», título del recorrido, nota de posiciones sugeridas) y la línea «Tipos: …» del paso. versionesplantilla, igual.
+- **Sintaxis:** `node --check` de los 2 .js; Formularios y el Back-office cargan sin errores.
+
+### Diferencias y pendientes
+
+- **Formulario sin «tipos»:** para que su vista previa quede como antes, el Mapa usa el orden anterior de cada modalidad mientras el tipo no tenga ordenTipo. La regla de la base usaría ordenP cuando no hay orden<M>, y en Virtual guiada y Autoinspección eso daría otro orden.
+- **Orden de las vigentes con tipos:** en Virtual guiada y Autoinspección el Mapa usa ordenTipo (el orden de Presencial), no ordenV ni ordenA. Es la regla aprobada; las apps de hoy siguen con sus órdenes hasta T-3.
+- **Pasos sin punto:** en Equipo y maquinaria los laterales de Autoinspección no tienen posición sugerida y quedan en «Sin ubicar» (como antes en este editor).
+- **Paso nuevo fuera de ordenTipo:** un paso creado después va al final del recorrido de cada tipo hasta que se reordene.
+- **Montacargas en la escena:** los 2 «No aplica» son «Compartimento del motor» y «Tablero encendido» (montacargas eléctrico).
+
+### Escenas
+
+- recorridotipo y pasounico (914); las de Formularios, Pasos de foto, autoinspección, portal, inspector y Catálogos para la regresión.
+
+Tiempo de la etapa: inicio 01/12/2026 01:21 · fin 01/12/2026 01:35 · 14 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO T-2a · Mapa de captura: los tipos del formulario (agregar y quitar, un tipo en un solo formulario) y «No aplica a este tipo» por paso (DEC-328)
 
 Publiqué la versión 471 de SIRIUS. Los archivos subieron en la 470 y esta versión cierra el registro con el tiempo de la etapa.
