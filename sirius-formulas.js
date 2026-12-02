@@ -1,7 +1,11 @@
-// SIRIUS · Motor de fórmulas de los campos «Cálculo» (etapa EQ-2 · DEC-314 · 28/11/2026).
+// SIRIUS · Motor de fórmulas de los campos «Cálculo» (etapa EQ-2 · DEC-314 · 28/11/2026; v1.1 · FO-1 · DEC-333: EDAD y ctx.crudo).
 // Lee la fórmula tal como la guarda Formularios: {campo}, + − × ÷ / * -, paréntesis, MAX(a, b, …), MIN(a, b, …), AÑO(HOY()),
-// SUMA({grilla}.columna) y DEPRECIACION_EQUIPO(año de puesta en servicio, año de fabricación, horómetro).
-// window.SiriusFormula.evaluar(texto, ctx) → número o null. ctx: { valor(clave) → número|null, grilla(clave, columna) → [números], anio() → año actual }.
+// SUMA({grilla}.columna), DEPRECIACION_EQUIPO(año de puesta en servicio, año de fabricación, horómetro) y EDAD(fecha de nacimiento [, fecha de referencia]).
+// window.SiriusFormula.evaluar(texto, ctx) → número o null. ctx: { valor(clave) → número|null, grilla(clave, columna) → [números], anio() → año actual,
+//   crudo(clave) → texto de la fecha tal como está en el informe (lo usa EDAD; sin crudo, EDAD da vacío), inspeccion() → fecha de la inspección del informe (opcional), hoy() → { y, m, d } (opcional) }.
+// EDAD: años cumplidos a la fecha de referencia (entero; si aún no cumple años ese año, uno menos). Acepta 'AAAA-MM-DD', 'DD/MM/AAAA' (o DD/MM/AA) y fecha con hora.
+//   Sin la segunda fecha (o vacía): la fecha de la inspección del informe (ctx.inspeccion() o el crudo de veh_fecha_hora_inspeccion / em_fecha_hora_inspeccion); si no hay, hoy.
+//   Nacimiento vacío o inválido, o posterior a la referencia: vacío (null). Validación en Formularios: SiriusFormula.errores(texto, tipoDe).
 // Un dato vacío deja vacío el resultado (null), salvo SUMA (suma lo que haya; sin filas es 0) y el horómetro de DEPRECIACION_EQUIPO (vacío = 0).
 // Una fórmula que no se puede leer (texto descriptivo) devuelve null y se informa con SiriusFormula.valida(texto).
 // DEPRECIACION_EQUIPO: años = año actual − (año de puesta en servicio o, si falta, año de fabricación); devuelve el porcentaje total de
@@ -39,6 +43,22 @@
   function anioActual() { const SE = window.SiriusEquipos, E = window.SIRIUS_EJEMPLO || {}; return SE && SE.anioActual ? SE.anioActual() : E.ahora ? E.ahora().getFullYear() : new Date().getFullYear(); }
   function depreciacionEquipo(servicio, fabricacion, horometro, anio) { const base = servicio != null && servicio > 0 ? servicio : fabricacion != null && fabricacion > 0 ? fabricacion : null; if (base == null) return null;
     const SE = window.SiriusEquipos, anios = Math.max(0, (anio || anioActual()) - base); if (!SE || !SE.depreciacion) return null; return SE.depreciacion(anios, horometro || 0).total; }
+
+  // ---- EDAD (FO-1 · DEC-333): fechas como texto, sin zona horaria ----
+  function fechaValida(y, m, d) { if (!(m >= 1 && m <= 12 && d >= 1 && y >= 1000)) return null; const dm = new Date(y, m, 0).getDate(); return d <= dm ? { y, m, d } : null; }
+  function parseFecha(t, nac) { if (t == null) return null; if (t instanceof Date) return isNaN(t) ? null : { y: t.getFullYear(), m: t.getMonth() + 1, d: t.getDate() };
+    const x = String(t).trim(); if (!x) return null; let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|[T\s·,])/.exec(x); if (m) return fechaValida(+m[1], +m[2], +m[3]);
+    m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})(?:$|[T\s·,])/.exec(x); if (!m) return null; let y = +m[3]; if (m[3].length === 2) { /* año de 2 cifras: la inspección y las demás fechas son 20AA; un nacimiento que quedaría en el futuro es 19AA */ y = nac && 2000 + y > anioActual() ? 1900 + y : 2000 + y; } return fechaValida(y, +m[2], +m[1]); }
+  function hoyFecha(ctx) { if (ctx && ctx.hoy) { const h = ctx.hoy(); const f = h && h.y ? h : parseFecha(h); if (f) return f; } const E = window.SIRIUS_EJEMPLO || {}, d = E.ahora ? E.ahora() : E.hoy ? E.hoy() : new Date(); return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() }; }
+  function anios(n, r) { if (!n || !r || n.y > r.y || (n.y === r.y && (n.m > r.m || (n.m === r.m && n.d > r.d)))) return null; let a = r.y - n.y; if (r.m < n.m || (r.m === n.m && r.d < n.d)) a--; return a; }
+  // edad(nacimiento, referencia, ctx): referencia vacía = hoy (en el informe, EDAD usa antes la fecha de la inspección).
+  function edad(nac, ref, ctx) { const r = ref != null && String(ref).trim() !== '' ? parseFecha(ref) : hoyFecha(ctx); return anios(parseFecha(nac, true), r); }
+  function crudoDe(n, ctx) { if (!n) return ''; if (n.c != null && !n.col) { const v = ctx.crudo ? ctx.crudo(n.c) : null; return v == null ? '' : v; } return ''; }
+  function refInspeccion(ctx) { let t = ctx.inspeccion ? ctx.inspeccion() : null; if (t == null || String(t).trim() === '' || !parseFecha(t)) { t = ctx.crudo ? (ctx.crudo('veh_fecha_hora_inspeccion') || ctx.crudo('em_fecha_hora_inspeccion')) : null; } return t != null && parseFecha(t) ? t : null; }
+  function evEdad(A, ctx) { if (!ctx.crudo || !A.length || A.length > 2 || A[0].fn) return null; const nac = parseFecha(crudoDe(A[0], ctx), true); if (!nac) return null; let ref = null;
+    if (A[1] && A[1].fn === 'HOY') ref = hoyFecha(ctx);
+    else { const t = A[1] ? crudoDe(A[1], ctx) : ''; if (String(t).trim() !== '') { ref = parseFecha(t); if (!ref) return null; } else { const ri = refInspeccion(ctx); ref = ri ? parseFecha(ri) : hoyFecha(ctx); } }
+    return anios(nac, ref); }
   function ev(n, ctx) { if (!n) return null;
     if (n.n != null) return n.n;
     if (n.c != null) { if (n.col) return null; const v = ctx.valor(n.c); return v == null || isNaN(v) ? null : Number(v); }
@@ -49,12 +69,26 @@
       if (f === 'ANO' || f === 'ANIO') { const x = A[0]; if (x && x.fn === 'HOY') return ctx.anio ? ctx.anio() : anioActual(); const v = ev(x, ctx); return v == null ? null : v; }
       if (f === 'MAX' || f === 'MIN') { const vs = A.map((x) => ev(x, ctx)); if (!vs.length || vs.some((x) => x == null)) return null; return f === 'MAX' ? Math.max.apply(null, vs) : Math.min.apply(null, vs); }
       if (f === 'SUMA') { const x = A[0]; if (x && x.c != null && x.col) { const L = ctx.grilla ? ctx.grilla(x.c, x.col) : []; return (L || []).reduce((s, y) => s + (y == null || isNaN(y) ? 0 : Number(y)), 0); } const vs = A.map((y) => ev(y, ctx)); return vs.reduce((s, y) => s + (y || 0), 0); }
+      if (f === 'EDAD') return evEdad(A, ctx);
       if (f === 'DEPRECIACION_EQUIPO') { const vs = A.map((x) => ev(x, ctx)); return depreciacionEquipo(vs[0], vs[1], vs[2], ctx.anio ? ctx.anio() : null); }
       return null; }
     return null; }
   function evaluar(s, ctx) { const n = compilar(s); if (!n) return null; const r = ev(n, ctx || { valor: () => null }); return typeof r === 'number' && isFinite(r) ? r : null; }
   function valida(s) { return !!compilar(s); }
+
+  // Validación para Formularios (FO-1): lista de mensajes; vacía si la fórmula se puede leer. tipoDe(clave) → tipo del campo de la versión (o null si no existe).
+  const CONOCIDAS = ['HOY', 'ANO', 'ANIO', 'MAX', 'MIN', 'SUMA', 'DEPRECIACION_EQUIPO', 'EDAD'];
+  function errores(s, tipoDe) { const k = String(s || ''); if (!k.trim()) return []; let tree; try { tree = parse(tokens(k)); } catch (e) { return [String(e && e.message || 'fórmula no válida').replace(/^./, (c) => c.toUpperCase())]; }
+    const out = []; (function rec(n) { if (!n || typeof n !== 'object') return; if (n.neg) rec(n.neg); if (n.op) { rec(n.a); rec(n.b); }
+      if (n.fn) { if (CONOCIDAS.indexOf(n.fn) < 0) out.push('Función no reconocida: ' + n.fn + '.');
+        if (n.fn === 'EDAD') { if (n.args.length < 1 || n.args.length > 2) out.push('EDAD recibe la fecha de nacimiento y, si quieres, la fecha de referencia: EDAD({fecha}) o EDAD({fecha}, {fecha de referencia}).');
+          n.args.forEach((a, i) => { const nombre = i === 0 ? 'la fecha de nacimiento' : 'la fecha de referencia';
+            if (a.fn === 'HOY' && i === 1) return;
+            if (a.c == null || a.col) { out.push('EDAD espera un campo de tipo Fecha en ' + nombre + ' (por ejemplo {veh_fecha_nac_conductor}).'); return; }
+            const t = tipoDe ? tipoDe(a.c) : null; if (tipoDe && t == null) out.push('EDAD: el campo {' + a.c + '} no existe en esta versión.'); else if (t != null && t !== 'Fecha') out.push('EDAD: {' + a.c + '} es de tipo ' + t + ' y ' + nombre + ' debe ser un campo de tipo Fecha.'); }); }
+        else (n.args || []).forEach(rec); } })(tree);
+    return out; }
   // Claves de campo que usa la fórmula (para saber qué la recalcula).
   function claves(s) { const out = []; try { tokens(s).forEach((x) => { if (x.t === 'campo' && out.indexOf(x.k) < 0) out.push(x.k); }); } catch (e) { /* nada */ } return out; }
-  window.SiriusFormula = { evaluar, valida, claves, depreciacionEquipo, anioActual };
+  window.SiriusFormula = { evaluar, valida, claves, depreciacionEquipo, anioActual, edad, parseFecha, errores };
 })();

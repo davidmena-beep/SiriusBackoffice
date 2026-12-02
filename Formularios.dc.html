@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/tokens/components.css">
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/styles.css">
 <script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="sirius-motivo.js"></script>
-<script src="sirius-fecha.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script><script src="sirius-vis.js"></script><script src="sirius-grilla.js"></script>
+<script src="sirius-fecha.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script><script src="sirius-vis.js"></script><script src="sirius-formulas.js"></script><script src="sirius-grilla.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-ejemplo.js"></script><script src="datos-presencial.js"></script><script src="datos-equipo-maquinaria.js"></script><script src="sirius-equipos.js"></script><script src="datos-autoinspeccion.js"></script><script src="sirius-autoinspeccion.js"></script><script src="sirius-ayuda-vin.js"></script><script src="sirius-portal-cliente.js"></script><script src="datos-flujo.js"></script><script src="datos-agenda-liquidaciones.js"></script><script src="datos-red.js"></script><script src="sirius-red-fuente.js"></script><script src="sirius-agenda.js"></script><script src="datos-portal-cliente.js"></script><script src="sirius-portal-caso.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
 </helmet>
@@ -345,6 +345,8 @@
 <h4 id="fp-calc" style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Fórmula</h4>
 <textarea aria-describedby="fm-ro-note" aria-labelledby="fp-calc" rows="3" value="{{ fp.formula }}" onChange="{{ fp.onFormula }}" disabled="{{ fp.ro }}" style="width:100%;padding:9px 10px;border:1.5px solid var(--input-outlined-border);border-radius:var(--radius-sm);background:#FFFFFF;font-family:ui-monospace,Menlo,monospace;font-size:13px;line-height:1.45;color:var(--text-strong);resize:vertical" style-focus="border-color:var(--color-brand);outline:none;box-shadow:0 0 0 3px var(--cyan-100)"></textarea>
 <span style="font-size:12px;color:var(--text-muted)">Usa {clave} para referenciar otros campos.</span>
+<sc-if value="{{ fp.fErrShow }}" hint-placeholder-val="{{ false }}"><div role="alert" data-fp-formula-error="1" style="display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--color-danger)"><sc-for list="{{ fp.fErrs }}" as="e" hint-placeholder-count="1"><span>{{ e.t }}</span></sc-for></div></sc-if>
+<div data-fp-funciones="1" style="display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:var(--radius-sm);background:var(--surface-subtle)"><span style="font-size:12px;font-weight:700;color:var(--text-strong)">Funciones que puedes usar</span><sc-for list="{{ fp.fnAyuda }}" as="o" hint-placeholder-count="3"><span style="font-size:12px;line-height:1.4;color:var(--text-body)"><span style="font-family:ui-monospace,Menlo,monospace;color:var(--text-strong)">{{ o.n }}</span> · {{ o.d }}</span></sc-for></div>
 </section>
 </sc-if>
 <section aria-labelledby="fp-ll" data-fp-llenado="1" style="display:flex;flex-direction:column;gap:10px">
@@ -705,7 +707,7 @@ class Component extends DCLogic {
       req: { P: r.includes('P'), V: r.includes('V'), A: r.includes('A'), D: r.includes('D') },
       by: Object.assign({ P: 'Inspector', V: 'Inspector', A: 'Cliente', D: 'Back-office' }, o.by || {}),
       src: o.src || [], def: '', min: o.min ?? '', max: o.max ?? '', fmt: o.fmt || 'Ninguno', lmax: o.lmax ?? '',
-      vis: o.vis || null, alertas: (o.alertas || []).map(x => Object.assign({}, x)), formula: o.f || '', locked: !!o.locked, rules: !!o.rules, opts: o.opts || [], cols: o.cols || [], rows: o.rows || [], foot: o.foot || '', ui: o.ui || '' /* L-5 · DEC-300: Presentación del campo (Lista o Switch) */, ...(o.catalogo ? { catalogo: o.catalogo } : {}), ...(o.catalogo && o.dependeDe ? { dependeDe: o.dependeDe } : {}) /* CT-1 · DEC-308: catálogo de origen en el campo */ };
+      vis: o.vis || null, alertas: (o.alertas || []).map(x => Object.assign({}, x)), formula: o.f || '', locked: !!o.locked, rules: !!o.rules, opts: o.opts || [], cols: o.cols || [], rows: o.rows || [], foot: o.foot || '', ...(o.llenado ? { llenado: JSON.parse(JSON.stringify(o.llenado)) } : {}) /* FO-1: como se llena, tal como lo publica la base */, ui: o.ui || '' /* L-5 · DEC-300: Presentación del campo (Lista o Switch) */, ...(o.catalogo ? { catalogo: o.catalogo } : {}), ...(o.catalogo && o.dependeDe ? { dependeDe: o.dependeDe } : {}) /* CT-1 · DEC-308: catálogo de origen en el campo */ };
   }
   seedSecs() {
     const T = this.tpl(); if (!T) return [];
@@ -894,12 +896,17 @@ class Component extends DCLogic {
     const m2 = this.prAplicar(JSON.parse(JSON.stringify(m1)), 'Motos'); if (m2) Object.assign(m1, { estado: 'Retirada' }); // C2-11: Motos v2 con los 12 pasos de la app
     const p1 = this.seedVersion(1, 'Retirada', '2026-03-01', '2026-02-20', 'Andrea Salazar', 3108);
     const p2 = this.seedVersion(2, 'Vigente', '2026-09-01', '2026-08-25', 'Andrea Salazar', 415);
+    [v1, vL, vP ? vC : null, m1, m2, p1, p2].forEach(x => this.fo1Antes(x)); /* FO-1 · DEC-333: el SQL 129 solo cambió las versiones vigentes de Vehículos livianos y Equipo y maquinaria */
     return this.tiposSemilla(this.verNorm([ /* T-2a · DEC-328: tipos de las vigentes y el campo de sistema */
       { id: 'f1', name: 'Vehículos livianos', tipo: 'Vehículos', alcance: 'Vehículos livianos', versions: [v1, vL, vC, vP, v2].filter(Boolean) },
       { id: 'f2', name: 'Motos', tipo: 'Vehículos', alcance: 'Motos', versions: [m1, m2].filter(Boolean) },
       { id: 'f3', name: 'Pesados', tipo: 'Vehículos', alcance: 'Pesados', versions: [p1, p2] },
     ].map(x => Object.assign(x, { compania: 'Aseguradora del Sur', modoCaptura: 'Guiado', prefijo: 'veh_' })).concat(this.seedRG(), this.seedEM()))); // C2-12: estado, vigenteDesde y motivo de cada versión
   }
+  // FO-1 · DEC-333: la plantilla de ejemplo ya trae «Fecha de nacimiento del conductor» y «Edad del conductor» como Cálculo (SQL 129, solo en la vigente de Vehículos livianos);
+  // las versiones retiradas, Motos y Pesados vuelven a lo de antes: sin la fecha de nacimiento y con la edad como número.
+  fo1Antes(v) { if (!v || !Array.isArray(v.secs)) return; v.secs.forEach(s => { s.fields = s.fields.filter(x => x.key !== 'veh_fecha_nac_conductor');
+    s.fields.forEach(x => { if (x.key === 'veh_edad_conductor') { Object.assign(x, { type: 'Número', formula: '', locked: false, help: '' }); if (x.llenado) x.llenado = { como: 'captura', donde: 'Oficina', obligatorio: 'no', captura: 'Número' }; } }); }); }
   // Etapa 8a · plantilla «Equipo y maquinaria v1» (composición Equipo móvil): secciones, campos y pasos salen de SIRIUS_EJEMPLO.plantillas (los arma sirius-equipos.js desde SIRIUS_EQUIPOS).
   // C2-15: si datos-ejemplo.js se volvió a cargar (nuevo SIRIUS_EJEMPLO) la plantilla de equipos se arma de nuevo con SiriusEquipos.construir().
   tplEM() { const D = window.SIRIUS_EJEMPLO, SE = window.SiriusEquipos; if (D && D.plantillas && !D.plantillas['Equipo y maquinaria v1'] && SE && SE.construir && SE.listo && SE.listo()) { try { SE.construir(); } catch (x) {} } return (D && D.plantillas && D.plantillas['Equipo y maquinaria v1']) || null; }
@@ -1901,6 +1908,11 @@ class Component extends DCLogic {
       onDel: () => this.upd(vv => { vv.secs = vv.secs.filter(s => s.id !== cur.id); }, { sec: v.secs[0].id }) };
     return out;
   }
+  // FO-1 · DEC-333: ayuda de funciones del editor de cálculo y validación de la fórmula (SiriusFormula.errores; EDAD pide campos de tipo Fecha).
+  fnAyuda() { return [{ n: 'MAX(a, b, …) · MIN(a, b, …)', d: 'El mayor o el menor de los valores.' }, { n: 'AÑO(HOY())', d: 'El año actual.' }, { n: 'SUMA({grilla}.columna)', d: 'Suma de una columna de una grilla.' },
+    { n: 'DEPRECIACION_EQUIPO(año de puesta en servicio, año de fabricación, horómetro)', d: 'Porcentaje de depreciación del equipo.' },
+    { n: 'EDAD({fecha de nacimiento}, {fecha de referencia})', d: 'Años cumplidos a la fecha de referencia. Sin la segunda fecha usa la de la inspección del informe y, si no hay, hoy. Si falta alguna fecha o no es válida, no hay resultado («—»). Los dos campos deben ser de tipo Fecha.' }].map((o, i) => Object.assign({ id: i }, o)); }
+  fmlErrs(v, x) { const SF = window.SiriusFormula; if (!SF || !SF.errores || x.type !== 'Cálculo' || !String(x.formula || '').trim()) return []; const T = {}; this.all(v).forEach(y => { T[y.key] = y.type; }); return SF.errores(x.formula, (k) => (T[k] == null ? null : T[k])).map((t, i) => ({ id: i, t })); }
   fpVals(v, ro, key) {
     const st = this.state, r = this.findF(v, key), x = r.f, u = this.usesOf(x, v);
     const numeric = ['Número', 'Moneda'].includes(x.type), textual = x.type === 'Texto';
@@ -1949,7 +1961,7 @@ class Component extends DCLogic {
       addOpt: () => { const t = (st.newOpt || '').trim(); if (!t) return; if (this.hasUses(u)) warn({ kind: 'opts', key: x.key, add: t }); else { set(ff => { const no = ff.opts.concat(t); return { opts: no, ui: no.length === 2 ? ff.ui || '' : '' }; }); this.setState({ newOpt: '' }); } },
       grCampo: { key: x.key, label: x.label, cols: x.cols || [], rows: x.rows || [], colsT: x.colsT || null, filas: x.filas || null }, grPre: this.prefijoForm(), grOn: (p) => set(p),
       isGrid: x.type === 'Grilla', cols: x.cols.map(c => ({ l: c })), gridRows: x.rows.length ? x.rows.length + ' filas fijas: ' + x.rows.join(', ') : 'Filas libres: el inspector las agrega',
-      isCalc: x.type === 'Cálculo', formula: x.formula, onFormula: (e) => set({ formula: e.target.value }),
+      isCalc: x.type === 'Cálculo', formula: x.formula, onFormula: (e) => set({ formula: e.target.value }), fErrs: this.fmlErrs(v, x), fErrShow: this.fmlErrs(v, x).length > 0, fnAyuda: this.fnAyuda(),
       mods: this.MODS.map(([k, l]) => ({ label: l, req: !!x.req[k], onReq: (val) => set(ff => ({ req: Object.assign({}, ff.req, { [k]: val }) })), by: x.by[k], onBy: (e) => { const val = e.target.value; set(ff => ({ by: Object.assign({}, ff.by, { [k]: val }) })); }, byAria: 'Quién lo llena en ' + l })),
       byOpts: this.BY,
       srcs: x.src.map((s, i) => ({ n: String(i + 1), l: s, upDis: ro || i === 0, downDis: ro || i === x.src.length - 1, upWhy: ro ? this.roWhyOf(v) : i === 0 ? 'Ya es el primero de la lista' : undefined, downWhy: ro ? this.roWhyOf(v) : i === x.src.length - 1 ? 'Ya es el último de la lista' : undefined, up: () => mvSrc(i, -1), down: () => mvSrc(i, 1), remove: () => set(ff => ({ src: ff.src.filter((_, j) => j !== i) })), upAria: 'Subir prioridad de ' + s, downAria: 'Bajar prioridad de ' + s, rmAria: 'Quitar ' + s })),

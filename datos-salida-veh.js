@@ -99,6 +99,7 @@ window.SIRIUS_SALIDA_VEH = {
   // ---------- Derivados y alertas ----------
   derivados: {
     veh_kilometraje_anual: 'veh_kilometraje / MAX(1, 2026 − veh_anio_compra), redondeado, en km',
+    veh_edad_conductor: 'EDAD(veh_fecha_nac_conductor, veh_fecha_hora_inspeccion): años cumplidos a la fecha de la inspección (FO-1 · DEC-333)',
     veh_valor_sugerido_extras: 'Suma de Valor (USD) de la grilla de extras',
     veh_valor_sugerido_total: 'veh_valor_sugerido_casco + veh_valor_sugerido_extras',
     veh_diferencia_valor: '(sugerido del casco − asegurado del casco) ÷ asegurado del casco, en %, con signo',

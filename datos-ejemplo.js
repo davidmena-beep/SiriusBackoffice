@@ -685,7 +685,8 @@
           {k: 'veh_conductor_habitual', l: 'Conductor habitual', t: 'Opción única', req: 'PVA', src: ['Cliente 360'], opts: ['Es el asegurado', 'Otra persona']},
           {k: 'veh_cedula_conductor', l: 'Cédula del conductor', t: 'Texto', req: 'PVA', fmt: 'Cédula'},
           {k: 'veh_nombre_conductor', l: 'Nombre del conductor', t: 'Texto', req: 'PVA'},
-          {k: 'veh_edad_conductor', l: 'Edad del conductor', t: 'Número', min: 16, max: 99},
+          {k: 'veh_fecha_nac_conductor', l: 'Fecha de nacimiento del conductor', t: 'Fecha', src: ['Extracción automática'], help: 'De la licencia del conductor (campo 3). Con ella se calcula la edad a la fecha de la inspección.'},
+          {k: 'veh_edad_conductor', l: 'Edad del conductor', t: 'Cálculo', f: 'EDAD({veh_fecha_nac_conductor}, {veh_fecha_hora_inspeccion})', locked: true, min: 16, max: 99, help: 'Años cumplidos a la fecha de la inspección, con la fecha de nacimiento del conductor.'},
           {k: 'veh_tipo_licencia', l: 'Tipo de licencia', t: 'Catálogo', src: ['Extracción automática'], opts: ['A', 'B', 'C', 'D', 'E', 'F', 'G']},
           {k: 'veh_caducidad_licencia', l: 'Caducidad de la licencia', t: 'Fecha', src: ['Extracción automática']},
           {k: 'veh_puntos_licencia', l: 'Puntos de la licencia', t: 'Número', min: 0, max: 30}
@@ -1260,7 +1261,7 @@
     P('documentos_matricula_frontal', 'Documentos', 'Matrícula frontal', { req: { P: true, V: true, A: true, D: true }, sec: ['mat'] }), P('documentos_matricula_posterior', 'Documentos', 'Matrícula posterior', { req: { P: true, V: true, A: true, D: true }, sec: ['mat'] }), P('documentos_licencia_frontal', 'Documentos', 'Licencia frontal', { sec: ['uso'] }), P('documentos_licencia_posterior', 'Documentos', 'Licencia posterior', { sec: ['uso'] })];
   const sin = (L, ks) => L.filter(x => ks.indexOf(x.k) < 0), C = VL.campos;
   E.plantillas['Motos v1'] = { nombre: 'Motos', version: 1, pasos, secciones: [['ins', 'Datos de la inspección'], ['veh', 'Identificación del vehículo'], ['mat', 'Matrícula y propietario'], ['uso', 'Uso y conductor'], ['neu', 'Neumáticos'], ['ext', 'Extras'], ['ave', 'Averías'], ['ase', 'Asegurabilidad']],
-    campos: { ins: C.ins, veh: sin(C.veh, ['veh_tipo_carroceria']), mat: C.mat, uso: C.uso, neu: C.neu.map(x => Object.assign({}, x, { rows: ['Delantera', 'Trasera'] })), ext: C.ext, ave: C.ave, ase: C.ase }, nota: 'Etapa 15-2: columna Presencial completada para la app del inspector' };
+    campos: { ins: C.ins, veh: sin(C.veh, ['veh_tipo_carroceria']), mat: C.mat, uso: C.uso.filter(x => x.k !== 'veh_fecha_nac_conductor').map(x => x.k === 'veh_edad_conductor' ? { k: 'veh_edad_conductor', l: 'Edad del conductor', t: 'Número', min: 16, max: 99, llenado: { como: 'captura', donde: 'Oficina', obligatorio: 'no', captura: 'Número' } } : x) /* FO-1 · DEC-333: Motos no cambió con el SQL 129 */, neu: C.neu.map(x => Object.assign({}, x, { rows: ['Delantera', 'Trasera'] })), ext: C.ext, ave: C.ave, ase: C.ase }, nota: 'Etapa 15-2: columna Presencial completada para la app del inspector' };
   E.appInspector = { lecturas: { '20152': { veh_placa: ['GSE1120', 97, 'exteriores_frontal'], veh_vin: ['KNADN512AP6123457', 84, 'identificacion_chasis_en_relieve'], veh_numero_motor: ['G4FG-KU518832', 91, 'identificacion_numero_motor'], /* C2-11: lecturas en los pasos de la columna Presencial vigente */ veh_kilometraje: ['41250', 95, 'interiores_kilometraje'], veh_anio_modelo: ['2023', 96, 'documentos_matricula_frontal'], veh_color: ['Plata', 93, 'exteriores_frontal'] } } };
 })();
 // Etapa 15-3 · mapa esquemático de Quito norte para «Hoy» de la app del inspector (solo en el prototipo: la página publicada no carga

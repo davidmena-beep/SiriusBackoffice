@@ -4,6 +4,59 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO FO-1 · Función EDAD en las fórmulas (edad a la fecha de la inspección) y los campos nuevos de edad (DEC-333)
+
+Publiqué la versión 485 de SIRIUS. Los archivos subieron en la 484 y esta versión cierra el registro con el tiempo de la etapa.
+
+Dos cambios:
+- las fórmulas de los campos «Cálculo» entienden EDAD(fecha de nacimiento [, fecha de referencia]): años cumplidos a la fecha de la inspección del informe;
+- los 4 campos de la base (SQL 129) están en las versiones vigentes de Vehículos livianos y Equipo y maquinaria: «Fecha de nacimiento del conductor» y «Edad del conductor» (Cálculo), «Fecha de nacimiento del operador» y «Edad del operador» (Cálculo).
+
+### Mapa de impacto
+
+- **`sirius-formulas.js` (v1.1):**
+  - `EDAD(nacimiento [, referencia])`: años cumplidos (entero; si aún no cumple años ese año, uno menos). Acepta 'AAAA-MM-DD', 'DD/MM/AAAA' (y DD/MM/AA) y fecha con hora. Sin la segunda fecha, o vacía: la fecha de la inspección del informe (`ctx.inspeccion()` o el crudo de veh_fecha_hora_inspeccion / em_fecha_hora_inspeccion) y, si no hay, hoy (reloj del prototipo). La segunda fecha puede ser HOY(). Nacimiento vacío o inválido, nacimiento posterior a la referencia o referencia inválida: sin resultado («—»).
+  - `ctx.crudo(clave)`: el texto de la fecha tal como está en el informe (los argumentos de EDAD no se leen como número). Sin `crudo`, EDAD da vacío.
+  - `SiriusFormula.errores(texto, tipoDe)`: lista de mensajes de validación (fórmula ilegible, función no reconocida, EDAD con argumentos que no son campos de tipo Fecha o que no existen) y `edad` y `parseFecha`, que usa el PDF. Las fórmulas que ya existían se evalúan igual.
+- **`SIRIUS Back-office.dc.html`:**
+  - Informe: `crudoF` e `inspF` (la inspección realizada de la visita) se pasan al motor; con la conexión simulada (`genCalc`) y sin ella (`edadCalc`, que lee la fórmula del campo). La edad sale como «38 años» y se rehace al cambiar la fecha de nacimiento o la de la inspección.
+  - Escena edadconductor con una barra de prueba («Probar la edad», solo en esa escena): bien (Vehículo o Equipo y maquinaria), fecha de nacimiento y fecha de la inspección (`infEdadVals`).
+- **`sirius-salida-veh.js`:** el PDF rehace la edad con la fecha de nacimiento y la de la inspección (vehículo: veh_edad_conductor; equipo: em_edad_operador). Sin fecha de nacimiento queda lo que trae el informe. La edad sigue saliendo como número con «años» aunque ahora sea Cálculo.
+- **`Formularios.dc.html`:**
+  - Editor de un campo Cálculo: bajo «Fórmula», un error visible (por ejemplo «EDAD: {veh_kilometraje} es de tipo Número y la fecha de nacimiento debe ser un campo de tipo Fecha.») y la lista «Funciones que puedes usar» con EDAD. Carga `sirius-formulas.js`.
+  - Los campos nuevos quedan solo en la versión vigente de Vehículos livianos (y en su borrador, que sale de ella) y en Equipo y maquinaria; las versiones retiradas, Motos y Pesados quedan como antes (`fo1Antes`). `fld` conserva el «llenado» que trae un campo.
+- **`datos-ejemplo.js`:** veh_fecha_nac_conductor (Fecha, Extracción automática) y veh_edad_conductor (Cálculo, `EDAD({veh_fecha_nac_conductor}, {veh_fecha_hora_inspeccion})`, bloqueado, 16 a 99) después de «Nombre del conductor»; Motos conserva la edad como número.
+- **`sirius-equipos.js`:** em_fecha_nac_operador y em_edad_operador (Cálculo, `EDAD({em_fecha_nac_operador})`) después de «Experiencia del operador», con su «llenado».
+- **`datos-llenado.js`:** cómo se llenan los 4 campos (la fecha de nacimiento del conductor, por lectura de la Licencia de conducir; las edades, Cálculo de la plantilla).
+- **`datos-salida-veh.js`:** la fórmula de veh_edad_conductor entre los derivados.
+- **`datos-escenas.js`:** escena edadconductor (921). **`inventario-proyecto.md`:** filas de los 9 archivos y la sección de la etapa.
+- No se tocaron la base ni las apps; tampoco `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **edadconductor:** vehículo con nacimiento 12/05/1988 e inspección 01/12/2026 → 38 años; con 12/12/1988 → 37; sin fecha → «—»; con inspección 01/12/2027 → 39 (se recalcula); escribiendo la fecha en el campo (12/12/1988 → 37, 01/01/2000 → 26, vacío → «—»). Equipo con operador nacido el 15/06/1990 → 36 años.
+- **Motor:** 38, 37 y 36 también con 'AAAA-MM-DD' y con hora; fecha inexistente (31/02), futura o texto → vacío; EDAD({a}, HOY()); una fórmula como MAX(1, AÑO(HOY())) y «Kilometraje por año» se evalúan igual.
+- **PDF:** con nacimiento 12/05/1988 e inspección 2026-12-01 → «Edad del conductor 38 años»; 12/12/1988 → 37; fecha inválida → sin edad; sin fecha de nacimiento, «41 años» como antes.
+- **Formularios:** «EDAD({veh_kilometraje})» (en Vehículos livianos, versión 5) y «EDAD({em_vrn})» muestran el error; «EDAD({em_fecha_nac_operador})» no; una fórmula con un campo que no existe lo dice; las fórmulas de Valor real, Kilometraje por año y las demás no dan error.
+- **Regresión (contra la 482):** Inicial, Informe y Evidencias iguales en infextras, cxinfextras, lecconductor, informeautomaticos, infsino, mostrarsilista, informecompleto y cxextrasfotos (Kilometraje por año, Valor sugerido de extras sin cambios). En cxinfimpl, infequipo, infequipocalc y eminforme solo cambia el conteo («de 53 a 54», «de 54 a 55», «de 60 a 61 campos aplicables») por la fecha de nacimiento del operador; Valor real 90.000 igual. En pasoseditar y mapatipos aparece «Fecha de nacimiento del conductor» en la lista de campos; formeliminar y lecpublicar iguales. El texto del PDF de vehículos y de equipo (7 casos, informe y resumen) es igual.
+- **Sintaxis:** `node --check` pasa en los .js tocados y en el script de las dos páginas; `sirius-conexion.js` sigue en 70 bytes y `datos-motores-ia.js` igual.
+
+### Diferencias y pendientes
+
+- **Ayuda de funciones:** Formularios no tenía ayuda de funciones ni validación de fórmulas; las agregué en el editor del campo del informe (no en el editor de campos de los módulos de la solicitud).
+- **Vista previa de Formularios:** muestra la fórmula como texto y no calcula; por eso no necesitó `ctx.crudo`.
+- **Datos viejos:** como la edad ahora es Cálculo, un informe que traía la edad escrita y no tiene fecha de nacimiento ya no la muestra (sale «—»); el PDF, en cambio, conserva el valor del informe hasta que haya fecha de nacimiento.
+- **Equipo:** el informe sin la conexión toma la inspección de la visita; si no la encuentra usa hoy. El PDF de Equipo no agrega la edad del operador a su diseño (lo pide el documento PDF).
+- **Versiones:** en el prototipo, Vehículos livianos tiene su propio historial (v1 a v5): la fecha de nacimiento y la edad como cálculo están en la vigente (v4) y en el borrador (v5), no en las retiradas, Motos ni Pesados.
+
+### Escenas
+
+- edadconductor (921): informe del caso 30004 (Uso y conductor) y, con el botón «Equipo y maquinaria» de la barra, el del caso 20204.
+
+Tiempo de la etapa: inicio 01/12/2026 21:59 · fin 01/12/2026 22:29 · 30 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO EX-3a · Extras: fotos en el panel de la sección y sin la columna Foto; la ficha del caso abierta se actualiza sola con los avisos de la base
 
 Publiqué la versión 482 de SIRIUS. Los archivos subieron en la 481 y esta versión cierra el registro con el tiempo de la etapa.

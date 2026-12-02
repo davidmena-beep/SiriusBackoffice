@@ -80,7 +80,10 @@ window.SIRIUS_LLENADO = {
     'veh_conductor_habitual': {como:  'captura', donde:  'Oficina', obligatorio:  'completar', captura:  'Catálogo'},
     'veh_cedula_conductor': {como:  'captura', donde:  'Oficina', obligatorio:  'completar', captura:  'Texto'},
     'veh_nombre_conductor': {como:  'captura', donde:  'Oficina', obligatorio:  'completar', captura:  'Texto'},
-    'veh_edad_conductor': {como:  'captura', donde:  'Oficina', obligatorio:  'no', captura:  'Número'},
+    'veh_fecha_nac_conductor': {como:  'lectura', donde:  'Ambos', obligatorio:  'no', pasos:  ['Licencia de conducir'], captura:  'Fecha'}, // FO-1 · DEC-333 (SQL 129)
+    'veh_edad_conductor': {como:  'auto', donde:  'Oficina', obligatorio:  'no', fuente:  'Cálculo de la plantilla'},
+    'em_fecha_nac_operador': {como:  'captura', donde:  'Ambos', obligatorio:  'no', captura:  'Fecha'}, // FO-1 · DEC-333: Equipo y maquinaria (la clave es propia de esa plantilla)
+    'em_edad_operador': {como:  'auto', donde:  'Oficina', obligatorio:  'no', fuente:  'Cálculo de la plantilla'},
     'veh_tipo_licencia': {como:  'lectura', donde:  'Ambos', obligatorio:  'no', pasos:  ['Licencia de conducir'], umbral:  90, catalogo:  'licencias'},
     'veh_caducidad_licencia': {como:  'lectura', donde:  'Ambos', obligatorio:  'no', pasos:  ['Licencia de conducir'], umbral:  90},
     'veh_puntos_licencia': {como:  'captura', donde:  'Oficina', obligatorio:  'no', captura:  'Número'},
