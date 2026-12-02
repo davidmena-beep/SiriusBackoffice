@@ -4,6 +4,91 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO WS-2 · Correcciones del modo completar y de los controles: navegación siempre visible, salir y volver sin capas flotando, el modo al reentrar, todas las fotos a pantalla completa, «Conforme» inmediato y cabecera fija en Secciones
+
+Publiqué la versión 499 de SIRIUS. Los archivos subieron en la 498 y esta versión cierra el registro con el tiempo de la etapa.
+
+Seis correcciones sobre WS-1 y CT-1 (mismos datos y acciones, sin cambios en la base):
+- el menú lateral del sistema queda visible también en el modo completar;
+- al salir del modo por cualquier camino la ficha vuelve sin capas flotando: la causa era la medida de la cabecera del caso, que quedaba congelada (p. ej. 195 px en vez de 57 px) si se entraba a Informe mientras la cabecera se contraía;
+- la pestaña Informe abre siempre el modo; «Salir del modo» ya no se recuerda y, fuera del modo, el botón azul «Completar el informe» vuelve a entrar;
+- todas las fotos del panel Evidencias abren el visor;
+- «Conforme» avanza al instante y guarda en segundo plano, con «No se guardó: reintentar» y el aviso final «No quedan controles pendientes»;
+- el título de Secciones queda fijo.
+
+### Mapa de impacto
+
+- **`sirius-modo-completar.js` (v1.1):**
+  - `SiriusWsModo.entrar()` / `.salir()`: una sola función para cada lado. Salir quita las marcas de `<body>` y `<html>`, el CSS del modo y el alto medido de la grilla, y deja la ventana arriba. La llama la franja al desmontarse (useLayoutEffect, antes de que el Back-office vuelva a medir) y avisa `onRestablecer`.
+  - El CSS ya no oculta `[data-bo-nav]`. Las franjas empiezan a la derecha del menú y siguen su ancho (ResizeObserver).
+  - Con menos de 1140 px útiles, las franjas usan textos cortos: «Guardar», «⤢ Salir», sin el estado ni «X de Y campos».
+  - `onAncho` recibe el ancho útil: con el menú expandido, los paneles se contraen como en una ventana más angosta.
+  - Evidencias: cada miniatura («Esta sección» y «Todas») abre el visor con anterior y siguiente dentro de su grupo, y deja esa foto como la grande.
+- **`SIRIUS Back-office.dc.html`:**
+  - `wsFuera` / `wsSetFuera` ya no usan localStorage. `wsSal` vale solo mientras se siga en ese caso y en la pestaña Informe, y componentDidUpdate lo borra al cambiar de caso o de pestaña.
+  - `wsRestablecer` vuelve a medir la cabecera (`hdrH`, de la que salen la posición fija de las pestañas y de los paneles) en el siguiente cuadro y a los 380 ms, y quita los paneles forzados. Mientras el modo está activo, la cabecera oculta no se mide.
+  - `cpCabOverride`: en Informe fuera del modo, el botón azul «Completar el informe» vuelve a entrar.
+  - Panel Secciones:
+    - `data-inf-sec-cab` (título, avance y «Solo campos por revisar») queda fijo;
+    - `data-inf-sec-lista` es lo único que se desplaza;
+    - `infSecMaxH` descuenta también la barra de los pasos y el pie, para que la cabecera no quede bajo las pestañas al final de la página.
+- **`sirius-controles-lista.js` (v6):**
+  - La decisión se aplica al instante como estado local y `onDecidir` corre en segundo plano después de pintar.
+  - Si falla o devuelve `ok: false`, el control vuelve a pendiente con «No se guardó: reintentar» (el detalle de la base va en el título) y el foco pasa a «reintentar» si se había perdido.
+  - Sin pendientes, aviso de éxito «No quedan controles pendientes» con «Continuar al informe ›» destacado y con el foco.
+- **`datos-cx-controleslista.js`:** la primera vez que se guarda la licencia, la base simulada responde `ok: false` (solo en esa escena).
+- **`datos-escenas.js`:** descripciones de modocompletar y controleslista.
+- **`inventario-proyecto.md`:** tamaños, notas y la sección «Correcciones del modo completar y de los controles (etapa WS-2)».
+- **No cambian:**
+  - la base, las apps ni el PDF;
+  - `sirius-conexion.js` (70 bytes);
+  - `datos-motores-ia.js`;
+  - `sirius-lectura.js` y `sirius-lectura-worker.js` (no existen).
+
+### Verificación
+
+- **Menú lateral:** visible en el modo a 1440 y a 1280 px, contraído y expandido; las franjas empiezan en su borde derecho (116 px y 264 px).
+- **Caminos de salida, revisando que las pestañas queden pegadas a la cabecera tras desplazar la página (separación 0 px):**
+  - «Salir del modo»;
+  - el camino del error: Resumen con la cabecera expandida → Informe → Salir;
+  - otra pestaña;
+  - la flecha «Volver»;
+  - volver desde la bandeja y abrir el caso.
+  - En todos queda sin `data-ws`, sin el CSS del modo y con la ventana arriba.
+- **«Atrás» del navegador:** la aplicación no tiene historial propio, así que se sale de la página; al volver, carga limpia.
+- **Reentrada:** volver a Informe abre siempre el modo, también tras salir. El botón azul aparece en Informe fuera del modo y entra al modo.
+- **Fotos:** todas las de Evidencias abren el visor, con anterior y siguiente, zoom y Esc:
+  - en el modo: la grande, 2 de «Esta sección» (grupo «1 de 2» → «2 de 2») y las de «Todas» (grupo de su sección, p. ej. «2 de 5»);
+  - fuera del modo: las fotos de la sección y la grilla de todas las evidencias.
+- **Controles:**
+  - «Conforme» avanza en 12 ms (antes 42 ms); con un guardado lento simulado de 1,5 s, el avance se pinta en 3 ms;
+  - «Requiere acción» con comentario y Enter avanza al instante;
+  - el error simulado muestra «No se guardó: reintentar» y deja el control en pendiente; al reintentar, se guarda;
+  - el último control muestra «No quedan controles pendientes» con el foco en «Continuar al informe ›».
+- **Secciones:** al desplazar la lista 400 px, la cabecera no se mueve, en el modo y fuera de él. Fuera del modo, al final de la página, el panel queda bajo las pestañas: tope en 117 px (antes en −7 px).
+- **Regresión de textos, base 497 contra la actual:**
+  - fuera del modo, 9 escenas de los ciclos CT-1, EX-4, WS-1, UX-1, C2-9, C2-14, C2-19 y Calificación: la única diferencia es el botón «Completar el informe» en la pestaña Informe;
+  - dentro del modo, 4 escenas: la única diferencia es la frase del panel («Toca cualquier foto para verla en pantalla completa»);
+  - inicio, bandeja, calvistos, catalogocontroles y grillaextras: 0 diferencias;
+  - 0 errores de consola nuevos.
+- **Sintaxis:** `node --check` sin errores en el script del Back-office y en los 4 .js cambiados.
+
+### Diferencias y pendientes
+
+- La barra de la aplicación (48 px, con las migas y el usuario) sigue oculta en el modo: lo pedido era el menú lateral. Si también se quiere esa barra, el modo pierde 48 px de alto.
+- «Atrás» del navegador sale de la página porque la aplicación no guarda historial por pestaña; no lo agregué para no cambiar la navegación general.
+- Con el menú expandido, las franjas acortan textos y los paneles se contraen antes; es el ajuste necesario para que todo quepa.
+- La escena controleslista falla a propósito la primera vez que se guarda la licencia; al reintentar se guarda.
+
+### Escenas
+
+- **modocompletar (926):** menú visible, fotos al visor, Secciones con cabecera fija, salir y volver.
+- **controleslista (925):** «Conforme» inmediato, error con reintentar y el aviso final.
+
+Tiempo de la etapa: inicio 02/12/2026 15:34 · fin 02/12/2026 16:07 · 33 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO WS-1 · Modo completar: el informe como área de trabajo (dos franjas fijas de 92 px, tres paneles a toda la altura, sin la barra inferior)
 
 Publiqué la versión 497 de SIRIUS. Los archivos subieron en la 496 y esta versión cierra el registro con el tiempo de la etapa.
