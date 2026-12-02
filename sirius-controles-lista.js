@@ -33,6 +33,9 @@
 //   (comentario opcional con «+ Agregar comentario»); «Requiere acción» (R) abre el comentario obligatorio en la misma tarjeta y Enter o «Guardar y siguiente»
 //   guarda y avanza; ↑ ↓ (o J / K) cambian de control. Sin pendientes, «Controles revisados» y el foco va a «Continuar». La lista deja abajo el alto de la
 //   barra fija del informe ([data-cp-barra-fija]) para que nunca quede tapada. Mismas props y mismas acciones (onDecidir, onTodos, visto.onVer, onContinuar).
+// Etapa WS-3 · v7: decidir un control («Conforme» o «Requiere acción», también uno que ya tenía esa decisión, o uno abierto con «Cambiar») SIEMPRE lo cierra —queda
+//   su fila verde o roja— y abre el siguiente pendiente; si no queda ninguno, todas las filas quedan cerradas y aparece «No quedan controles pendientes» con «Continuar al
+//   informe ›» resaltado y con el foco (el paso «Controles» de la franja del modo completar queda con ✓ porque la decisión llega ya a quien llama).
 // Etapa WS-2 · v6: «Conforme» (A) y «Requiere acción» con su comentario pasan al siguiente al instante: la decisión se ve de inmediato (estado local) y se
 //   guarda en segundo plano con la misma onDecidir, después de pintar. Si no se guarda, el control vuelve a pendiente y muestra «No se guardó: reintentar»
 //   (el detalle de la base en el título). Al resolver el último, aviso de éxito «No quedan controles pendientes» en la lista con «Continuar al informe ›»
@@ -40,13 +43,14 @@
 //   El filtro «Pendientes» también muestra, atenuados, los controles que se resolvieron en esta sesión (para poder «Cambiar» sin cambiar de filtro).
 (function () {
   'use strict';
-  const W = window; if (W.SiriusControlesLista && W.SiriusControlesLista.__v >= 6) return;
+  const W = window; if (W.SiriusControlesLista && W.SiriusControlesLista.__v >= 7) return;
   const R = () => W.React, h = function () { return R().createElement.apply(null, arguments); };
   const SEV = { alta: ['Alta', 'var(--color-danger, #b42318)', 'var(--alert-danger-bg, #fdecea)'], media: ['Media', '#d99a00', 'var(--alert-warning-bg, #fdf3dc)'], baja: ['Baja', '#8aa0b8', '#e8eef6'] };
   const EST = { Pendiente: ['#0B5CAD', '#e3effc'], Conforme: ['var(--color-success, #1f7a5c)', 'var(--alert-success-bg, #e7f4ee)'], 'Requiere acción': ['var(--color-danger, #b42318)', 'var(--alert-danger-bg, #fdecea)'] };
   const T = { strong: 'var(--text-strong)', body: 'var(--text-body)', muted: 'var(--text-muted)', borde: 'var(--border-subtle, #e2e8ef)', soft: 'var(--surface-subtle, #f6f8fb)', link: '#0B5CAD', dk: '#F1F4F8', sel: 'var(--color-brand, #00A6E6)', ok: 'var(--color-success, #1f7a5c)', mal: 'var(--color-danger, #b42318)', sombra: 'var(--shadow-sm, 0px 4px 8px rgba(1,30,65,.12))' };
   const sevDe = (s) => { const k = String(s || '').toLowerCase(); return SEV[k] ? k : 'baja'; };
   const estDe = (e) => e === 'Correcto' ? 'Conforme' : EST[e] ? e : 'Pendiente';
+  const NINGUNO = '__ninguno__'; /* ningún control abierto: todas las filas cerradas */
   const esPend = (x) => estDe(x.estado || 'Pendiente') === 'Pendiente';
   const chip = (txt, fg, bg, extra) => h('span', Object.assign({ style: { display: 'inline-block', borderRadius: 999, padding: '2px 10px', fontSize: 12.5, fontWeight: 800, whiteSpace: 'nowrap', color: fg, background: bg } }, extra || {}), txt);
   const sevChip = (sv) => chip(SEV[sv][0], sv === 'media' ? '#7A4F0E' : sv === 'baja' ? '#334e70' : SEV[sv][1], SEV[sv][2], { title: 'Severidad ' + SEV[sv][0].toLowerCase() });
@@ -117,28 +121,29 @@
     const fin = !ro && L.length > 0 && pend.length === 0, finCont = !ro && !!p.onContinuar && L.length > 0 && pend.length === 0, parcial = !ro && !!p.onContinuar && !!p.continuarSinAltas && pend.length > 0 && altasP.length === 0;
     const set = (k, o) => setLoc((c) => Object.assign({}, c, { [k]: Object.assign({}, c[k] || {}, o) }));
     const ver = L.filter((c) => fil === 'todos' || (fil === 'pend' ? esPend(c) || !!ses[c.key] : !esPend(c)));
-    const c = ver.find((x) => x.key === selK) || ver.find(esPend) || ver[0] || null, idx = c ? L.indexOf(c) : -1;
+    const c = selK === NINGUNO ? null : (ver.find((x) => x.key === selK) || ver.find(esPend) || ver[0] || null), idx = c ? L.indexOf(c) : -1;
     const foco = (id, sel) => setTimeout(() => { const el = document.getElementById(id); if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } if (sel !== false && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } }, 40);
     const elegir = (k, fx) => { setSelK(k); setZ(1); foco(fx || pref + '-act-' + k); };
-    const mover = (d) => { if (!ver.length) return; const i = Math.max(0, ver.indexOf(c)), nx = ver[Math.min(ver.length - 1, Math.max(0, i + d))]; if (nx && nx !== c) elegir(nx.key); };
+    const mover = (d) => { if (!ver.length) return; if (!c) { elegir(ver[d > 0 ? 0 : ver.length - 1].key); return; } const i = Math.max(0, ver.indexOf(c)), nx = ver[Math.min(ver.length - 1, Math.max(0, i + d))]; if (nx && nx !== c) elegir(nx.key); };
     const sigDe = (x) => { const i = L.indexOf(x), Lr = L.slice(i + 1).concat(L.slice(0, Math.max(0, i))); return Lr.find((y) => esPend(y) && y !== x) || null; };
     // Guarda la decisión con la misma acción de siempre (onDecidir). «Requiere acción» sin comentario abre el comentario obligatorio en la tarjeta.
     const decidir = (x, est) => { if (!x || ro) return false; const lc = loc[x.key] || {}, com = String(lc.com != null ? lc.com : (x.comentario || '')).trim();
       if (est === 'Requiere acción' && !com) { const ya = lc.modo === 'ra'; set(x.key, { modo: 'ra', tried: ya, msg: '' }); if (!c || c.key !== x.key) setSelK(x.key); foco(pref + '-com-' + x.key, false); return false; }
-      guardar(x, est, com); return true; };
+      guardar(x, est, com); if (!pend.some((y) => y.key !== x.key)) setSelK(NINGUNO); /* WS-3: sin más pendientes, todas las filas cerradas */ return true; };
     // WS-2: la decisión se ve al instante y se guarda en segundo plano (después de pintar); si falla, vuelve a pendiente con «No se guardó: reintentar».
     const guardar = (x, est, com) => { const k = x.key, orig = L0.find((y) => y.key === k) || x;
       setOpt((o) => Object.assign({}, o, { [k]: { estado: est, comentario: com } })); set(k, { tried: false, msg: '', ok: true, modo: null, reint: null, det: '' }); setSes((s) => Object.assign({}, s, { [k]: true }));
-      const fallo = (y) => { setOpt((o) => { const n = Object.assign({}, o); delete n[k]; return n; }); set(k, { msg: 'No se guardó', ok: false, reint: { est, com }, det: (y && y.mensaje) || '' }); const ae = document.activeElement; if (!ae || ae === document.body || !ae.isConnected) foco(pref + '-reint-' + k, false); };
+      const fallo = (y) => { setOpt((o) => { const n = Object.assign({}, o); delete n[k]; return n; }); set(k, { msg: 'No se guardó', ok: false, reint: { est, com }, det: (y && y.mensaje) || '' }); setSelK(k); /* WS-3: vuelve a pendiente y se reabre para ver el error */ const ae = document.activeElement; if (!ae || ae === document.body || !ae.isConnected) foco(pref + '-reint-' + k, false); };
       const run = () => { let r = null; try { r = p.onDecidir ? p.onDecidir(orig, est, com) : null; } catch (er) { fallo({ mensaje: String((er && er.message) || '') }); return; }
         Promise.resolve(r).then((y) => { y = y || {}; if (y.ok === false) fallo(y); }, (er) => fallo({ mensaje: String((er && er.message) || '') })); };
       try { W.requestAnimationFrame(() => setTimeout(run, 0)); } catch (er) { setTimeout(run, 0); } };
     // Mensaje del control: «No se guardó: reintentar» (vuelve a guardar la misma decisión) o el estado de guardado.
     const msgEl = (x, lc, fs) => lc.reint ? h('span', { role: 'alert', 'data-ctl-error': x.key, title: lc.det || undefined, style: { display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: fs, fontWeight: 700, color: T.mal } }, 'No se guardó:',
-        h('button', { type: 'button', id: pref + '-reint-' + x.key, 'data-ctl-reintentar': x.key, onClick: (e) => { e.stopPropagation(); guardar(x, lc.reint.est, lc.reint.com); }, style: { padding: 0, border: 'none', background: 'transparent', color: T.mal, fontFamily: 'var(--font-brand)', fontSize: fs, fontWeight: 800, textDecoration: 'underline', cursor: 'pointer' } }, 'reintentar'))
+        h('button', { type: 'button', id: pref + '-reint-' + x.key, 'data-ctl-reintentar': x.key, onClick: (e) => { e.stopPropagation(); guardar(x, lc.reint.est, lc.reint.com); const nx = sigDe(x); if (nx) elegir(nx.key); else { setSelK(NINGUNO); foco(pref + '-cont-fin', false); } /* WS-3: la misma regla: se cierra y abre el siguiente */ }, style: { padding: 0, border: 'none', background: 'transparent', color: T.mal, fontFamily: 'var(--font-brand)', fontSize: fs, fontWeight: 800, textDecoration: 'underline', cursor: 'pointer' } }, 'reintentar'))
       : lc.msg ? h('span', { role: lc.ok === false ? 'alert' : 'status', style: { fontSize: fs, fontWeight: 700, color: lc.ok === false ? T.mal : T.muted } }, lc.msg) : null;
     // Decide el control activo y pasa solo al siguiente pendiente; sin más pendientes, «Controles revisados» y el foco a «Continuar».
-    const decidirSig = (x, est) => { if (!decidir(x, est)) return; const nx = sigDe(x); if (nx) elegir(nx.key); };
+    // WS-3: siempre cierra el decidido y abre el siguiente pendiente (o ninguno: el aviso final con «Continuar» y el foco).
+    const decidirSig = (x, est) => { if (!decidir(x, est)) return; const nx = sigDe(x); if (nx) elegir(nx.key); else { setSelK(NINGUNO); foco(pref + '-cont-fin', false); } };
     R().useEffect(() => { if (pendAnt.current > 0 && pend.length === 0 && !ro && L.length) foco(document.getElementById(pref + '-cont-fin') ? pref + '-cont-fin' : pref + '-cont'); pendAnt.current = pend.length; }, [pend.length]);
     // Atajos: ↑ ↓ (o K / J) cambian de control, A Conforme y R Requiere acción. No actúan mientras se escribe, con un diálogo abierto ni si la lista no está a la vista.
     R().useEffect(() => { const f = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || !raiz.current || !raiz.current.offsetParent) return; const t = e.target, tag = (t && t.tagName) || ''; if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (t && t.isContentEditable)) return;
@@ -295,6 +300,6 @@
       barra, notas.length ? h('div', { 'data-ctl-notas': '', style: { display: 'flex', flexWrap: 'wrap', gap: '4px 18px', padding: '0 6px', fontSize: 13, lineHeight: 1.45, color: T.muted } }, notas) : null, listo, lista,
       h('style', null, '@media (max-width:1100px){[data-ctl-activo]{grid-template-columns:minmax(0,1fr)!important}[data-ctl-lista] [data-ctl-fila]:not([data-ctl-der]){grid-template-columns:auto minmax(0,1fr)!important}}'), modal);
   }
-  SiriusControlesLista.__v = 6;
+  SiriusControlesLista.__v = 7;
   W.SiriusControlesLista = SiriusControlesLista;
 })();

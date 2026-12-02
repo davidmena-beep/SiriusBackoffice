@@ -1,4 +1,6 @@
-// SIRIUS · Modo completar: el informe como área de trabajo (v1.1 · etapa WS-2 · 02/12/2026 · v1.0 en WS-1 · maqueta aprobada por David).
+// SIRIUS · Modo completar: el informe como área de trabajo (v1.2 · etapa WS-3 · 02/12/2026 · v1.0 en WS-1 · v1.1 en WS-2 · maqueta aprobada por David).
+// WS-3: el encabezado del panel central («Nombre de la sección completo · sección N de M») ya no lleva «‹ anterior» y «siguiente ›» (queda la navegación de abajo; Alt → y
+// Alt ← siguen) y lleva a la derecha «Ir al siguiente pendiente (Alt ↓)», que sale de la segunda franja (en su lugar, solo los tres pasos, el avance y un ícono ⌨ con los atajos).
 // WS-2: el menú lateral del sistema queda siempre visible (las franjas empiezan a su derecha y siguen su ancho al contraerlo o expandirlo); una sola función
 // entra y sale del modo (SiriusWsModo.entrar / .salir) y al salir —por «Salir del modo», la flecha, la bandeja, otro caso u otra pestaña— quita todo lo que el
 // modo cambió (marcas, CSS, alto medido, desplazamiento) y avisa onRestablecer para que el Back-office vuelva a medir la cabecera y las pestañas del caso;
@@ -54,6 +56,14 @@
   // Ancho del menú lateral del sistema (las franjas empiezan a su derecha).
   const navAncho = () => { const n = document.querySelector('[data-bo-nav]'); if (!n || !n.getClientRects().length) return 0; const r = n.getBoundingClientRect(); return Math.max(0, Math.round(r.right)); };
 
+  // Ícono ⌨ con la lista de atajos al pasar el cursor o al enfocarlo.
+  function Atajos() { const s = R().useState(false), ab = s[0], set = s[1];
+    const L = [['Alt →', 'sección siguiente'], ['Alt ←', 'sección anterior'], ['Alt ↓', 'ir al siguiente pendiente'], ['F', 'foto en pantalla completa'], ['Esc', 'cierra el visor']];
+    return h('span', { style: { position: 'relative', flex: 'none', display: 'inline-flex' }, onMouseEnter: () => set(true), onMouseLeave: () => set(false) },
+      h('button', { type: 'button', 'data-ws-atajos': '', 'aria-label': 'Atajos de teclado: ' + L.map((x) => x[0] + ' ' + x[1]).join(', '), 'aria-expanded': ab ? 'true' : 'false', onFocus: () => set(true), onBlur: () => set(false), style: { width: 32, height: 28, border: 'none', borderRadius: 8, background: 'transparent', color: 'var(--text-muted)', fontSize: 18, lineHeight: 1, cursor: 'help' } }, '⌨'),
+      ab ? h('div', { role: 'tooltip', 'data-ws-atajos-lista': '', style: { position: 'absolute', top: 32, right: 0, zIndex: 60, minWidth: 250, display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', background: '#FFFFFF', border: '1px solid var(--border-subtle)', borderRadius: 10, boxShadow: '0 12px 32px rgba(11,46,89,.18)', fontSize: 13.5, color: 'var(--text-body)' } },
+        h('strong', { style: { fontSize: 13, color: 'var(--text-strong)' } }, 'Atajos'), L.map((x, i) => h('span', { key: i, style: { display: 'flex', alignItems: 'center', gap: 8 } }, kbd(x[0]), x[1]))) : null); }
+
   // ---------- Franjas fijas ----------
   function SiriusWsFranjas(p) { const f1 = p.f1 || {}, f2 = p.f2 || {}, ref = R().useRef(null), pr = R().useRef(p); pr.current = p;
     const sl = R().useState(navAncho), izq = sl[0], setIzq = sl[1], sw = R().useState(() => window.innerWidth), vw = sw[0], setVw = sw[1];
@@ -91,22 +101,24 @@
       h('div', { role: 'tablist', 'aria-label': 'Pasos para completar el informe', style: { display: 'flex', flex: 'none', border: '1px solid var(--border-default)', borderRadius: 8, overflow: 'hidden', background: '#FFFFFF' } },
         pasos.map((x) => { const on = !!x.sel; return h('button', { key: x.id, type: 'button', role: 'tab', id: 'ws-paso-' + x.id, 'data-ws-paso': x.id, 'aria-selected': on ? 'true' : 'false', onClick: () => f2.onPaso && f2.onPaso(x.id),
           style: { height: 30, padding: '0 14px', border: 'none', borderLeft: x === pasos[0] ? 'none' : '1px solid var(--border-default)', background: on ? '#0B5CAD' : '#FFFFFF', color: on ? '#FFFFFF' : 'var(--text-strong)', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' } },
-          x.ok && !on ? '✓ ' : '', x.label, x.ok ? '' : ' · ' + x.sub); })),
+          x.ok ? '✓ ' : '', x.label /* WS-3: el paso resuelto lleva ✓ también estando activo */, x.ok ? '' : ' · ' + x.sub); })),
       h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 8, flex: 'none' } },
         h('svg', { width: 30, height: 30, viewBox: '0 0 32 32', 'aria-hidden': 'true' }, h('circle', { cx: 16, cy: 16, r: r0, fill: 'none', stroke: '#e3e9f0', strokeWidth: 4 }), h('circle', { cx: 16, cy: 16, r: r0, fill: 'none', stroke: tot ? 'var(--color-warning, #d99a00)' : 'var(--color-success, #1f7a5c)', strokeWidth: 4, strokeDasharray: (cc * pct / 100) + ' ' + cc, transform: 'rotate(-90 16 16)', strokeLinecap: 'round' })),
         h('span', { 'data-ws-avance': String(tot), title: f2.desglose || undefined, style: { fontSize: 13.5, lineHeight: 1.2, color: 'var(--text-muted)' } }, h('strong', { style: { color: 'var(--text-strong)' } }, tot ? (tot === 1 ? '1 pendiente' : tot + ' pendientes') : 'Todo listo'), f2.avanceTxt && !chico ? ' · ' + f2.avanceTxt : '')),
-      tot ? h('button', { type: 'button', 'data-ws-siguiente': '', 'aria-keyshortcuts': 'Alt+ArrowDown', onClick: () => f2.onSiguiente && f2.onSiguiente(), style: { display: 'inline-flex', alignItems: 'center', gap: 8, height: 30, padding: '0 12px', flex: 'none', border: '1.5px solid #0B5CAD', borderRadius: 8, background: '#FFFFFF', color: '#0B5CAD', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' } }, 'Ir al primer pendiente', chico ? null : kbd('Alt ↓')) : null,
-      h('span', { 'aria-hidden': 'true', style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 12.5, color: 'var(--text-muted)' } }, 'Atajos: Alt → sección siguiente · Alt ← anterior · Alt ↓ pendiente siguiente · F foto en pantalla completa · Esc cierra el visor'));
+      h('span', { style: { flex: '1 1 auto' } }),
+      h(Atajos, null));
     return h('div', { ref, role: 'region', 'aria-label': 'Modo completar', 'data-ws-franjas': '', style: { position: 'fixed', top: 0, left: izq, right: 0, zIndex: 40, height: 92, display: 'flex', flexDirection: 'column', boxShadow: '0 2px 8px rgba(11,46,89,.06)' } }, franja1, franja2); }
 
   // ---------- Encabezado del formulario ----------
-  function SiriusWsSecCab(p) { const b = (t, on, prim, extra) => h('button', Object.assign({ type: 'button', onClick: on, style: { display: 'inline-flex', alignItems: 'center', gap: 8, height: 32, padding: '0 12px', border: '1.5px solid ' + (prim ? 'var(--color-brand, #00A6E6)' : '#0B5CAD'), borderRadius: 8, background: prim ? 'var(--color-brand, #00A6E6)' : '#FFFFFF', color: prim ? '#FFFFFF' : '#0B5CAD', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis' } }, extra || {}), t);
-    return h('div', { 'data-ws-sec-cab': '', style: { display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 } },
-      h('h2', { style: { margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--text-strong)', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, p.titulo || ''),
+  // Nombre de la sección completo (si no cabe en una línea, baja a la siguiente: nunca se recorta), «sección N de M» y, a la derecha, «Ir al siguiente pendiente (Alt ↓)»;
+  // sin pendientes: «Sin pendientes ✓» deshabilitado.
+  function SiriusWsSecCab(p) { const n = p.pend || 0;
+    return h('div', { 'data-ws-sec-cab': '', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', minWidth: 0 } },
+      h('h2', { 'data-ws-sec-titulo': '', style: { margin: 0, fontSize: 17, fontWeight: 800, lineHeight: 1.25, color: 'var(--text-strong)', minWidth: 0, flex: '0 1 auto', overflowWrap: 'anywhere' } }, p.titulo || ''),
       p.n ? h('span', { style: { fontSize: 14, color: 'var(--text-muted)', whiteSpace: 'nowrap' } }, 'sección ' + p.n + ' de ' + p.m) : null,
       h('span', { style: { flex: '1 1 auto' } }),
-      p.prev ? b('‹ ' + p.prev, p.onPrev, false, { 'data-ws-ant': '', 'aria-keyshortcuts': 'Alt+ArrowLeft', title: 'Sección anterior: ' + p.prev + ' (Alt ←)' }) : null,
-      p.next ? b(h(R().Fragment, null, p.next + ' ›', p.nextSec ? h('kbd', { 'aria-hidden': 'true', style: { border: '1px solid rgba(255,255,255,.7)', borderRadius: 4, padding: '0 5px', fontSize: 11, lineHeight: '16px', background: 'rgba(255,255,255,.18)', fontWeight: 800 } }, 'Alt →') : null), p.onNext, true, { 'data-ws-sig': '', 'aria-keyshortcuts': 'Alt+ArrowRight', title: (p.nextSec ? 'Sección siguiente: ' : '') + p.next + ' (Alt →)' }) : null); }
+      n ? h('button', { type: 'button', 'data-ws-sigpend': String(n), 'aria-keyshortcuts': 'Alt+ArrowDown', onClick: () => p.onSigPend && p.onSigPend(), title: 'Lleva al siguiente campo obligatorio vacío o por confirmar (Alt ↓)', style: { display: 'inline-flex', alignItems: 'center', gap: 8, height: 32, padding: '0 12px', flex: 'none', border: '1.5px solid #0B5CAD', borderRadius: 8, background: '#FFFFFF', color: '#0B5CAD', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' } }, 'Ir al siguiente pendiente', kbd('Alt ↓'))
+        : h('button', { type: 'button', 'data-ws-sigpend': '0', disabled: true, 'aria-disabled': 'true', title: 'No quedan campos obligatorios vacíos ni por confirmar', style: { display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 12px', flex: 'none', border: '1.5px solid var(--border-subtle)', borderRadius: 8, background: '#F4F6F9', color: 'var(--color-success, #1f7a5c)', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 800, cursor: 'not-allowed', whiteSpace: 'nowrap' } }, 'Sin pendientes ✓')); }
 
   // ---------- Evidencias ----------
   function SiriusWsEvidencias(p) { const S = SE(), st = R().useState(0), set = st[1]; R().useEffect(() => S && S.on ? S.on(() => set((x) => x + 1)) : undefined, []);
