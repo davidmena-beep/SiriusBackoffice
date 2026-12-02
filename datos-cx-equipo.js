@@ -28,7 +28,9 @@
     // EQ-3 · DEC-327: un informe por bien con varios equipos (caso 50085 · 3 equipos «Caterpilar 250 · n de 3»; el 1 con su informe en «Datos de campo»).
     cxinfeqflota: ['50085', 'interno', 'ejecutivo'],
     // EX-0c · DEC-323: cxinfimpl (caso 50087, la versión nueva con la grilla de implementos; lo arma datos-cx-extras.js).
-    cxinfimpl: ['50087', 'interno', 'ejecutivo'] };
+    cxinfimpl: ['50087', 'interno', 'ejecutivo'],
+    // WS-1: modocompletar (el mismo caso 50087 en el modo completar; lo arma datos-cx-extras.js sobre cxinfimpl).
+    modocompletar: ['50087', 'interno', 'ejecutivo'] };
   const AS1 = { aseequipo: { suma: 100000, vrn: '150000' }, aseequipolimite: { suma: 180000, vrn: '195000' }, aseequipoexterno: { suma: 100000, vrn: '150000' }, ubiequipo: { suma: 100000, vrn: '150000' }, ubiequipomodal: { suma: 100000, vrn: '150000' }, ubiequipoguardado: { suma: 100000, vrn: '150000' }, ubiequipoeditado: { suma: 100000, vrn: '150000' }, pdfeqcx: { suma: 100000, vrn: '150000' }, pdfeqcxfinal: { suma: 100000, vrn: '150000' }, pdfeqcxflota: { suma: 100000, vrn: '150000' } };
   const UB = ['ubiequipo', 'ubiequipomodal', 'ubiequipoguardado', 'ubiequipoeditado'];
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = ESC[k]; });

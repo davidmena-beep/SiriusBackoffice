@@ -4,6 +4,190 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO WS-1 · Modo completar: el informe como área de trabajo (dos franjas fijas de 92 px, tres paneles a toda la altura, sin la barra inferior)
+
+Publiqué la versión 497 de SIRIUS. Los archivos subieron en la 496 y esta versión cierra el registro con el tiempo de la etapa.
+
+Tres cambios, según la maqueta aprobada (solo distribución; mismos datos y acciones):
+- al completar un informe, la ficha del caso se resume en dos franjas fijas arriba (92 px en total) y desaparecen el encabezado grande, las pestañas, la tarjeta «Informe de inspección», «Ver Formulario / Fotos» y la barra inferior;
+- el paso «Informe» usa tres paneles a toda la altura que queda, cada uno con su propio desplazamiento: Secciones, el formulario de la sección y Evidencias;
+- atajos Alt → / Alt ← / Alt ↓, F y Esc; «Salir del modo» vuelve a la ficha.
+
+### Mapa de impacto
+
+- **`sirius-modo-completar.js` (nuevo, v1.0):**
+  - **SiriusWsFranjas:** franja 1 blanca de 52 px (← · Caso N · estado · vehículo, placa, modalidad y responsable · «ⓘ Plantilla vN» · Guardar borrador · Completar el informe · Salir del modo) y franja 2 gris muy claro de 40 px (los pasos como control segmentado con el activo en azul y sus pendientes · anillo y «N pendientes · X de Y campos» · «Ir al primer pendiente» Alt ↓ · los atajos en texto pequeño). Pone `data-ws` y `data-ws-paso` en la página, agrega el CSS del modo, mide el alto libre de la grilla, avisa el ancho de la ventana y atiende Alt → / Alt ← / Alt ↓ (también mientras se escribe);
+  - **SiriusWsPlantilla:** el panel «ⓘ Plantilla vN» con la plantilla y su versión, el avance de campos, la línea «Responsable del completado» (regla, honorario y «Reasignar…», la misma de la cabecera) y el origen de los datos (la misma leyenda de la tarjeta, que en el modo no se muestra); se cierra con Esc o con un clic afuera;
+  - **SiriusWsSecCab:** encabezado fijo del formulario con el nombre de la sección, «sección N de M», «‹ anterior» y «siguiente ›» (Alt →);
+  - **SiriusWsEvidencias:** «Esta sección» o «Todas» (por sección); la foto grande sigue al campo elegido (la foto de su lectura) o a la fila elegida de Extras o Implementos; tira de miniaturas; «⤢ Pantalla completa» y F (visor único); «📌 Fijar» la deja quieta; «»» la contrae a una franja de 44 px.
+- **`SIRIUS Back-office.dc.html`:**
+  - `wsVals`: entra al modo en la pestaña Informe de un caso con informe por completar que la persona puede editar (`cpPasos` y `cpPuede`); arma las franjas con los mismos valores de la barra inferior (`cpBar`: avance, pendientes y su desglose, «Ir al primer pendiente», Guardar borrador, Completar) y de la cabecera de pasos (`cpCab`: pasos y responsable): una sola fuente del avance y de los pendientes;
+  - paneles del modo: `infCols` = Secciones 230 px (44 px contraída) · formulario · Evidencias 380 px (44 px contraída); bajo 1280 px Evidencias se contrae sola y bajo 1024 px también Secciones (un clic las vuelve a abrir); los dos recuerdan su estado como en UX-1;
+  - «Salir del modo» se recuerda por usuario y por caso (`wsFuera`, localStorage `siriusModoCompletar|<usuario>`); la pestaña Informe vuelve a entrar al modo;
+  - marcas en la plantilla: `data-ws-oculto` (cabecera de pasos, tarjeta de la plantilla, «Ver Formulario / Fotos»), `data-ws-grid` (la grilla de los tres paneles) y `data-ws-gp-tit` (el título repetido de la sección); el encabezado de la sección y las Evidencias del modo se dibujan solo en el modo;
+  - en el modo, abrir una fila de Extras o Implementos pone su foto en la foto grande (`emElegirFila`); «Ver foto ›» la muestra y abre el panel;
+  - escena modocompletar (ruta: 50087, paso Informe, sección Implementos y accesorios).
+- **`sirius-grilla.js`:** al abrir una fila de la tabla avisa su foto (`props.onElegirFila`).
+- **`datos-cx-extras.js` y `datos-cx-equipo.js`:** escena modocompletar sobre cxinfimpl con una foto por implemento (Martillo hidráulico y Cucharón zanjador) unida a su fila.
+- **`datos-escenas.js`:** escena modocompletar (926). **`inventario-proyecto.md`:** filas de los 6 archivos (1 nuevo) y la sección de la etapa.
+- No se tocaron la base, las apps ni el PDF; tampoco `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **modocompletar a 1440 × 900:**
+  - franjas de 92 px; la grilla va de 96 a 888 px (ventana de 900); la página no se desplaza (0 px);
+  - el primer campo de la sección se ve a 157 px del borde superior (encabezado de la tabla de Implementos; en Identificación del equipo, la primera etiqueta también a 157 px);
+  - ningún elemento fijo tapa los paneles (la barra inferior y las pestañas no se muestran; los paneles laterales ocultos no cuentan);
+  - cada panel se desplaza solo: Secciones, el formulario (en Identificación del equipo) y Evidencias (en «Todas») se mueven sin mover la ventana ni los otros paneles;
+  - «ⓘ Plantilla v4» muestra «Equipo y maquinaria · Autoinspección · v4 (vigente)», «11 obligatorios pendientes · 13 de 54 campos aplicables», el responsable del completado y la leyenda Sistema, Campo, Solicitud, Lectura, Por completar y Cálculo;
+  - abrir la fila del Cucharón zanjador pone su foto en grande; con «Fijar», abrir el Martillo no la cambia;
+  - F abre el visor («Visor de evidencias · Cucharón zanjador») y Esc lo cierra;
+  - Alt → pasa a «Valores» y Alt ← vuelve a «Implementos y accesorios»; Alt ↓ con el foco en un campo lleva al primer pendiente («Identificación del equipo», foco en el campo `em_anio_servicio`); «Ir al primer pendiente» hace lo mismo;
+  - el paso «Criterio y calificación» se abre bajo las franjas (su primer título a 113 px) y se vuelve a «Informe»;
+  - «Guardar borrador» envía `guardarInforme`; «Completar y calificar» queda deshabilitado con «Quedan 12 pendientes: usa “Ir al primer pendiente”», la misma regla de la barra inferior.
+- **Salir y volver:** «Salir del modo» muestra la ficha con sus pestañas, la tarjeta «Informe de inspección» y la barra inferior; al recargar sigue fuera del modo; al tocar la pestaña Informe, vuelve a entrar.
+- **Informe completo:** informecompleto, pdfvehcx y calvistos se ven como hoy (sin modo, con pestañas).
+- **Anchos:** a 1440 y 1280 px los tres paneles abiertos; a 1279 px Evidencias contraída (un clic la abre); a 1024 px Secciones abierta y Evidencias contraída; a 1023 px las dos contraídas; sin desplazamiento horizontal.
+- **Regresión (contra la 495, fuera del modo):** Informe, Evidencias y Calificación iguales en cxinfextras, cxinfimpl, infpasoinforme, controleslista, testigoscontroles, pdfvehcx, informecompleto, calvistos y eminforme; con la lista de controles y la tabla de extras incluidas, iguales en cxinfextras, cxinfimpl, controleslista y calctrl. PDF igual en los 7 casos.
+- **Dentro del modo:** CT-1 (controleslista) da los mismos resultados (Conforme avanza, Requiere acción pide comentario, ↑ ↓, resolver desde la fila, «Controles revisados»); EX-4 (cxinfextras) también («Suma» baja y restaura el total y el valor sugerido; el borrador lleva `_cliente`); la foto grande sigue a la fila abierta. Sin errores en la consola.
+- **Sintaxis:** `node --check` pasa en los .js tocados y en el script de la página cambiada.
+
+### Diferencias y pendientes
+
+- **Escena:** el caso 50087 es de Equipo y maquinaria: la sección con la tabla y las fotos se llama «Implementos y accesorios» (los extras del equipo). La misma tabla en Vehículos se ve en cxinfextras dentro del modo.
+- **Recordar el modo:** se recuerda la salida por usuario y por caso; abrir la pestaña Informe vuelve a entrar.
+- **Pasos Controles y Criterio:** se ven bajo las franjas con el desplazamiento de la página; el pie de la aplicación queda al final.
+- **Avisos del informe** (devuelto, editado): siguen arriba de los paneles; la grilla mide el alto que queda.
+- **Franja 1:** a 1440 px, la línea del vehículo y el responsable se corta con «…» cuando no cabe; el responsable también está en «ⓘ Plantilla».
+
+### Escenas
+
+- modocompletar (926). Para la regresión: controleslista, cxinfextras, cxinfimpl, infpasoinforme, informecompleto, calvistos y pdfvehcx.
+
+Tiempo de la etapa: inicio 02/12/2026 10:16 · fin 02/12/2026 10:48 · 32 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO EX-4 · Tabla de extras (e implementos) en el informe: columnas clave, «Suma» que decide el completador y la respuesta de la app como referencia
+
+Publiqué la versión 495 de SIRIUS. Los archivos subieron en la 494 y esta versión cierra el registro con el tiempo de la etapa.
+
+Tres cambios, según la maqueta aprobada:
+- Extras e Implementos del informe son una tabla de columnas clave con «Suma» (lo decide quien completa) y el total de las que suman al pie;
+- lo que respondió la app (`_cliente`) y el origen quedan como etiquetas de referencia bajo el nombre, no como campos;
+- un clic abre la edición de la fila debajo, con «Ver foto ›», «Quitar» y «Listo».
+
+### Mapa de impacto
+
+- **`sirius-grilla.js` (SiriusGrillaCaptura con `compacto`, es decir veh_extras y em_implementos del informe):**
+  - **columnas:** Extra (o Descripción) · Marca · Modelo (· Serie en implementos) · Cant. · Valor unitario · Valor total (a la derecha, en negrita) · Suma. Montos a la derecha, sin salto de línea y con números tabulares; texto que se parte solo entre palabras; con Serie, la letra baja a 13,5 px para entrar;
+  - **«Suma»:** interruptor (role switch) sobre la columna Sí/No que exime («Lo tiene»): encendido = «Sí», apagado = «No» (el cálculo de SG da 0). La fila que no suma queda atenuada y su Valor total tachado (muestra lo que sumaría); no entra al total. Un «Lo tiene» vacío se ve encendido con «Elige» y al tocarlo queda «Sí»;
+  - **referencia:** bajo el nombre, la etiqueta de la app («Cliente: Lo tengo · foto ✓» verde, «Cliente: No lo tengo · <motivo>» ámbar, «Cliente: Agregado · foto ✓» azul, o «Inspector: …») y la del origen (gris: Solicitud, Cliente, Inspector, Back-office). Sale de `_cliente` (fila[n + 2]) y no cambia al tocar «Suma». Motivo y Foto no se muestran: el dato queda en la fila;
+  - **edición:** un clic en la fila la abre debajo (una sola a la vez) con Extra (catálogo u «Otro»), Marca, Modelo (Serie), Cantidad, Valor unitario y el Valor total calculado; «Del cliente: … · origen …»; «Ver foto ›» (props.onVerFoto, con la foto de la columna Foto o la evidencia unida a la fila); «Quitar» (solo filas del Back-office o del cliente; en las demás queda deshabilitado con el motivo) y «Listo»;
+  - **pie:** «Total de extras que suman · N de M» (o «implementos») con el total de SG.total; debajo, el estado de las celdas por corregir y «+ Agregar extra» / «+ Agregar implemento» (fila con origen Back-office que suma y se abre);
+  - **errores:** una fila cerrada con datos por corregir muestra «N datos por corregir: …» y abre la fila con el foco en el campo; «Ir al primer pendiente» también la abre;
+  - `SG.clienteDe(m, fila, por)`: la referencia de una fila sin `_cliente` (informes anteriores al SQL 134) armada con «Lo tiene» y «Motivo»;
+  - reemplaza las dos líneas por fila de UX-1.
+- **`SIRIUS Back-office.dc.html`:**
+  - `genFilas`: cada fila de la base lleva su `_cliente` o, si no lo trae, la referencia armada al cargar (con «Lo tiene» y «Motivo» de ese momento; `por` = el origen de la fila o el del informe) y la evidencia unida a la fila (`_evidencia`, EX-3a);
+  - `genFilaObj`: al guardar el borrador, la fila lleva `_cliente` (la primera vez, el armado; después, el que ya tiene);
+  - la grilla recibe `por-defecto` y `on-ver-foto`: «Ver foto ›» abre el panel derecho «Evidencias de campo» con esa foto arriba (`cpFotoSel`).
+- **`sirius-completar.js`:** FotosSeccion acepta `sel` y `onCerrarSel`: «Foto de la fila · <nombre>» arriba, en grande, con «×».
+- **`datos-cx-extras.js` (v1.2):** filas con `_cliente` como las deja el SQL 134 (ver Escenas).
+- **`inventario-proyecto.md`:** filas de los 4 archivos y la sección de la etapa.
+- No se tocaron la base, las apps ni el PDF; tampoco `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen. La definición de la grilla (colsT), la columna que exime y el cálculo de SG no cambian.
+
+### Verificación
+
+- **cxinfextras (Extras):**
+  - al abrir: Aros de aleación «Cliente: Lo tengo · Solicitud» (sin `_cliente`: armada con sus valores) suma USD 1.000,00; Neblineros «Cliente: No lo tengo · Lo retiré · Solicitud» atenuado y «USD 90,00» tachado; Otro: Barras de techo «Cliente: Agregado · foto ✓ · Cliente» suma USD 320,00; pie «Total de extras que suman · 2 de 3 · USD 1.320,00»; Valores › Valor de extras sugerido USD 1.320,00;
+  - al apagar «Suma» en Aros: atenuado y tachado, pie «1 de 3 · USD 320,00» y valor sugerido USD 320,00; al encenderlo vuelve a 2 de 3 · USD 1.320,00 y USD 1.320,00;
+  - las etiquetas del cliente no cambian en ninguno de los dos pasos;
+  - abrir Aros y luego Barras deja una sola fila abierta; Barras muestra «Del cliente: Agregado · foto ✓ · origen Cliente», «Ver foto ›» (abre «Foto de la fila · Parlantes» en el panel derecho) y «Quitar» activo; en Aros, «Quitar» queda deshabilitado («Solo se quitan las filas agregadas en el Back-office o por el cliente»);
+  - «+ Agregar extra» agrega una fila «Back-office» que suma y se abre; «Quitar» la saca;
+  - «Guardar borrador» envía `guardarInforme` con `_cliente` en las 3 filas: Aros con el armado `{ por: Cliente, loTiene: Sí, motivo: '', foto: false, agregado: false }` y las otras dos con el que ya tenían.
+- **cxinfimpl (Implementos):** Serie visible (MBX11872, CTH20-5531, CGP600-0921); Martillo sin `_cliente` («Cliente: Lo tengo»), Pulgar hidráulico «No lo tengo · Lo retiré» que no suma y Cucharón zanjador agregado por el cliente; apagar «Suma» en el Martillo baja el total a USD 2.800,00 y el Valor de implementos a USD 2.800,00; al encenderlo vuelve a USD 21.300,00; las etiquetas no cambian; mismo comportamiento de edición, «Quitar», «+ Agregar implemento» y guardado (el Martillo envía su `_cliente` armado).
+- **1440 px con los dos paneles abiertos:** las dos tablas entran en 656 px sin desplazarse de lado (Extras 656 de 656; Implementos 656 de 656).
+- **PDF:** igual en los 7 casos de siempre (pdfvehcx V1 y V2, pdfvehcxuno, pdfeqcx, pdfeqcxbase, pdfeqcxflota e infequipoimpl) y en cxinfextras y cxextrasfotos. En cxinfimpl solo cambian las filas nuevas de la escena; la que no suma sale «USD 0,00 · No · Lo retiré», como hoy.
+- **Regresión (contra la 493, sin la tabla):** Informe, Evidencias y Calificación iguales en cxinfextras, cxinfimpl, infequipocalc, pdfvehcx, infpasoinforme, informecompleto y eminforme; en cxextrasfotos solo cambia el pie de la grilla («Total: USD 1.410,00 · 3 filas» y «Agregar fila» pasan a la fila de total de la tabla y «+ Agregar extra»). Sin errores en la consola.
+- **Sintaxis:** `node --check` pasa en los .js tocados y en el script de la página cambiada.
+
+### Diferencias y pendientes
+
+- **Guardado en la base simulada:** en cxinfextras y cxinfimpl la base simulada responde `{ ok: true, local: true }` y no escribe; lo verifiqué en lo que se envía a `guardarInforme`. Con la conexión real lo guarda la base (SQL 134).
+- **«Quitar» en filas de la solicitud o del inspector:** se ve, deshabilitado con el motivo (en la maqueta aparece en una fila de la solicitud).
+- **Implementos a 1440 px:** con Serie, la letra de la tabla baja a 13,5 px y los nombres y las etiquetas van en dos o tres líneas.
+- **Total de una fila que no suma:** se muestra tachado con lo que sumaría (como la maqueta), no «USD 0,00».
+- **Referencia de una fila sin respuesta:** una fila con «Lo tiene» vacío (p. ej. recién llegada de la solicitud) solo lleva la etiqueta del origen.
+
+### Escenas
+
+- cxinfextras (Aros sin `_cliente`, Neblineros «No lo tengo · Lo retiré» que no suma, Barras de techo agregado por el cliente) y cxinfimpl (Martillo sin `_cliente`, Pulgar hidráulico que el cliente no tiene, Cucharón zanjador agregado por el cliente). Para la regresión: cxextrasfotos, infequipocalc, pdfvehcx e infpasoinforme.
+
+Tiempo de la etapa: inicio 02/12/2026 09:41 · fin 02/12/2026 10:10 · 29 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO CT-1 · Controles en una sola lista a todo el ancho: el control activo con datos y foto, «Conforme» en un clic que avanza, acciones generales en un solo lugar
+
+Publiqué la versión 493 de SIRIUS. Los archivos subieron en la 492 y esta versión cierra el registro con el tiempo de la etapa.
+
+Tres cambios, según las maquetas aprobadas:
+- una barra superior única (título, avance, severidad, filtros y las dos únicas acciones generales) y una sola lista a todo el ancho, con el control activo abierto en su lugar: datos en líneas cortas a la izquierda y la foto con zoom a la derecha;
+- «Conforme» (o A) guarda y pasa solo al siguiente pendiente; «Requiere acción» (o R) pide el comentario en la misma tarjeta; ↑ ↓ cambian de control; los demás controles se resuelven desde su fila sin abrirlos;
+- la lista deja abajo el alto de la barra fija del informe: nunca queda tapada.
+
+### Mapa de impacto
+
+- **`sirius-controles-lista.js` (v5, la misma función para el Informe y Calificación):**
+  - **barra superior:** título, avance («1 de 3 revisados» con barra), conteo por severidad (solo las que hay), filtros Pendientes · Todos · Revisados y, a la derecha, «Marcar pendientes como conformes» (con el mismo diálogo de confirmación y comentario común) y «Continuar al informe ›» (o «Continuar a la calificación ›»). Con `visto` por confirmar, ese botón registra «Ya los vi» y continúa (la misma acción `visto.onVer`); en Calificación sigue bloqueado mientras haya controles de severidad alta pendientes. Se quitaron «Marcar todos como conformes» y «Ya los vi · continuar al informe ›» del pie de la columna izquierda y de la fila de decisión;
+  - **debajo de la barra, una línea de notas** solo cuando hay algo que decir: «Vistos por…», controles nuevos por ver, el bloqueo por severidad alta, la nota sin calificación pendiente y los mensajes de la conexión;
+  - **control activo** (borde de selección): punto de severidad, título, severidad, estado y «N de M»; los datos en líneas de etiqueta y valor (`datosDe`): En la foto · En el informe · En la matrícula · En la solicitud · Solicitud · Carácter dudoso · Qué revisar · Validación · Ubicación · Motivo del inspector · Detalle · Fuente (con «Ver en el mapa» si la evidencia tiene GPS). Salen de las partes del detalle que ya arma quien llama («Leído X · Solicitud Y», «Informe X · Solicitud Y», «matricula: …», «revisar: …», «fuente: …») y de la comparación; lo que no tiene etiqueta conocida va en «Detalle»;
+  - **foto** de unos 430 × 240 con su línea de datos (paso · canal · fecha y hora · GPS) y − + Ajustar y ⤢ (pantalla completa en el visor único). El video 360° muestra su vuelta medida y ▶. Sin foto, «Sin foto (viene de la solicitud)». La evidencia propia del control (`extra`) va debajo, a todo el ancho;
+  - **decisión:** «✓ Conforme A» verde sólido y «! Requiere acción R» con borde rojo, «+ Agregar comentario» (opcional) y la ayuda «“Conforme” guarda y pasa al siguiente. ↑ ↓ cambian de control.». Con «Requiere acción», el campo «Qué hay que hacer (obligatorio)…» y «Guardar y siguiente ↵»; sin comentario no guarda;
+  - **filas de los demás pendientes:** punto, título, severidad, resumen de una línea, miniatura 150 × 84 (un clic abre el visor) y «Conforme» / «Requiere acción» (este último abre la tarjeta para el comentario). Un clic en la fila la vuelve el control activo;
+  - **revisados:** atenuados, con ✓ o !, su estado, el resumen, quién y la hora, el comentario y «Cambiar»;
+  - **atajos:** ↑ ↓ (y J / K) cambian de control, A Conforme, R Requiere acción, Enter guarda el comentario y Esc lo cierra; no actúan mientras se escribe ni con un diálogo abierto;
+  - **sin pendientes:** el aviso «✓ Controles revisados · sigue con “Continuar al informe”» y el foco en «Continuar»;
+  - **espacio para la barra fija:** la lista mide la barra fija del informe (`[data-cp-barra-fija]`) y deja ese alto abajo; al pasar de control, la tarjeta se desplaza a la vista sin quedar bajo la barra;
+  - mismas props y mismas acciones de la base que antes (`onDecidir`, `onTodos`, `visto.onVer`, `onContinuar`); `alturaEvid` y `siguienteTxt` ya no cambian la presentación.
+- **`datos-cx-controleslista.js` (nuevo, v1.0 · provisional):** sobre el caso 50068 (GRZ3276, autoinspección) de la base simulada, 3 controles y 2 evidencias, solo para la escena.
+- **`SIRIUS Back-office.dc.html`:** carga `datos-cx-controleslista.js`; escena controleslista en KNOWN_ESC y su ruta (Administrador, Informes por completar, 50068, paso Controles).
+- **`datos-escenas.js`:** escena controleslista (925). **`inventario-proyecto.md`:** filas de los 4 archivos (1 nuevo) y la sección de la etapa.
+- No se tocaron la base, las apps ni el PDF; tampoco `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen. Quien llama a la lista (`sirius-conexion-vistas.js`, `sirius-controles-ai.js` y el Back-office) no cambió.
+
+### Verificación
+
+- **controleslista (1440 × 900):**
+  - al abrir: el VIN es el control activo con En la foto 5XYZK4A8R5G54600 · En la matrícula 3FADP0L36AR386160 · Solicitud Sin dato · Qué revisar · Fuente Lectura automática · Ver en el mapa, y la foto con su zoom; la licencia, en una fila con miniatura y sus dos botones;
+  - «Conforme» en el primer control, con un solo clic, guarda (1 → 2 de 3 revisados) y abre la licencia;
+  - «Requiere acción» sin comentario abre el campo en la tarjeta con el foco; «Guardar y siguiente» vacío muestra «Escribe qué hay que hacer para guardar “Requiere acción”» y no guarda; con el comentario y Enter guarda «Requiere acción» y pasa a la licencia. La tecla R hace lo mismo;
+  - ↓ pasa a la licencia y ↑ vuelve al VIN; en «Todos», ↑ llega a la placa (revisada) y ↓ ↓ a la licencia;
+  - «Conforme» en la fila de la licencia, sin abrirla, la guarda (queda atenuada con «Cambiar») y el VIN sigue activo;
+  - con A en el último pendiente aparece «Controles revisados» (3 de 3) y el foco queda en «Continuar al informe ›»;
+  - «Marcar pendientes como conformes» abre la confirmación; sin comentario pide «Escribe el comentario común.»; con comentario marca los 2 y queda «2 controles marcados como “Conforme”» y «Controles revisados».
+- **Sin acciones repetidas:** en la lista hay un solo «Marcar pendientes como conformes» y un solo «Continuar al informe ›»; ya no aparecen «Marcar todos como conformes» ni «Ya los vi · continuar al informe ›».
+- **La lista no queda tapada:** al final de la página, la última fila termina en 612 px y la barra fija empieza en 726 px.
+- **Calificación muestra la misma lista:** en controleslista (pestaña Calificación), calvistos, calctrl, calctrltodo, calctrlsusc y ctrltodos, la misma barra y la misma lista; en ctrlvistos (Control de calidad, solo ver), «Pendiente del calificador» y un solo «Continuar al informe ›» que registra «Ya los vi»; en ctrllista (Informe), la revisión completa; en disenod1, las dos instancias.
+- **Regresión (contra la 491, sin la lista de controles):** Informe, Evidencias y Calificación iguales en pdfvehcx, informecompleto, eminforme, infpasoinforme, cxinfextras, testigoscaso, calvistos, ctrllista y testigoscontroles. Sin errores en la consola.
+- **Sintaxis:** `node --check` pasa en los .js tocados y en el script de la página cambiada.
+
+### Diferencias y pendientes
+
+- **Filtro «Pendientes»:** muestra los pendientes y, atenuados, los que se resolvieron en esta sesión (para «Cambiar» sin cambiar de filtro). Los que ya venían revisados (como la placa en la escena) se ven en «Todos» y «Revisados»; en la maqueta aparecen también en «Pendientes».
+- **«Continuar al informe ›» con pendientes:** en el Informe se puede seguir con controles pendientes (como antes con «Ya los vi» o el paso 2); en Calificación, con severidad alta pendiente, el botón queda deshabilitado con el motivo, como antes.
+- **Hora de los revisados:** la hora sale de la revisión guardada en el back-office; un control que llegó revisado de la base muestra solo quién (la conexión no trae la hora de revisión).
+- **Nombre de la etapa:** ya existía un «ENVÍO CT-1» (catálogos, DEC-308); en el inventario esta etapa figura como «CT-1 · controles».
+- En la revisión de la IA (Calificación), la evidencia propia del control sigue debajo, a todo el ancho y grande, como antes.
+
+### Escenas
+
+- controleslista (925). Para la regresión: calvistos, calctrl, calctrltodo, calctrlsusc, ctrlvistos, ctrllista, ctrltodos, disenod1 y testigoscontroles.
+
+Tiempo de la etapa: inicio 02/12/2026 08:43 · fin 02/12/2026 09:10 · 27 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO FM-2 · Todos los pasos se pueden activar y desactivar en cualquier modalidad sin errores; etiqueta para los pasos que no se piden en ninguna modalidad
 
 Publiqué la versión 491 de SIRIUS. Los archivos subieron en la 490 y esta versión cierra el registro con el tiempo de la etapa.
