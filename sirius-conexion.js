@@ -1,4 +1,9 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 02/12/2026 · CX-2 (DEC-336): acciones más rápidas. Después de cada acción, la conexión relee TODO (casos, evidencias con sus firmas,
+// controles, informes, calificaciones) antes de devolver el resultado: con muchos casos de prueba eso tarda varios segundos. Ahora:
+// · una sola relectura a la vez (si ya hay una en curso, se usa esa; antes la de cada 20 s y la de la acción podían correr juntas);
+// · salvo al crear un caso (la pantalla abre el caso nuevo), la acción responde a lo sumo 1,2 s después y la relectura sigue sola y avisa;
+// · tiempos en la consola: «[SIRIUS] crearCaso: base N ms · relectura M ms» y SIRIUS_CONEXION.tiempos() con el detalle de cada consulta.
 // 02/12/2026 · CX-1 (DEC-332): cada control trae su foto. La base guarda la evidencia del control (controles.evidencia_id: las lecturas, los
 // controles de foto, el VIN de la foto frente a la matrícula…), pero la conexión no la pedía y el visor decía «Este control no tiene foto».
 // Ahora se pide evidencia_id y el control lleva evidencia { id, paso, url, canal, tipo } de las evidencias del caso.
@@ -194,7 +199,9 @@
     return fetch(URLB + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: sesion.refresh_token }) })
       .then(function (r) { if (!r.ok) throw new Error('sesion'); return r.json(); })
       .then(function (s) { sesion = Object.assign({}, sesion, s, { expires_at: Math.floor(Date.now() / 1000) + (s.expires_in || 3600) }); localStorage.setItem(CLAVE, JSON.stringify(sesion)); }); }
-  function get(ruta) { return renovar().then(function () { return fetch(URLB + '/rest/v1/' + ruta, { headers: cab() }); }).then(function (r) { if (r.status === 401) throw new Error('sesion'); if (!r.ok) return r.text().then(function (t) { throw new Error(t); }); return r.json(); }); }
+  var TIEMPOS = {};   // CX-2: lo que tardó la última consulta de cada tabla (ms) y su tamaño (filas)
+  function get(ruta) { var t0 = Date.now(), k = String(ruta).split('?')[0]; return renovar().then(function () { return fetch(URLB + '/rest/v1/' + ruta, { headers: cab(), cache: 'no-store' }); }).then(function (r) { if (r.status === 401) throw new Error('sesion'); if (!r.ok) return r.text().then(function (t) { throw new Error(t); }); return r.json(); })
+    .then(function (j) { TIEMPOS[k] = { ms: Date.now() - t0, filas: Array.isArray(j) ? j.length : null }; return j; }); }
   function rpc(fn, args) { return renovar().then(function () { return fetch(URLB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: cab(), body: JSON.stringify(args || {}) }); }).then(function (r) { if (!r.ok) return r.text().then(function (t) { throw new Error(t); }); return r.json(); }); }
 
   // ---------- Formas que espera el back-office ----------
@@ -456,7 +463,8 @@
     accion: function (tipo, datos) {
       // 29/11/2026 · SQL 117: se publica sobre la versión que cargó esta pantalla («base»); si en la base ya hay otra vigente, no se pisa
       if (tipo === 'publicarConfiguracion' && datos && datos.clave && ORIGEN[datos.clave] && ORIGEN[datos.clave].version) datos = Object.assign({}, datos, { base: String(ORIGEN[datos.clave].version) });
-      return rpc('bo_accion', { p_tipo: tipo, p_datos: datos || {} }).then(function (r) { r = r || { ok: false, mensaje: 'Sin respuesta de la base' };
+      var tAcc = Date.now();   // CX-2
+      return rpc('bo_accion', { p_tipo: tipo, p_datos: datos || {} }).then(function (r) { r = r || { ok: false, mensaje: 'Sin respuesta de la base' }; var msBase = Date.now() - tAcc;
   // N-2c: la versión vigente de cada configuración, para publicar «vigente + 1» y mostrarla en los editores: { clave: { version, fecha, por, datos } }
   try { Object.defineProperty(CX, 'configuracion', { configurable: true, enumerable: true, get: function () { var o = {};
     Object.keys(CONFIG || {}).forEach(function (k) { var g = ORIGEN[k] || {}; o[k] = { version: String(g.version || (CONFIG[k] && CONFIG[k].version) || ''), fecha: g.creado || null, por: g.origen || '', datos: CONFIG[k] }; });
@@ -478,7 +486,12 @@
       if (tipo === 'publicarConfiguracion' && r.ok) { try { if (r.version) datos = Object.assign({}, datos, { version: r.version }); publicado(datos);   // 59e: la versión que asignó la base
           if (r.versionBase && ORIGEN[datos.clave]) ORIGEN[datos.clave].version = String(r.versionBase); }   // SQL 117: la versión completa, para la siguiente publicación
         /* */ catch (e) { console.warn('[SIRIUS] configuración publicada:', e); } }
-      return cargarCasos().then(function () { avisar(); return r; }, function () { return r; }); }).catch(function (e) { return { ok: false, mensaje: String(e.message || e).slice(0, 200) }; }); },
+      // CX-2: la relectura avisa a las pantallas cuando termina; salvo crearCaso (abre el caso nuevo), se responde a lo sumo a los 1,2 s
+      var tRel = Date.now(), rel = cargarCasos().then(function () { avisar(); console.info('[SIRIUS] ' + tipo + ': base ' + msBase + ' ms · relectura ' + (Date.now() - tRel) + ' ms'); return r; }, function () { return r; });
+      if (tipo === 'crearCaso' || !r.ok) return rel;
+      return Promise.race([rel, new Promise(function (res) { setTimeout(function () { res(r); }, 1200); })]); }).catch(function (e) { return { ok: false, mensaje: String(e.message || e).slice(0, 200) }; }); },
+    // CX-2 · diagnóstico: SIRIUS_CONEXION.tiempos() → lo que tardó la última relectura y cada consulta (ms y filas)
+    tiempos: function () { return { ultimaRelectura: ULTIMA, consultas: JSON.parse(JSON.stringify(TIEMPOS)) }; },
     cerrarSesion: function () { localStorage.removeItem(CLAVE); location.href = INGRESO; },
     // Diagnóstico en la consola: SIRIUS_CONEXION.configuracion() → clave, versión y origen de lo vigente en la base, y la plantilla vigente que se aplicó.
     configuracion: function () { var E = window.SIRIUS_EJEMPLO || {}; return { origen: clon(ORIGEN), plantillasVigentes: clon(E.plantillasVigentes || {}),
@@ -536,8 +549,11 @@
     var N = window.SIRIUS_NOTIFICACIONES; if (!N) return; N.consentimiento = N.consentimiento || {}; N.consentimiento.casos = N.consentimiento.casos || {};
     (CX.casos || []).forEach(function (c) { var id = String(c.id || ''); if (id && !N.consentimiento.casos[id]) N.consentimiento.casos[id] = { whatsapp: true, sms: true, correo: true, origen: 'Prueba de concepto · se asume (DEC-263)' }; });
   }
-  function cargarCasos() {
-    return Promise.all([cargarCasos0(), cargarRed()]).then(function (r) { ponerRedEnUsuarios(); ponerConsentimiento(); var hr = JSON.stringify(CX.red); if (hr !== huellaRed) { huellaRed = hr; return true; } return r[0]; });
+  var relectura = null, ULTIMA = null;   // CX-2: una sola relectura a la vez
+  function cargarCasos() { if (relectura) return relectura; var t0 = Date.now();
+    relectura = Promise.all([cargarCasos0(), cargarRed()]).then(function (r) { ponerRedEnUsuarios(); ponerConsentimiento(); var hr = JSON.stringify(CX.red); if (hr !== huellaRed) { huellaRed = hr; return true; } return r[0]; })
+      .then(function (x) { relectura = null; ULTIMA = { ms: Date.now() - t0, fin: new Date().toISOString() }; return x; }, function (e) { relectura = null; throw e; });
+    return relectura;
   }
 
   function cargarCasos0() {
