@@ -1,4 +1,5 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 02/12/2026 · CX-3 (DEC-337): si la base se pasa del tiempo al guardar, el mensaje lo dice claro (antes, el JSON del error 57014).
 // 02/12/2026 · CX-2 (DEC-336): acciones más rápidas. Después de cada acción, la conexión relee TODO (casos, evidencias con sus firmas,
 // controles, informes, calificaciones) antes de devolver el resultado: con muchos casos de prueba eso tarda varios segundos. Ahora:
 // · una sola relectura a la vez (si ya hay una en curso, se usa esa; antes la de cada 20 s y la de la acción podían correr juntas);
@@ -489,7 +490,10 @@
       // CX-2: la relectura avisa a las pantallas cuando termina; salvo crearCaso (abre el caso nuevo), se responde a lo sumo a los 1,2 s
       var tRel = Date.now(), rel = cargarCasos().then(function () { avisar(); console.info('[SIRIUS] ' + tipo + ': base ' + msBase + ' ms · relectura ' + (Date.now() - tRel) + ' ms'); return r; }, function () { return r; });
       if (tipo === 'crearCaso' || !r.ok) return rel;
-      return Promise.race([rel, new Promise(function (res) { setTimeout(function () { res(r); }, 1200); })]); }).catch(function (e) { return { ok: false, mensaje: String(e.message || e).slice(0, 200) }; }); },
+      return Promise.race([rel, new Promise(function (res) { setTimeout(function () { res(r); }, 1200); })]); }).catch(function (e) { var m = String(e.message || e);
+        // CX-3 · DEC-337: si la base se pasa del tiempo (57014), un mensaje claro en lugar del JSON del error
+        if (/57014|statement timeout/i.test(m)) return { ok: false, mensaje: 'La base tardó más de lo permitido y no guardó el cambio (tiempo de espera). Vuelve a intentarlo; si se repite, avisa a la asesoría.' };
+        return { ok: false, mensaje: m.slice(0, 200) }; }); },
     // CX-2 · diagnóstico: SIRIUS_CONEXION.tiempos() → lo que tardó la última relectura y cada consulta (ms y filas)
     tiempos: function () { return { ultimaRelectura: ULTIMA, consultas: JSON.parse(JSON.stringify(TIEMPOS)) }; },
     cerrarSesion: function () { localStorage.removeItem(CLAVE); location.href = INGRESO; },
