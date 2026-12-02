@@ -1,4 +1,6 @@
-// SIRIUS · Informe y PDF con las grillas nuevas de Extras e Implementos con la conexión simulada (v1.0 · provisional · etapa EX-0c · DEC-322 · DEC-323 · 30/11/2026)
+// SIRIUS · Informe y PDF con las grillas nuevas de Extras e Implementos con la conexión simulada (v1.1 · provisional · etapa EX-3a · 01/12/2026)
+// v1.1 (EX-3a): escena cxextrasfotos (caso 50007 · Vehículos livianos 14): 2 extras de la solicitud —Aros de aleación con su foto «extra_aros_de_aleacio_n» y Neblineros sin foto— y
+//   Barras de techo que agregó el cliente con su foto «extra_barras_de_techo». Cada fila une su foto como la base (SQL 125): _paso y _evidencia.
 // El SQL 121 publicó Vehículos livianos 14 y la versión siguiente de Equipo y maquinaria con grillas nuevas: veh_extras (Extra, Marca, Modelo, Cantidad, Valor unitario,
 // Valor total, Lo tiene, Motivo y Foto) y em_implementos (Descripción, Marca, Modelo, Serie, Cantidad, Valor unitario, Valor total, Lo tiene, Motivo y Foto); las sumas
 // pasan a SUMA({veh_extras}.valor_total) y SUMA({em_implementos}.valor_total). Al crear el informe la base copia las filas de la solicitud con origen «Solicitud»;
@@ -11,10 +13,10 @@
 (function () {
   const A = window.SIRIUS_CX_AUTO; if (!A || !A.cxSim || !A.cxEscenas) return;
   const esc0 = () => { try { return new URLSearchParams(location.search).get('escena') || ''; } catch (e) { return ''; } };
-  A.cxEscenas.cxinfextras = ['50007', 'interno', 'ejecutivo']; /* cxinfimpl se registra en datos-cx-equipo.js (arma el caso de Equipo) */
+  A.cxEscenas.cxinfextras = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.cxextrasfotos = ['50007', 'interno', 'ejecutivo']; /* EX-3a */ /* cxinfimpl se registra en datos-cx-equipo.js (arma el caso de Equipo) */
   const DEF = (k) => { const SG = window.SiriusGrilla, d = SG && SG.DEF_SOLICITUD && SG.DEF_SOLICITUD[k]; return d ? JSON.parse(JSON.stringify(d)) : null; };
   // La versión nueva publicada en Formularios: la anterior queda Retirada (los informes tomados con ella se ven como antes).
-  const NUEVA = { cxinfextras: { nom: 'Vehículos livianos', clave: 'veh_extras', suma: 'veh_valor_sugerido_extras', n: 14 }, cxinfimpl: { nom: 'Equipo y maquinaria', clave: 'em_implementos', suma: 'em_valor_implementos', n: 4 } };
+  const NUEVA = { cxinfextras: { nom: 'Vehículos livianos', clave: 'veh_extras', suma: 'veh_valor_sugerido_extras', n: 14 }, cxextrasfotos: { nom: 'Vehículos livianos', clave: 'veh_extras', suma: 'veh_valor_sugerido_extras', n: 14 }, cxinfimpl: { nom: 'Equipo y maquinaria', clave: 'em_implementos', suma: 'em_valor_implementos', n: 4 } };
   const baseF = A.formularios;
   A.formularios = function (E) { const r = baseF(E), X = NUEVA[esc0()]; if (!r || !X || !Array.isArray(r.formularios)) return r;
     const f = r.formularios.find((x) => x && x.name === X.nom), d = DEF(X.clave); if (!f || !d || !Array.isArray(f.versions) || !f.versions.length) return r;
@@ -28,11 +30,20 @@
     const tot = o.tiene === 'No' ? 0 : Math.round((o.cantidad || 1) * (o.vu || 0) * 100) / 100; r[p + '_valor_total'] = tot; r.valor_total = tot; r.descripcion = o.nombre; r.valor = tot; return r; };
   const R = (valor, org, conf) => Object.assign({ valor: valor, org: org }, conf ? { conf: conf } : {});
   // documentoRegistrar de la base simulada para el PDF de cxinfextras (el de Equipo sigue con el suyo): código de 8 caracteres de la huella.
-  if (A.cxEquipo && A.cxEquipo.documentoRegistrar) { const regEq = A.cxEquipo.documentoRegistrar; A.cxEquipo.escenas = (A.cxEquipo.escenas || []).concat(['cxinfextras']);
-    A.cxEquipo.documentoRegistrar = function (X, d) { if (esc0() !== 'cxinfextras') return regEq(X, d); const cod = String((d || {}).huella || '').slice(0, 8).toUpperCase(), pre = /resumen/.test(String((d || {}).documento)) ? 'RV' : 'IV';
+  if (A.cxEquipo && A.cxEquipo.documentoRegistrar) { const regEq = A.cxEquipo.documentoRegistrar; A.cxEquipo.escenas = (A.cxEquipo.escenas || []).concat(['cxinfextras', 'cxextrasfotos']);
+    A.cxEquipo.documentoRegistrar = function (X, d) { if (['cxinfextras', 'cxextrasfotos'].indexOf(esc0()) < 0) return regEq(X, d); const cod = String((d || {}).huella || '').slice(0, 8).toUpperCase(), pre = /resumen/.test(String((d || {}).documento)) ? 'RV' : 'IV';
       return Promise.resolve({ ok: true, codigo: cod, mostrar: pre + '-' + d.caso + '-V1-' + cod, generadoEn: '2026-11-30T10:30', por: ((X && X.usuario) || {}).nombre || '', estado: 'Informe por completar', veredicto: null }); }; }
   const simX = A.cxSim;
   A.cxSim = function (escena) {
+    // EX-3a: cxextrasfotos parte de cxinfextras; la autoinspección tomó una foto por extra (paso «extra_<nombre>») y la base la une a su fila (_paso, _evidencia).
+    if (escena === 'cxextrasfotos') { const out = A.cxSim('cxinfextras'); if (!out || !out.casos || !out.casos[0]) return out; const c = out.casos[0], inf = (out.informes[c.id] || [])[0]; if (!inf) return out;
+      const L = (out.evidencias[c.id] || []).filter((e) => !/^extras?_/.test(String(e.paso))), b0 = L.find((e) => e.paso === 'exteriores_frontal') || L[0] || {};
+      const foto = (id, paso, hora) => Object.assign(JSON.parse(JSON.stringify(b0)), { id: id, paso: paso, hora: hora, url: '', lecturas: null, estado: 'Asignada' });
+      L.push(foto('ex-aros', 'extra_aros_de_aleacio_n', '2026-10-17T17:38'), foto('ex-barras', 'extra_barras_de_techo', '2026-10-17T17:39')); out.evidencias[c.id] = L;
+      const F = [Object.assign(fila('veh', { nombre: 'Aros de aleación', marca: 'Enkei', cantidad: 4, vu: 250, tiene: 'Sí', foto: 'ex-aros', origen: 'Solicitud' }), { _paso: 'extra_aros_de_aleacio_n', _evidencia: 'ex-aros' }),
+        fila('veh', { nombre: 'Neblineros', cantidad: 1, vu: 90, tiene: 'Sí', origen: 'Solicitud' }),
+        Object.assign(fila('veh', { nombre: 'Otro: Barras de techo', marca: 'Thule', cantidad: 1, vu: 320, tiene: 'Sí', foto: 'ex-barras', origen: 'Cliente' }), { _paso: 'extra_barras_de_techo', _evidencia: 'ex-barras' })];
+      inf.respuestas = Object.assign({}, inf.respuestas, { veh_extras: R(F, 'Campo') }); out.extrasEx3a = { escena }; return out; }
     if (escena === 'cxinfextras') { const out = simX('autoporseccion'); if (!out || !out.casos || !out.casos[0]) return out; const c = out.casos[0], inf = (out.informes[c.id] || [])[0]; if (!inf) return out;
       const ev = (out.evidencias[c.id] || []), fx = (ev.find((e) => /extra/i.test(String(e.paso))) || ev[0] || {}).id || '';
       const F = [fila('veh', { nombre: 'Aros de aleación', marca: 'Enkei', cantidad: 4, vu: 250, tiene: 'Sí', origen: 'Solicitud' }), fila('veh', { nombre: 'Neblineros', cantidad: 1, vu: 90, tiene: 'No', motivo: 'Lo retiré', origen: 'Solicitud' }),

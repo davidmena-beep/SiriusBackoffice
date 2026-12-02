@@ -4,6 +4,62 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO EX-3a · Extras: fotos en el panel de la sección y sin la columna Foto; la ficha del caso abierta se actualiza sola con los avisos de la base
+
+Publiqué la versión 482 de SIRIUS. Los archivos subieron en la 481 y esta versión cierra el registro con el tiempo de la etapa.
+
+Dos cambios:
+- las fotos que la autoinspección toma de cada extra («extra_<nombre>») o implemento («impl_<nombre>») aparecen en «Fotos de esta sección» de la sección de su grilla, con el nombre del extra, y la grilla del informe ya no tiene la columna Foto;
+- la ficha de un caso abierto se actualiza sola con cada aviso de la base, sin F5, y sin perder lo que la persona está escribiendo en el informe.
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - `cxFotoGrilla(c, evidencia, plantilla)`: una evidencia de paso «extra_» o «impl_» va a la sección que contiene veh_extras (o em_implementos) y toma el nombre del extra de la fila que la tiene (_paso o _evidencia, o una fila sin _paso con el mismo nombre). Si ninguna fila la tiene, el paso legible: «Extra · aros de aleación» (con el nombre del catálogo de extras si coincide) o «Implemento · …». Lo usa `evCx`, así que el nombre es el mismo en el panel, en el visor y en Evidencias.
+  - `cpFotosIds`: las fotos «extra_» e «impl_» entran al panel de su sección solo si son del bien elegido (en un caso con varios bienes).
+  - Grilla del informe de veh_extras y em_implementos: sin las columnas de tipo Foto ni el selector «Sin foto» (`ocultar-foto`); el valor queda guardado en la fila. La tabla de solo lectura tampoco la muestra. Las demás grillas (por ejemplo las averías de Equipo) siguen con su columna Foto.
+  - `cxFirmas` y `cxRecargar`: con cada aviso de la conexión se compara cada caso con la lectura anterior (estado, subestado, vehículos, visita, evidencias e informe). En un caso que cambió, lo que guardaba la sesión (estado, vehículos, visitas, estado del informe) deja de tapar a la base, y la ficha se redibuja: cabecera, línea de etapas, pestañas, contadores, Resumen, Evidencias e Informe.
+  - Si el informe cambió en la base y la persona tiene cambios sin guardar (`cpSucio`, que se marca al escribir un campo o una grilla y se limpia al guardar o enviar), lo escrito se conserva y aparece, arriba del formulario, «Este informe se actualizó en la base (llegó la autoinspección o una lectura). Guarda o descarta para ver lo nuevo» con «Guardar» (guarda el borrador) y «Descartar» (quita lo escrito y muestra la base). Sin cambios sin guardar, se ve lo nuevo directamente.
+  - La conexión simulada pasa el `suscribir` de la escena (antes era una función vacía); carga `datos-cx-refresco.js`; escenas cxextrasfotos y cxrefresco.
+- **`sirius-grilla.js`:** SiriusGrillaCaptura acepta `ocultarFoto`.
+- **`datos-cx-extras.js` (v1.1):** escena cxextrasfotos.
+- **`datos-cx-refresco.js` (nuevo):** escena cxrefresco con un `suscribir` que avisa como la conexión real.
+- **`datos-escenas.js`:** 2 escenas (920). **`inventario-proyecto.md`:** filas de los 5 archivos (1 nuevo) y la sección de la etapa.
+- No se tocaron la base, las apps, la solicitud ni el PDF; tampoco `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **cxextrasfotos:**
+  - «Fotos de esta sección · 2» en Extras con «Aros de aleación» y «Barras de techo»; Neblineros no tiene foto;
+  - «Barras de techo» abre el visor («Visor de evidencias · Barras de techo»);
+  - la grilla tiene Extra, Marca, Modelo, Cantidad, Valor unitario, Valor total, Lo tiene, Motivo y Origen, sin Foto ni «Sin foto»;
+  - el texto del PDF de cxinfextras es igual que con la versión 479 (informe y resumen), y el de cxextrasfotos solo cambia por sus datos.
+- **Nombres:** una foto «impl_martillo_hidra_ulico» se llama «Martillo hidráulico» (por la fila); «impl_cucharon_extra», sin fila, «Implemento · cucharon extra»; «extra_aros_de_aleacio_n», sin fila, «Extra · aros de aleación» (catálogo).
+- **cxrefresco:**
+  - abre en «Agendado · Autoinspección enviada», con la etapa Agendado y 0 evidencias;
+  - sin tocar nada, a los 3 segundos la cabecera pasa a «Informe por completar · Autoinspección recibida», la etapa actual pasa a Informe y aparecen las 18 evidencias;
+  - con «Número de motor» escrito a mano y sin guardar, llega la lectura (2AR-1234567): lo escrito se conserva y aparece el aviso; «Descartar» muestra 2AR-1234567 y quita el aviso; «Guardar» guarda el borrador, conserva lo escrito y quita el aviso;
+  - sin cambios sin guardar, la lectura se ve directamente y no hay aviso.
+- **Regresión (versión 479 contra esta), Inicial, Informe, Evidencias y Calificación:** igual en cxinfextras, cxinfimpl, autoporseccion, infequipo, infequipoimpl, infsino, cxr0bcompletar y mostrarsilista.
+  - texto del PDF (informe y resumen): igual en pdfvehcx (V1 y V2), pdfvehcxuno, pdfeqcx, pdfeqcxbase, pdfeqcxflota (E2) e infequipoimpl.
+  - una sesión que guardaba el caso como «Agendado» (lo que queda después de agendar) ya no tapa a la base: con el aviso, la cabecera pasa a «Informe por completar · Autoinspección recibida».
+- **Sintaxis:** `node --check` de sirius-grilla.js, datos-cx-extras.js, datos-cx-refresco.js y datos-escenas.js; las páginas cargan sin errores.
+
+### Diferencias y pendientes
+
+- **Conexión real:** el aviso se probó con la base simulada (la escena llama a `suscribir` como la conexión). Con la conexión real no se pudo probar desde aquí. La causa más probable de que la ficha siguiera en «Agendado» es lo que la sesión guardaba del caso (por ejemplo, después de agendar), que tapaba a la base; ahora, si el caso cambió en la base, manda la base.
+- **Cambios sin guardar:** se cuentan al escribir un campo o una grilla del informe. La decisión del paso «Criterio y calificación» no se toca con el aviso.
+- **Bien de la foto:** en un caso de un solo bien, todas las fotos «extra_» del caso van al panel; con varios bienes, solo las del bien elegido.
+- **Implementos:** no hay escena con fotos «impl_»; se probó agregando evidencias a cxinfimpl en la prueba.
+
+### Escenas
+
+- cxextrasfotos y cxrefresco (920). En cxrefresco, 20 segundos después del primer cambio llega una lectura (número de motor) para probar el aviso; `window.__sirRefresco.lectura()` la adelanta.
+
+Tiempo de la etapa: inicio 01/12/2026 16:57 · fin 01/12/2026 17:20 · 23 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO T-2c-2 · Formularios no se rompe con una versión incompleta (error en renderVals: «reading 'hi'») y respaldo de la guía superior sin contorno
 
 Publiqué la versión 479 de SIRIUS. Los archivos subieron en la 478 y esta versión cierra el registro con el tiempo de la etapa.
