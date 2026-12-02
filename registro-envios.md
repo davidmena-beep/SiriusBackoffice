@@ -4,6 +4,78 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO WS-3 · Modo completar: solo la navegación de abajo e «Ir al siguiente pendiente» en el panel central; controles: el último se cierra y queda el aviso final
+
+Publiqué la versión 503 de SIRIUS. Los archivos subieron en la 502 y esta versión cierra el registro con el tiempo de la etapa.
+
+Tres correcciones sobre WS-2 (sin cambios en la base ni en los datos):
+- el encabezado del panel central ya no lleva los botones de sección: queda el nombre completo de la sección, «sección N de M» y «Ir al siguiente pendiente (Alt ↓)»;
+- la segunda franja deja los tres pasos y el avance, con un ícono ⌨ para los atajos;
+- en los controles, decidir siempre cierra el control y abre el siguiente pendiente; con el último queda el aviso final.
+
+### Mapa de impacto
+
+- **`sirius-modo-completar.js` (v1.2):**
+  - `SiriusWsSecCab`: nombre de la sección completo (si no cabe en una línea baja a la siguiente, no se recorta), «sección N de M» y a la derecha «Ir al siguiente pendiente» con Alt ↓. Sin pendientes: «Sin pendientes ✓» deshabilitado. Ya no tiene «‹ anterior» ni «siguiente ›».
+  - Segunda franja: los tres pasos y el avance. Se quita «Ir al primer pendiente». Los atajos pasan a un ícono ⌨ con su lista al pasar el cursor o al enfocarlo. El paso resuelto lleva ✓ también estando activo.
+  - Alt → y Alt ← siguen en la franja; la navegación de abajo no cambia.
+- **`SIRIUS Back-office.dc.html`:**
+  - `wsIrPend`: busca el siguiente campo obligatorio vacío o por confirmar.
+    - Orden: primero en la sección actual a partir del último campo con foco, después en las secciones siguientes y, si no hay, en las anteriores.
+    - Cambia de sección si hace falta, desplaza hasta el campo, lo resalta 2 s (un solo resalte a la vez) y le da el foco. El recuadro es el primer ancestro de la insignia que tiene un control.
+  - Cada sección de `infSecs` lleva `pendN` (obligatorios vacíos y por confirmar). `wsVals` pasa `pend` y `onSigPend` al encabezado. Alt ↓ en el paso Informe llama a la misma función; en los otros pasos sigue con la de la barra.
+  - La insignia «Por confirmar» lleva la marca `data-inf-conf`.
+- **`sirius-controles-lista.js` (v7):**
+  - Decidir un control —«Conforme» o «Requiere acción», uno que ya tenía esa decisión o uno abierto con «Cambiar»— siempre lo cierra (fila verde o roja) y abre el siguiente pendiente.
+  - Sin pendientes quedan todas las filas cerradas, con «No quedan controles pendientes», «Continuar al informe ›» resaltado y con el foco.
+  - Si falla el guardado, el control vuelve a pendiente y se reabre con «No se guardó: reintentar»; «reintentar» sigue la misma regla.
+- **`datos-escenas.js`:** descripciones de modocompletar y controleslista.
+- **`inventario-proyecto.md`:** tamaños, notas y la sección «Encabezado del modo completar y cierre de controles (etapa WS-3)».
+- **No cambian:**
+  - `sirius-completar.js` (no hizo falta tocarlo) y `datos-cx-controleslista.js`;
+  - la base, las apps y el PDF;
+  - `sirius-conexion.js` (70 bytes), `datos-motores-ia.js`;
+  - `sirius-lectura.js` y `sirius-lectura-worker.js` (no existen).
+
+### Verificación
+
+- **Encabezado (modocompletar):**
+  - sin botones de sección arriba; título completo, también a 1280 px con el menú expandido («Uso y operación»);
+  - «Ir al siguiente pendiente» recorre los 11 pendientes en orden. Desde «Implementos y accesorios» (completa) va a «Valores» y después a «Asegurabilidad», «Identificación del equipo», «Documentación», «Uso y operación», «Mantenimiento» y «Seguridad»; dentro de «Documentación» pasa de «Matrícula» a «Licencia» antes de cambiar de sección; resalta un solo recuadro 2 s y el foco queda dentro de él;
+  - con 0 pendientes, el encabezado muestra «Sin pendientes ✓» deshabilitado (probado con el componente con `pend` en 0);
+  - Alt → y Alt ← cambian de sección; Alt ↓ lleva al pendiente; la navegación de abajo («‹ Sección anterior» / «Sección siguiente ›») funciona igual;
+  - ⌨ muestra la lista de atajos al pasar el cursor.
+- **Controles (controleslista):**
+  - «A» en el primero lo cierra (verde) y abre el siguiente;
+  - «A» en el último lo cierra y aparece «No quedan controles pendientes» con el foco en «Continuar al informe ›»;
+  - la falla simulada deja el control pendiente y reabierto con «No se guardó: reintentar»; al reintentar queda cerrado y vuelve el aviso;
+  - «Cambiar» y «Conforme» otra vez: se cierra y vuelve el aviso;
+  - un control abierto que ya estaba conforme, con «A»: se cierra;
+  - «Requiere acción» con comentario sobre un conforme: se cierra en rojo;
+  - el paso «Controles» de la franja muestra «✓ Controles» al terminar.
+- **Regresión contra la versión 499:**
+  - fuera del modo, 9 escenas (CT-1, EX-4, WS-1/WS-2, UX-1, C2-9, C2-14, C2-19 y Calificación): 0 diferencias de texto;
+  - dentro del modo, 5 escenas: las únicas diferencias son las esperadas (botones de sección, «Ir al primer pendiente» y el texto de atajos, que pasan al nuevo encabezado y al ícono ⌨);
+  - 0 errores de consola nuevos.
+- **Sintaxis:** `node --check` sin errores en el script del Back-office y en los 3 .js cambiados.
+
+### Diferencias y pendientes
+
+- En los pasos «Controles» y «Criterio y decisión» el modo ya no tiene el botón «Ir al primer pendiente» (no hay panel central con encabezado); Alt ↓ sigue llevando al primer pendiente del informe, igual que antes.
+- «Ir al siguiente pendiente» cuenta como pendientes los obligatorios vacíos y los campos «por confirmar»; las secciones de grilla (extras, implementos) que solo tienen pendientes en filas sin insignia se alcanzan, pero sin resalte de campo.
+- Si falla el guardado de un control, se reabre ese control (ya no queda todo cerrado), para ver el error.
+
+### Escenas
+
+- **modocompletar (926):** encabezado con «Ir al siguiente pendiente», sin botones de sección y con ⌨.
+- **controleslista (925):** cierre al decidir, aviso final con el foco y la falla simulada.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 02/12/2026 18:06 · fin 02/12/2026 18:27 · 21 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO WS-2 · Correcciones del modo completar y de los controles: navegación siempre visible, salir y volver sin capas flotando, el modo al reentrar, todas las fotos a pantalla completa, «Conforme» inmediato y cabecera fija en Secciones
 
 Publiqué la versión 499 de SIRIUS. Los archivos subieron en la 498 y esta versión cierra el registro con el tiempo de la etapa.
