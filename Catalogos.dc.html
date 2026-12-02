@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/tokens/spacing.css">
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/tokens/components.css">
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/styles.css">
-<script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="sirius-motivo.js"></script>
+<script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="sirius-historial.js"></script><script src="sirius-motivo.js"></script>
 <script src="sirius-fecha.js"></script>
 <script src="datos-catalogo-ciiu.js"></script>
 <script src="datos-informe-rg.js"></script>
@@ -95,7 +95,7 @@
 </div>
 </x-import>
 <x-import component-from-global-scope="SiriusModal" from="./sirius-modal.js" open="{{ hm.open }}" on-close="{{ closeModal }}" size="lg" align="left" title="{{ hm.title }}" footer="{{ hm.footer }}" hint-size="0px,0px">
-<ul tabIndex="0" aria-label="Cambios" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:420px;overflow-y:auto"><sc-for list="{{ hm.items }}" as="h" hint-placeholder-count="3"><li style="display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--border-subtle)"><span style="font-size:13px;color:var(--text-muted)">{{ h.when }} · {{ h.by }} · {{ h.where }}</span><span style="font-size:14px;color:var(--text-strong);text-wrap:pretty">{{ h.what }}</span><span style="font-size:13px;color:var(--text-body)">Motivo: {{ h.motivo }}</span></li></sc-for></ul>
+<div data-hist-barra="1" style="display:flex;justify-content:flex-end"><x-import component-from-global-scope="SiriusHistorialOrden" from="./sirius-historial.js" on-change="{{ hm.onHistOrden }}" hint-size="190px,32px"></x-import></div><ul tabIndex="0" aria-label="Cambios" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:420px;overflow-y:auto"><sc-for list="{{ hm.items }}" as="h" hint-placeholder-count="3"><li style="display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--border-subtle)"><span style="font-size:13px;color:var(--text-muted);font-variant-numeric:tabular-nums">{{ h.when }} · {{ h.by }} · {{ h.where }}</span><span style="font-size:14px;color:var(--text-strong);text-wrap:pretty">{{ h.what }}</span><span style="font-size:13px;color:var(--text-body)">Motivo: {{ h.motivo }}</span></li></sc-for></ul>
 </x-import>
 <sc-if value="{{ snack }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;max-width:min(560px,90vw);padding:12px 20px;border-radius:var(--radius-sm);background:var(--neutral-900,#011E41);color:#FFFFFF;font-size:14px;box-shadow:var(--shadow-md)">{{ snack }}</div></sc-if>
 </section>
@@ -620,8 +620,8 @@ class Component extends DCLogic {
         } } }
     out.md = md;
     // ---- historial
-    const hc = st.histCat ? this.cat(st.histCat) : null, items = st.histOpen ? this.histItems(st.histCat) : [];
-    out.hm = { open: st.histOpen, title: hc ? 'Historial de cambios · ' + hc.n : 'Historial de cambios · Catálogos', items: items.length ? items : [{ when: '—', by: '—', where: '—', what: 'Sin cambios registrados.', motivo: '—' }], footer: this.footer(this.nb('Cerrar', 'primary', () => this.closeModal())) };
+    const hc = st.histCat ? this.cat(st.histCat) : null, items = st.histOpen ? (window.SiriusHistorial ? window.SiriusHistorial.lista(this.histItems(st.histCat), 'when') : this.histItems(st.histCat)) : []; /* UX-1 */
+    out.hm = { onHistOrden: () => this.setState(s0 => ({ histK: (s0.histK || 0) + 1 })), open: st.histOpen, title: hc ? 'Historial de cambios · ' + hc.n : 'Historial de cambios · Catálogos', items: items.length ? items : [{ when: '—', by: '—', where: '—', what: 'Sin cambios registrados.', motivo: '—' }], footer: this.footer(this.nb('Cerrar', 'primary', () => this.closeModal())) };
     out.snack = st.snack;
     return out;
   }

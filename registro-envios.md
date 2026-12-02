@@ -4,6 +4,188 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:30 — ENVÍO FM-2 · Todos los pasos se pueden activar y desactivar en cualquier modalidad sin errores; etiqueta para los pasos que no se piden en ninguna modalidad
+
+Publiqué la versión 491 de SIRIUS. Los archivos subieron en la 490 y esta versión cierra el registro con el tiempo de la etapa.
+
+Tres cambios:
+- al activar un paso en la autoinspección sin configuración de presentación (`s.auto`), se le crea una por omisión: ya no sale «Cannot read properties of undefined (reading 'valida')» al marcar «Daños»;
+- toda lectura de `s.auto` en `sirius-autoinspeccion.js` usa respaldo, y la pestaña Autoinspección tiene la sección «Daños»;
+- la etiqueta de Pasos de foto dice «No se pide en ninguna modalidad» cuando un paso no tiene ninguna casilla.
+
+### Mapa de impacto
+
+- **`sirius-autoinspeccion.js`:**
+  - `defecto(s, form)` (configuración por omisión): sección según el grupo (Documentos si es documento, Extras si el grupo es Extras, Daños si el grupo es Daños; si no, la del Mapa o Interior de siempre), `pos` nula salvo en Mapa, `ocr` y `ayuda` vacíos y `valida` por su guía (`validaDe`); `conAuto` la usa para mostrar un paso activo sin `s.auto`;
+  - se exportan `autoPorOmision`, `conAuto`, `esAct` y `esDes`;
+  - sección «Daños» en la pestaña: recorrido (`SEC_REC`: Mapa, Interior, Daños), grupo «Daños (n)» con su chip, orden, `modelo` (lista `danos` y total) y el texto de resumen de la columna; la sección del paso Daños es fija (no se cambia a Mapa);
+  - el panel del paso de la pestaña (`pSel`) muestra con su configuración por omisión un paso activo que aún no la tiene; mover o editar un paso sin `s.auto` parte de esa configuración.
+- **Lugares donde se leía `s.auto` sin respaldo y ahora lo tienen** (en `sirius-autoinspeccion.js`):
+  - `validaDe` (acepta `a` vacío);
+  - `ValidaBloque` y `OcrPanel` (`a = s.auto || {}`);
+  - `SiriusAutoPaso` (panel del paso en Pasos de foto: activo con `req.A`, con `s.auto` o la configuración por omisión);
+  - `SiriusAutoPasos` (sección de la fila y orden de las filas);
+  - `modelo` (mapa, interior, documentos, extras, desactivados y puntos);
+  - `SiriusAutoTaller`: lista de activos y su orden, `mover` y `moverA`, `fila`, `grupo`, chips, la lista de Validación (`TIPOS`, `vs`), el panel del paso (General, Guía, Validación, OCR), la ayuda en el portal (`modal.s.auto.ayuda`) y los documentos;
+  - `orden`, `pantallaVal` y `docsBienvenida`.
+  - En total, 41 lecturas del tipo `X.auto.<campo>` pasaron a `(X.auto || {}).<campo>`.
+- **`Formularios.dc.html`:**
+  - `pasoReqA` crea `s.auto` con `SiriusAuto.autoPorOmision` al marcar la casilla «Autoinspección» de un paso que no la tiene (y recupera `autoPrev` si lo hay); el formulario (veh, moto o em) sale del formulario abierto;
+  - etiqueta de Pasos de foto, para todos los formularios: modalidades con casilla; «Autoinspección · <sección>» con A; «Desactivado para autoinspección» con `s.auto` o `s.autoDes` sin A; «No se pide en ninguna modalidad» (`data-step-ninguna`, color de aviso) sin ninguna casilla;
+  - las lecturas de `s.auto` en Formularios (contadores y etiquetas) ya tenían respaldo (`s.auto && …`); no hizo falta cambiarlas;
+  - escena danosactivar.
+- **`SIRIUS Back-office.dc.html`:** danosactivar en KNOWN_ESC y en las dos listas de escenas de Formularios. **`datos-escenas.js`:** escena danosactivar (924). **`inventario-proyecto.md`:** filas de los 4 archivos y la sección de la etapa.
+- No se tocaron la base, las apps ni el PDF; tampoco `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **El error, reproducido y corregido:** en la versión anterior (489), marcar «Autoinspección» en «Daños» daba «Cannot read properties of undefined (reading 'valida')» en `ValidaBloque` y la pantalla quedaba rota; ahora no hay error.
+- **danosactivar (Vehículos livianos v5, borrador):**
+  - «Daños» dice «No se pide en ninguna modalidad»;
+  - al marcar Autoinspección, sin error, dice «Autoinspección · Daños»; `s.auto` queda `{ seccion: 'Daños', valida: ninguna, ocr: '', ayuda: '' }`;
+  - en la pestaña Autoinspección aparece en «DAÑOS (1)» con «Validación: Ninguna» y el chip «Daños · 1»; el panel abre y sus pestañas General, Validación y OCR no dan error;
+  - al desmarcarla dice «Desactivado para autoinspección» (con «No se pide en ninguna modalidad»), `s.auto` se conserva y `s.autoDes` guarda «Desactivado en Pasos de foto».
+- **Prueba automática (resultado):** para cada formulario, en su borrador, cada paso: activar y desactivar cada casilla (P, V, A, D); después de cada cambio, se abre la pestaña Autoinspección (recorrido, y en A también Validación, Documentos y el panel del paso) y la vista previa en las 4 modalidades; se mira el texto de la pantalla y la consola.
+
+  | Formulario | Borrador | Pasos | Operaciones | Errores |
+  |---|---|---|---|---|
+  | Vehículos livianos | v5 | 52 | 416 | 0 |
+  | Motos | v3 (nuevo) | 48 | 384 | 0 |
+  | Pesados | v3 (nuevo) | 42 | 336 | 0 |
+  | Equipo y maquinaria | v2 (nuevo) | 24 | 192 | 0 |
+  | Ubicación – Ramos Generales | v2 (nuevo) | 0 | 0 | 0 |
+  | **Total** | | **166** | **1.328** | **0** |
+
+  Cada operación es un clic en una casilla; cada paso quedó en su estado de antes. Con la versión 489 la misma prueba da errores desde el primer paso con A (454 en Vehículos livianos), por lo que la prueba sí detecta el problema.
+- **Regresión (contra la 489):** extrasapagado (FM-1) y recorridotipo (T-2b) iguales salvo la etiqueta nueva «No se pide en ninguna modalidad»; iguales también pasoguia, mapaeditar, mapatipos, mapanoaplica, mapacaptura, mapacapturaem, pasounico, autopasos, autopasosmoto, autopasosem, autotaller, autotallerpaso, autotallervalida, autotallerdocs, autoextras, formbase, simulador, vistapreviabase, formpublicar e historialmixto. Sin errores en la consola.
+- **Publicar:** en mapanoaplica, borrar el paso «Habitáculo del motor» (en «No aplica» de Camión) y publicar da «Se quitó 1 referencia a un paso o tipo que ya no existe», como en FM-1.
+- **Sintaxis:** `node --check` pasa en los .js tocados y en el script de las dos páginas cambiadas.
+
+### Diferencias y pendientes
+
+- **Sección Daños en la autoinspección:** el paso del grupo Daños, al activarse, se muestra en la pestaña como sección «Daños» (con validación y texto de ayuda), no en el mapa ni en Interior. La base y la app del cliente no cambian: lo que pide cada modalidad lo decide la casilla.
+- **Etiqueta:** un paso que se desmarcó de Autoinspección muestra las dos líneas, «Desactivado para autoinspección» y «No se pide en ninguna modalidad», si además no tiene otra casilla.
+- **Prueba automática:** los borradores de Motos, Pesados, Equipo y Ubicación se crean con «Nueva versión» durante la prueba; Ubicación no tiene pasos de foto. La prueba corre en el prototipo, sin la conexión real a la base.
+
+### Escenas
+
+- danosactivar (924). Para la regresión: extrasapagado, recorridotipo y mapanoaplica.
+
+Tiempo de la etapa: inicio 02/12/2026 01:45 · fin 02/12/2026 02:14 · 29 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO FM-1 · Formularios sin datos duplicados: «está en autoinspección» solo con la casilla; etiquetas de modalidad sin el orden viejo; limpieza de referencias a pasos borrados al publicar
+
+Publiqué la versión 489 de SIRIUS. Los archivos subieron en la 488 y esta versión cierra el registro con el tiempo de la etapa.
+
+Tres cambios:
+- un paso está en la autoinspección si y solo si su casilla (`req.A`) está marcada: Pasos de foto, la columna «Autoinspección», el panel del paso y la pestaña Autoinspección muestran siempre el mismo estado;
+- bajo cada paso, la etiqueta de modalidades dice «Presencial · Virtual guiada · Autoinspección» (las que tienen la casilla), sin el número de orden de antes;
+- al publicar y al crear el borrador se quitan las referencias a pasos o tipos que ya no existen, con un aviso.
+
+### Mapa de impacto
+
+- **`Formularios.dc.html`:**
+  - etiqueta del paso: con `req.A`, «Autoinspección · <sección>» (sin sección, «Autoinspección»); sin `req.A` pero con `s.auto` o `s.autoDes`, «Desactivado para autoinspección» en el color de aviso; si no, nada;
+  - etiqueta de modalidades como texto secundario (`data-step-mods`); «Presencial · paso N» desaparece (la columna Presencial de arriba y `ordenP` no cambian);
+  - la casilla «Autoinspección» llama a `pasoReqA`: cambia `req.A` y `version.auto.sel`, conserva `s.auto` y guarda `s.autoDes` con «Desactivado en Pasos de foto» si no tenía otro motivo; al marcarla quita el motivo y recupera `autoPrev` si hacía falta;
+  - contadores de la nota de Autoinspección: activos = pasos con `req.A` (fuera de Documentos), desactivados = con `s.auto` o `s.autoDes` y sin `req.A`;
+  - `limpiarRefs(v)` y `avisoRefs(n)`: `pasosNoAplica[tipo]` y `ordenTipo[tipo]` solo con pasos que existen; `ordenTipo`, `pasosNoAplica` y `mapaPos` solo con tipos de `version.tipos`; se llama al publicar (después de `tiposPublicar`) y en `newVersion`; el aviso sale en el mensaje de la publicación o del borrador;
+  - escena extrasapagado.
+- **`sirius-autoinspeccion.js`:** `esAct`, `esDes`, `conMot` y `actDe` aplican la misma regla; la tabla de la columna (activo solo con `req.A`; un desactivado muestra la sección que conserva), el panel del paso (insignia y botón), el modelo (`modelo`) y la pestaña (recorrido, documentos, extras, desactivados) salen de `req.A`; reactivar usa primero `s.auto`.
+- **`SIRIUS Back-office.dc.html`:** extrasapagado en KNOWN_ESC y en las dos listas de escenas de Formularios.
+- **`datos-escenas.js`:** escena extrasapagado (923). **`inventario-proyecto.md`:** filas de los 4 archivos y la sección de la etapa.
+- Vista previa y Mapa de captura no cambian: siguen la regla de T-2b (`req[M]` y `pasosNoAplica`); se revisó que ninguno lea `s.auto` para decidir si un paso se pide (solo se usa para elegir la modalidad inicial y para reconocer documentos).
+- No se tocaron la base, las apps ni el PDF; tampoco `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **extrasapagado (Vehículos livianos v5, borrador):**
+  - la lista dice «Extras · Desactivado para autoinspección» y el panel del paso, «Desactivado para autoinspección» con el motivo «Desactivado en Pasos de foto»;
+  - en la pestaña Autoinspección, «Pasos desactivados» sube de 14 a 15 e incluye Extras;
+  - al marcar la casilla, la lista dice «Autoinspección · Extras», la nota pasa de 10 a 11 pasos activos y de 17 a 16 desactivados, y la pestaña muestra «7 extras declarables» y 14 desactivados;
+  - al volver a apagarla, todo vuelve (10 y 17; 15 desactivados) y `s.auto` sigue con sección Extras.
+- **«Presencial · paso N»:** ningún paso lo muestra; bajo cada paso se lee solo las modalidades con casilla.
+- **Borrar y publicar (mapanoaplica):** se elimina «Habitáculo del motor», que estaba en «No aplica» de Camión; al publicar, el aviso dice «Se quitó 1 referencia a un paso o tipo que ya no existe», `pasosNoAplica` queda vacío y `ordenTipo.camion` ya no lo tiene.
+- **Tipos que ya no existen:** con un paso borrado y el tipo «tractor» en `ordenTipo` y `mapaPos`, el aviso dice «Se quitaron 2 referencias…» y `mapaPos` y `ordenTipo` quedan solo con tipos de la versión.
+- **Borrador:** con una referencia a un paso inexistente en la vigente, al crear el borrador sale «Se quitó 1 referencia…» y `pasosNoAplica` del borrador queda vacío.
+- **Regresión (contra la 487):** texto igual, salvo las etiquetas y los contadores nuevos, en pasoguia, presencial19, pasoseditar, mapaeditar, mapatipos, mapanoaplica, mapacaptura, mapacapturaem, recorridotipo, pasounico, mapaguia, mapacelular, mapasinubicar y siluetanueva (Mapa de captura y Pasos de foto); autopasos, autopasosmoto, autopasosem, autotaller, autotallerpaso, autotallervalida, autotallerdocs, autoextras, autoayudavin, formautomapapasos, formbase, versionesplantilla, historialmixto y simulador, iguales; vistapreviabase, mostrarsilista, formmostrarsilista, formpublicar y formversiones, iguales. Sin errores en la consola.
+- **Sintaxis:** `node --check` pasa en los .js tocados y en el script de las dos páginas cambiadas.
+
+### Diferencias y pendientes
+
+- **Contador de Pasos de foto:** ahora cuenta como activo el paso «Extras» cuando tiene la casilla (antes, con `req.A`, no se contaba); por eso Vehículos livianos v5 pasa de 10 a 11 pasos activos. En la pestaña, el chip «N pasos» sigue siendo el del recorrido (Mapa e Interior).
+- **Cómo se cuentan las referencias:** cada paso o tipo que ya no existe cuenta una vez, aunque esté en varios tipos (borrar un paso que está en `ordenTipo` de los 4 tipos y en «No aplica» de Camión es 1 referencia).
+- **Equipo y maquinaria:** su lista de desactivados (AU-1 · DEC-311) ya salía de `req.A` y no cambia.
+- **Motivo sin escribir:** un paso desactivado desde la casilla muestra el motivo «Desactivado en Pasos de foto»; en la pestaña se puede reactivar y quita el motivo.
+- No probé una publicación con la conexión real a la base.
+
+### Escenas
+
+- extrasapagado (923).
+
+Tiempo de la etapa: inicio 02/12/2026 01:06 · fin 02/12/2026 01:37 · 31 min
+
+---
+
+## 18/10/2026 · 20:30 — ENVÍO UX-1 · Historiales unificados (fecha y orden), paneles laterales del informe contraíbles con todas las evidencias, y la grilla de extras más compacta
+
+Publiqué la versión 487 de SIRIUS. Los archivos subieron en la 486 y esta versión cierra el registro con el tiempo de la etapa.
+
+Tres cambios:
+- todos los «Historial de cambios» leen la fecha con una sola función, la muestran como «DD/MM/AAAA · HH:MM» y ponen lo más reciente arriba, con un botón para invertir el orden;
+- en el informe, los dos paneles laterales se contraen y se abren en los dos modos; mientras se completa, el panel derecho muestra «Fotos de esta sección» y todas las evidencias por sección; «Secciones» se desplaza sola;
+- la grilla de extras e implementos tiene anchos según el contenido y, a 1440 px con los paneles abiertos, entra sin desplazarse de lado.
+
+### Mapa de impacto
+
+- **`sirius-historial.js` (nuevo, v1.0):** `SiriusHistorial.leer` (DD/MM/AA, DD/MM/AAAA, DD/MM/AAAA · HH:MM, AAAA-MM-DD, fecha ISO con o sin zona; año de 2 cifras = 20AA), `texto` («DD/MM/AAAA · HH:MM», sin hora si no la trae; el texto que sigue a la fecha no cambia), `ordenar` (lo más reciente arriba por omisión; sin fecha al final; con la misma fecha, el orden de llegada), `lista`, `masRecientes`/`alternar`/`suscribir` (un solo orden para toda la sesión) y el botón `SiriusHistorialOrden` («Más recientes primero / Más antiguos primero», control secundario pequeño).
+- **Pantallas con el historial cambiado** (fecha, orden, números tabulares y el botón junto al título):
+  - `Formularios.dc.html` (Historial de cambios; las fechas de las versiones, «AAAA-MM-DD», pasan tal cual a la función; escena historialmixto);
+  - `Catalogos.dc.html`, `ConfiguracionGeneral.dc.html` (historial de la compañía y de la agenda), `MotoresIA.dc.html`, `Flujo.dc.html` (Flujo y SLA), `Niveles.dc.html`, `Usuarios.dc.html` (historial de la sesión, de usuarios de la base y del usuario), `Campos.dc.html`, `Notificaciones.dc.html`, `Modelos.dc.html`, `GarantiasPoliticas.dc.html`, `DocumentoPdf.dc.html`;
+  - `sirius-controles-catalogo.js` (Controles) y `sirius-ciudades-zonas.js` (cajón «Historial · ciudad» de Zonas).
+  - El historial del caso (eventos, DEC-257) no es un historial de cambios de configuración y no cambia.
+- **`SIRIUS Back-office.dc.html`:**
+  - carga `sirius-historial.js`; escena historialmixto (se abre en Formularios);
+  - informe, en los dos modos: «Secciones» con alto máximo y desplazamiento propio (`infSecMaxH`, descuenta la barra fija de completar) y un botón para contraerlo a una franja con «Mostrar secciones» y la etiqueta en vertical (`infPaneles`, infSecCerr);
+  - mientras se completa, la columna derecha es el panel «Evidencias de campo» contraíble (cpEvAb) con «Fotos de esta sección» arriba y «Todas las evidencias por sección» debajo (las mismas miniaturas y el mismo visor que con el informe completo);
+  - los dos paneles recuerdan su estado en la sesión; con los dos contraídos, el formulario usa todo el ancho (de 678 a 1100 px a 1440);
+  - la grilla de Extras e Implementos del informe se dibuja `compacto`.
+- **`sirius-completar.js`:** SiriusCompletarEvidencias acepta `fotosSec` y FotosSeccion se dibuja `embebido` dentro del panel.
+- **`sirius-grilla.js`:**
+  - `SG.anchoCol`: ancho por tipo de columna (Número 56 px y Sí/No 84 px fijos; Moneda y Cálculo al menos 116 px, a la derecha y sin cortar; texto y listas al menos 84 px y la primera 120 px, que crecen con el espacio libre). La tabla mide la suma de esos mínimos (antes, 160 px por columna: 1.760 px en extras).
+  - `compacto` (Extras e Implementos del informe): cada fila en dos líneas, arriba Extra o Descripción, Marca, Modelo, Cantidad, Valor unitario y Valor total; abajo Lo tiene, Motivo (y Serie en implementos), el origen como etiqueta y «Quitar».
+- **`datos-escenas.js`:** escena historialmixto (922). **`inventario-proyecto.md`:** filas de los 19 archivos (1 nuevo) y la sección de la etapa.
+- No se tocaron la base, las apps ni el PDF; tampoco `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **historialmixto:** «18/10/26» → 18/10/2026; «26/11/2026 · 21:04» igual; «2026-11-30» → 30/11/2026; «2026-11-28T09:15:00» → 28/11/2026 · 09:15. Arriba, la más reciente (30/11/2026); la entrada sin fecha, al final. El botón cambia a «Más antiguos primero» y la primera pasa a ser 25/07/2026 · 17:05; la sin fecha sigue al final.
+- **Formularios › Vehículos livianos › Historial de cambios (formvlhist):** las 20 entradas con «DD/MM/AAAA · HH:MM», de 05/11/2026 · 00:20 a 25/07/2026 · 17:05; el botón invierte el orden.
+- **Demás historiales:** Catálogos, Configuración general, Flujo y SLA, Garantías y políticas, Modelos, Motores de IA, Niveles, Notificaciones, Campos y Controles abren con el botón «Más recientes primero», lo invierten y no dan errores en la consola. En Catálogos y Campos todas las fechas salen como «DD/MM/AAAA · HH:MM». Usuarios muestra el botón cuando su historial tiene entradas.
+- **Informe mientras se completa (infpasoinforme, cxinfextras, infequipocalc):** el panel derecho muestra «Fotos de esta sección» y «Todas las evidencias por sección»; los dos paneles se contraen y se abren; «Secciones» tiene su propio desplazamiento.
+- **Informe completo (pdfvehcx):** los dos paneles se contraen y se abren (formulario de 704 a 1148 px).
+- **Grilla a 1440 px con los paneles abiertos:** extras de cxinfextras e implementos de cxinfimpl, 656 px de tabla en 656 px de contenedor, sin desplazamiento lateral; los montos se leen completos (USD 250,00 · USD 1.000,00 · USD 18.500,00). A 1280 px se desplaza dentro de su contenedor.
+- **Regresión (contra la 485):** Informe, Evidencias y Calificación iguales en pdfvehcx, informecompleto y eminforme; en las escenas de completar, Evidencias y Calificación iguales y en Informe solo se suman el panel de evidencias y su contenido (y sale el enlace «Ver evidencias de campo», que ya no hace falta). El texto del PDF de vehículos y de equipo (7 casos, informe y resumen) es igual.
+- **Sintaxis:** `node --check` pasa en los .js tocados y en el script de las 13 páginas cambiadas.
+
+### Diferencias y pendientes
+
+- **Grilla en dos líneas:** con los paneles abiertos, el formulario mide 656 px a 1440; las 10 columnas de extras no caben en una sola línea (con los anchos mínimos sumaban unos 900 px). Por eso, en Extras e Implementos del informe, Lo tiene, Motivo (y Serie), el origen y «Quitar» van en una segunda línea de cada fila. Las demás grillas siguen en una línea con los anchos nuevos.
+- **Panel derecho mientras se completa:** mantiene su ancho de antes (220 a 270 px), pero ahora es el panel «Evidencias de campo» y se contrae a 44 px.
+- **Orden único:** el orden elegido vale para todos los historiales de la sesión (se guarda en sessionStorage).
+- **Usuarios:** sin entradas en el historial, el botón no aparece (no hay nada que ordenar).
+- **Historial del caso:** no cambia; tiene su propio formato «dd/mm/aa · hh:mm» por DEC-257.
+
+### Escenas
+
+- historialmixto (922). Para los paneles y la grilla sirven infpasoinforme, cxinfextras, cxinfimpl, infequipocalc y pdfvehcx.
+
+Tiempo de la etapa: inicio 01/12/2026 23:51 · fin 02/12/2026 00:15 · 24 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO FO-1 · Función EDAD en las fórmulas (edad a la fecha de la inspección) y los campos nuevos de edad (DEC-333)
 
 Publiqué la versión 485 de SIRIUS. Los archivos subieron en la 484 y esta versión cierra el registro con el tiempo de la etapa.
