@@ -33,10 +33,14 @@
 //   (comentario opcional con «+ Agregar comentario»); «Requiere acción» (R) abre el comentario obligatorio en la misma tarjeta y Enter o «Guardar y siguiente»
 //   guarda y avanza; ↑ ↓ (o J / K) cambian de control. Sin pendientes, «Controles revisados» y el foco va a «Continuar». La lista deja abajo el alto de la
 //   barra fija del informe ([data-cp-barra-fija]) para que nunca quede tapada. Mismas props y mismas acciones (onDecidir, onTodos, visto.onVer, onContinuar).
+// Etapa WS-2 · v6: «Conforme» (A) y «Requiere acción» con su comentario pasan al siguiente al instante: la decisión se ve de inmediato (estado local) y se
+//   guarda en segundo plano con la misma onDecidir, después de pintar. Si no se guarda, el control vuelve a pendiente y muestra «No se guardó: reintentar»
+//   (el detalle de la base en el título). Al resolver el último, aviso de éxito «No quedan controles pendientes» en la lista con «Continuar al informe ›»
+//   (o el texto de continuar) destacado y con el foco.
 //   El filtro «Pendientes» también muestra, atenuados, los controles que se resolvieron en esta sesión (para poder «Cambiar» sin cambiar de filtro).
 (function () {
   'use strict';
-  const W = window; if (W.SiriusControlesLista && W.SiriusControlesLista.__v >= 5) return;
+  const W = window; if (W.SiriusControlesLista && W.SiriusControlesLista.__v >= 6) return;
   const R = () => W.React, h = function () { return R().createElement.apply(null, arguments); };
   const SEV = { alta: ['Alta', 'var(--color-danger, #b42318)', 'var(--alert-danger-bg, #fdecea)'], media: ['Media', '#d99a00', 'var(--alert-warning-bg, #fdf3dc)'], baja: ['Baja', '#8aa0b8', '#e8eef6'] };
   const EST = { Pendiente: ['#0B5CAD', '#e3effc'], Conforme: ['var(--color-success, #1f7a5c)', 'var(--alert-success-bg, #e7f4ee)'], 'Requiere acción': ['var(--color-danger, #b42318)', 'var(--alert-danger-bg, #fdecea)'] };
@@ -88,7 +92,11 @@
     return { F, resumen: res.concat(fotoNom ? [fotoNom] : []).join(' · ') || c.declarado || 'Sin detalle', fotoNom }; }
 
   function SiriusControlesLista(p) {
-    const V = p.visto || null, soloVer = !!(V && V.soloVer), L = p.controles || [], ro = !p.puede || soloVer, pref = 'ctl-' + String(p.caso || 'x').replace(/[^\w-]/g, ''), SE = W.SiriusEvidencias;
+    // WS-2: decisiones ya tomadas que se están guardando (o que la base aún no devuelve): se ven al instante; se borran cuando llegan en las props.
+    const sO = R().useState({}), opt = sO[0], setOpt = sO[1], L0 = p.controles || [];
+    const L = R().useMemo(() => L0.map((x) => opt[x.key] ? Object.assign({}, x, opt[x.key]) : x), [L0, opt]);
+    R().useEffect(() => { const ya = Object.keys(opt).filter((k) => { const y = L0.find((z) => z.key === k); return !y || estDe(y.estado || 'Pendiente') === estDe(opt[k].estado); }); if (ya.length) setOpt((o) => { const n = Object.assign({}, o); ya.forEach((k) => { delete n[k]; }); return n; }); }, [L0]);
+    const V = p.visto || null, soloVer = !!(V && V.soloVer), ro = !p.puede || soloVer, pref = 'ctl-' + String(p.caso || 'x').replace(/[^\w-]/g, ''), SE = W.SiriusEvidencias;
     const pend = L.filter(esPend), altasP = pend.filter((c) => sevDe(c.sev) === 'alta'), n = (sv) => L.filter((c) => sevDe(c.sev) === sv).length, rev = L.length - pend.length;
     const s0 = R().useState(p.filtro || (ro ? 'todos' : 'pend')), fil = s0[0], setFil = s0[1];
     const s1 = R().useState(() => ((p.abiertos || [])[0]) || ((L.find(esPend) || L[0] || {}).key)), selK = s1[0], setSelK = s1[1];
@@ -117,11 +125,21 @@
     // Guarda la decisión con la misma acción de siempre (onDecidir). «Requiere acción» sin comentario abre el comentario obligatorio en la tarjeta.
     const decidir = (x, est) => { if (!x || ro) return false; const lc = loc[x.key] || {}, com = String(lc.com != null ? lc.com : (x.comentario || '')).trim();
       if (est === 'Requiere acción' && !com) { const ya = lc.modo === 'ra'; set(x.key, { modo: 'ra', tried: ya, msg: '' }); if (!c || c.key !== x.key) setSelK(x.key); foco(pref + '-com-' + x.key, false); return false; }
-      set(x.key, { tried: false, msg: 'Guardando…', ok: true, modo: null }); setSes((s) => Object.assign({}, s, { [x.key]: true })); const r = p.onDecidir ? p.onDecidir(x, est, com) : null;
-      Promise.resolve(r).then((y) => { y = y || {}; set(x.key, { msg: y.ok === false ? (y.mensaje || 'No se pudo guardar.') + ' Se deshizo el cambio.' : '', ok: y.ok !== false }); if (y.ok === false) setSelK(x.key); }); return true; };
+      guardar(x, est, com); return true; };
+    // WS-2: la decisión se ve al instante y se guarda en segundo plano (después de pintar); si falla, vuelve a pendiente con «No se guardó: reintentar».
+    const guardar = (x, est, com) => { const k = x.key, orig = L0.find((y) => y.key === k) || x;
+      setOpt((o) => Object.assign({}, o, { [k]: { estado: est, comentario: com } })); set(k, { tried: false, msg: '', ok: true, modo: null, reint: null, det: '' }); setSes((s) => Object.assign({}, s, { [k]: true }));
+      const fallo = (y) => { setOpt((o) => { const n = Object.assign({}, o); delete n[k]; return n; }); set(k, { msg: 'No se guardó', ok: false, reint: { est, com }, det: (y && y.mensaje) || '' }); const ae = document.activeElement; if (!ae || ae === document.body || !ae.isConnected) foco(pref + '-reint-' + k, false); };
+      const run = () => { let r = null; try { r = p.onDecidir ? p.onDecidir(orig, est, com) : null; } catch (er) { fallo({ mensaje: String((er && er.message) || '') }); return; }
+        Promise.resolve(r).then((y) => { y = y || {}; if (y.ok === false) fallo(y); }, (er) => fallo({ mensaje: String((er && er.message) || '') })); };
+      try { W.requestAnimationFrame(() => setTimeout(run, 0)); } catch (er) { setTimeout(run, 0); } };
+    // Mensaje del control: «No se guardó: reintentar» (vuelve a guardar la misma decisión) o el estado de guardado.
+    const msgEl = (x, lc, fs) => lc.reint ? h('span', { role: 'alert', 'data-ctl-error': x.key, title: lc.det || undefined, style: { display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: fs, fontWeight: 700, color: T.mal } }, 'No se guardó:',
+        h('button', { type: 'button', id: pref + '-reint-' + x.key, 'data-ctl-reintentar': x.key, onClick: (e) => { e.stopPropagation(); guardar(x, lc.reint.est, lc.reint.com); }, style: { padding: 0, border: 'none', background: 'transparent', color: T.mal, fontFamily: 'var(--font-brand)', fontSize: fs, fontWeight: 800, textDecoration: 'underline', cursor: 'pointer' } }, 'reintentar'))
+      : lc.msg ? h('span', { role: lc.ok === false ? 'alert' : 'status', style: { fontSize: fs, fontWeight: 700, color: lc.ok === false ? T.mal : T.muted } }, lc.msg) : null;
     // Decide el control activo y pasa solo al siguiente pendiente; sin más pendientes, «Controles revisados» y el foco a «Continuar».
     const decidirSig = (x, est) => { if (!decidir(x, est)) return; const nx = sigDe(x); if (nx) elegir(nx.key); };
-    R().useEffect(() => { if (pendAnt.current > 0 && pend.length === 0 && !ro && L.length) foco(pref + '-cont'); pendAnt.current = pend.length; }, [pend.length]);
+    R().useEffect(() => { if (pendAnt.current > 0 && pend.length === 0 && !ro && L.length) foco(document.getElementById(pref + '-cont-fin') ? pref + '-cont-fin' : pref + '-cont'); pendAnt.current = pend.length; }, [pend.length]);
     // Atajos: ↑ ↓ (o K / J) cambian de control, A Conforme y R Requiere acción. No actúan mientras se escribe, con un diálogo abierto ni si la lista no está a la vista.
     R().useEffect(() => { const f = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || !raiz.current || !raiz.current.offsetParent) return; const t = e.target, tag = (t && t.tagName) || ''; if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || (t && t.isContentEditable)) return;
         if ([...document.querySelectorAll('[role=dialog][aria-modal=true],[role=alertdialog]')].some((d) => d.getClientRects().length && getComputedStyle(d).visibility !== 'hidden')) return;
@@ -144,7 +162,10 @@
 
     // ---------- Barra superior única: título, avance, severidad, filtros y las dos acciones generales ----------
     const contTxt = p.continuarTxt || (p.modo === 'informe' ? 'Continuar al informe ›' : 'Continuar a la calificación ›');
-    let cont = null;
+    let cont = null, contFn = null, contFinTxt = contTxt;
+    if (V && porVer && V.onVer) { contFn = verAccion; contFinTxt = p.continuarTxt || 'Continuar al informe ›'; }
+    else if (V && !porVer && V.onContinuar) { contFn = V.onContinuar; contFinTxt = p.continuarTxt || 'Continuar al informe ›'; }
+    else if (p.onContinuar && !ro) contFn = () => p.onContinuar();
     if (V && porVer && V.onVer) cont = btn(p.continuarTxt || 'Continuar al informe ›', verAccion, true, { id: pref + '-cont', 'data-ctl-continuar': '1', 'data-ctl-ver': '1', title: 'Registra que viste los controles del caso y pasa al paso Informe' });
     else if (V && !porVer && V.onContinuar) cont = btn(p.continuarTxt || 'Continuar al informe ›', V.onContinuar, true, { id: pref + '-cont', 'data-ctl-continuar': '1' });
     else if (p.onContinuar && !ro) { const okC = finCont || parcial || p.modo === 'informe', why = altasP.length ? 'Revisa primero ' + pl(altasP.length, 'el control de severidad alta', 'los ' + altasP.length + ' controles de severidad alta') : 'Quedan ' + pl(pend.length, 'control pendiente', 'controles pendientes');
@@ -166,7 +187,12 @@
       p.notaCalif ? h('span', { key: 'nc', 'data-ctl-calif-nota': '1' }, p.notaCalif) : null,
       V && vv.msg && vv.ok === false ? h('span', { key: 'vm', role: 'alert', 'data-ctl-ver-msg': '1', style: { fontWeight: 700, color: T.mal } }, vv.msg) : null,
       aviso ? h('span', { key: 'av', role: 'status', style: { fontWeight: 700, color: T.ok } }, aviso) : null].filter(Boolean);
-    const listo = fin ? h('div', { role: 'status', 'data-ctl-listos': '1', style: { display: 'flex', alignItems: 'center', gap: 10, padding: '12px 20px', border: '1px solid #9fd4bd', borderRadius: 14, background: 'var(--alert-success-bg, #e7f4ee)', color: T.ok, fontSize: 15, fontWeight: 800 } }, h('span', { 'aria-hidden': 'true' }, '✓'), 'Controles revisados', h('span', { style: { fontWeight: 600, color: T.body, fontSize: 14 } }, cont ? '· sigue con «' + String(p.continuarTxt || contTxt).replace(/ ›$/, '') + '».' : '· todos los controles tienen decisión.')) : null;
+    // WS-2: aviso de éxito al resolver el último control, con «Continuar» destacado (y con el foco).
+    const listo = fin ? h('div', { role: 'status', 'data-ctl-listos': '1', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 14px', padding: '14px 20px', border: '1px solid #9fd4bd', borderRadius: 14, background: 'var(--alert-success-bg, #e7f4ee)', color: T.ok } },
+      h('span', { 'aria-hidden': 'true', style: { display: 'grid', placeItems: 'center', width: 28, height: 28, borderRadius: '50%', background: T.ok, color: '#FFFFFF', fontSize: 16, fontWeight: 800, flex: 'none' } }, '✓'),
+      h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 260px', minWidth: 0 } }, h('strong', { 'data-ctl-listos-tit': '', style: { fontSize: 16, fontWeight: 800, color: T.ok } }, 'No quedan controles pendientes'),
+        h('span', { style: { fontWeight: 600, color: T.body, fontSize: 14 } }, contFn ? 'Todos los controles tienen decisión. Sigue con «' + String(contFinTxt).replace(/ ›$/, '') + '».' : 'Todos los controles tienen decisión.')),
+      contFn ? btn(contFinTxt, contFn, true, { id: pref + '-cont-fin', 'data-ctl-continuar-fin': '1', style: { minHeight: 44, padding: '0 22px', fontSize: 15, boxShadow: '0 0 0 3px rgba(0,166,230,.28)' } }) : null) : null;
 
     // ---------- Piezas de cada control ----------
     const evDe = (x) => { const f = x.foto; return f && f.evId && SE && SE.lista ? (SE.lista(p.caso) || []).find((e) => e.id === f.evId) || null : null; };
@@ -194,7 +220,7 @@
         h('span', { style: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 } },
           h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, h('button', { type: 'button', id: pref + '-act-' + x.key, 'aria-label': 'Abrir ' + (x.tipo || 'control'), onClick: (e) => { e.stopPropagation(); elegir(x.key); }, style: { border: 'none', background: 'transparent', padding: 0, fontFamily: 'var(--font-brand)', fontSize: 16, fontWeight: 800, color: T.strong, cursor: 'pointer', textAlign: 'left' } }, x.tipo || 'Control'), sevChip(sv), nuevosV.indexOf(x.key) >= 0 ? chip('Por ver', '#334e70', '#e8eef6', { 'data-ctl-porver': '1' }) : null, ro ? chip(soloVer ? 'Pendiente del calificador' : 'Pendiente', EST.Pendiente[0], EST.Pendiente[1], { 'data-ctl-estado': 'Pendiente' }) : null),
           h('span', { style: { fontSize: 14, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, D.resumen),
-          lc.msg ? h('span', { role: lc.ok === false ? 'alert' : 'status', style: { fontSize: 12.5, fontWeight: 700, color: lc.ok === false ? T.mal : T.muted } }, lc.msg) : null),
+          msgEl(x, lc, 12.5)),
         mini(x, D),
         ro ? h('span', null) : h('span', { style: { display: 'flex', gap: 10 } }, decBtn(x, 'Conforme', true), decBtn(x, 'Requiere acción', true))); };
     // Fila de un revisado: atenuada, con su estado, quién y cuándo, y «Cambiar».
@@ -206,7 +232,7 @@
           h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, h('b', { style: { fontSize: 16, color: T.strong } }, x.tipo || 'Control'), chip(est, EST[est][0], EST[est][1], { 'data-ctl-estado': est }), sr('Severidad ' + SEV[sv][0].toLowerCase())),
           h('span', { style: { fontSize: 14, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, quien),
           x.comentario ? h('span', { style: { fontSize: 13, color: T.body, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, '«' + x.comentario + '»') : null,
-          lc.msg ? h('span', { role: lc.ok === false ? 'alert' : 'status', style: { fontSize: 12.5, fontWeight: 700, color: lc.ok === false ? T.mal : T.muted } }, lc.msg) : null),
+          msgEl(x, lc, 12.5)),
         h('span', { style: { opacity: .6 } }, mini(x, D)),
         ro ? h('span', null) : btn('Cambiar', (e) => { e.stopPropagation(); elegir(x.key); }, false, { id: pref + '-act-' + x.key, 'data-ctl-cambiar': x.key, style: { minHeight: 44, borderColor: '#cfe2f7', opacity: .8 } })); };
 
@@ -233,7 +259,7 @@
         modoRa ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' } }, inputCom(true), btn(h(R().Fragment, null, 'Guardar y siguiente ', kbd('↵', true)), () => decidirSig(x, 'Requiere acción'), true, { 'data-ctl-sig': '1', style: { minHeight: 48, display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 15 } })) : null,
         modoCom ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' } }, inputCom(false)) : null,
         sinCom ? h('span', { role: 'alert', style: { fontSize: 13, color: T.mal, fontWeight: 700 } }, 'Escribe qué hay que hacer para guardar «Requiere acción».')
-          : lc.msg ? h('span', { role: lc.ok === false ? 'alert' : 'status', style: { fontSize: 13, fontWeight: 700, color: lc.ok === false ? T.mal : T.muted } }, lc.msg)
+          : (lc.msg || lc.reint) ? msgEl(x, lc, 13)
           : est !== 'Pendiente' && x.por ? h('span', { style: { fontSize: 13, color: T.muted } }, est + ' · ' + x.por + (x.hora ? ' · ' + hora(x.hora) : '') + (x.todo ? ' · revisado en conjunto' : '') + (x.comentario ? ' · «' + x.comentario + '»' : ''))
           : modoRa ? null : h('span', { style: { fontSize: 13, color: T.muted } }, modoCom ? 'Enter o «Conforme» guarda con el comentario y pasa al siguiente.' : '«Conforme» guarda y pasa al siguiente. ↑ ↓ cambian de control.'));
       // Evidencia: la foto (~430 × 240) con su línea de datos y el zoom encima; el video con su vuelta medida; sin foto, el lugar vacío.
@@ -269,6 +295,6 @@
       barra, notas.length ? h('div', { 'data-ctl-notas': '', style: { display: 'flex', flexWrap: 'wrap', gap: '4px 18px', padding: '0 6px', fontSize: 13, lineHeight: 1.45, color: T.muted } }, notas) : null, listo, lista,
       h('style', null, '@media (max-width:1100px){[data-ctl-activo]{grid-template-columns:minmax(0,1fr)!important}[data-ctl-lista] [data-ctl-fila]:not([data-ctl-der]){grid-template-columns:auto minmax(0,1fr)!important}}'), modal);
   }
-  SiriusControlesLista.__v = 5;
+  SiriusControlesLista.__v = 6;
   W.SiriusControlesLista = SiriusControlesLista;
 })();

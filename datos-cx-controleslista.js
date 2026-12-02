@@ -2,6 +2,7 @@
 // Base simulada solo para la escena controleslista: parte del caso 50068 (GRZ3276, autoinspección) de datos-cx-lectura.js y le agrega 3 controles:
 //   el VIN de la foto no coincide con la matrícula (con foto del chasis) · licencia de conducir vencida (con foto de la licencia) · placa con otro caso abierto (sin foto, ya revisado).
 // Los datos son de demostración, no los de la base real. La lista los muestra con SiriusCxControles → SiriusControlesLista (sirius-controles-lista.js).
+// WS-2: la primera vez que se guarda la decisión de la licencia, la base simulada no responde (para ver «No se guardó: reintentar»); al reintentar se guarda.
 (function () {
   const CC = window.SIRIUS_CX_COORD; if (!CC || !CC.cxSim || !CC.cxEscenas || !CC.cxEscenas.leccaso) return;
   const ESC = { controleslista: '50068' };
@@ -19,5 +20,8 @@
     X.controlesLista = { escena: 'controleslista' }; return X; };
   const baseCC = CC.cxSim.bind(CC);
   CC.cxSim = function (escena) { return ESC[escena] ? aplicar(baseCC('leccaso')) : baseCC(escena); };
+  const baseAp = CC.aplicar; let fallo = false;
+  CC.aplicar = function (X, tipo, d) { if (tipo === 'revisarControl' && X && X.controlesLista && X.controlesLista.escena === 'controleslista' && String((d || {}).id) === 'ctl-cl-lic' && !fallo) { fallo = true; return { ok: false, mensaje: 'La base no respondió (prueba de la escena).' }; }
+    return baseAp ? baseAp.apply(this, arguments) : null; };
   CC.cxControlesLista = { escenas: Object.keys(ESC) };
 })();
