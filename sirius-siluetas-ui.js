@@ -8,6 +8,7 @@
 //     (mapaPos), «Sin ubicar», copiar posiciones, guía de cada paso desde la biblioteca y vista previa en la app; SiriusSiluetaNueva agrega una silueta.
 //   Etapa T-2a · DEC-328: los tipos del mapa son «tipos» de la versión (fichas «Tipos del formulario» con «Agregar tipo» y «Quitar» en un borrador; un tipo en un
 //     solo formulario vigente) y cada paso puede marcarse «No aplica a este tipo» (pasosNoAplica[tipo]: tachado, fuera del dibujo y del recorrido). Sin «tipos», la regla anterior.
+//   Etapa BX-1 (02/12/2026): ordenBase, ordenFotos y recorridoTipo aceptan una versión null (v = v || {}); una versión vacía en SIRIUS_FORMULARIOS no rompe tiposEnFormularios.
 //   Etapa T-2b · DEC-329: cada tipo tiene su recorrido (ordenTipo[tipo], mapaPos[tipo] y pasosNoAplica[tipo]), igual en todas las modalidades; recorridoTipo(version, tipo, M)
 //     aplica la REGLA DEL RECORRIDO de la base (lista, contador de las fichas y vista previa). Las fichas son el selector; la modalidad, una barra segmentada que solo filtra.
 //   SiriusGuiaPaso · Formularios › paso de foto › propiedad «Guía» (silueta o marco, vista, orientación, ayuda, zona objetivo,
@@ -303,9 +304,9 @@
   // en ese orden van al final, en el orden de Pasos de foto); 2) después, los documentos con req[M] que no están en pasosNoAplica[T], en el orden de
   // Pasos de foto. Documento: group «Documentos», auto.seccion «Documentos» o id que empieza por «documentos_». Sin ordenTipo[T]: orden<M> y, si no hay, ordenP.
   const esDocR = (s) => !!s && (s.group === 'Documentos' || (s.auto && s.auto.seccion === 'Documentos') || /^documentos_/.test(String(s.id || '')));
-  function ordenBase(v, tipo, M) { const OT = (v.ordenTipo || {})[tipo]; if (Array.isArray(OT)) return OT; const OM = v['orden' + M]; if (Array.isArray(OM)) return OM; return Array.isArray(v.ordenP) ? v.ordenP : []; }
+  function ordenBase(v, tipo, M) { v = v || {}; /* BX-1: sin versión (null), orden vacío */ const OT = (v.ordenTipo || {})[tipo]; if (Array.isArray(OT)) return OT; const OM = v['orden' + M]; if (Array.isArray(OM)) return OM; return Array.isArray(v.ordenP) ? v.ordenP : []; }
   // Orden completo de los pasos de foto del tipo (todos, aunque no se pidan en M): el de ordenBase y, al final, los que faltan en el orden de Pasos de foto.
-  function ordenFotos(v, tipo, M) { const ids = (v.steps || []).filter(s => !esDocR(s)).map(s => s.id), L = []; ordenBase(v, tipo, M).forEach(id => { if (ids.indexOf(id) >= 0 && L.indexOf(id) < 0) L.push(id); }); ids.forEach(id => { if (L.indexOf(id) < 0) L.push(id); }); return L; }
+  function ordenFotos(v, tipo, M) { v = v || {}; /* BX-1: sin versión (null), sin pasos */ const ids = (v.steps || []).filter(s => !esDocR(s)).map(s => s.id), L = []; ordenBase(v, tipo, M).forEach(id => { if (ids.indexOf(id) >= 0 && L.indexOf(id) < 0) L.push(id); }); ids.forEach(id => { if (L.indexOf(id) < 0) L.push(id); }); return L; }
   function recorridoTipo(v, tipo, M) { v = v || {}; const steps = v.steps || [], by = {}; steps.forEach(s => { by[s.id] = s; }); const NA = ((v.pasosNoAplica || {})[tipo]) || [], pide = (s) => !!(s && s.req && s.req[M]) && NA.indexOf(s.id) < 0;
     const fotos = ordenFotos(v, tipo, M).map(id => by[id]).filter(pide), docs = steps.filter(s => esDocR(s) && pide(s));
     return { fotos, docs, pasos: fotos.concat(docs), total: fotos.length + docs.length, noAplica: steps.filter(s => NA.indexOf(s.id) >= 0) }; }
@@ -525,7 +526,7 @@
   // ---------- T-2c · DEC-328: catálogo de tipos (SIRIUS_SILUETAS.carrocerias) y dónde se usa cada tipo ----------
   // Tipos en los formularios vigentes: SIRIUS_FORMULARIOS (lo publicado o lo que dejó Formularios) si alguna vigente trae «tipos»; si no, SIRIUS_TIPOS_FORMULARIO.
   function tiposEnFormularios() { const F = window.SIRIUS_FORMULARIOS, o = {}; let hay = false;
-    ((F && F.formularios) || []).forEach(f => { const vg = (f.versions || []).find(v => v.estado === 'Vigente'); if (vg && Array.isArray(vg.tipos)) { hay = true; vg.tipos.forEach(t => { (o[t] = o[t] || []).push(f.name); }); } });
+    ((F && F.formularios) || []).forEach(f => { if (!f) return; const vg = (f.versions || []).find(v => v && v.estado === 'Vigente'); /* BX-1 */ if (vg && Array.isArray(vg.tipos)) { hay = true; vg.tipos.forEach(t => { (o[t] = o[t] || []).push(f.name); }); } });
     if (hay) return o; const TP = ((window.SIRIUS_TIPOS_FORMULARIO || {}).tiposPorFormulario) || {}; Object.keys(TP).forEach(n => (TP[n] || []).forEach(t => { (o[t] = o[t] || []).push(n); })); return o; }
   const formularioDeTipo = (id) => (tiposEnFormularios()[id] || [])[0] || null;
   // Tipos de la Nueva solicitud: los del grupo, Vigentes y en algún formulario vigente, en el orden del catálogo.

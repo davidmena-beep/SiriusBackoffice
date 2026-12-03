@@ -21,8 +21,10 @@
 <script src="sirius-vis.js"></script><script src="motor-calificacion.js"></script>
 <script src="sirius-fecha.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--text-link);text-decoration:none}a:hover{opacity:.8}</style>
+<script src="sirius-limite.js"></script>
 </helmet>
 <div style="font-family:var(--font-brand);color:var(--text-body);min-width:0;display:flex;flex-direction:column;gap:14px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Motores de IA" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
 <section data-screen-label="BO-24 Motores de IA" style="display:flex;flex-direction:column;gap:16px;min-width:0;width:100%;background:#FFFFFF">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;width:100%">
@@ -409,6 +411,7 @@
 <div tabIndex="0" role="document" aria-label="Texto extraído" style="max-height:52vh;overflow-y:auto;padding:16px 18px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:var(--neutral-050);font-size:14px;line-height:1.55;color:var(--text-strong);white-space:pre-wrap;text-align:left;overflow-wrap:anywhere">{{ tx.texto }}</div>
 </x-import>
 <x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Snackbar" open="{{ snackOpen }}" message="{{ snackMsg }}" on-close="{{ closeSnack }}" hint-size="0px,0px"></x-import>
+</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
@@ -976,7 +979,9 @@ class Component extends DCLogic {
         this.setState({ pb: null }); this.log(m.codigo + ' · ' + m.nombre, prog ? 'Programó la versión ' + nv.version + ' para ' + fechaTxt : 'Publicó la versión ' + nv.version + ', vigente desde ' + fechaTxt + (vig ? '; la versión ' + vig.version + ' pasó a Dada de baja' : ''), mot);
         this.toast(m.codigo + ' · versión ' + nv.version + (prog ? ' programada' : ' publicada')); } });
     return out; }
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Motores de IA', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     const st = this.state, NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {};
     if (!this.histIcon) { this.histIcon = this.svg(this.ICON.hist); this.backIcon = this.svg(this.ICON.back); }
     if (!this.plusIcon && NS.FeedbackIcon) this.plusIcon = React.createElement(NS.FeedbackIcon, { name: 'plus', size: 20 });

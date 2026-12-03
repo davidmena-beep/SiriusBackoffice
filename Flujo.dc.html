@@ -18,8 +18,10 @@
 <script src="sirius-fecha.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-flujo.js"></script><script src="datos-ejemplo.js"></script><script src="sirius-modal.js"></script><script src="datos-usuarios.js"></script><script src="datos-flujo-motor.js"></script><script src="sirius-flujo-motor.js"></script><script src="datos-monitor.js"></script><script src="datos-monitor-ejemplo.js"></script><script src="sirius-monitor.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
+<script src="sirius-limite.js"></script>
 </helmet>
 <section data-screen-label="BO-23 Flujo y SLA" style="font-family:var(--font-brand);color:var(--text-body);min-width:0;width:100%;background:#FFFFFF;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Flujo y SLA" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ showHead }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
 <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:4px;min-width:0">
@@ -185,6 +187,7 @@
 <div style="display:flex;justify-content:flex-end;gap:12px;padding:16px 24px;border-top:1px solid var(--border-subtle)"><sc-if value="{{ pn.needsMotivo }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="ghost" size="md" on-click="{{ pn.close }}" hint-size="110px,40px">Cancelar</x-import><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="primary" size="md" on-click="{{ pn.save }}" hint-size="150px,40px">{{ pn.saveLabel }}</x-import></sc-if><sc-if value="{{ pn.isHist }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" on-click="{{ pn.close }}" hint-size="110px,40px">Cerrar</x-import></sc-if></div>
 </aside></div></sc-if>
 <sc-if value="{{ snack }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;max-width:min(560px,90vw);padding:12px 20px;border-radius:var(--radius-sm);background:var(--neutral-900,#011E41);color:#FFFFFF;font-size:14px;box-shadow:var(--shadow-md)">{{ snack }}</div></sc-if>
+</sc-if>
 </section>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;escena&quot;:{&quot;editor&quot;:null,&quot;default&quot;:&quot;flujo&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;userName&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;casos&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any[]&quot;},&quot;onVerCasos&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(estado:string)=&gt;void&quot;},&quot;ir&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;onConflicto&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;onMigrar&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;rol&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;monitorCasos&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any[]&quot;},&quot;monitorIr&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;onBandeja&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;monitorExtras&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;onCaso&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;onReasignar&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;}}">
@@ -364,7 +367,9 @@ class Component extends DCLogic {
     }
     return null;
   }
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Flujo y SLA', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     const st = this.state, NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {}, F = this.F();
     if (!F) return { tabs: this.TABS, tab: 0, tabEst: true, snack: '' };
     if (!this.plusIcon && NS.FeedbackIcon) this.plusIcon = React.createElement(NS.FeedbackIcon, { name: 'plus', size: 20 });

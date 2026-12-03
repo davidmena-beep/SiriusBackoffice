@@ -33,7 +33,9 @@
     // WS-1: modocompletar (el mismo caso 50087 en el modo completar; lo arma datos-cx-extras.js sobre cxinfimpl).
     modocompletar: ['50087', 'interno', 'ejecutivo'],
     // AV-1b: cxinfaverias (el formulario de Equipo también en esa escena; el caso 50087 con 2 averías lo arma datos-cx-averias.js).
-    cxinfaverias: ['50087', 'interno', 'ejecutivo'] };
+    cxinfaverias: ['50087', 'interno', 'ejecutivo'],
+    // BX-1: versionretirada y parterota (los mismos casos que cxinfaverias).
+    versionretirada: ['50087', 'interno', 'ejecutivo'], parterota: ['50087', 'interno', 'ejecutivo'] };
   const AS1 = { aseequipo: { suma: 100000, vrn: '150000' }, aseequipolimite: { suma: 180000, vrn: '195000' }, aseequipoexterno: { suma: 100000, vrn: '150000' }, ubiequipo: { suma: 100000, vrn: '150000' }, ubiequipomodal: { suma: 100000, vrn: '150000' }, ubiequipoguardado: { suma: 100000, vrn: '150000' }, ubiequipoeditado: { suma: 100000, vrn: '150000' }, pdfeqcx: { suma: 100000, vrn: '150000' }, pdfeqcxfinal: { suma: 100000, vrn: '150000' }, pdfeqcxflota: { suma: 100000, vrn: '150000' } };
   const UB = ['ubiequipo', 'ubiequipomodal', 'ubiequipoguardado', 'ubiequipoeditado'];
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = ESC[k]; });

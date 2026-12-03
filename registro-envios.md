@@ -4,6 +4,101 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO BX-1 · Blindaje de la ficha del caso (cada parte aislada ante errores), error «reading 'steps'», importación de catálogos desde Excel y pie del inicio de sesión
+
+Publiqué la versión 511 de SIRIUS. Los archivos subieron en la 510 y esta versión cierra el registro con el tiempo de la etapa.
+
+Sin cambios en la base ni en las apps. Los límites de error no ocultan fallas: avisan en su lugar y registran el detalle en la consola.
+
+### Mapa de impacto
+
+- **`sirius-limite.js` (nuevo, v1.0):** el límite de error común.
+  - `SiriusLimite` (componente): con un error de la lógica, o si lo de adentro falla al dibujarse, muestra la tarjeta de aviso (DEC-317) «No se pudo mostrar esta parte («<parte>») · <motivo> · Reintentar»;
+  - `intentar(parte, { caso, version }, fn)` y `vals(logic, parte, fn)` para la lógica;
+  - `registrar`: la consola anota la parte, el caso y la versión, una vez hasta «Reintentar».
+- **`SIRIUS Back-office.dc.html`:**
+  - lógica de la ficha: `bxDetalle` y `bxParte` arman dentro de un límite la cabecera, el resumen, la coordinación, el informe, el informe en PDF, el completar, las evidencias, la calificación, el historial y los controles de IA. Si una falla, su pestaña muestra el aviso y lo demás sigue. Si falla la ficha entera, se ve el aviso con «‹ Regresar a la bandeja»;
+  - vista: dentro de `SiriusLimite` van la cabecera, el panel de pestañas (se reinicia al cambiar de pestaña), la barra y los pasos del modo completar, Secciones, Evidencias, Evidencias de campo, la grilla, los controles, las dc-import de la ficha (Coordinación, Informe en PDF, Fotos, Calificación, InformeRG), las 12 pantallas de Administración, Controles y Ciudades y zonas;
+  - «Garantías del caso» (`bxGarVals`) muestra el aviso dentro del panel y se puede cerrar;
+  - todo el Back-office: renderVals envuelto con `SiriusLimite.vals`;
+  - versión del informe: `cxVerInforme` busca plantilla_version entre todas las versiones del formulario, también las Retiradas. Si no está, usa la vigente y avisa en la consola: «[SIRIUS] versión N de <formulario> no encontrada: se usa la vigente», una vez por versión. `cxForm` descarta las versiones vacías;
+  - escenas versionretirada, parterota y catalogoexcel.
+- **Las 12 pantallas de Administración:** Usuarios, Catálogos, Formularios, Campos, Niveles, Flujo, Modelos, Garantías y políticas, Motores de IA, Notificaciones, Conflictos y Configuración general.
+  - renderVals → renderVals0 con `SiriusLimite.vals`;
+  - la plantilla solo muestra el aviso cuando falla, en lugar de la pantalla vacía.
+- **Versión protegida:**
+  - `sirius-siluetas-ui.js`: ordenBase y ordenFotos con `v = v || {}`, como ya hacía recorridoTipo; tiposEnFormularios ignora las versiones vacías;
+  - `sirius-modalidades.js`, `sirius-conexion-vistas.js` y `sirius-ayuda-vin.js` ignoran las versiones vacías;
+  - `sirius-salida-veh.js`: tplPublicada con la misma búsqueda y el mismo aviso.
+- **`Catalogos.dc.html`:**
+  - `lista(v)`: una columna de varios valores acepta lista o texto separado por coma, punto y coma o salto de línea; una coma dentro de paréntesis no separa («Tipo (lona, rígido)»);
+  - la importación valida contra las opciones de la columna y guarda una lista;
+  - dibujo, edición y validación aceptan lista o texto;
+  - al importar se guarda en memoria y se publica en la base (antes la importación no publicaba). Si la base lo rechaza, se deshace y se ve su mensaje;
+  - Extras de vehículo lee y publica el catálogo central `SIRIUS_CATALOGOS_MAESTROS.extras` con su estructura: nombre, estado, carrocerías («Todas» o ids), foto y detalle.
+- **`LoginScreen.jsx` y `SIRIUS Login.dc.html`:**
+  - el área del formulario ya no tiene `min-height: 0` y crece con su contenido, así el pie queda al final;
+  - bajo 900 px, la imagen arriba (300 px) y el formulario debajo;
+  - bajo 600 px, una columna con la imagen de 200 px;
+  - se quitó la regla que ocultaba la imagen bajo 860 px.
+- **Datos:** `datos-cx-averias.js` (versionretirada, parterota y `A.bxPublicarNueva`), `datos-cx-equipo.js` (las escenas en ESC) y `datos-escenas.js` (las 3 escenas).
+- **`inventario-proyecto.md`:** filas de los archivos tocados, fila nueva de `sirius-limite.js` y sección de la etapa.
+- **Sin cambios:** `sirius-conexion.js` (70 bytes) y `datos-motores-ia.js` (igual byte a byte). `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **«reading 'steps'»:**
+  - con la base simulada no salió ese texto exacto. Una lista de versiones con un elemento vacío sí tumbaba toda la ficha con el mismo tipo de error («SIRIUS Back-office.renderVals(): Cannot read properties of null (reading 'estado')», pantalla en blanco). Ahora la ficha abre;
+  - la candidata (ordenFotos y ordenBase) quedó protegida.
+- **versionretirada:**
+  - el equipo 50087 abre con su versión (Plantilla v5);
+  - a los 2,5 s la base publica la 6 y la 5 queda Retirada; el informe sigue abierto con la v5, sin errores;
+  - con `?bien=vehiculo`, el 50007 tomado con la versión 9 (que no existe) abre con la vigente, y la consola avisa una sola vez: «[SIRIUS] versión 9 de Vehículos livianos no encontrada: se usa la vigente».
+- **parterota:**
+  - solo la pestaña Informe muestra el aviso («Falla de prueba de la escena parterota en «Informe»»); Resumen, Coordinación, Evidencias, Calificación e Historial funcionan;
+  - la consola registra «[SIRIUS] No se pudo mostrar «Informe» · caso 50007 · versión Vehículos livianos v15 · …» una vez;
+  - «Reintentar» vuelve a dibujar el informe (entra al modo completar);
+  - con `?parte=cab&vista=1`: la cabecera muestra su aviso y el panel de Evidencias falla al dibujarse con su propio aviso, mientras Secciones y el formulario siguen funcionando; cada «Reintentar» arregla su parte.
+- **Catálogos:**
+  - el error de la captura se reproduce en la 509 («Catalogos.renderVals(): (v || []).join is not a function» al importar «Sedán; SUV o Jeep»); ahora la fila queda «Sedán, SUV o Jeep»;
+  - catalogoexcel: 30 extras con columnas de varios valores escritas a mano dan 30 nuevos y 0 con error, también con un .xlsx real subido;
+  - importar guarda los 41 extras y publica sin error (base simulada). «Cámara 360» queda en el catálogo central y en `SiriusGrilla.catVals('extras')`, que usa la grilla del informe, y aparece en el «Extra» de la Nueva solicitud;
+  - con la base rechazando, se ve «La base rechazó la publicación: … Se deshizo el cambio.» y el catálogo vuelve a 11.
+- **Inicio de sesión:**
+  - 1920 × 1080, 1920 × 869 y 1366 × 768: el formulario, el texto de ayuda y el pie completos, sin superponerse;
+  - 880 px: la imagen arriba (80–380) y el formulario debajo;
+  - celular (iPhone 13): todo en una columna; antes el formulario quedaba cortado a la izquierda («Ingresar» en x −116);
+  - con la página a la altura de la ventana (como en el visor) y un formulario 420 px más alto: en la 509 el pie quedaba encima del formulario (pie 813–869 sobre contenido hasta 970); ahora queda al final (1018–1074).
+- **Regresión:**
+  - texto igual al de la 509 (sin contar espacios) en cxinfaverias (vehículo y equipo), modocompletar, modocompletarvex y controleslista (25 pestañas), y en las pantallas de Administración: catalogoimp, formularios, formeditor, usuarios, campos, notifreglas, flujos, conflictos y confgeneral;
+  - PDF igual en 5 casos;
+  - AV-1b: la tabla de averías, la edición, «Quitar», agregar y la foto, como antes; la alineación da 0 px en las 4 combinaciones;
+  - EX-4 (cxinfextras), CT-1 (controleslista) y WS-4 (contraer y abrir; 9 pendientes recorridos sin problema), como antes;
+  - sin errores nuevos en la consola.
+- **Sintaxis:**
+  - `node --check` pasa en los 9 `.js` tocados y en el script de las 14 páginas;
+  - `LoginScreen.jsx` compila con Babel 7.29.0, la versión del visor.
+
+### Diferencias y pendientes
+
+- **Error «reading 'steps'»:** no apareció con ese texto en la base simulada. Lo cubren la búsqueda de la versión, las protecciones y el límite de error, que ya no deja la ficha en blanco; conviene confirmarlo con la base real.
+- **Extras de vehículo:** muestra el catálogo central de la base (11 extras); antes mostraba la lista del prototipo (12, con «Spoiler», que no está en la base ni en la Nueva solicitud). Es el cambio en catalogo y extrascat de la regresión.
+- **La importación ahora publica:** antes solo guardaba en la pantalla.
+- **Inicio de sesión:** la captura trae botones que este prototipo no tiene («Recibir un enlace en mi correo», «Ver la demostración (sin cuenta)»). La falla se reprodujo con la página a la altura de la ventana y un formulario más alto.
+- **Fuera del límite por pantalla:** Inicio, Agenda, Liquidaciones, Reportes y la bandeja quedan bajo el límite general del Back-office (si fallan, se ve el aviso en lugar de todo el Back-office), no uno propio.
+- **Grilla del informe:** el extra nuevo se comprobó en `SiriusGrilla.catVals('extras')`, la misma función de la grilla; no se abrió un informe en la misma sesión.
+- **No probado:** la base real, el lector de pantalla y navegadores distintos de Chromium.
+
+### Escenas
+
+versionretirada (`?bien=vehiculo`), parterota (`?parte=inf|cab|coord|ev|cal|hist|res`, `?vista=1`) y catalogoexcel. Para la regresión: cxinfaverias, modocompletar, modocompletarvex, controleslista, cxinfextras y las pantallas de Administración.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 02/12/2026 23:36 · fin 03/12/2026 00:18 · 42 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO AV-1b · Grilla de averías en el informe (como la tabla de extras), en el PDF y en los datos del prototipo; campos del formulario alineados por fila
 
 Publiqué la versión 509 de SIRIUS. Los archivos subieron en la 508 y esta versión cierra el registro con el tiempo de la etapa.

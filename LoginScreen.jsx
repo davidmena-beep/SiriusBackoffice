@@ -379,6 +379,12 @@ function InvitacionFlujo({ nombre, paso0, claveInicial, onInicio }) {
   return <React.Fragment><style>{LG_CSS}</style>{body}</React.Fragment>;
 }
 
+// BX-1 (02/12/2026): el pie va al final de la página y nunca encima del contenido: el área del formulario crece con su contenido (sin altura fija ni min-height 0).
+// Menos de 900 px: la imagen arriba (300 px) y el formulario debajo; en el celular (menos de 600 px), todo en una columna con la imagen de 200 px.
+const LOGIN_CSS = '.login-grid{min-height:auto}' +
+  '@media (max-width:899px){.login-grid{grid-template-columns:minmax(0,1fr)!important}.login-grid>.login-photo{display:block!important;min-height:300px!important;height:300px}.login-main{padding:32px 20px!important}' +
+  '.login-inm{grid-template-columns:minmax(0,1fr)!important;padding:32px 20px!important;gap:24px!important;min-height:auto!important}.login-inm>.login-photo{display:none!important}.login-inm>div:last-child{justify-self:center!important}}' +
+  '@media (max-width:599px){.login-grid>.login-photo{min-height:200px!important;height:200px}.login-main{padding:24px 16px!important}}';
 function LoginScreen({ animacion, layout, constelacion, invitacion, paso, enlace, claveInicial, onInicio }) {
   const { LoginForm, Modal, Input, Button, Snackbar, Card } = window.AseguradoraDelSurDesignSystem_4fbf29;
   const [loading, setLoading] = React.useState(false);
@@ -428,8 +434,9 @@ function LoginScreen({ animacion, layout, constelacion, invitacion, paso, enlace
 
   return (
     <React.Fragment>
+      <style>{LOGIN_CSS}</style>
       {immersive ? (
-        <div key="inm" style={{ position: 'relative', flex: 1, minHeight: 640, overflow: 'hidden', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', alignItems: 'center', gap: 48, padding: '56px clamp(32px, 7vw, 120px)' }}>
+        <div key="inm" className="login-inm" style={{ position: 'relative', flex: 1, minHeight: 640, overflow: 'hidden', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', alignItems: 'center', gap: 48, padding: '56px clamp(32px, 7vw, 120px)' }}>
           <SpaceUniverse animacion={animacion} logosRef={logosRef} phraseRef={phraseRef} areaRef={areaRef} constelacion={constelacion} avoidRefs={[cardRef]} />
           <div ref={areaRef} className="login-photo" style={{ position: 'relative', alignSelf: 'stretch', minHeight: 520 }}>
             <LogoLockup animacion={animacion} logosRef={logosRef} phraseRef={phraseRef} compact />
@@ -443,12 +450,12 @@ function LoginScreen({ animacion, layout, constelacion, invitacion, paso, enlace
       ) : (
         <React.Fragment key="div">
           <LoginHeader />
-          <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(360px,1fr)' }}>
+          <div className="login-grid" style={{ flex: '1 0 auto', display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(360px,1fr)' }}>
             <div className="login-photo" style={{ position: 'relative', minHeight: 480, overflow: 'hidden' }}>
               <SpaceUniverse animacion={animacion} logosRef={logosRef} phraseRef={phraseRef} constelacion={constelacion} avoidRefs={[]} />
               <LogoLockup animacion={animacion} logosRef={logosRef} phraseRef={phraseRef} />
             </div>
-            <main style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 24px' }}>{form}</main>
+            <main className="login-main" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '48px 24px' }}>{form}</main>
           </div>
         </React.Fragment>
       )}

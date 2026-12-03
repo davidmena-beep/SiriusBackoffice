@@ -19,8 +19,10 @@
 <script src="sirius-vis.js"></script><script src="motor-calificacion.js"></script>
 <script src="sirius-fecha.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
+<script src="sirius-limite.js"></script>
 </helmet>
 <div style="font-family:var(--font-brand);color:var(--text-body);min-width:0;display:flex;flex-direction:column;gap:14px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Garantías y políticas" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
 <section data-screen-label="BO-26 Garantías y políticas" style="display:flex;flex-direction:column;gap:16px;min-width:0;width:100%;background:#FFFFFF">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;width:100%">
 <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:4px;min-width:0">
@@ -249,6 +251,7 @@
 </x-import>
 <x-import component-from-global-scope="SiriusModal" from="./sirius-modal.js" open="{{ bj.open }}" on-close="{{ closeModal }}" size="sm" title="{{ bj.title }}" description="{{ bj.desc }}" footer="{{ bj.footer }}" hint-size="0px,0px"></x-import>
 <x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Snackbar" open="{{ snackOpen }}" message="{{ snackMsg }}" on-close="{{ closeSnack }}" hint-size="0px,0px"></x-import>
+</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
@@ -547,7 +550,9 @@ class Component extends DCLogic {
     return Object.assign(base, { caso: c.id, casos: cs.map(x => ({ v: x.id, l: (x.muestra ? 'Muestra · ' : 'Caso ' + x.id + ' · ') + x.asegurado })), hasPolSug: !!(a.polSug || a.polN2), hasSinEval: a.polSinEval.length > 0, polSinEval: a.polSinEval, polSug: [a.polN2 ? 'Requiere evaluación de suscripción (nivel 2)' : '', a.polSug].filter(Boolean).join(' · '), onCaso: (e) => this.setState({ test: { caso: e.target.value } }),
       meta: a.ramos.join(', ') + ' · giro ' + a.giro + ' · ' + this.fl('rg_con_area').toLowerCase() + ' ' + this.showV(a.V, 'rg_con_area'),
       steps: a.steps, final: a.final, empty: !n, resumen: n + (n === 1 ? ' ítem' : ' ítems'), plazo: a.plazo, plazoOrigen: a.plazoOrigen }); }
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Garantías y políticas', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     const st = this.state, NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {};
     if (!this.histIcon) this.histIcon = this.svg(this.ICON.hist);
     if (!this.plusIcon && NS.FeedbackIcon) this.plusIcon = React.createElement(NS.FeedbackIcon, { name: 'plus', size: 20 });

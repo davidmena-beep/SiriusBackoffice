@@ -6,6 +6,8 @@
 // Esta base simulada solo sirve a la escena:
 //   cxinfaverias (Vehículos livianos 15 · caso 50007 Toyota RAV4 SUV · 4 averías: Puerta delantera izquierdo Alta con foto, Asientos delanteros Media interna agregada
 //                 en el Back-office, Parachoques posterior Baja y Parabrisas Descartada; con ?bien=equipo, Equipo y maquinaria 5 · caso 50087 Excavadora · 2 averías).
+// BX-1 (02/12/2026): las escenas versionretirada y parterota usan los mismos casos y versiones; versionretirada toma el informe del 50007 con la versión 9 (no existe)
+//   y A.bxPublicarNueva(nombre) publica la versión siguiente con la sesión abierta (la vigente pasa a Retirada).
 // La numeración (Vehículos livianos 14 → 15, Equipo y maquinaria 4 → 5) es la de esta escena: parte de la versión de extras o implementos (SQL 121) de datos-cx-extras.js.
 window.SIRIUS_GRILLAS_AVERIAS = {
     "nota": "Grillas de averías de la base (SQL 135): copiar tal cual en las versiones vigentes nuevas del prototipo",
@@ -578,14 +580,14 @@ window.SIRIUS_GRILLAS_AVERIAS = {
 
 (function () {
   const A = window.SIRIUS_CX_AUTO; if (!A || !A.cxSim || !A.cxEscenas) return;
-  const ESC = 'cxinfaverias', G = window.SIRIUS_GRILLAS_AVERIAS, clon = (x) => JSON.parse(JSON.stringify(x));
+  const ESC = 'cxinfaverias', ESCS = ['cxinfaverias', 'versionretirada', 'parterota'] /* BX-1: las mismas versiones y casos */, G = window.SIRIUS_GRILLAS_AVERIAS, clon = (x) => JSON.parse(JSON.stringify(x));
   const esc0 = () => { try { return new URLSearchParams(location.search).get('escena') || ''; } catch (e) { return ''; } };
-  A.cxEscenas[ESC] = ['50007', 'interno', 'ejecutivo'];
+  A.cxEscenas[ESC] = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.versionretirada = ['50087', 'interno', 'ejecutivo']; A.cxEscenas.parterota = ['50007', 'interno', 'ejecutivo'];
   const DEF = (k) => { const SG = window.SiriusGrilla, d = SG && SG.DEF_SOLICITUD && SG.DEF_SOLICITUD[k]; return d ? clon(d) : null; };
   // Versión de extras o implementos (SQL 121, Retirada) y la nueva (SQL 135, Vigente) con la grilla de averías copiada tal cual del adjunto.
   const NUEVAS = [{ nom: 'Vehículos livianos', clave: 'veh_extras', suma: 'veh_valor_sugerido_extras', ave: 'veh_averias', n0: 14, n: 15 }, { nom: 'Equipo y maquinaria', clave: 'em_implementos', suma: 'em_valor_implementos', ave: 'em_averias', n0: 4, n: 5 }];
   const baseF = A.formularios;
-  A.formularios = function (E) { const r = baseF(E); if (esc0() !== ESC || !r || !Array.isArray(r.formularios)) return r;
+  A.formularios = function (E) { const r = baseF(E); if (ESCS.indexOf(esc0()) < 0 || !r || !Array.isArray(r.formularios)) return r;
     NUEVAS.forEach((X) => { const f = r.formularios.find((x) => x && x.name === X.nom), d = DEF(X.clave); if (!f || !d || !Array.isArray(f.versions) || !f.versions.length) return;
       const v0 = clon(f.versions[f.versions.length - 1]);
       Object.assign(v0, { n: X.n0, estado: 'Retirada', desde: '2026-11-30', vigenteDesde: '2026-11-30', by: 'Asesoría SIRIUS', motivo: 'SQL 121: ' + d.label + ' con cantidad, valor unitario, valor total, «Lo tiene», motivo y foto' });
@@ -599,10 +601,11 @@ window.SIRIUS_GRILLAS_AVERIAS = {
   const R = (valor, org) => ({ valor: valor, org: org });
   // documentoRegistrar de la base simulada para el PDF del vehículo en esta escena (el del equipo sigue con el suyo).
   if (A.cxEquipo && A.cxEquipo.documentoRegistrar) { const regEq = A.cxEquipo.documentoRegistrar;
-    A.cxEquipo.documentoRegistrar = function (X, d) { if (esc0() !== ESC || String((d || {}).caso) !== '50007') return regEq(X, d); const cod = String((d || {}).huella || '').slice(0, 8).toUpperCase(), pre = /resumen/.test(String((d || {}).documento)) ? 'RV' : 'IV';
+    A.cxEquipo.documentoRegistrar = function (X, d) { if (ESCS.indexOf(esc0()) < 0 || String((d || {}).caso) !== '50007') return regEq(X, d); const cod = String((d || {}).huella || '').slice(0, 8).toUpperCase(), pre = /resumen/.test(String((d || {}).documento)) ? 'RV' : 'IV';
       return Promise.resolve({ ok: true, codigo: cod, mostrar: pre + '-' + d.caso + '-V1-' + cod, generadoEn: '2026-12-02T10:30', por: ((X && X.usuario) || {}).nombre || '', estado: 'Informe por completar', veredicto: null }); }; }
   const simX = A.cxSim;
-  A.cxSim = function (escena) { if (escena !== ESC) return simX(escena);
+  A.cxSim = function (escena) { if (escena === 'versionretirada' || escena === 'parterota') { /* BX-1 */ const o = A.cxSim(ESC); if (o && escena === 'versionretirada') { const iv = ((o.informes || {})['50007'] || [])[0]; if (iv) iv.plantillaVersion = 9; /* una versión que no existe: se usa la vigente con aviso */ } if (o) o.bx1 = { escena }; return o; }
+    if (escena !== ESC) return simX(escena);
     const out = A.cxSim('cxinfextras'), eq = A.cxSim('cxinfimpl'); if (!out || !out.casos || !out.casos[0]) return out;
     // Vehículo 50007 (Toyota RAV4 · SUV): 4 averías.
     const c = out.casos[0], inf = (out.informes[c.id] || [])[0], rb = (c.riesgosBase || [])[0];
@@ -621,4 +624,8 @@ window.SIRIUS_GRILLAS_AVERIAS = {
           fila('em', { ubicacion: 'Interna', pieza: 'Asiento del operador', tipo: 'Rotura', profundidad: 'Superficial', gravedad: 'Baja', superficie: 0.5, preexistente: 'Sí', estado: 'Agregado a mano', observacion: '', foto: 'eq-8', origen: 'Inspector' })], 'Campo') }); }
       out.casos.push(e); ['detalles', 'eventos', 'evidencias', 'controles', 'informes', 'calificaciones'].forEach((k) => { if (eq[k]) out[k] = Object.assign({}, out[k] || {}, eq[k]); }); if (eq.equipo) out.equipo = eq.equipo; }
     out.averiasAv1b = { escena }; return out; };
+  // BX-1 · versionretirada: la base publica una versión nueva con la sesión abierta (la vigente pasa a Retirada); el informe abierto sigue con su versión.
+  A.bxPublicarNueva = function (nombre) { const S = window.SIRIUS_FORMULARIOS, f = S && Array.isArray(S.formularios) ? S.formularios.find((x) => x && x.name === nombre) : null; if (!f) return null;
+    const vs = (f.versions || []).filter(Boolean), vg = vs.find((v) => S.vigentes && String(v.n) === String(S.vigentes[f.id])) || vs.find((v) => v.estado === 'Vigente'); if (!vg) return null;
+    const nv = clon(vg); Object.assign(nv, { n: vg.n + 1, estado: 'Vigente', desde: '2026-12-02', vigenteDesde: '2026-12-02', motivo: 'Versión publicada con la sesión abierta (escena versionretirada)' }); vg.estado = 'Retirada'; f.versions.push(nv); if (S.vigentes) S.vigentes[f.id] = nv.n; return { de: vg.n, a: nv.n }; };
 })();

@@ -60,7 +60,7 @@
   const PUB = {};
   const registrar = (form, vt) => { if (form && vt && typeof vt === 'object') PUB[String(form).split(' · ')[0]] = clone(vt); };
   const deBase = (form, k) => { const S = W.SIRIUS_FORMULARIOS; if (!S || !Array.isArray(S.formularios)) return null; const f = S.formularios.find((x) => x && String(x.name || x.nombre || '').split(' · ')[0] === form); if (!f || !Array.isArray(f.versions)) return null;
-    const n = (S.vigentes || {})[f.id], v = f.versions.find((x) => n != null ? String(x.n) === String(n) : x.estado === 'Vigente'); return v && v.ayudas && v.ayudas.vinTipos && v.ayudas.vinTipos[k] ? v.ayudas.vinTipos[k] : null; };
+    const n = (S.vigentes || {})[f.id], v = f.versions.find((x) => x && (n != null ? String(x.n) === String(n) : x.estado === 'Vigente')); /* BX-1 */ return v && v.ayudas && v.ayudas.vinTipos && v.ayudas.vinTipos[k] ? v.ayudas.vinTipos[k] : null; };
   const datos = (k) => { k = clave(k); const form = TIPOS[k].form; return clone((PUB[form] && PUB[form][k]) || deBase(form, k) || SEMILLA[k]); };
   const avisos = (d) => ((d && d.lugares) || []).map((l, i) => (STICKER.test(String(l.consejo || '')) ? i : -1)).filter((i) => i >= 0);
   // Encaja una imagen de proporción asp (ancho/alto) en una caja de proporción caja, como «contain»; devuelve x, y, w, h en % de la caja.

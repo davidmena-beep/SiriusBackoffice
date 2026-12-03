@@ -18,8 +18,10 @@
 <script src="sirius-fecha.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-flujo.js"></script><script src="datos-ejemplo.js"></script><script src="datos-campos.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
+<script src="sirius-limite.js"></script>
 </helmet>
 <section data-screen-label="BO-24 Campos personalizados" style="font-family:var(--font-brand);color:var(--text-body);min-width:0;width:100%;background:#FFFFFF;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Campos personalizados" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
 <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:4px;min-width:0">
 <h1 style="font-weight:300;font-size:36px;line-height:1.05;color:var(--text-strong);margin:0">Campos personalizados</h1>
@@ -66,6 +68,7 @@
 <sc-if value="{{ pn.isHist }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" on-click="{{ pn.close }}" hint-size="110px,40px">Cerrar</x-import></sc-if></div>
 </aside></div></sc-if>
 <sc-if value="{{ snack }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;max-width:min(560px,90vw);padding:12px 20px;border-radius:var(--radius-sm);background:var(--neutral-900,#011E41);color:#FFFFFF;font-size:14px;box-shadow:var(--shadow-md)">{{ snack }}</div></sc-if>
+</sc-if>
 </section>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;escena&quot;:{&quot;editor&quot;:null,&quot;default&quot;:&quot;cpers&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;userName&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;casos&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any[]&quot;}}">
@@ -254,7 +257,9 @@ class Component extends DCLogic {
   actOpt(i) { const o = this.state.f.opciones[i], uso = o.orig ? this.usoOpcion(this.state.orig, o.v) : 0; if (!o.activa) this.setF({ opciones: this.state.f.opciones.map((x, j) => j === i ? Object.assign({}, x, { activa: true }) : x) }); else if (o.orig && uso > 0) this.setF({ opciones: this.state.f.opciones.map((x, j) => j === i ? Object.assign({}, x, { activa: false }) : x) }); else this.setF({ opciones: this.state.f.opciones.filter((x, j) => j !== i) }); }
   addOpt() { const v = this.state.newOpt.trim(); if (!v) { const el = document.getElementById('cp-f-newopt'); if (el) el.focus(); return; } this.setState({ newOpt: '' }); this.setF({ opciones: this.state.f.opciones.concat([{ v, activa: true, orig: false }]) }); setTimeout(() => { const el = document.getElementById('cp-f-newopt'); if (el) el.focus(); }, 30); }
   // ---------- Pantalla ----------
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Campos personalizados', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     const st = this.state, NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {}, C = this.C();
     if (!C) return { snack: '', rows: [], cols: [], pn: { open: false } };
     if (!this.plusIcon && NS.FeedbackIcon) this.plusIcon = React.createElement(NS.FeedbackIcon, { name: 'plus', size: 20 });

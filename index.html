@@ -4,11 +4,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--cyan-700:#008BBF;--cyan-500:#00AEEF;--cyan-300:#5BC8F5;--blue-900:#011E41;--blue-700:#0033A1;--n-700:#484848;--n-500:#787878;--n-300:#DADADA;--n-100:#F4F4F4}
-*{box-sizing:border-box}html,body{margin:0;height:100%}
+*{box-sizing:border-box}html,body{margin:0}   /* 03/12/2026: sin altura fija; el pie va siempre al final del contenido */
 body{font:400 15.5px/1.5 Mulish,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--n-700);background:#fff;display:flex;flex-direction:column;min-height:100vh}
 header{height:76px;flex:0 0 auto;display:flex;align-items:center;padding:0 60px;background:#fff;border-bottom:2px solid var(--cyan-700)}
 header img{height:52px}
-.split{flex:1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(380px,1fr);min-height:0}
+.split{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(380px,1fr)}
 .uni{position:relative;overflow:hidden;background:#050819;min-height:420px}
 .uni canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .lock{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(82%,640px);display:flex;align-items:center;justify-content:center;gap:clamp(18px,3vw,40px);pointer-events:none}
@@ -17,7 +17,7 @@ header img{height:52px}
 .frase{position:absolute;left:0;right:0;bottom:7%;text-align:center;color:#fff;font-weight:600;font-size:clamp(14px,1.4vw,19px);opacity:0;animation:fade 1.6s .9s ease forwards}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes halo{0%,100%{filter:drop-shadow(0 0 14px rgba(0,174,239,.15))}50%{filter:drop-shadow(0 0 16px rgba(0,174,239,.4))}}
-.form{display:flex;align-items:center;justify-content:center;padding:40px 24px;background:#fff}
+.form{display:flex;align-items:center;justify-content:center;padding:clamp(24px,4vh,40px) 24px;background:#fff}
 .card{width:min(100%,350px)}
 h1{font-weight:400;font-size:34px;color:var(--blue-900);text-align:center;margin:0}
 .sub{text-align:center;color:var(--n-500);margin:6px 0 28px;font-size:16px}
@@ -34,6 +34,8 @@ h1{font-weight:400;font-size:34px;color:var(--blue-900);text-align:center;margin
 .nota{margin-top:18px;text-align:center;color:var(--n-500);font-size:13px}
 footer{flex:0 0 auto;background:#0033A1;color:#fff;font-size:13px;text-align:right;padding:16px 60px}
 @media (max-width:860px){.split{grid-template-columns:1fr}.uni{display:none}header{padding:0 20px}footer{padding:14px 20px}}
+/* pantallas bajas (p. ej., 1366 × 768): más compacto para que todo quepa sin desplazarse */
+@media (max-height:820px) and (min-width:861px){header{height:64px}header img{height:44px}h1{font-size:30px}.sub{margin:4px 0 18px}.campo input,.btn{height:50px}.btn{line-height:50px}.sec{line-height:47px;margin-top:10px}.link{margin:0 0 14px}.sep{margin:16px 0 8px}.nota{margin-top:12px}footer{padding:12px 60px}}
 @media (prefers-reduced-motion:reduce){.lock img,.frase{animation:none;opacity:1}}
 </style></head><body>
 <header><img src="assets/ads-horizontal.png" alt="Aseguradora del Sur"></header>

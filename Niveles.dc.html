@@ -19,8 +19,10 @@
 <script src="datos-catalogos-maestros.js"></script><script src="datos-ejemplo.js"></script>
 <script src="datos-informe-rg.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
+<script src="sirius-limite.js"></script>
 </helmet>
 <section data-screen-label="BO-21 Niveles de calificación" style="font-family:var(--font-brand);color:var(--text-body);min-width:0;width:100%;background:#FFFFFF;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Niveles de calificación" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
 <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:4px;min-width:0">
 <h1 style="font-weight:300;font-size:36px;line-height:1.05;color:var(--text-strong);margin:0">Niveles de calificación</h1>
@@ -330,6 +332,7 @@
 </div>
 </x-import>
 <x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Snackbar" open="{{ snackOpen }}" message="{{ snack }}" on-close="{{ closeSnack }}" hint-size="0px,0px"></x-import>
+</sc-if>
 </section>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
@@ -721,7 +724,9 @@ class Component extends DCLogic {
   pvSet(nx) { const E = window.SIRIUS_EJEMPLO; if (E) E.puntajeVisible = nx; }
   pvInformes(tipo) { const C = ((window.SIRIUS_INFORMES_RG || {}).casos) || {}; return Object.keys(C).filter(id => { const x = C[id], vi = (x.caso || {}).visita || {}; return vi.agencia === tipo && !['Enviado', 'Inspeccionado'].includes((x.informe || {}).estado); }).map(id => id + ' · ' + (((C[id].caso || {}).visita || {}).inspector || '')); }
   btn(label, variant, onClick) { const NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {}; return NS.Button ? React.createElement(NS.Button, { key: label, variant, onClick }, label) : null; }
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Niveles de calificación', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     const st = this.state, NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {};
     if (!this.plusIcon && NS.FeedbackIcon) this.plusIcon = React.createElement(NS.FeedbackIcon, { name: 'plus', size: 20 });
     const F = this.F(), scopes = this.scopes(), scopeName = (scopes.find(s => s.v === st.scope) || scopes[0] || {}).l;

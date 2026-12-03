@@ -28,8 +28,11 @@
 .cg-card{border:1px solid var(--border-subtle);border-radius:var(--radius-md);padding:20px 24px;display:flex;flex-direction:column;gap:12px;background:#FFFFFF;min-width:0}
 .cg-lk{border:none;background:transparent;padding:0;cursor:pointer;font-family:var(--font-brand);font-size:14px;font-weight:700;color:var(--text-link);text-decoration:underline;text-underline-offset:3px}
 </style>
+<script src="sirius-limite.js"></script>
 </helmet>
-<section data-screen-label="BO-11 Configuración general" style="font-family:var(--font-brand);color:var(--text-body);min-width:0;width:100%;background:#FFFFFF;display:flex;flex-direction:column;gap:16px">{{ top }}{{ bottom }}</section>
+<section data-screen-label="BO-11 Configuración general" style="font-family:var(--font-brand);color:var(--text-body);min-width:0;width:100%;background:#FFFFFF;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Configuración general" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">{{ top }}{{ bottom }}</sc-if>
+</section>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1300,&quot;height&quot;:800},&quot;datos&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;escena&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;onCrumb&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;}}">
 // BO-11 · Administración › Configuración general (etapa 11-c · DEC-139). Pestañas Compañía, Moneda, Impuestos (sobre SIRIUS_COMPANIA) y Agenda (P-6f-0f2 · DEC-232: jornada por defecto de las visitas, SiriusJornada)
@@ -155,7 +158,9 @@ class Component extends DCLogic {
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } }, h('div', { role: 'note', style: { padding: '12px 16px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle,#F3F5F8)', fontSize: 14, display: 'flex', flexDirection: 'column', gap: 4 } }, h('strong', null, 'Impacto en las liquidaciones abiertas (sin factura)'), h('span', null, imp.liquidaciones + (imp.liquidaciones === 1 ? ' liquidación' : ' liquidaciones') + ': ' + C.formatoMonto(imp.antes) + ' → ' + C.formatoMonto(imp.despues) + ' (' + (imp.diferencia >= 0 ? '+' : '') + C.formatoMonto(imp.diferencia) + ').'), h('span', { style: { color: 'var(--text-muted)' } }, 'Las liquidaciones facturadas no se recalculan.')),
           this.motivo('cg-vm', m, (x) => this.setState({ vigModal: x }))))); }
     return out; }
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Configuración general', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     const h = React.createElement, NS = this.NS(), st = this.state, SC = this.SC(), v = {}; if (!SC || !this.C()) { v.top = h('p', null, 'Cargando…'); v.bottom = null; return v; }
     const titulo = h('div', { key: 'tt', style: { display: 'flex', flexDirection: 'column', gap: 4 } }, h('h1', { style: { margin: 0, fontWeight: 300, fontSize: 36, lineHeight: 1.05, color: 'var(--text-strong)' } }, 'Configuración general'), h('p', { style: { margin: 0, fontSize: 14, color: 'var(--text-muted)', maxWidth: 900 } }, 'Datos de la compañía, moneda e impuestos: una sola fuente para toda pantalla, PDF, notificación y cálculo que muestre o sume dinero.'));
     const tb = NS.Tabs ? h(NS.Tabs, { key: 'tb', tabs: ['Compañía', 'Moneda', 'Impuestos', 'Agenda'], active: st.tab, onChange: (i) => this.setState({ tab: i }) }) : null;

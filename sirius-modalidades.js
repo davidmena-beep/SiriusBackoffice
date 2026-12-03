@@ -36,7 +36,7 @@
   function completar(f, v) { const c = cfgV(f, v); v.modalidades = c.modalidades; v.criteriosA = c.criteriosA; v.documentos = c.documentos; return v; }
   // Versión vigente de una plantilla: la publicada en la base (SIRIUS_FORMULARIOS), la publicada en esta sesión o la inicial; las escenas pueden simularla.
   function vigente(nombre) { const F = W.SIRIUS_FORMULARIOS, X = W.SIRIUS_CONEXION; let base = null, n = null, origen = 'inicial';
-    if (F && Array.isArray(F.formularios) && ((X && X.activo === true) || W.__sirFormBaseSim)) { const f = F.formularios.find((x) => x.name === nombre); if (f) { const vg = (f.versions || []).filter((v) => v.estado === 'Vigente').sort((a, b) => b.n - a.n)[0]; if (vg) { base = cfgV(f, vg); n = vg.n; origen = 'base'; } } }
+    if (F && Array.isArray(F.formularios) && ((X && X.activo === true) || W.__sirFormBaseSim)) { const f = F.formularios.find((x) => x && x.name === nombre); if (f) { const vg = (f.versions || []).filter((v) => v && v.estado === 'Vigente') /* BX-1: una versión vacía no rompe */.sort((a, b) => b.n - a.n)[0]; if (vg) { base = cfgV(f, vg); n = vg.n; origen = 'base'; } } }
     if (!base && local[nombre]) { base = clone(local[nombre].cfg); n = local[nombre].n; origen = 'sesion'; }
     if (!base) base = inicial({ name: nombre, tipo: /Ramos|Equipo/.test(nombre) ? 'Ramos Generales' : 'Vehículos' });
     const S = W.__sirModSim && W.__sirModSim.vigentes && W.__sirModSim.vigentes[nombre];

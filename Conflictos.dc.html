@@ -12,8 +12,10 @@
 <script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script>
 <script src="datos-compania.js"></script><script src="datos-catalogos-maestros.js"></script><script src="datos-flujo.js"></script><script src="datos-ejemplo.js"></script><script src="datos-campos.js"></script><script src="datos-notificaciones.js"></script><script src="sirius-variables.js"></script><script src="datos-conflictos.js"></script><script src="sirius-conflictos.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}</style>
+<script src="sirius-limite.js"></script>
 </helmet>
 <section data-screen-label="BO-26 Conflictos" style="font-family:var(--font-brand);color:var(--text-body);min-width:0;width:100%;background:#FFFFFF;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Conflictos" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-direction:column;gap:4px;min-width:0">
 <h1 style="font-weight:300;font-size:36px;line-height:1.05;color:var(--text-strong);margin:0;outline:none">Conflictos de configuración</h1>
 <p style="font-size:14px;color:var(--text-muted);margin:0;text-wrap:pretty">Lo que una configuración deja sin funcionar en otra: variables, plantillas, reglas, cuentas, campos, catálogos y responsables.</p>
@@ -36,6 +38,7 @@
 <div style="display:flex;justify-content:flex-end;gap:12px;padding:16px 24px;border-top:1px solid var(--border-subtle)"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="ghost" size="md" on-click="{{ pn.close }}" hint-size="110px,40px">Cancelar</x-import><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="primary" size="md" on-click="{{ pn.save }}" hint-size="190px,40px">Descartar advertencia</x-import></div>
 </aside></div></sc-if>
 <sc-if value="{{ hasSnack }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;max-width:min(560px,90vw);padding:12px 20px;border-radius:var(--radius-sm);background:var(--neutral-900,#011E41);color:#FFFFFF;font-size:14px;box-shadow:var(--shadow-md)">{{ snack }}</div></sc-if>
+</sc-if>
 </section>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1300,&quot;height&quot;:800},&quot;escena&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;userName&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;onIr&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;resaltar&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;}}">
@@ -62,7 +65,9 @@ class Component extends DCLogic {
     setTimeout(() => { const t = document.querySelector('h1'); if (t) { t.setAttribute('tabindex', '-1'); t.focus(); } }, 60); }
   ir(go, e) { const Z = this.Z(); if (go.act === 'invitar') { if (this.props.onIr) this.props.onIr({ act: 'invitar', usuario: go.usuario }); return; }
     if (this.props.onIr) this.props.onIr(go); }
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Conflictos', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     const Z = this.Z(), K = this.K(), st = this.state, opt = (a, b) => ({ v: a, l: b }), v = { tabs: [], tab: st.tab, onTab: (i) => this.setState({ tab: i }), snack: st.snack, hasSnack: !!st.snack, rows: [], cols: [], noActs: [] };
     if (!Z || !K) return v;
     const R = Z.registro(), cuenta = (e) => R.filter(x => x.estado === e).length, ab = R.filter(x => x.estado === 'Abierto'), nb = ab.filter(x => x.severidad === 'bloqueante').length;

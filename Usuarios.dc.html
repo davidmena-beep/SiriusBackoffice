@@ -12,8 +12,10 @@
 <script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="sirius-historial.js"></script>
 <script src="datos-compania.js"></script><script src="datos-honorarios.js"></script><script src="sirius-monto.js"></script><script src="datos-catalogos-maestros.js"></script><script src="datos-flujo.js"></script><script src="datos-ejemplo.js"></script><script src="datos-usuarios.js"></script><script src="datos-notificaciones.js"></script><script src="sirius-usuarios.js"></script><script src="sirius-maestros.js"></script><script src="sirius-usuarios-base.js"></script><script src="sirius-red-fuente.js"></script><script src="sirius-cobertura.js"></script><script src="sirius-usuarios-ficha.js"></script><script src="datos-red.js"></script><script src="sirius-red.js"></script><script src="sirius-fecha.js"></script><script src="sirius-calificacion.js"></script><script src="sirius-modal.js"></script><script src="datos-tarifas-cuentas.js"></script><script src="sirius-tarifas-cuentas.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}.us-in:focus,.us-in:focus-visible{border-color:var(--color-brand)!important;outline:none;box-shadow:0 0 0 3px var(--cyan-100)}.us-bt:focus-visible,.us-lk:focus-visible,.us-cb:focus-visible,.us-rd:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px}.us-cb{width:20px;height:20px;margin:0;accent-color:var(--color-brand);flex:none;cursor:pointer}.us-lk{border:none;background:transparent;padding:0;cursor:pointer;font-family:var(--font-brand);font-weight:700;color:var(--text-link);text-decoration:underline;text-underline-offset:3px}.us-lk[aria-disabled=true]{color:var(--neutral-500);cursor:not-allowed;text-decoration:none}.us-mx td,.us-mx th{border-bottom:1px solid var(--border-subtle)}</style>
+<script src="sirius-limite.js"></script>
 </helmet>
 <section data-screen-label="BO-27 Usuarios y roles" style="font-family:var(--font-brand);color:var(--text-body);min-width:0;width:100%;background:#FFFFFF;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Usuarios y roles" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
 <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:4px;min-width:0">
 <h1 id="us-h1" tabindex="-1" style="font-weight:300;font-size:36px;line-height:1.05;color:var(--text-strong);margin:0;outline:none">Usuarios y roles</h1>
@@ -40,6 +42,7 @@
 </sc-if>
 {{ overlay }}
 {{ snackNode }}
+</sc-if>
 </section>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1300,&quot;height&quot;:800},&quot;escena&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;userName&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;onIr&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;ir&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;any&quot;},&quot;rol&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;rolBase&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;}}">
@@ -197,7 +200,9 @@ class Component extends DCLogic {
     if (a === 'suspender' || a === 'baja') return this.abrir({ k: 'estado', n: u.nombre, acc: a === 'baja' ? 'baja' : 'suspender', motivo: '', tried: false });
     if (a === 'reactivar') return this.abrir({ k: 'reactivar', n: u.nombre, motivo: '', tried: false });
   }
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Usuarios y roles', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     const SU = this.SU(), U = this.U(), st = this.state, h = React.createElement, v = { tab: st.tab, tabs: [], tabUsu: st.tab === 0, tabRol: st.tab === 1, tabAge: st.tab === 2, tabInd: false, indCols: [], indRows: [], indActions: [], indNoun: ['inspector', 'inspectores'], indIntro: '', onIndAction: () => {}, onTab: (i) => { if (st.tab === 1 && i !== 1 && Object.keys(st.pend).length) return this.abrir({ k: 'cambiarRol', tab: i }); this.setState({ tab: i, pend: i === 1 ? st.pend : {} }); }, headBtns: null, filtersNode: null, matrixNode: null, overlay: null, snackNode: null, usuCols: [], usuRows: [], usuActions: [], ageCols: [], ageRows: [], ageActions: [], usuNoun: ['usuario', 'usuarios'], ageNoun: ['agencia', 'agencias'], usuIntro: '', ageIntro: '', usuNode: null };
     if (!SU || !U) return v;
     const UBx = this.UB(); if (UBx && this.gestiona()) return this.renderCx(v, UBx); // P-6f-0g · DEC-233: con la conexión, usuarios y agencias de la base

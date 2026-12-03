@@ -18,8 +18,10 @@
 <script src="sirius-fecha.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script><script src="sirius-vis.js"></script><script src="sirius-formulas.js"></script><script src="sirius-grilla.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-ejemplo.js"></script><script src="datos-presencial.js"></script><script src="datos-equipo-maquinaria.js"></script><script src="sirius-equipos.js"></script><script src="datos-autoinspeccion.js"></script><script src="sirius-autoinspeccion.js"></script><script src="sirius-ayuda-vin.js"></script><script src="sirius-portal-cliente.js"></script><script src="datos-flujo.js"></script><script src="datos-agenda-liquidaciones.js"></script><script src="datos-red.js"></script><script src="sirius-red-fuente.js"></script><script src="sirius-agenda.js"></script><script src="datos-portal-cliente.js"></script><script src="sirius-portal-caso.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
+<script src="sirius-limite.js"></script>
 </helmet>
 <div style="font-family:var(--font-brand);color:var(--text-body);min-width:0;display:flex;flex-direction:column;gap:14px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Formularios de inspección" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ isList }}" hint-placeholder-val="{{ true }}">
 <section data-screen-label="BO-23 Formularios de inspección" style="display:flex;flex-direction:column;gap:16px;min-width:0;width:100%;background:#FFFFFF">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
@@ -673,6 +675,7 @@
 </aside>
 <x-import component-from-global-scope="SiriusSimuladorHost" from="./sirius-portal-cliente.js" plantillas="{{ simPlantillas }}" inicial="{{ simInicial }}" on-ir="{{ simIr }}" hint-size="0px,0px"></x-import>
 <x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Snackbar" open="{{ snackOpen }}" message="{{ snackMsg }}" action-label="{{ snackAction }}" on-action="{{ onSnackAction }}" on-close="{{ closeSnack }}" hint-size="0px,0px"></x-import>
+</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script>
@@ -1456,7 +1459,9 @@ class Component extends DCLogic {
     const forms = this.state.forms.concat({ id, name: nf.name.trim(), tipo: nf.tipo, alcance: nf.alcance, versions: [v] });
     this.setState({ forms, modal: null, nf: { name: '', tipo: 'Vehículos', alcance: '', base: 'nucleo', from: 'f1', err: {} } }, () => { this.openVersion(id, 1); this.toast('Formulario «' + nf.name.trim() + '» creado como borrador'); });
   }
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Formularios de inspección', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     this.ayRegistrar(); // L-3
     const NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {};
     if (!this.plusIcon && NS.FeedbackIcon) this.plusIcon = React.createElement(NS.FeedbackIcon, { name: 'plus', size: 20 });

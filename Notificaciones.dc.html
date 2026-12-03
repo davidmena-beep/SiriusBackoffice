@@ -18,8 +18,10 @@
 <script src="sirius-fecha.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-flujo.js"></script><script src="datos-ejemplo.js"></script><script src="datos-campos.js"></script><script src="datos-notificaciones.js"></script><script src="sirius-correo-render.js"></script><script src="sirius-notif-cola.js"></script><script src="sirius-variables.js"></script><script src="datos-conflictos.js"></script><script src="sirius-conflictos.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
+<script src="sirius-limite.js"></script>
 </helmet>
 <section data-screen-label="BO-25 Notificaciones" style="font-family:var(--font-brand);color:var(--text-body);min-width:0;width:100%;background:#FFFFFF;display:flex;flex-direction:column;gap:16px">
+<sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Notificaciones" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
 <sc-if value="{{ isEditor }}" hint-placeholder-val="{{ false }}"><dc-import name="EditorPlantilla" key="{{ ed.key }}" plantilla-id="{{ ed.id }}" dup-de="{{ ed.dup }}" escena="{{ ed.escena }}" user-name="{{ ed.user }}" casos="{{ ed.casos }}" valores-caso="{{ ed.valores }}" sticky-top="{{ ed.stickyTop }}" on-volver="{{ ed.volver }}" on-guardado="{{ ed.guardado }}" on-crumb="{{ ed.crumb }}" canal-ini="{{ ed.canal }}" on-ir="{{ ed.ir }}" hint-size="100%,900px"></dc-import></sc-if>
 <sc-if value="{{ noEditor }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
@@ -98,6 +100,7 @@
 <sc-if value="{{ pn.btnClose }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" on-click="{{ pn.close }}" hint-size="110px,40px">Cerrar</x-import></sc-if></div>
 </aside></div></sc-if>
 <sc-if value="{{ snack }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;max-width:min(560px,90vw);padding:12px 20px;border-radius:var(--radius-sm);background:var(--neutral-900,#011E41);color:#FFFFFF;font-size:14px;box-shadow:var(--shadow-md)">{{ snack }}</div></sc-if>
+</sc-if>
 </sc-if>
 </section>
 </x-dc>
@@ -324,7 +327,9 @@ class Component extends DCLogic {
     return String(txt || '').split(/(\{\{\s*[\w.]+\s*\}\})/).filter(x => x !== '').map(x => /^\{\{/.test(x) ? { t: x, bg: 'var(--cyan-100)', cl: 'var(--cyan-700,#0B5CAD)', pd: '0 4px' } : { t: x, bg: 'transparent', cl: 'inherit', pd: '0' });
   }
   // ---------- Pantalla ----------
-  renderVals() {
+  // BX-1: la pantalla dentro de un límite de error (SiriusLimite): si renderVals falla, se ve el aviso «No se pudo mostrar esta parte · <motivo> · Reintentar» en su lugar.
+  renderVals() { const L = window.SiriusLimite; return L ? L.vals(this, 'Notificaciones', () => this.renderVals0()) : this.renderVals0(); }
+  renderVals0() {
     const st = this.state, NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {}, N = this.N(), F = this.F();
     const v = { tabs: this.TABS, tab: st.tab, onTab: (i) => this.setState({ tab: i, colaPre: null }), snack: st.snack, pn: { open: false } };
     v.noEditor = !st.editor; v.isEditor = !!st.editor;
