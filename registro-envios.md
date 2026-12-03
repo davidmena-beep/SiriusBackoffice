@@ -4,6 +4,50 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO ST-1 · Línea de etapas del caso: «Informe» siempre que el caso tenga ese paso y nunca vacía; «Ir al siguiente pendiente» resalta también «por confirmar» y verificaciones sin resultado
+
+Publiqué la versión 507 de SIRIUS. Los archivos subieron en la 506 y esta versión cierra el registro con el tiempo de la etapa.
+
+La línea vacía del caso 50093 tenía una causa concreta: `stageOf` solo agregaba «Informe» con `flujoVersion >= 2` y, con flujo 1 en «Informe por completar», no encontraba ninguna etapa (sin cambios en la base ni en los datos).
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - `stageOf`: «Informe» entra si `flujoVersion >= 2`, si el estado es del completado («Informe por completar», «Devuelto al completador») o si el caso tiene responsable o información en `SiriusCompletar.info(id)`. «Devuelto al completador» marca «Informe» como actual y devuelto.
+  - Nunca vacía: un estado sin etapa marca la última etapa cumplida según el historial (solo la acción de cada evento) y, sin historial, según la visita; avisa una vez por estado con «[SIRIUS] estado sin etapa: <estado>». La línea compacta («Informe 5/8») usa la misma función.
+  - `wsIrPend`: además del campo pendiente, resalta el primer «por confirmar», la primera verificación externa sin resultado (su «Selecciona») y la primera fila de grilla con una celda obligatoria vacía; mismo resalte de 2 s, foco y desplazamiento dentro del cuerpo central. Corrige además un selector que, por la coma, quedaba sin acotar al formulario.
+  - Escena `etapasinforme` en `KNOWN_ESC`.
+- **`datos-cx-controleslista.js`:** escena `etapasinforme` (50068 con `flujoVersion` 1; `?festado=` cambia el estado).
+- **`datos-escenas.js`:** escena nueva `etapasinforme` y notas en `modocompletar` y `modocompletarvex`.
+- **`inventario-proyecto.md`:** filas de los tres archivos y sección de la etapa ST-1.
+- Sin cambios: `sirius-conexion.js` (70 bytes), `sirius-modo-completar.js`, `sirius-completar.js`, `sirius-lectura.js`, `sirius-lectura-worker.js`, `datos-motores-ia.js`, la base, las apps y el PDF.
+
+### Verificación
+
+- `etapasinforme`: «Informe» actual con las cuatro anteriores cumplidas; línea compacta «Informe 5/8» coherente; con el estado inventado «Prueba sin etapa» se marca la última etapa cumplida y la consola avisa.
+- Línea de etapas de los casos de 6 escenas en todos los estados (Registrado a Emitida, Devuelto al inspector, Reaperturado, Cancelado): 0 vacías (antes, 1 en cabeceraestado, riesgosestados y estadocompleto); 68 combinaciones sintéticas: 0 vacías (antes, 4).
+- `modocompletarvex`: «Ir al siguiente pendiente» resalta «por confirmar» (Modelo o versión, Color), obligatorios vacíos y la primera verificación sin resultado (Fiscalía por placa); en `edadconductor` resalta la fila de neumáticos con celda obligatoria vacía.
+- Regresión WS-4, CT-1 y bandeja sin cambios; `node --check` de los `.js` tocados sin errores.
+
+### Diferencias y pendientes
+
+- El caso 50093 real no está en la base simulada: la escena usa el 50068 con `flujoVersion` forzado a 1.
+- `sirius-modo-completar.js` y `sirius-completar.js` no cambiaron: el resalte vive en `wsIrPend` del Back-office.
+- La barra «Ir al primer pendiente» de la vista normal no se amplió.
+- La fila de neumáticos se comprobó en `edadconductor` (caso 30004), no dentro de `modocompletarvex` (la autoinspección del 50068 no exige neumáticos).
+- Las líneas de estado «Registrado» se comprobaron de forma sintética (los casos de las escenas no tienen ese estado).
+- No se probó con lector de pantalla ni en navegadores distintos de Chromium.
+
+### Escenas
+
+`etapasinforme` (nueva), `modocompletarvex`, `modocompletar`.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 02/12/2026 20:02 · fin 02/12/2026 20:21 · 19 min
+
+---
+
 ## 18/10/2026 · 20:40 — ENVÍO WS-4 · Modo completar: cabecera fija del panel central sin superponerse y botones de contraer y abrir que funcionan en los dos paneles laterales
 
 Publiqué la versión 505 de SIRIUS. Los archivos subieron en la 504 y esta versión cierra el registro con el tiempo de la etapa.

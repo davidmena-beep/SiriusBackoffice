@@ -5,7 +5,7 @@
 // WS-2: la primera vez que se guarda la decisión de la licencia, la base simulada no responde (para ver «No se guardó: reintentar»); al reintentar se guarda.
 (function () {
   const CC = window.SIRIUS_CX_COORD; if (!CC || !CC.cxSim || !CC.cxEscenas || !CC.cxEscenas.leccaso) return;
-  const ESC = { controleslista: '50068', modocompletarvex: '50068' }; /* WS-4: modocompletarvex abre el mismo caso en el paso Informe, sección «Verificaciones externas» (sección larga) para ver la cabecera fija y los paneles */
+  const ESC = { controleslista: '50068', modocompletarvex: '50068', etapasinforme: '50068' }; /* WS-4: modocompletarvex abre el mismo caso en el paso Informe, sección «Verificaciones externas» (sección larga) para ver la cabecera fija y los paneles */
   Object.keys(ESC).forEach((k) => { CC.cxEscenas[k] = [ESC[k], 'ninguna']; });
   const VIN = 'identificacion_chasis_en_relieve', LIC = 'documentos_licencia_frontal', GPS = { lat: -0.18065, lng: -78.46783, prec: 6 };
   const aplicar = (X, esc) => {
@@ -17,6 +17,8 @@
       { id: 'ctl-cl-placa', tipo: 'Placa con otro caso abierto', severidad: 'Media', detalle: { casos: 'GRZ3276 ya está en los casos 50070, 50086, 50090 y 50093' }, estado: 'Conforme', revisadoPor: 'David Alejandro Mena', comentario: '', hora: '2026-12-02T07:42' },
       { id: 'ctl-cl-vin', tipo: 'Lectura: el VIN de la foto no coincide con la matrícula', severidad: 'Media', detalle: { paso: VIN, leido: '5XYZK4A8R5G54600', matricula: '3FADP0L36AR386160', revisar: 'La lectura del grabado puede fallar: compara la foto con la matrícula.', fuente: 'Lectura automática' }, estado: 'Pendiente', comentario: '', hora: '2026-12-02T07:32' },
       { id: 'ctl-cl-lic', tipo: 'Lectura: licencia de conducir vencida', severidad: 'Media', detalle: { paso: LIC, leida: '2020-12-27', revisar: 'La licencia venció antes de la fecha de la inspección.', fuente: 'Lectura automática' }, estado: 'Pendiente', comentario: '', hora: '2026-12-02T07:36' }];
+    if (esc === 'etapasinforme') { /* ST-1: el caso llega con flujo_version = 1 (como en la base real) y, con ?festado=…, con otro estado (p. ej. «Prueba sin etapa») para ver la línea de etapas */
+      const c0 = (X.casos || []).find((x) => String(x.id) === id); if (c0) { c0.flujoVersion = 1; try { const fe = new URLSearchParams(location.search).get('festado'); if (fe) c0.estado = fe; } catch (er) { /* sin URL */ } } }
     X.controlesLista = { escena: esc || 'controleslista' }; return X; };
   const baseCC = CC.cxSim.bind(CC);
   CC.cxSim = function (escena) { return ESC[escena] ? aplicar(baseCC('leccaso'), escena) : baseCC(escena); };
