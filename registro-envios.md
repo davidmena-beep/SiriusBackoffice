@@ -4,6 +4,86 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO AV-1b · Grilla de averías en el informe (como la tabla de extras), en el PDF y en los datos del prototipo; campos del formulario alineados por fila
+
+Publiqué la versión 509 de SIRIUS. Los archivos subieron en la 508 y esta versión cierra el registro con el tiempo de la etapa.
+
+Sin cambios en la base ni en las apps. La grilla usa los mismos datos y la misma lógica (SG, colsT y validación); cambian la presentación de las averías y la alineación de los campos.
+
+### Mapa de impacto
+
+- **`datos-cx-averias.js` (nuevo, v1.0):** `window.SIRIUS_GRILLAS_AVERIAS` es el adjunto copiado tal cual. En la escena `cxinfaverias`, Vehículos livianos 15 y Equipo y maquinaria 5 (Vigentes) llevan esas grillas sin cambios; las versiones 14 y 4 quedan Retiradas con su grilla vieja. Trae el caso 50007 (Toyota RAV4 · SUV) con 4 averías y el caso 50087 (Excavadora) con 2.
+- **`sirius-grilla.js`:** `SiriusGrillaCaptura` con `compacto` y `averias` arma la tabla de averías:
+  - columnas: Pieza o zona (con la ubicación debajo), Tipo de daño, Profundidad, Gravedad (insignia Baja verde, Media ámbar, Alta roja), Superficie (dm², a la derecha), Preexistente y Estado (insignia de `SIRIUS_CAPTURA.danos.estados`);
+  - edición: un clic abre debajo todas las columnas, la foto (lista de evidencias) y la observación, con «Ver foto ›», «Quitar» (solo filas del Back-office) y «Listo»;
+  - las filas «Descartado» quedan atenuadas y no cuentan; el pie dice «1 Alta · 1 Media · 1 Baja» y «1 descartada no cuenta»;
+  - «+ Agregar avería» agrega una fila del Back-office con «Agregado a mano» y Preexistente «Sí»;
+  - `zonas` filtra Pieza o zona.
+- **`SIRIUS Back-office.dc.html`:**
+  - `AVEN`: con `veh_averias` en colsT, las averías del vehículo van a esa tabla y se ocultan las tarjetas de siempre; en Equipo, `em_averias` con colsT también;
+  - `avZonas`: las zonas de `SIRIUS_SILUETAS.zonas` del tipo del bien más `AV_INTERIORES`; si el tipo no se conoce, null y se ven todas;
+  - `emElegirFila`: la avería elegida muestra su foto en Evidencias, en la vista normal y en el modo completar;
+  - alineación: subgrid en el formulario del informe (`data-inf-campos`, `data-inf-campo`, `data-inf-cab`, `data-inf-ctl`, `data-inf-pie`) y estilo de respaldo sin subgrid;
+  - escena `cxinfaverias` (`?bien=equipo` abre el equipo).
+- **`sirius-cx-informe.js` (v1.4):** `grillas(L, defs)` con `defs.veh_averias` da `aveN`; `averiasDef(GA)` lee las averías por sus columnas.
+- **`sirius-salida-veh.js`:** Vehículos y Equipo pasan la definición de averías y el contexto lleva `aveN`; las descartadas no se imprimen ni cuentan en la asegurabilidad del equipo.
+- **`sirius-documentos-pdf.js`:** con `aveN`, la tabla bajo el diagrama tiene # · Pieza o zona · Ubicación · Tipo de daño · Profundidad · Gravedad · Superficie · Preexistente.
+- **`datos-cx-equipo.js`:** `cxinfaverias` en ESC (el formulario de Equipo también en esa escena).
+- **`datos-escenas.js`:** escena nueva `cxinfaverias`.
+- **`inventario-proyecto.md`:** filas de los archivos tocados, fila nueva de `datos-cx-averias.js` y sección de la etapa.
+- Sin cambios: `sirius-conexion.js` (70 bytes), `datos-motores-ia.js` (igual byte a byte), la base y las apps. `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Verificación
+
+- **cxinfaverias, vehículo:**
+  - columnas e insignias como se pidió;
+  - Parabrisas «Descartado» atenuada (opacidad 0,62) y fuera del pie «1 Alta · 1 Media · 1 Baja»;
+  - a 1440 px con los dos paneles, la tabla entra en 608 px sin desplazarse de lado.
+- **Edición:** abrir Puerta delantera izquierdo y cambiar Gravedad a Media deja el pie en «2 Medias · 1 Baja»; «Listo» cierra la fila. «Quitar» está deshabilitado en las filas de extracción automática y activo en Asientos delanteros (Back-office).
+- **Agregar:** «+ Agregar avería» agrega una fila «Externa · Sí · Agregado a mano», origen Back-office, abierta y con el foco en Ubicación; «Quitar» la saca.
+- **Foto:** elegir la fila deja su foto en Evidencias (`ai-05` «Lateral izquierdo…», `ai-15` Asientos delanteros), en la vista normal y en el modo completar.
+- **Pieza o zona (SUV):** 15 zonas exteriores, 9 interiores y «Otro».
+- **Equipo (`?bien=equipo`):** Cucharón (Media) y Asiento del operador (Baja, interna); pie «1 Media · 1 Baja».
+- **PDF:**
+  - vehículo: 3 filas (sin Parabrisas) con # · Pieza o zona · Ubicación · Tipo de daño · Profundidad · Gravedad · Superficie · Preexistente; el resumen para el APS tampoco la nombra;
+  - equipo: 2 filas con las mismas columnas.
+- **Versión anterior:** pdfvehaverias (v1) muestra las tarjetas de siempre e infequipocalc (v3) la grilla de siempre. El PDF es igual al de la 507 en 8 casos (pdfvehaverias, pdfvehgrz, cxinfextras, cxinfimpl, pdfeqcx, pdfeqcxbase, infequipocalc, pdfvehcxuno).
+- **Grillas contra el adjunto:** `SIRIUS_GRILLAS_AVERIAS` es igual al adjunto. Los campos de Vehículos livianos 15 (27 claves) y Equipo y maquinaria 5 (26 claves) son iguales; las versiones 4, 14, 3 y 4 conservan su grilla sin colsT.
+- **Alineación** (Uso y conductor y Verificación de identificación, en modocompletarvex):
+  - en la 507, la diferencia de altura entre controles de una fila llegaba a 22 px (1440, vista normal y modo completar) y a 38 px (1280, modo completar);
+  - ahora es 0 px en las 4 combinaciones (1440 y 1280, vista normal y modo completar);
+  - la insignia sigue a la etiqueta en la misma línea cuando cabe.
+- **Regresión:**
+  - texto de Inicial, Resumen, Informe, Todas y Calificación igual al de la 507 (sin contar espacios) en 9 escenas (45 pestañas): pdfvehaverias, pdfvehgrz, infequipocalc, cxinfextras, cxinfimpl, modocompletar, modocompletarvex, etapasinforme y eminforme; la etiqueta y su insignia quedan en la misma línea;
+  - controleslista e infequipobandeja sin cambios;
+  - EX-4: cxinfextras con «Suma», pie y edición como antes;
+  - CT-1: «Conforme» y la lista;
+  - WS-4: contraer y abrir los paneles; cabecera fija y siguiente pendiente, 9 pendientes recorridos sin problema;
+  - ST-1: siguiente pendiente por confirmar, verificación sin resultado y neumáticos;
+  - sin errores nuevos en la consola.
+- **Sintaxis:** `node --check` pasa en los 7 `.js` tocados y en el script de la página.
+
+### Diferencias y pendientes
+
+- **Numeración de versiones:** es la de la escena (Vehículos livianos 14 → 15, Equipo y maquinaria 4 → 5). La «Vehículos livianos 15» de la escena mostrarsilista (T-2c) es otra simulación.
+- **«Cabina» repetida:** en `em_averias` de la base, Pieza o zona trae «Cabina» dos veces; el dato queda tal cual y la lista la muestra una vez.
+- **Interiores:** las piezas interiores (`AV_INTERIORES`) son una lista del prototipo sacada de las opciones de la base, que no las marca.
+- **Diagrama del PDF:** la columna «#» se conserva porque enlaza la fila con su número en el diagrama. Las piezas interiores no tienen marca en el dibujo, y el dibujo del vehículo sale como hasta hoy (en la escena, sedán).
+- **Superficie en la edición:** se escribe con punto (4.5), como las demás columnas Número de las grillas; en la tabla se ve con coma (4,5).
+- **Validación de descartadas:** una avería «Descartado» sigue la validación de siempre de la grilla (Foto obligatoria).
+- **Guardado:** la base simulada responde sin escribir; la fila viaja con la clave de cada columna y su origen, como en EX-4.
+- **Sin subgrid:** el estilo de respaldo (la etiqueta reserva dos líneas) no se probó: Chromium soporta subgrid. Tampoco se probó en otros navegadores ni con lector de pantalla.
+
+### Escenas
+
+cxinfaverias (nueva; `?bien=equipo` para el equipo). Para la versión anterior: pdfvehaverias e infequipocalc. Para la alineación: modocompletarvex («Uso y conductor» y «Verificación de identificación»).
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 02/12/2026 21:11 · fin 02/12/2026 21:52 · 41 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO ST-1 · Línea de etapas del caso: «Informe» siempre que el caso tenga ese paso y nunca vacía; «Ir al siguiente pendiente» resalta también «por confirmar» y verificaciones sin resultado
 
 Publiqué la versión 507 de SIRIUS. Los archivos subieron en la 506 y esta versión cierra el registro con el tiempo de la etapa.

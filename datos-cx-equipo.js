@@ -1,4 +1,5 @@
 // SIRIUS · Informe conectado de Equipo y maquinaria con la conexión simulada (v1.8 · provisional · etapas L-7, LP-0b, EQ-2, AS-1, AS-1b, UB-1, PE-2b, PE-2c y EQ-3 · 30/11/2026)
+// AV-1b (02/12/2026): la escena cxinfaverias también trae el formulario de Equipo (ESC); el caso y la versión nueva los arma datos-cx-averias.js.
 // EQ-3 · DEC-327: cxinfeqflota (caso 50085 con 3 equipos «Caterpilar 250 · n de 3»: un informe por bien; el 1 en «Datos de campo», el 2 y el 3 con el enlace enviado).
 // PE-2b · DEC-310: pdfeqcx, pdfeqcxfinal y pdfeqcxflota (casos 50084 y 50085) para el PDF de Equipo con la conexión; documentoRegistrar simulado en cxEquipo.
 // PE-2c · DEC-310 · DEC-320: pdfeqcxbase (caso 50086): formulario publicado v4 con nombres de la base y sin condiciones; determinación sin facultad conocida.
@@ -30,7 +31,9 @@
     // EX-0c · DEC-323: cxinfimpl (caso 50087, la versión nueva con la grilla de implementos; lo arma datos-cx-extras.js).
     cxinfimpl: ['50087', 'interno', 'ejecutivo'],
     // WS-1: modocompletar (el mismo caso 50087 en el modo completar; lo arma datos-cx-extras.js sobre cxinfimpl).
-    modocompletar: ['50087', 'interno', 'ejecutivo'] };
+    modocompletar: ['50087', 'interno', 'ejecutivo'],
+    // AV-1b: cxinfaverias (el formulario de Equipo también en esa escena; el caso 50087 con 2 averías lo arma datos-cx-averias.js).
+    cxinfaverias: ['50087', 'interno', 'ejecutivo'] };
   const AS1 = { aseequipo: { suma: 100000, vrn: '150000' }, aseequipolimite: { suma: 180000, vrn: '195000' }, aseequipoexterno: { suma: 100000, vrn: '150000' }, ubiequipo: { suma: 100000, vrn: '150000' }, ubiequipomodal: { suma: 100000, vrn: '150000' }, ubiequipoguardado: { suma: 100000, vrn: '150000' }, ubiequipoeditado: { suma: 100000, vrn: '150000' }, pdfeqcx: { suma: 100000, vrn: '150000' }, pdfeqcxfinal: { suma: 100000, vrn: '150000' }, pdfeqcxflota: { suma: 100000, vrn: '150000' } };
   const UB = ['ubiequipo', 'ubiequipomodal', 'ubiequipoguardado', 'ubiequipoeditado'];
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = ESC[k]; });

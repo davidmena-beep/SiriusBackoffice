@@ -1,5 +1,7 @@
 // SIRIUS · Armado de la salida en PDF de Vehículos (etapa SV · DEC-117 y DEC-118, provisionales; P-1f · DEC-273: decisión completa, extras de la app y trazabilidad).
 // PE-2b · DEC-310: Equipo y maquinaria con la conexión (equiposCx y contextoEqCx): el mismo armado que Vehículos con el informe y las evidencias del caso.
+// AV-1b (02/12/2026): con una versión que define veh_averias o em_averias con colsT (SQL 135), las averías se leen por su definición (SiriusCxInforme.averiasDef): ctx.aveN
+//   para el PDF (Pieza o zona, Ubicación, Tipo de daño, Profundidad, Gravedad, Superficie y Preexistente) y las «Descartado» no se imprimen. Las versiones anteriores, como antes.
 // EX-0c · DEC-322 · DEC-323 (30/11/2026): tplPublicada copia colsT y filas; con una versión que define veh_extras o em_implementos con colsT, sus filas se leen por la definición
 //   (SiriusCxInforme.grillaDef): ctx.extN y grillas.em_implementosN para el PDF; el total de extras e implementos es la suma de su Valor total. Las versiones anteriores, como antes.
 // Lee todo de SIRIUS_SALIDA_VEH (documentos, reglas, portada, bloques, derivados, alertas, polaridad, generacion) y de los valores
@@ -75,7 +77,7 @@
     if (cs != null && es != null) val.veh_valor_sugerido_total = cs + es;
     if (cs != null && ca) val.veh_diferencia_valor = (cs - ca) / ca * 100;
     if (ea != null && ca) val.veh_extras_sobre_casco = ea / ca * 100;
-    const ctx = { rid, v, T, val, meta, neu, ext: extFinal, extN: IG.extN || null /* EX-0c */, ave, vex, tieneGrilla, caso: caso || v.caso, asegurado: asegurado || '', ov: ov || {} };
+    const ctx = { rid, v, T, val, meta, neu, ext: extFinal, extN: IG.extN || null /* EX-0c */, aveN: IG.aveN || null /* AV-1b */, ave, vex, tieneGrilla, caso: caso || v.caso, asegurado: asegurado || '', ov: ov || {} };
     ctx.res = resultado(ctx); ctx.placa = placaDe(v); ctx.etiqueta = etiqueta(v); ctx.descripcion = descripcion(v);
     return ctx;
   }
@@ -109,7 +111,7 @@
     const LV = riesgosCx(caso), RS = LV.map(x => x.r), k = LV.findIndex(x => x.id === String(ref)), r = k >= 0 ? LV[k].r : null; if (!r) return null;
     const rb = LV[k].rb, rbD = (rb && rb.datos) || {};
     const L = ((X.informes || {})[c.id] || []).filter(i => i && (RS.length < 2 || M.ridDe(i, RS) === String(ref))), inf0 = L[0] || null;
-    const TPv = tplPublicada(inf0, c), dX = defGrillaDe(TPv, 'veh_extras'), R = M.respuestas(L, M.claves(), rb), V = M.valores(R, inf0), G = M.grillas(L, dX ? { veh_extras: dX } : null); /* EX-0c: los extras con la definición de su versión */
+    const TPv = tplPublicada(inf0, c), dX = defGrillaDe(TPv, 'veh_extras'), dAv = defGrillaDe(TPv, 'veh_averias'), R = M.respuestas(L, M.claves(), rb), V = M.valores(R, inf0), G = M.grillas(L, dX || dAv ? Object.assign({}, dX ? { veh_extras: dX } : {}, dAv ? { veh_averias: dAv } : {}) : null); /* EX-0c: los extras con la definición de su versión; AV-1b: también las averías */
     // Visita del vehículo: la de riesgos[].visita o, si no, la última de visitasBase que lo incluye (no cancelada).
     const VB = (Array.isArray(c.visitasBase) ? c.visitasBase : Array.isArray(c.visitas) ? c.visitas : []), rv0 = r.visita && typeof r.visita === 'object' ? r.visita : null;
     const vis = (rv0 && VB.find(x => x && Number(x.n) === Number(rv0.n))) || VB.filter(x => x && !/cancel|reagend/i.test(String(x.estado || '')) && (RS.length < 2 || (x.riesgos || []).map(String).includes(String(ref)))).pop() || rv0 || {};
@@ -227,7 +229,8 @@
     ['em_suma_asegurada', 'em_vrn', 'em_horometro', 'em_horometro_ultimo', 'em_horas_dia', 'em_frecuencia'].forEach(kk => { const n = numE(val0[kk]); if (n != null) val0[kk] = n; });
     { const SFe = window.SiriusFormula; if (SFe && SFe.edad && !vacio(val0.em_fecha_nac_operador)) { const ed = SFe.edad(val0.em_fecha_nac_operador, val0.em_fecha_hora_inspeccion || (inf0 && (inf0.inspeccion || inf0.enviadoEn)) || ''); val0.em_edad_operador = ed == null ? '' : ed; } } /* FO-1 · DEC-333 */
     const comp = filasDe(RV.em_componentes, colsDe('em_componentes')).map(o => ({ componente: String(celdaE(o, ['componente', 'Componente'])), estado: String(celdaE(o, ['estado', 'Estado'])), obs: String(celdaE(o, ['obs', 'Observación', 'observacion'])) })).filter(o => o.componente);
-    const ave = filasDe(RV.em_averias, colsDe('em_averias')).map(o => ({ pieza: String(celdaE(o, ['pieza', 'Pieza'])), tipo: String(celdaE(o, ['tipo', 'Tipo de daño', 'tipoDanio'])), grav: String(celdaE(o, ['grav', 'Gravedad', 'gravedad'])), sup: String(celdaE(o, ['sup', 'Superficie (dm²)', 'superficie'])), desc: String(celdaE(o, ['desc', 'Descripción', 'descripcion'])), foto: String(celdaE(o, ['foto', 'Foto'])), estado: 'aceptada' })).filter(o => o.pieza);
+    const dAe = M.averiasDef ? defGrillaDe(TP, 'em_averias') : null, aveNe = dAe ? M.grillaDef(Array.isArray(RV.em_averias) ? RV.em_averias : [], dAe, 'Inspector') : null; /* AV-1b: con la definición de la base (SQL 135), por sus columnas */
+    const ave = aveNe ? M.averiasDef(aveNe) : filasDe(RV.em_averias, colsDe('em_averias')).map(o => ({ pieza: String(celdaE(o, ['pieza', 'Pieza'])), tipo: String(celdaE(o, ['tipo', 'Tipo de daño', 'tipoDanio'])), grav: String(celdaE(o, ['grav', 'Gravedad', 'gravedad'])), sup: String(celdaE(o, ['sup', 'Superficie (dm²)', 'superficie'])), desc: String(celdaE(o, ['desc', 'Descripción', 'descripcion'])), foto: String(celdaE(o, ['foto', 'Foto'])), estado: 'aceptada' })).filter(o => o.pieza);
     // EX-0c · DEC-322 · DEC-323: con la definición nueva (colsT), los implementos se leen por sus columnas: los del informe; si no hay, los de la solicitud del equipo
     // (datos.grillas.em_implementos.filas) y, si tampoco, los de antes (datos.implementos). El valor de cada uno es su Valor total (0 si no lo tiene).
     const dI = defGrillaDe(TP, 'em_implementos'), implN = dI ? M.grillaDef((Array.isArray(RV.em_implementos) && RV.em_implementos.length ? RV.em_implementos : null) || ((rbD.grillas && rbD.grillas.em_implementos && rbD.grillas.em_implementos.filas) || []).map(o => Object.assign({ origen: 'Solicitud' }, o)), dI, 'Inspector') : null;
@@ -244,14 +247,14 @@
       uso: { uso: V('em_uso'), actividad: V('em_actividad'), horasDia: V('em_horas_dia'), operador: V('em_operador'), pernocta: V('em_pernocta'), vigilancia: V('em_vigilancia') },
       mantenimiento: { bitacora: V('em_bitacora'), preventivo: V('em_preventivo'), frecuencia: V('em_frecuencia'), ultimo: isoDe(val0.em_ultimo_mantenimiento), quien: V('em_mantenimiento_quien'), chequeo: V('em_chequeo_previo') },
       seguridad: { extintor: V('em_extintor'), vigenciaExtintor: isoDe(val0.em_vigencia_extintor), gps: V('em_gps'), proveedor: V('em_gps_proveedor'), alarmaRetroceso: V('em_alarma_retroceso'), rops: V('em_rops') },
-      componentes: comp.reduce((o, x) => Object.assign(o, { [x.componente]: x.estado }), {}), averias: ave.map(a => ({ pieza: a.pieza, tipo: a.tipo, gravedad: a.grav })), implementos: impl.map(x => [x.desc, x.marca, x.serie, x.valor]) };
+      componentes: comp.reduce((o, x) => Object.assign(o, { [x.componente]: x.estado }), {}), averias: ave.filter(a => a.estado !== 'descartada').map(a => ({ pieza: a.pieza, tipo: a.tipo, gravedad: a.grav })) /* AV-1b: una descartada no cuenta */, implementos: impl.map(x => [x.desc, x.marca, x.serie, x.valor]) };
     const IC = {}; Object.keys(val0).forEach(kk => { const x = val0[kk]; if (Array.isArray(x)) return; IC[kk] = { v: x }; });
     /* la modalidad sale de la visita o del canal del informe (el nombre del formulario de Equipo puede decir «Autoinspección») */
     const ciudad = String((vis.lugar && (vis.lugar.ciudad || vis.lugar.canton)) || c.ciudad || '').trim(), autoI = /autoinspecci/i.test(String(vis.modalidad || (inf0 && inf0.canal) || c.modalidad || ''));
     const insp = isoTxt(autoI && inf0 && inf0.enviadoEn ? inf0.enviadoEn : (vis.llegada || vis.inicio || (inf0 && inf0.enviadoEn) || ''));
     const v = { cx: true, caso: c.id, riesgo: String(ref), label: r.label || [q.marca, q.modelo].filter(Boolean).join(' ') || String(ref), placa: '', marca: q.marca, modelo: q.modelo, anio: q.anioFab, tipo: q.tipo, categoria: q.categoria, formulario: PL,
       modalidad: vis.modalidad || (autoI ? 'Autoinspección' : (inf0 && inf0.canal) || c.modalidad || ''), inspector: insN, sucursal: c.sucursal || '', lugar: ciudad, fechaInspeccion: insp,
-      informe: { estado: INF_EQ(inf0 && inf0.estado), inspeccion: insp, carga: isoTxt(inf0 && inf0.enviadoEn), campos: IC, grillas: Object.assign({ em_componentes: comp, em_averias: ave, em_implementos: impl }, implN ? { em_implementosN: implN } : {}) }, eq: q }; /* EX-0c: em_implementosN = la grilla con su definición para el PDF */
+      informe: { estado: INF_EQ(inf0 && inf0.estado), inspeccion: insp, carga: isoTxt(inf0 && inf0.enviadoEn), campos: IC, grillas: Object.assign({ em_componentes: comp, em_averias: ave, em_implementos: impl }, implN ? { em_implementosN: implN } : {}, aveNe ? { em_averiasN: aveNe } : {}) }, eq: q }; /* AV-1b: em_averiasN = la grilla de averías con su definición */ /* EX-0c: em_implementosN = la grilla con su definición para el PDF */
     const ctx = contextoEq(v, String(ref), ov, c.id, asegurado || c.asegurado || ''); if (TP || !ctx.T) ctx.T = T0; /* PE-2c: con la versión publicada, sus definiciones; sin ella, las del prototipo */
     ctx.etiqueta = v.label; ctx.descripcion = [q.tipo, q.anioFab].filter(x => !vacio(x)).join(' · '); ctx.reglasEq = SE && ctx.eqv ? SE.reglas(q, ctx.eqv) : [];
     ctx.ubicacion = RV.em_ubicacion_inspeccion && typeof RV.em_ubicacion_inspeccion === 'object' && Array.isArray(RV.em_ubicacion_inspeccion.punto) ? RV.em_ubicacion_inspeccion : null;
@@ -285,7 +288,7 @@
     Object.assign(val, { em_modalidad_realizada: v.modalidad, em_inspector_ejecuto: v.inspector, em_fecha_hora_inspeccion: inf.inspeccion || v.fechaInspeccion, em_fecha_hora_carga: inf.carga });
     const adj = o.vrnAdj || null, eqv = SE ? SE.valores(v.eq, adj ? { vrn: adj.vrn } : {}) : null;
     const gEq = o.grillas || inf.grillas || {}, aveEq0 = (gEq.em_averias || []).filter(a => a && a.estado !== 'descartada' && a.estado !== 'propuesta'), aveEq = window.SiriusDanos ? window.SiriusDanos.averias(rid, aveEq0) : aveEq0;
-    const ctx = { rid, v, T, val, meta: {}, neu: [], ext: [], ave: aveEq, vex: [], tieneGrilla: { ave: true }, caso: caso || v.caso, asegurado: asegurado || '', ov: o, em: true, eq: v.eq, grillas: gEq, eqv, vrnAdj: adj,
+    const ctx = { rid, v, T, val, meta: {}, neu: [], ext: [], ave: aveEq, aveN: gEq.em_averiasN || null /* AV-1b */, vex: [], tieneGrilla: { ave: true }, caso: caso || v.caso, asegurado: asegurado || '', ov: o, em: true, eq: v.eq, grillas: gEq, eqv, vrnAdj: adj,
       hall: SE && eqv ? SE.hallazgos(v.eq, eqv) : [] };
     ctx.res = resultado(ctx); ctx.placa = ''; ctx.etiqueta = v.label || rid; ctx.descripcion = [v.tipo, v.anio].filter(x => !vacio(x)).join(' · ');
     return ctx;

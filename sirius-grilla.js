@@ -24,6 +24,8 @@
 // EX-3a (01/12/2026): SiriusGrillaCaptura acepta ocultarFoto: no muestra las columnas Foto (veh_extras y em_implementos en el informe: sus fotos van al panel de la sección).
 // EX-4 (02/12/2026): con compacto, Extras e Implementos del informe son una tabla de columnas clave con «Suma» (la columna Sí/No que exime) y lo que respondió la app
 //   (_cliente, fila[n + 2]) y el origen como etiquetas; edición de una fila a la vez debajo («Ver foto ›» con props.onVerFoto, «Quitar», «Listo»); SG.clienteDe(m, fila, por).
+// AV-1b (02/12/2026): con compacto y props.averias, la grilla de averías de la base (SQL 135) como la tabla de extras: columnas clave con insignias de gravedad y estado,
+//   la ubicación bajo la pieza, edición de una fila debajo, «Descartado» atenuado y fuera del conteo por gravedad del pie, «+ Agregar avería» y props.zonas para Pieza o zona.
 // EX-0c · DEC-322 · DEC-323 (30/11/2026): SiriusGrillaCaptura acepta origenFijo (orígenes cuyas filas no se quitan: «Solicitud» en el informe).
 (function () {
   if (window.SiriusGrillaEditor) return;
@@ -424,7 +426,7 @@
     var errDe = function (ri, ci) { var e = VAL.celdas[ri + '-' + ci] || ''; if ((e === 'Obligatorio' || (VAL.faltas && VAL.faltas[ri + '-' + ci])) && !props.obligatorios && !toc[ri + '-' + ci]) return ''; return sol ? may(e) : e; };
     var visibles = 0; V.forEach(function (r, ri) { m.cols.forEach(function (c, ci) { if (errDe(ri, ci)) visibles++; }); });
     var base = { height: 34, padding: '0 8px', border: '1.5px solid var(--input-outlined-border)', borderRadius: 'var(--radius-sm)', background: ro ? 'var(--surface-subtle)' : '#FFFFFF', fontFamily: 'var(--font-brand)', fontSize: 14, color: 'var(--text-strong)', width: '100%', minWidth: 0, boxSizing: 'border-box' }; /* UX-1: el ancho lo da la columna (SG.anchoCol) */
-    var nombreFila = function (r, ri) { var ix = m.cols.findIndex(function (c) { return c.fila; }); return ix >= 0 ? String(r[ix] || 'Fila ' + (ri + 1)) : 'Fila ' + (ri + 1); };
+    var nombreFila = function (r, ri) { var ix = m.cols.findIndex(function (c) { return c.fila; }); if (ix < 0 && props.averias) ix = m.cols.findIndex(function (c) { return /(^|_)pieza$/.test(c.k || ''); }); /* AV-1b: la avería se nombra por su pieza */ return ix >= 0 ? String(r[ix] || 'Fila ' + (ri + 1)) : 'Fila ' + (ri + 1); };
     var celda = function (c, r, ri, ci) { var v = r[ci], id = uid + '-' + ri + '-' + ci, e = errDe(ri, ci), eid = id + '-err', aria = c.l + ' · ' + nombreFila(r, ri);
       if (c.fila) return h('strong', { style: { fontSize: 14, color: 'var(--text-strong)', whiteSpace: 'nowrap' } }, String(v || ''));
       var inv = { 'aria-invalid': e ? 'true' : undefined, 'aria-describedby': e ? eid : undefined, 'aria-required': c.req ? 'true' : undefined }, st = Object.assign({}, base, e ? { borderColor: 'var(--color-danger)' } : {});
@@ -457,6 +459,76 @@
     var cab = function (c, ci) { return h('th', { key: ci, scope: 'col', style: thSt(ci) }, c.l + (c.req && c.t !== 'Cálculo' && !sol ? ' *' : ''), c.t === 'Cálculo' ? h('span', { style: { display: 'block', fontWeight: 400, fontSize: 11 } }, 'Se calcula') : null); };
     var quitar = function (r, ri) { var fo = fijoO.indexOf(String(r[m.cols.length] == null ? '' : r[m.cols.length])) >= 0; return btn('Quitar', 'Quitar la fila ' + (ri + 1), function () { set(V.filter(function (x, j) { return j !== ri; })); }, V.length <= minF || fo, fo ? 'Es una fila de la solicitud: no se quita en el informe' : 'La grilla pide al menos ' + minF + (minF === 1 ? ' fila' : ' filas')); };
     var origenTx = function (r) { return String(r[m.cols.length] || props.origenNuevo || 'Back-office'); };
+    // AV-1b (02/12/2026): con «compacto» y props.averias (veh_averias y em_averias con la definición de la base, SQL 135), la tabla de averías con el patrón de extras:
+    // Pieza o zona (con la ubicación como etiqueta pequeña debajo) · Tipo de daño · Profundidad · Gravedad (insignia: Baja verde, Media ámbar, Alta roja) · Superficie (dm²) ·
+    // Preexistente · Estado (insignia de SIRIUS_CAPTURA.danos.estados). Foto y Observación no son columnas: la foto va al panel de Evidencias al elegir la fila
+    // (props.onElegirFila) y la observación, en la edición. Un clic abre la edición debajo (todas las columnas, la observación, «Ver foto ›», «Quitar» solo en las filas
+    // del Back-office y «Listo»). Las filas «Descartado» quedan atenuadas y no cuentan. Pie: conteo por gravedad de las que no están descartadas.
+    // «+ Agregar avería»: fila del Back-office con estado «Agregado a mano» y Preexistente «Sí». Pieza o zona: las opciones de la versión, filtradas por props.zonas
+    // (zonas del tipo del bien más las interiores) cuando se conocen, con «Otro». Los datos, la validación y los cálculos son los de siempre (SG.validar).
+    if (comp && props.averias) {
+      var nA = m.cols.length, NSd = window.AseguradoraDelSurDesignSystem_4fbf29 || {}, abA = props.__ab, abiertaA = abA[0], setAbA = abA[1];
+      var ixA = function (re, reL) { return m.cols.findIndex(function (c) { return re.test(c.k || '') || reL.test(c.l || ''); }); };
+      var aUb = ixA(/(^|_)ubicacion$/, /^ubicaci/i), aPi = ixA(/(^|_)pieza$/, /^pieza/i), aTi = ixA(/(^|_)tipo$/, /^tipo de da/i), aPr = ixA(/(^|_)profundidad$/, /^profundidad/i), aGr = ixA(/(^|_)gravedad$/, /^gravedad/i);
+      var aSu = ixA(/(^|_)superficie$/, /^superficie/i), aPx = ixA(/(^|_)preexistente$/, /^preexistente/i), aEs = ixA(/(^|_)estado$/, /^estado$/i), aOb = ixA(/(^|_)observacion$/, /^observaci/i), aFo = m.cols.findIndex(function (c) { return c.t === 'Foto'; });
+      var COa = [aPi, aTi, aPr, aGr, aSu, aPx, aEs].filter(function (i) { return i >= 0; }), EDa = m.cols.map(function (c, ci) { return ci; }).filter(function (ci) { return ci !== aOb && (ci !== aFo || !!fotos); });
+      var txA = function (r, i) { return i < 0 || r[i] == null ? '' : String(r[i]).trim(); }, descA = function (r) { return /^descartad/i.test(txA(r, aEs)); };
+      var TONO_E = { Propuesto: 'brand', Confirmado: 'success', Ajustado: 'warning', Descartado: 'neutral', 'Agregado a mano': 'teal' }; ((((window.SIRIUS_CAPTURA || {}).danos) || {}).estados || []).forEach(function (x) { if (x && x.id && x.badge) TONO_E[x.id] = x.badge; });
+      var TONO_G = { Baja: 'success', Media: 'warning', Alta: 'danger' };
+      var bdg = function (t, tone, extra, parte) { var x = Object.assign({ style: { display: 'inline-flex', maxWidth: '100%' } }, extra || {}); return NSd.Badge ? h('span', x, h(NSd.Badge, { tone: tone, style: parte ? { padding: '2px 8px', lineHeight: 1.25 } : {} }, h('span', { style: { whiteSpace: parte ? 'normal' : 'nowrap' } }, t))) : h('span', x, t); }; /* parte: el texto largo («Agregado a mano») se parte en dos líneas */
+      var orgA = function (r) { var t = origenTx(r); return /^back.?office/i.test(t) ? 'Back-office' : t; };
+      var fotoA = function (r) { return (aFo >= 0 && r[aFo] && r[aFo] !== true ? String(r[aFo]) : '') || String(r[nA + 3] || ''); };
+      // Pieza o zona: las opciones de la versión (sin repetir) que están en las zonas conocidas; el valor de la fila se conserva aunque quede fuera.
+      var nrmA = function (s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); };
+      var ZN = Array.isArray(props.zonas) && props.zonas.length ? props.zonas.map(nrmA) : null;
+      var colPi = function (r) { var c = m.cols[aPi], vis = [], v = txA(r, aPi); (c.opts || []).forEach(function (o) { if (vis.indexOf(o) < 0 && (!ZN || ZN.indexOf(nrmA(o)) >= 0 || o === v)) vis.push(o); }); return Object.assign({}, c, { opts: vis }); };
+      var errsA = function (ri) { var L = []; m.cols.forEach(function (c, ci) { var e = errDe(ri, ci); if (e) L.push([ci, e]); }); return L; };
+      var irAa = function (ri, ci) { setAbA(ri); setTimeout(function () { var el = document.getElementById(uid + '-' + ri + '-' + ci); if (el && el.focus) el.focus(); }, 40); };
+      var elegir = function (r) { var fid = fotoA(r); if (fid && props.onElegirFila) props.onElegirFila(fid, true); };
+      var thA = function (t, der, w, extra) { return h('th', { scope: 'col', style: Object.assign({ textAlign: der ? 'right' : 'left', verticalAlign: 'bottom', padding: '10px 4px', fontSize: 13, fontWeight: 700, lineHeight: 1.25, color: 'var(--text-muted)', background: 'var(--surface-subtle)', borderBottom: '1px solid var(--border-subtle)', whiteSpace: 'normal', width: w }, extra || {}) }, t); };
+      var cabA = h('tr', null, COa.map(function (ci, k) { var c = m.cols[ci]; return h(R.Fragment, { key: ci }, thA(c.l, ci === aSu, ci === aSu ? 80 : ci === aGr ? 70 : ci === aPx ? 88 : ci === aEs ? 104 : undefined, k === 0 ? { paddingLeft: 12 } : null)); }));
+      var filasA = []; V.forEach(function (r, ri) {
+        var abi = abiertaA === ri, de = descA(r), errs = abi ? [] : errsA(ri), ub = txA(r, aUb);
+        var stA = function (k, der) { return { padding: k === 0 ? '11px 4px 11px 12px' : '11px 4px', verticalAlign: 'top', fontSize: 14, lineHeight: 1.35, color: de ? 'var(--text-muted)' : 'var(--text-strong)', textAlign: der ? 'right' : 'left', fontVariantNumeric: der ? 'tabular-nums' : undefined, whiteSpace: der ? 'nowrap' : 'normal', borderBottom: abi ? 'none' : '1px solid var(--border-subtle)' }; };
+        var celA = function (ci, k) { var v = txA(r, ci), raya = v === '' ? '—' : v;
+          if (ci === aPi) return h('td', { key: ci, style: stA(0) }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'flex-start' } },
+            h('span', { 'data-grilla-nombre': '', style: { fontWeight: 700, textDecoration: de ? 'line-through' : 'none' } }, v || 'Sin pieza'),
+            ub ? h('span', { 'data-grilla-ubicacion': ub, style: { fontSize: 12, fontWeight: 700, lineHeight: '17px', padding: '0 7px', borderRadius: 999, background: 'var(--surface-subtle, #eef2f6)', color: 'var(--text-muted)' } }, ub) : null,
+            errs.length ? h('button', { type: 'button', id: uid + '-' + ri + '-err', onClick: function (ev) { ev.stopPropagation(); irAa(ri, errs[0][0]); }, style: { border: 'none', background: 'transparent', padding: 0, fontFamily: 'var(--font-brand)', fontSize: 12.5, fontWeight: 700, color: 'var(--color-danger)', cursor: 'pointer', textAlign: 'left' } }, (errs.length === 1 ? '1 dato por corregir: ' : errs.length + ' datos por corregir: ') + m.cols[errs[0][0]].l + ' · ' + errs[0][1]) : null,
+            errs.map(function (x) { return h('span', { key: 'f' + x[0], id: uid + '-' + ri + '-' + x[0], tabIndex: -1, onFocus: function () { irAa(ri, x[0]); }, style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, x[1]); })));
+          if (ci === aGr) return h('td', { key: ci, style: stA(k) }, v ? bdg(v, de ? 'neutral' : TONO_G[v] || 'neutral', { 'data-grilla-gravedad': v }) : '—');
+          if (ci === aEs) return h('td', { key: ci, style: stA(k) }, v ? bdg(v, TONO_E[v] || 'neutral', { 'data-grilla-estado': v }, true) : '—');
+          if (ci === aSu) return h('td', { key: ci, style: stA(k, true) }, v === '' ? '—' : String(v).replace('.', ','));
+          return h('td', { key: ci, style: stA(k) }, raya); };
+        filasA.push(h('tr', { key: ri, 'data-grilla-fila': ri, 'data-grilla-descartada': de ? '1' : '0', 'aria-expanded': abi ? 'true' : 'false', onClick: function () { setAbA(abi ? null : ri); if (!abi) elegir(r); },
+          style: { cursor: 'pointer', background: abi ? '#FFFFFF' : de ? '#f6f8fa' : '#FFFFFF', outline: abi ? '2px solid var(--color-brand, #00A6E6)' : 'none', outlineOffset: -2, opacity: de && !abi ? .62 : 1 } }, COa.map(celA)));
+        if (abi) { var fid = fotoA(r), puedeQ = orgA(r) === 'Back-office', qDis = ro || !puedeQ || V.length <= minF, qWhy = ro ? (props.roWhy || 'Solo lectura') : !puedeQ ? 'Solo se quitan las averías agregadas en el Back-office' : 'La grilla pide al menos ' + minF + (minF === 1 ? ' fila' : ' filas');
+          var campoA = function (ci) { var c = ci === aPi ? colPi(r) : m.cols[ci], w = ci === aOb ? '1 1 100%' : c.t === 'Número' || c.t === 'Sí/No' ? '0 0 120px' : '1 1 160px';
+            return h('div', { key: ci, style: { display: 'flex', flexDirection: 'column', gap: 4, flex: w, minWidth: 0 } }, h('label', { htmlFor: uid + '-' + ri + '-' + ci, style: { fontSize: 13, color: 'var(--text-muted)' } }, c.l + (c.req ? ' *' : '')), celda(c, r, ri, ci)); };
+          var bA = function (t, on2, tipo, dis, why, extra) { var col = tipo === 'prim' ? { background: 'var(--color-brand, #00A6E6)', color: '#FFFFFF', border: '1.5px solid var(--color-brand, #00A6E6)' } : tipo === 'mal' ? { background: '#FFFFFF', color: 'var(--color-danger)', border: '1.5px solid var(--color-danger)' } : { background: '#FFFFFF', color: '#0B5CAD', border: '1.5px solid #0B5CAD' };
+            return h('button', Object.assign({ type: 'button', 'aria-disabled': dis ? 'true' : undefined, title: dis ? why : undefined, onClick: function (ev) { ev.stopPropagation(); if (!dis) on2(); }, style: Object.assign({ minHeight: 38, padding: '0 14px', borderRadius: 10, fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 800, cursor: dis ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap', opacity: dis ? .45 : 1 }, col) }, extra || {}), t); };
+          filasA.push(h('tr', { key: ri + '-e', 'data-grilla-edicion': ri }, h('td', { colSpan: COa.length, style: { padding: '12px 12px 14px', background: '#eef7fd', borderBottom: '1px solid var(--border-subtle)' } },
+            h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12 } },
+              h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '10px 12px', alignItems: 'flex-start' } }, EDa.map(campoA)),
+              aOb >= 0 ? campoA(aOb) : null,
+              h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px 10px' } }, h('span', { 'data-grilla-ref-linea': '', style: { flex: '1 1 220px', fontSize: 13.5, color: 'var(--text-muted)' } }, 'Origen ' + orgA(r) + (de ? ' · descartada: no cuenta en el informe' : '')),
+                bA('Ver foto ›', function () { if (props.onVerFoto) props.onVerFoto(fid, r, ri); }, 'sec', !fid || !props.onVerFoto, 'Esta avería no tiene foto', { 'data-grilla-ver-foto': fid || '' }),
+                bA('Quitar', function () { set(V.filter(function (x, j) { return j !== ri; })); setAbA(null); }, 'mal', qDis, qWhy, { 'aria-label': 'Quitar la avería ' + (txA(r, aPi) || ri + 1), 'data-grilla-quitar': ri }),
+                bA('Listo', function () { setAbA(null); }, 'prim', false, '', { 'data-grilla-listo': ri })))))); } });
+      if (!V.length) filasA.push(h('tr', { key: '_v' }, h('td', { colSpan: COa.length, style: { padding: 12, fontSize: 14, color: 'var(--text-muted)' } }, props.vacioTxt || 'Sin averías registradas.')));
+      var cuentan = V.filter(function (r) { return !descA(r); }), nDes = V.length - cuentan.length, PLG = { Alta: 'Altas', Media: 'Medias', Baja: 'Bajas' };
+      var porG = ['Alta', 'Media', 'Baja'].map(function (g) { var n = cuentan.filter(function (r) { return txA(r, aGr) === g; }).length; return n ? n + ' ' + (n === 1 ? g : PLG[g]) : ''; }).filter(Boolean), sinG = cuentan.filter(function (r) { return ['Alta', 'Media', 'Baja'].indexOf(txA(r, aGr)) < 0; }).length;
+      var pieTx = porG.length || sinG ? porG.concat(sinG ? [sinG + (sinG === 1 ? ' sin gravedad' : ' sin gravedad')] : []).join(' · ') : 'Ninguna avería cuenta';
+      var pieA = h('tr', { 'data-grilla-pie': '' }, h('td', { colSpan: COa.length, style: { padding: '12px 12px', background: 'var(--surface-subtle)' } }, h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: '4px 12px' } },
+        h('span', { 'data-grilla-conteo': pieTx, style: { fontSize: 15, fontWeight: 800, color: 'var(--text-strong)' } }, pieTx), nDes ? h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, nDes === 1 ? '1 descartada no cuenta' : nDes + ' descartadas no cuentan') : null)));
+      var tablaA = h('div', { role: 'region', tabIndex: 0, 'aria-label': (campo.label || 'Averías') + ' · captura', 'data-grilla-compacta': '1', 'data-grilla-averias': '1', style: { overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md, 12px)' } },
+        h('table', { style: { borderCollapse: 'collapse', width: '100%', minWidth: 560 } }, h('thead', null, cabA), h('tbody', null, filasA), h('tfoot', null, pieA)));
+      var llenoA = !!maxF && V.length >= maxF;
+      var pieBA = h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 } },
+        h('span', { role: 'status', 'aria-live': 'polite', style: { fontSize: 13, fontWeight: visibles || VAL.filas ? 700 : 400, color: visibles || VAL.filas ? 'var(--color-danger)' : 'var(--text-muted)' } }, VAL.filas ? VAL.filas : visibles ? visibles + (visibles === 1 ? ' dato por corregir' : ' datos por corregir') : 'Un clic en una avería la edita y muestra su foto en Evidencias.'),
+        !fijas && !ro ? btn('+ Agregar avería', 'Agregar avería (origen Back-office)', function () { var nf = SG.nuevaFila(m); if (aEs >= 0) nf[aEs] = 'Agregado a mano'; if (aPx >= 0) nf[aPx] = 'Sí'; set(V.concat([nf])); setAbA(V.length); setTimeout(function () { var el = document.getElementById(uid + '-' + V.length + '-' + (EDa[0] != null ? EDa[0] : 0)); if (el && el.focus) el.focus(); }, 60); }, llenoA, 'La grilla admite hasta ' + maxF + ' filas') : null);
+      return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 } }, tablaA, pieBA);
+    }
     // EX-4 (02/12/2026): con «compacto» (Extras e Implementos del informe), una tabla de columnas clave —Extra o Descripción · Marca · Modelo (· Serie) · Cant. ·
     // Valor unitario · Valor total · Suma— según la maqueta aprobada. «Suma» es la columna Sí/No que exime («Lo tiene»): encendido = «Sí», apagado = «No» (total 0;
     // la fila queda atenuada con su total tachado). Lo que respondió la app (_cliente, en la fila después del origen: fila[n + 2]) y el origen van como etiquetas
