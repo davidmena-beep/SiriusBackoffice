@@ -4,6 +4,66 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:40 — ENVÍO WS-4 · Modo completar: cabecera fija del panel central sin superponerse y botones de contraer y abrir que funcionan en los dos paneles laterales
+
+Publiqué la versión 505 de SIRIUS. Los archivos subieron en la 504 y esta versión cierra el registro con el tiempo de la etapa.
+
+Las dos fallas venían de causas concretas (sin cambios en la base ni en los datos):
+- el formulario central se desplazaba como un todo y su cabecera quedaba pegada dentro de él: en la base anterior, a 1440×900, subía hasta y=56 por detrás de las franjas (que llegan a y=92); ahora la cabecera está fuera del cuerpo que se desplaza y queda siempre en y=97–144;
+- «‹» de Secciones lanzaba «Maximum call stack size exceeded» (`togSec` se llamaba a sí misma) y el botón de Evidencias no pasaba el valor al panel, por eso ninguno contraía.
+
+### Mapa de impacto
+
+- **`sirius-modo-completar.js` (v1.3):**
+  - `SiriusWsPanel`: una sola función de panel lateral contraíble. Abierto: cabecera fija (título, acciones y botón de ícono) y cuerpo con su desplazamiento. Contraído: franja de 44 px con el botón para abrir, la etiqueta vertical y, si hace falta, algo debajo. El botón es un `<button>` (Enter y espacio) con `aria-label`, `title` y `aria-expanded`; si tenía el foco, el foco pasa al botón nuevo.
+  - `SiriusWsSecciones`: la lista de Secciones con título, avance, «Solo campos por revisar», «Criterio y decisión» y «Ver todas las secciones seguidas»; contraída muestra un punto de estado por sección y un clic lleva a esa sección.
+  - `SiriusWsEvidencias` usa el mismo panel (en lugar de su propio botón «»» / ««»).
+  - CSS del modo: cada panel de la grilla ocupa todo el alto y no se desplaza él mismo; el cuerpo del centro (`[data-ws-cuerpo]`) es el único que se desplaza; sin pie de página. `SiriusWsSecCab` devuelve el cuerpo arriba al cambiar de sección.
+- **`SIRIUS Back-office.dc.html`:**
+  - Secciones usa `SiriusWsSecciones` en el modo y en la vista normal; el cuerpo del formulario va dentro de `[data-ws-cuerpo]` (sin efecto fuera del modo).
+  - `wsVals`: `togSec` usa la función guardada (`togSecBase`) y `togEv` pasa el valor; con anchos chicos (menos de 1024 px en Secciones y de 1280 px en Evidencias) abrir un panel lo abre solo mientras se está en el modo y contraerlo no cambia la elección guardada.
+  - `wsIrPend` desplaza solo el cuerpo (nunca la ventana) y deja el campo bajo la cabecera.
+  - Escena nueva `modocompletarvex`.
+- **`sirius-completar.js`:** el panel «Evidencias de campo» de la vista normal usa `SiriusWsPanel` (mismo botón, franja de 44 px y etiqueta «Evidencias»).
+- **`datos-cx-controleslista.js`:** la base de controleslista también sirve a la escena `modocompletarvex`.
+- **`datos-escenas.js`:** descripción de modocompletar y escena `modocompletarvex`.
+- **`inventario-proyecto.md`:** tamaños, notas y la sección «Cabecera fija del panel central y paneles laterales que se contraen (etapa WS-4)».
+- **No cambian:** la base, las apps y el PDF; `sirius-conexion.js` (70 bytes), `datos-motores-ia.js`, `sirius-controles-lista.js`; `sirius-lectura.js` y `sirius-lectura-worker.js` (no existen).
+
+### Verificación
+
+- **Reproducción antes del cambio** (base de WS-3, 1440×900): formulario a y=56 detrás de las franjas; clic en «Contraer secciones» → error de recursión; «Plegar evidencias» sin efecto.
+- **Panel central (modocompletarvex, «Verificaciones externas», 50068):**
+  - a 1920×870 y 1920×700, 1440×900 y 1280×800: `scrollY` siempre 0, el documento mide lo mismo que la ventana, los tres paneles de y=96 al borde inferior y la cabecera fija en y=97–144 (171 si el título baja de línea); con el cuerpo desplazado hasta el final, en y=10…140 solo hay franjas y cabecera;
+  - al cambiar de sección con el cuerpo desplazado (250 px) vuelve a 0; un `scrollTo(200)` de la ventana no la mueve;
+  - «Ir al siguiente pendiente» (9 pasos seguidos, 1440×900 y 1280×800): cada campo resaltado queda dentro del cuerpo y bajo la cabecera, con el foco en él.
+- **Contraer y abrir** (1440×900 y 1280×800), Secciones y Evidencias con clic, Enter y espacio: Secciones 230→44 px y Evidencias 380→44 px; el centro pasa de 650 a 836, 986 y 1172 px (a 1280: 490, 676, 826 y 1012); el foco queda en el botón nuevo; con las dos contraídas se ven los 12 puntos de Secciones y un clic en «Testigos del tablero» lleva a esa sección con el cuerpo arriba; al recargar la pestaña se recuerda el estado (`siriusInfSecCerr`, `siriusCpEvAb`).
+- **Anchos chicos:** a 1100 px Evidencias empieza contraída y se abre y cierra con su botón; a 960 px lo mismo con Secciones, sin cambiar la elección guardada.
+- **Vista normal** (fuera del modo): Secciones y Evidencias de campo contraen y abren con clic, Enter y espacio; franja de 44 px con puntos y etiqueta; un clic en un punto cambia de sección.
+- **Regresión:**
+  - fuera del modo, antes contra después, texto de la página: 0 diferencias en controleslista, cxinfimpl y cxextrasfotos (Inicial, Informe y «Ver todas»);
+  - dentro del modo: controleslista igual; modocompletar y cxinfimpl solo difieren en el «»» del encabezado de Evidencias, ahora un ícono;
+  - WS-3: «Ir al siguiente pendiente» en el 50087 (equipo) recorre los 11 pendientes; los controles (CT-1: cerrar, abrir el siguiente, falla simulada y reintento, aviso final) igual; EX-4 (extras y fotos) igual;
+  - 0 errores de consola; `node --check` de sirius-modo-completar.js, sirius-completar.js, datos-cx-controleslista.js, datos-escenas.js y del script del Back-office.
+- **Capturas** en `/mnt/user-data/outputs/WS-4/`: 8 imágenes (cabecera fija arriba y desplazada a 1920 px, Secciones contraída con puntos, Evidencias contraída, las dos contraídas, 1280×800, siguiente pendiente a 1440×900 y vista normal).
+
+### Diferencias y pendientes
+
+- El caso 50093 de las capturas es de la base real y no está en la simulada: probé con el 50068, cuya sección «Verificaciones externas» es la equivalente. A 1920×870 esa sección cabe sin desplazar; se desplaza a 1920×700, 1440×900 y 1280×800.
+- Contraída, la etiqueta de Evidencias dice «Evidencias» (antes «Evidencias · N»).
+- Ya ocurría antes de WS-4 y no se tocó: «Ir al siguiente pendiente» visita «Identificación del vehículo» («2 por confirmar») y «Verificaciones externas» («6 sin resultado»), pero no hay un campo marcado que resaltar; deja el cuerpo arriba de esa sección.
+- No verificado: lector de pantalla real, otros navegadores distintos de Chromium y el menú lateral del sistema expandido con los paneles contraídos.
+
+### Escenas
+
+- `modocompletar` (WS-4 en la descripción) y `modocompletarvex` (nueva): caso 50068, «Verificaciones externas».
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 02/12/2026 19:04 · fin 02/12/2026 19:41 · 37 min
+
+---
+
 ## 18/10/2026 · 20:30 — ENVÍO WS-3 · Modo completar: solo la navegación de abajo e «Ir al siguiente pendiente» en el panel central; controles: el último se cierra y queda el aviso final
 
 Publiqué la versión 503 de SIRIUS. Los archivos subieron en la 502 y esta versión cierra el registro con el tiempo de la etapa.

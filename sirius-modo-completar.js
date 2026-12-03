@@ -1,4 +1,8 @@
-// SIRIUS · Modo completar: el informe como área de trabajo (v1.2 · etapa WS-3 · 02/12/2026 · v1.0 en WS-1 · v1.1 en WS-2 · maqueta aprobada por David).
+// SIRIUS · Modo completar: el informe como área de trabajo (v1.3 · etapa WS-4 · 02/12/2026 · v1.0 en WS-1 · v1.1 en WS-2 · v1.2 en WS-3 · maqueta aprobada por David).
+// WS-4: los tres paneles tienen la misma estructura —cabecera fija y cuerpo con su propio desplazamiento— a toda la altura bajo las franjas; en el panel central la cabecera
+// (sección, «sección N de M», «Ir al siguiente pendiente») queda fuera del cuerpo ([data-ws-cuerpo]) y nada pasa por detrás de ella ni de las franjas; el cuerpo vuelve arriba al cambiar
+// de sección. Los dos paneles laterales usan una sola función, SiriusWsPanel (botón de ícono en la cabecera, franja de 44 px con etiqueta vertical al contraerse, foco que no se pierde);
+// SiriusWsSecciones la usa con la lista de secciones y, contraída, con un punto de estado por sección que lleva a ella; SiriusWsEvidencias la usa con las fotos (y la vista normal de Evidencias también).
 // WS-3: el encabezado del panel central («Nombre de la sección completo · sección N de M») ya no lleva «‹ anterior» y «siguiente ›» (queda la navegación de abajo; Alt → y
 // Alt ← siguen) y lleva a la derecha «Ir al siguiente pendiente (Alt ↓)», que sale de la segunda franja (en su lugar, solo los tres pasos, el avance y un ícono ⌨ con los atajos).
 // WS-2: el menú lateral del sistema queda siempre visible (las franjas empiezan a su derecha y siguen su ancho al contraerlo o expandirlo); una sola función
@@ -27,8 +31,13 @@
     'body[data-ws] main{padding:96px 16px 12px!important;gap:12px!important}' +
     'html[data-ws-paso="inf"],body[data-ws][data-ws-paso="inf"]{overflow:hidden}' +
     'body[data-ws] [data-ws-grid]{height:var(--ws-h,calc(100vh - 112px));align-items:stretch!important;gap:16px!important}' +
-    'body[data-ws] [data-ws-grid]>*{min-height:0;height:100%;max-height:none!important;position:relative!important;top:auto!important;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}' +
-    'body[data-ws] #inf-form-sec{padding:0 20px 16px!important;gap:12px!important;min-height:0!important}' +
+    /* WS-4: cada panel de la grilla ocupa todo el alto y no se desplaza él mismo: lo hace su cuerpo, debajo de su cabecera fija */
+    'body[data-ws] footer{display:none!important}' +
+    'body[data-ws] [data-ws-grid]>*{min-height:0;height:100%;max-height:none!important;position:relative!important;top:auto!important;align-self:stretch!important;overflow:hidden;box-sizing:border-box}' +
+    'body[data-ws] [data-ws-grid] [data-ws-panel]{height:100%!important;max-height:none!important}' +
+    'body[data-ws] #inf-form-sec{display:flex!important;flex-direction:column!important;padding:0!important;gap:0!important;min-height:0!important;overflow:hidden!important}' +
+    'body[data-ws] [data-ws-sec-cab-wrap]{position:static!important;flex:0 0 auto;margin:0!important;padding:7px 20px!important;border-radius:12px 12px 0 0}' +
+    'body[data-ws] [data-ws-cuerpo]{display:flex!important;flex-direction:column;gap:12px;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 20px 16px;box-sizing:border-box}' +
     'body[data-ws] [data-cp-sec-nav]{padding-top:12px!important}';
   const btnSt = (prim, dis) => ({ minHeight: 38, padding: '0 16px', borderRadius: 10, border: prim ? '1.5px solid ' + (dis ? '#d5dde7' : 'var(--color-brand, #00A6E6)') : '1.5px solid #0B5CAD', background: prim ? (dis ? '#eef2f6' : 'var(--color-brand, #00A6E6)') : '#FFFFFF', color: prim ? (dis ? 'var(--text-muted)' : '#FFFFFF') : '#0B5CAD', fontFamily: 'var(--font-brand)', fontSize: 14.5, fontWeight: 800, cursor: dis ? 'not-allowed' : 'pointer', whiteSpace: 'nowrap' });
   const kbd = (t) => h('kbd', { 'aria-hidden': 'true', style: { border: '1px solid #b9c7d6', borderRadius: 4, padding: '0 5px', fontSize: 11, lineHeight: '16px', background: '#FFFFFF', color: 'var(--text-muted)', fontFamily: 'var(--font-brand)', fontWeight: 800 } }, t);
@@ -113,12 +122,61 @@
   // Nombre de la sección completo (si no cabe en una línea, baja a la siguiente: nunca se recorta), «sección N de M» y, a la derecha, «Ir al siguiente pendiente (Alt ↓)»;
   // sin pendientes: «Sin pendientes ✓» deshabilitado.
   function SiriusWsSecCab(p) { const n = p.pend || 0;
+    // WS-4: al cambiar de sección el cuerpo del formulario vuelve arriba (la cabecera no se mueve: está fuera del cuerpo).
+    R().useLayoutEffect(() => { const c = document.querySelector('[data-ws-cuerpo]'); if (c) c.scrollTop = 0; }, [p.n, p.titulo]);
     return h('div', { 'data-ws-sec-cab': '', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 12px', minWidth: 0 } },
       h('h2', { 'data-ws-sec-titulo': '', style: { margin: 0, fontSize: 17, fontWeight: 800, lineHeight: 1.25, color: 'var(--text-strong)', minWidth: 0, flex: '0 1 auto', overflowWrap: 'anywhere' } }, p.titulo || ''),
       p.n ? h('span', { style: { fontSize: 14, color: 'var(--text-muted)', whiteSpace: 'nowrap' } }, 'sección ' + p.n + ' de ' + p.m) : null,
       h('span', { style: { flex: '1 1 auto' } }),
       n ? h('button', { type: 'button', 'data-ws-sigpend': String(n), 'aria-keyshortcuts': 'Alt+ArrowDown', onClick: () => p.onSigPend && p.onSigPend(), title: 'Lleva al siguiente campo obligatorio vacío o por confirmar (Alt ↓)', style: { display: 'inline-flex', alignItems: 'center', gap: 8, height: 32, padding: '0 12px', flex: 'none', border: '1.5px solid #0B5CAD', borderRadius: 8, background: '#FFFFFF', color: '#0B5CAD', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 800, cursor: 'pointer', whiteSpace: 'nowrap' } }, 'Ir al siguiente pendiente', kbd('Alt ↓'))
         : h('button', { type: 'button', 'data-ws-sigpend': '0', disabled: true, 'aria-disabled': 'true', title: 'No quedan campos obligatorios vacíos ni por confirmar', style: { display: 'inline-flex', alignItems: 'center', height: 32, padding: '0 12px', flex: 'none', border: '1.5px solid var(--border-subtle)', borderRadius: 8, background: '#F4F6F9', color: 'var(--color-success, #1f7a5c)', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 800, cursor: 'not-allowed', whiteSpace: 'nowrap' } }, 'Sin pendientes ✓')); }
+
+  // ---------- Panel lateral contraíble (una sola función para Secciones y Evidencias) ----------
+  // Abierto: cabecera fija (título, acciones y botón de ícono para contraer) y cuerpo con su propio desplazamiento. Contraído: franja de 44 px con el botón para abrir, la etiqueta vertical
+  // y, si hace falta, algo más debajo (los puntos de estado de Secciones). El botón es un <button> (Enter y espacio), con texto para el lector de pantalla y descripción al pasar el cursor;
+  // si tenía el foco al contraer o abrir, el foco pasa al botón nuevo.
+  if (!document.getElementById('ws-panel-css')) { const st0 = document.createElement('style'); st0.id = 'ws-panel-css'; st0.textContent = '[data-ws-panel] button:focus-visible,[data-ws-panel] input:focus-visible{outline:2px solid var(--color-brand,#00A6E6);outline-offset:2px}'; document.head.appendChild(st0); }
+  const chev = (izq) => h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }, h('path', { d: izq ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6' }));
+  function SiriusWsPanel(p) { const ab = p.abierto !== false, lado = p.lado === 'izq' ? 'izq' : 'der', nom = String(p.nombre || ''), nl = nom.toLowerCase(), tag = p.tag || 'aside', foco = R().useRef(false), bt = R().useRef(null);
+    R().useLayoutEffect(() => { if (foco.current) { foco.current = false; if (bt.current) try { bt.current.focus({ preventScroll: true }); } catch (e) { /* nada */ } } }, [ab]);
+    const alt = () => { foco.current = true; setTimeout(() => { foco.current = false; }, 500); if (p.onToggle) p.onToggle(!ab); };
+    /* Contraer: Secciones «‹» y Evidencias «›»; abrir: al revés */
+    const boton = h('button', { ref: bt, type: 'button', 'data-ws-toggle': ab ? 'contraer' : 'abrir', onClick: alt, 'aria-expanded': ab ? 'true' : 'false', 'aria-controls': p.idCuerpo || undefined, 'aria-label': (ab ? 'Contraer ' : 'Mostrar ') + nl, title: (ab ? 'Contraer ' : 'Mostrar ') + nl,
+      style: { width: 32, height: 32, flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm, 8px)', background: '#FFFFFF', cursor: 'pointer', color: 'var(--text-strong)' } }, chev(lado === 'izq' ? ab : !ab));
+    const base = { boxSizing: 'border-box', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md, 12px)', background: '#FFFFFF', minWidth: 0 };
+    if (!ab) return h(tag, Object.assign({ 'aria-label': p.ariaLabel || nom, 'data-ws-panel': nl, 'data-ws-panel-estado': 'cerrado' }, p.datosCerrado || {}, { style: Object.assign({}, base, { height: '100%', minHeight: 160, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '10px 0', overflow: 'hidden' }) }), boton,
+      h('span', { 'aria-hidden': 'true', style: { flex: '0 0 auto', writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: 13, fontWeight: 700, color: 'var(--text-muted)', whiteSpace: 'nowrap' } }, p.etiqueta || nom),
+      p.cerrado ? h('div', { 'data-ws-panel-cerrado': '', style: { flex: '1 1 auto', minHeight: 0, width: '100%', overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', alignItems: 'center' } }, p.cerrado) : null);
+    return h(tag, Object.assign({ 'aria-label': p.ariaLabel || nom, 'data-ws-panel': nl, 'data-ws-panel-estado': 'abierto' }, p.datos || {}, { style: Object.assign({}, base, { height: '100%', maxHeight: p.maxH || 'none', display: 'flex', flexDirection: 'column', overflow: 'hidden' }) }),
+      h('div', Object.assign({ 'data-ws-panel-cab': '' }, p.datosCab || {}, { style: Object.assign({ flex: '0 0 auto', display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 12px 10px 16px', borderBottom: '1px solid var(--border-subtle)', background: '#FFFFFF' }, p.estiloCab || {}) }),
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } }, h('div', { style: { flex: '1 1 auto', minWidth: 0, display: 'flex', alignItems: 'center', gap: 10 } }, p.cab), p.acciones || null, boton), p.cabExtra || null),
+      h('div', Object.assign({ id: p.idCuerpo || undefined, 'data-ws-panel-cuerpo': '' }, p.datosCuerpo || {}, { style: Object.assign({ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }, p.estiloCuerpo || {}) }), p.children)); }
+
+  // ---------- Secciones ----------
+  function SiriusWsSecciones(p) { const S = p.secs || [], ab = p.abierto !== false, solo = String(p.solo) === 'true', I = p.idx || {};
+    const cabTit = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, h('span', { style: { fontSize: 15, fontWeight: 700, color: 'var(--text-strong)' } }, 'Secciones'), h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, p.avance || ''));
+    const cabExtra = h(R().Fragment, null,
+      h('div', { 'aria-hidden': 'true', style: { height: 6, borderRadius: 'var(--radius-pill, 999px)', background: 'var(--neutral-200)', overflow: 'hidden' } }, h('div', { style: { height: '100%', width: p.pct || '0%', background: 'var(--color-brand)' } })),
+      h('button', { type: 'button', role: 'switch', 'aria-checked': solo ? 'true' : 'false', onClick: () => p.onSolo && p.onSolo(), style: { display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 600, color: 'var(--text-strong)', textAlign: 'left' } },
+        h('span', { 'aria-hidden': 'true', style: { position: 'relative', flex: '0 0 auto', width: 36, height: 20, borderRadius: 'var(--radius-pill, 999px)', background: solo ? 'var(--color-brand)' : 'var(--neutral-300)' } }, h('span', { style: { position: 'absolute', top: 2, left: solo ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: '#FFFFFF' } })), 'Solo campos por revisar'));
+    // Contraída: un punto de estado por sección; un clic lleva a esa sección.
+    const puntos = h('ol', { 'data-ws-puntos': '', style: { listStyle: 'none', margin: 0, padding: '2px 0 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 } }, S.map((sx, i) => { const cur = sx.cur === 'true', et = (sx.label || '') + (sx.status ? ' · ' + sx.status : '');
+      return h('li', { key: sx.secId || i }, h('button', { type: 'button', 'data-cp-idx-sec': sx.secId, 'data-ws-punto': sx.secId, 'aria-current': sx.cur, 'aria-label': et, title: et, onClick: () => sx.pick && sx.pick(),
+        style: { width: 26, height: 26, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 'none', borderRadius: '50%', background: cur ? 'var(--color-brand-wash, #E6F6FD)' : 'transparent', cursor: 'pointer' } },
+        h('span', { 'aria-hidden': 'true', 'data-cp-dot': '', style: { width: 12, height: 12, borderRadius: '50%', background: sx.color, boxShadow: cur ? '0 0 0 2px var(--color-brand, #00A6E6)' : 'none' } }))); }));
+    const lista = h('ol', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 2 } }, S.map((sx, i) => h('li', { key: sx.secId || i },
+      h('button', { type: 'button', 'aria-current': sx.cur, 'data-cp-idx-sec': sx.secId, onClick: () => sx.pick && sx.pick(), style: { width: '100%', display: 'flex', alignItems: 'flex-start', gap: 8, padding: '7px 8px', border: 'none', borderRadius: 'var(--radius-sm, 8px)', background: sx.bg, cursor: 'pointer', fontFamily: 'var(--font-brand)', textAlign: 'left' } },
+        sx.icono ? h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: sx.color, strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', style: { flex: '0 0 auto', marginTop: 2 } }, h('path', { d: sx.d })) : null,
+        sx.dot ? h('span', { 'aria-hidden': 'true', 'data-cp-dot': '', style: { flex: '0 0 auto', width: 10, height: 10, marginTop: 5, borderRadius: '50%', background: sx.color } }) : null,
+        h('span', { style: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 } }, h('span', { style: { fontSize: 14, fontWeight: 600, lineHeight: 1.35, color: 'var(--text-strong)' } }, sx.label), h('span', { style: { fontSize: 12, lineHeight: 1.35, color: sx.scolor } }, sx.status),
+          sx.dot ? h('span', { 'data-cp-idx-fotos': '', style: { fontSize: 12, lineHeight: 1.35, color: 'var(--text-muted)', whiteSpace: 'nowrap' } }, sx.fotosTxt) : null)))));
+    const dec = I.show ? h('button', { type: 'button', 'data-cp-idx-dec': '', onClick: () => I.ir && I.ir(), style: { width: '100%', display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, padding: '9px 10px', border: '1.5px solid ' + I.bd, borderRadius: 'var(--radius-sm, 8px)', background: I.bg, cursor: 'pointer', fontFamily: 'var(--font-brand)', textAlign: 'left' } },
+      h('span', { 'aria-hidden': 'true', style: { width: 9, height: 9, flex: '0 0 auto', borderRadius: '50%', background: I.dot } }), h('span', { style: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 } }, h('span', { style: { fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, 'Criterio y decisión'), h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, I.estado))) : null;
+    const todas = p.verTodasShow ? h('label', { 'data-cp-ver-todas': '', style: { display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, paddingTop: 10, borderTop: '1px solid var(--border-subtle)', fontSize: 14, fontWeight: 600, color: 'var(--text-strong)', cursor: 'pointer' } },
+      h('input', { type: 'checkbox', checked: !!p.verTodasChk, onChange: () => p.onVerTodas && p.onVerTodas(), style: { width: 18, height: 18, margin: 0, accentColor: 'var(--color-brand)' } }), 'Ver todas las secciones seguidas') : null;
+    return h(SiriusWsPanel, { tag: 'nav', lado: 'izq', nombre: 'Secciones', ariaLabel: 'Secciones del informe', etiqueta: 'Secciones', abierto: ab, onToggle: p.onToggle, maxH: p.maxH, cab: cabTit, cabExtra, cerrado: puntos,
+      datos: { 'data-inf-secciones': 'abierto' }, datosCerrado: { 'data-inf-secciones': 'cerrado' }, datosCab: { 'data-inf-sec-cab': '' }, datosCuerpo: { 'data-inf-sec-lista': '' }, estiloCab: { padding: '16px 12px 10px 16px' }, estiloCuerpo: { padding: '8px 16px 16px', display: 'flex', flexDirection: 'column' } },
+      lista, dec, todas); }
 
   // ---------- Evidencias ----------
   function SiriusWsEvidencias(p) { const S = SE(), st = R().useState(0), set = st[1]; R().useEffect(() => S && S.on ? S.on(() => set((x) => x + 1)) : undefined, []);
@@ -134,9 +192,7 @@
     // F: la foto en pantalla completa (no mientras se escribe).
     R().useEffect(() => { const k = (e) => { if (e.ctrlKey || e.metaKey || e.altKey || escribiendo(e.target) || hayDialogo()) return; if ((e.key === 'f' || e.key === 'F') && curOk && S) { e.preventDefault(); S.abrir(p.caso, curOk, ids.length ? ids : [curOk]); } };
       document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); });
-    if (p.abierto === false) return h('aside', { 'aria-label': 'Evidencias', 'data-ws-ev': 'cerrado', style: { height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, padding: '10px 0', border: '1px solid var(--border-subtle)', borderRadius: 12, background: '#FFFFFF' } },
-      h('button', { type: 'button', onClick: p.onToggle, 'aria-expanded': 'false', 'aria-label': 'Mostrar evidencias', title: 'Mostrar evidencias', style: { width: 32, height: 32, border: '1px solid var(--border-default)', borderRadius: 8, background: '#FFFFFF', cursor: 'pointer', fontSize: 16 } }, '«'),
-      h('span', { style: { writingMode: 'vertical-rl', transform: 'rotate(180deg)', fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, 'Evidencias · ' + L.length));
+    if (p.abierto === false) return h(SiriusWsPanel, { lado: 'der', nombre: 'Evidencias', etiqueta: 'Evidencias', abierto: false, onToggle: p.onToggle, datosCerrado: { 'data-ws-ev': 'cerrado' } });
     // Cada miniatura abre el visor a pantalla completa con anterior y siguiente dentro de su grupo (la sección), y deja esa foto como la grande.
     const e0 = by[curOk] || null, mini = (e, on, grupo) => h('button', { key: e.id, type: 'button', 'data-ws-mini': e.id, 'aria-pressed': on ? 'true' : 'false', 'aria-label': 'Abrir en pantalla completa · ' + (e.pasoNombre || e.paso), title: (e.pasoNombre || e.paso) + ' · pantalla completa', onClick: () => { setCur(e.id); if (S) S.abrir(p.caso, e.id, grupo && grupo.length ? grupo : [e.id]); },
         style: { position: 'relative', padding: 0, border: on ? '3px solid var(--color-brand, #00A6E6)' : '1px solid var(--border-subtle)', borderRadius: 8, overflow: 'hidden', aspectRatio: '4 / 3', background: '#dfe7ef', cursor: 'zoom-in' } }, S ? S.imagen(e, false) : null);
@@ -149,15 +205,13 @@
         h('button', { type: 'button', 'data-ws-completa': '', 'aria-keyshortcuts': 'F', onClick: () => S && S.abrir(p.caso, e0.id, ids.length ? ids : [e0.id]), title: 'Pantalla completa (F)', style: { flex: 'none', height: 28, padding: '0 10px', border: 'none', borderRadius: 999, background: '#FFFFFF', color: 'var(--text-strong)', fontFamily: 'var(--font-brand)', fontSize: 12.5, fontWeight: 800, cursor: 'pointer' } }, '⤢ Pantalla completa'))) : h('div', { style: { padding: 16, borderRadius: 12, background: 'var(--surface-subtle, #f6f8fb)', fontSize: 14, color: 'var(--text-muted)' } }, 'El caso no tiene fotos.');
     const tira = ids.length ? h('div', { 'data-ws-tira': '', style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 } }, ids.map((id) => mini(by[id], id === curOk, ids))) : h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'Esta sección no tiene fotos de la plantilla.');
     const todas = (p.secciones || []).map((sx) => { const F = (sx.ids || []).filter((id) => by[id]); return F.length ? h('div', { key: sx.id, style: { display: 'flex', flexDirection: 'column', gap: 6 } }, h('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, h('span', null, sx.label), h('span', null, String(F.length))), h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 } }, F.map((id) => mini(by[id], id === curOk, F)))) : null; }).filter(Boolean);
-    return h('aside', { 'aria-label': 'Evidencias', 'data-ws-ev': 'abierto', style: { height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', border: '1px solid var(--border-subtle)', borderRadius: 12, background: '#FFFFFF', minWidth: 0 } },
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px 10px 16px', borderBottom: '1px solid var(--border-subtle)', flex: 'none' } },
-        h('h2', { style: { margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--text-strong)' } }, 'Evidencias'), h('span', { style: { fontSize: 14, color: 'var(--text-muted)' } }, String(L.length)), h('span', { style: { flex: '1 1 auto' } }),
-        h('div', { role: 'group', 'aria-label': 'Qué evidencias ver', style: { display: 'flex', border: '1px solid var(--border-default)', borderRadius: 8, overflow: 'hidden' } }, seg('sec', 'Esta sección'), seg('todas', 'Todas')),
-        h('button', { type: 'button', onClick: p.onToggle, 'aria-expanded': 'true', 'aria-label': 'Contraer evidencias', title: 'Contraer evidencias', style: { width: 30, height: 30, border: 'none', borderRadius: 8, background: 'transparent', cursor: 'pointer', fontSize: 16, color: 'var(--text-muted)' } }, '»')),
-      h('div', { style: { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 12, padding: 16 } },
-        grande, vista === 'sec' ? tira : null,
-        h('span', { style: { fontSize: 13, lineHeight: 1.4, color: 'var(--text-muted)' } }, 'La foto sigue al campo o a la fila elegida. «📌 Fijar» la deja quieta mientras completas otros campos. Toca cualquier foto para verla en pantalla completa.'),
-        vista === 'todas' ? (todas.length ? todas : h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'Sin fotos por sección.')) : null)); }
+    return h(SiriusWsPanel, { lado: 'der', nombre: 'Evidencias', abierto: true, onToggle: p.onToggle, datos: { 'data-ws-ev': 'abierto' },
+      cab: h(R().Fragment, null, h('h2', { style: { margin: 0, fontSize: 17, fontWeight: 800, color: 'var(--text-strong)' } }, 'Evidencias'), h('span', { style: { fontSize: 14, color: 'var(--text-muted)' } }, String(L.length)), h('span', { style: { flex: '1 1 auto' } })),
+      acciones: h('div', { role: 'group', 'aria-label': 'Qué evidencias ver', style: { display: 'flex', border: '1px solid var(--border-default)', borderRadius: 8, overflow: 'hidden' } }, seg('sec', 'Esta sección'), seg('todas', 'Todas')),
+      estiloCab: { padding: '10px 12px 10px 16px' }, estiloCuerpo: { display: 'flex', flexDirection: 'column', gap: 12, padding: 16 } },
+      grande, vista === 'sec' ? tira : null,
+      h('span', { style: { fontSize: 13, lineHeight: 1.4, color: 'var(--text-muted)' } }, 'La foto sigue al campo o a la fila elegida. «📌 Fijar» la deja quieta mientras completas otros campos. Toca cualquier foto para verla en pantalla completa.'),
+      vista === 'todas' ? (todas.length ? todas : h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'Sin fotos por sección.')) : null); }
 
-  window.SiriusWsModo = SiriusWsModo; window.SiriusWsFranjas = SiriusWsFranjas; window.SiriusWsPlantilla = SiriusWsPlantilla; window.SiriusWsSecCab = SiriusWsSecCab; window.SiriusWsEvidencias = SiriusWsEvidencias;
+  window.SiriusWsModo = SiriusWsModo; window.SiriusWsFranjas = SiriusWsFranjas; window.SiriusWsPlantilla = SiriusWsPlantilla; window.SiriusWsSecCab = SiriusWsSecCab; window.SiriusWsPanel = SiriusWsPanel; window.SiriusWsSecciones = SiriusWsSecciones; window.SiriusWsEvidencias = SiriusWsEvidencias;
 })();
