@@ -1,17 +1,19 @@
-// SIRIUS · Valores de un catálogo vinculado (v1.0 · provisional · etapa CAT-1b · 03/12/2026).
+// SIRIUS · Valores de un catálogo vinculado (v1.1 · provisional · etapa AV-2 · 04/12/2026; v1.0: etapa CAT-1b · 03/12/2026).
 // Una sola función, catalogoValores(id), con la misma regla que catalogo_valores(id) de la base (SQL 138): toda lista de un campo («catalogo») o de una
 // columna de grilla («Catálogo maestro» con «cat») sale de aquí: informe del Back-office, Nueva solicitud y su Excel, Formularios y su vista previa.
 // Si el catálogo viene vacío, quien la usa toma las opciones propias del campo (opcionesDe(id, propias)).
 //   · Textos de SIRIUS_CATALOGOS_MAESTROS: tiposVehiculo, clasesVehiculo, combustibles, usosVehiculo, usosEquipo (nuevos, SQL 138), colores y paises.
 //   · SIRIUS_CATALOGOS (en el prototipo, SIRIUS_EJEMPLO.catalogos): sucursales y motivosNoAsegurable.
-//   · zonas: tabla de cantones (SIRIUS_GEOGRAFIA.ciudades, los ACTIVO). · eqcat y eqtipos: SIRIUS_EQUIPOS.categorias. · ciiu: SIRIUS_CATALOGO_CIIU, «código · descripción».
+//   · zonas: tabla de cantones (SIRIUS_GEOGRAFIA.ciudades, los ACTIVO) con su nombre común («buscador»: Quito, Guayaquil, Puerto Quito); sin él, el oficial (UI-2 · SQL 138d). · eqcat y eqtipos: SIRIUS_EQUIPOS.categorias. · ciiu: SIRIUS_CATALOGO_CIIU, «código · descripción».
 //   · tiposBien: tipos de vehículo de SIRIUS_SILUETAS. · inspectores: usuarios activos con el rol Inspector (de la base con la conexión; si no, SIRIUS_USUARIOS).
 //   · piezasVehiculo y piezasEquipo: zonas de las siluetas del grupo + piezas interiores. · tiposDano: SIRIUS_CAPTURA.danos.tipos.
+//   · AV-2 · SQL 140: piezasExtVehiculo, piezasIntVehiculo, piezasExtEquipo y piezasIntEquipo (textos editables, grupo «Averías»): las piezas de las averías según la ubicación. Una columna de grilla
+//     con catPor { col, valores: { Externa: id, Interna: id } } toma sus opciones de valores[valor de la columna col] y, sin valor en esa columna, de «cat» (catsDeColumna(c) los lista todos).
 //   · Los de antes siguen igual: marcas, modelos, versiones, licencias, wmi, extras, marcasMaquinaria, modelosMaquinaria, provincias, coberturas, piezas, danos, gravedad, verif.
 // usos(id) lee SIRIUS_FORMULARIOS (versión vigente de cada formulario): los campos y columnas vinculados a ese catálogo («En qué campos se usa» de Catálogos).
 (function () {
   'use strict';
-  const W = window; if (W.SiriusCatalogoValores && W.SiriusCatalogoValores.__v >= 1) return;
+  const W = window; if (W.SiriusCatalogoValores && W.SiriusCatalogoValores.__v >= 2) return;
   const CM = () => W.SIRIUS_CATALOGOS_MAESTROS || {}, K = () => ((W.SIRIUS_EJEMPLO || {}).catalogos) || {};
   const nz = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
   const txt = (x) => typeof x === 'string' ? x : (x && x.estado !== 'Inactivo' && (x.nombre || x.n)) || '';
@@ -34,6 +36,10 @@
     { id: 'extras', nombre: 'Extras de vehículo', grupo: 'Vehículos', admin: 'extras', fuente: 'Catálogos maestros · extras' },
     { id: 'tiposBien', nombre: 'Tipos de bien (siluetas)', grupo: 'Vehículos', admin: 'siluetas', fuente: 'Siluetas y zonas · tipos de vehículo' },
     { id: 'piezasVehiculo', nombre: 'Piezas del vehículo', grupo: 'Vehículos', admin: 'siluetas', fuente: 'Siluetas y zonas · zonas de los vehículos y piezas interiores' },
+    { id: 'piezasExtVehiculo', nombre: 'Piezas externas de vehículo', grupo: 'Averías', admin: 'piezaextveh', nuevo: true, fuente: 'Catálogos maestros · piezasExtVehiculo' },
+    { id: 'piezasIntVehiculo', nombre: 'Piezas internas de vehículo', grupo: 'Averías', admin: 'piezaintveh', nuevo: true, fuente: 'Catálogos maestros · piezasIntVehiculo' },
+    { id: 'piezasExtEquipo', nombre: 'Piezas externas de equipo', grupo: 'Averías', admin: 'piezaexteq', nuevo: true, fuente: 'Catálogos maestros · piezasExtEquipo' },
+    { id: 'piezasIntEquipo', nombre: 'Piezas internas de equipo', grupo: 'Averías', admin: 'piezainteq', nuevo: true, fuente: 'Catálogos maestros · piezasIntEquipo' },
     { id: 'tiposDano', nombre: 'Tipos de daño (captura)', grupo: 'Vehículos', admin: null, fuente: 'Captura de daños · tipos' },
     { id: 'usosEquipo', nombre: 'Usos del equipo', grupo: 'Equipo y maquinaria', admin: 'usoeq', nuevo: true, fuente: 'Catálogos maestros · usosEquipo' },
     { id: 'eqcat', nombre: 'Categorías de equipo', grupo: 'Equipo y maquinaria', admin: 'eqcat', fuente: 'Equipos · categorías' },
@@ -66,7 +72,7 @@
   function inspectores() { return uniq(usuarios().filter((u) => u && u.nombre && /^activ/i.test(String(u.estado || '')) && [].concat(u.roles || [], u.rol ? [u.rol] : []).some((r) => r === 'Inspector')).map((u) => String(u.nombre))); }
   function ciiu() { const Z = W.SIRIUS_CATALOGO_CIIU || {}, L = [].concat((Z.actividades || []), (Z.subclases || [])).filter((a) => a && a.codigo && a.estado !== 'Inactivo');
     return L.sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))).map((a) => a.codigo + ' · ' + a.descripcion); }
-  function zonas() { const G = W.SIRIUS_GEOGRAFIA; if (G && Array.isArray(G.ciudades) && G.ciudades.length) return uniq(G.ciudades.filter((c) => c && c.nombre && (!c.estado || /^activ/i.test(c.estado))).map((c) => c.nombre));
+  function zonas() { const G = W.SIRIUS_GEOGRAFIA; if (G && Array.isArray(G.ciudades) && G.ciudades.length) return uniq(G.ciudades.filter((c) => c && (c.buscador || c.nombre) && (!c.estado || /^activ/i.test(c.estado))).map((c) => String(c.buscador || c.nombre).trim())); /* UI-2 · SQL 138d: el nombre común (buscador); sin él, el oficial */
     const Zs = W.SiriusZonas; return Zs && Zs.ciudades ? uniq(Zs.ciudades().map((c) => typeof c === 'string' ? c : (c && (c.nombre || c.ciudad)) || '').filter(Boolean)) : []; }
   // catalogoValores(id, padre): los valores vigentes del catálogo, en su orden. Con padre, solo los del valor elegido en el campo del que depende.
   function catalogoValores(id, padre) { const M = CM().marcas || [], tiene = padre != null && padre !== '', i = ALIAS[id] || id;
@@ -74,7 +80,7 @@
       case 'marcas': return M.map((m) => m.marca);
       case 'modelos': return [].concat(...M.filter((m) => !tiene || nz(m.marca) === nz(padre)).map((m) => [].concat(...(m.modelos || []).map(modTxt))));
       case 'versiones': { const out = []; M.forEach((m) => (m.modelos || []).forEach((o) => { if (!tiene || modTxt(o).some((t) => nz(t) === nz(padre))) (o.versiones || []).forEach((v) => { if (!out.includes(v)) out.push(v); }); })); return out; }
-      case 'tiposVehiculo': case 'clasesVehiculo': case 'combustibles': case 'usosVehiculo': case 'usosEquipo': case 'colores': case 'paises': return textos(CM()[i]);
+      case 'piezasExtVehiculo': case 'piezasIntVehiculo': case 'piezasExtEquipo': case 'piezasIntEquipo': case 'tiposVehiculo': case 'clasesVehiculo': case 'combustibles': case 'usosVehiculo': case 'usosEquipo': case 'colores': case 'paises': return textos(CM()[i]);
       case 'extras': return textos(CM().extras);
       case 'licencias': return (CM().licencias || []).filter((l) => l && l.estado !== 'Inactivo').map((l) => l.codigo);
       case 'wmi': return (CM().wmi || []).map((x) => x.wmi);
@@ -108,14 +114,16 @@
     const E = W.SIRIUS_EJEMPLO || {}, P = E.plantillas || {}; Object.keys(P).forEach((k) => { const T = P[k], m = / v(\d+)$/.exec(k); if (!T || !T.campos) return; if (E.plantillaVigente && T.nombre && E.plantillaVigente(T.nombre) && E.plantillaVigente(T.nombre) !== k) return;
       const SEC = {}; (T.secciones || []).forEach((s) => { SEC[s[0]] = s[1]; }); Object.keys(T.campos).forEach((sid) => (T.campos[sid] || []).forEach((f) => out.push({ fid: k, formulario: T.nombre || k.replace(/ v\d+$/, ''), version: m ? Number(m[1]) : 1, seccion: SEC[sid] || sid, sid, f: { k: f.k, l: f.l, t: f.t, catalogo: catDeCampo(f), colsT: f.colsT || null } }))); });
     return out; }
+  // AV-2: todos los catálogos de una columna de grilla: «cat» y, si depende de otra columna (catPor), el de cada valor de esa columna.
+  function catsDeColumna(c) { const o = []; if (!c) return o; if (c.cat) o.push(c.cat); const p = c.catPor; if (p && p.valores) Object.keys(p.valores).forEach((k) => { if (p.valores[k] && o.indexOf(p.valores[k]) < 0) o.push(p.valores[k]); }); return o; }
   function usos(id) { const i = ALIAS[id] || id, out = []; camposVigentes().forEach((x) => { const f = x.f;
       if (f.catalogo && (ALIAS[f.catalogo] || f.catalogo) === i) out.push({ formulario: x.formulario, fid: x.fid, version: x.version, seccion: x.seccion, sid: x.sid, campo: f.l, clave: f.k, columna: '', colClave: '', catalogo: i });
-      (Array.isArray(f.colsT) ? f.colsT : []).forEach((c) => { if (c && c.t === 'Catálogo maestro' && c.cat && (ALIAS[c.cat] || c.cat) === i) out.push({ formulario: x.formulario, fid: x.fid, version: x.version, seccion: x.seccion, sid: x.sid, campo: f.l, clave: f.k, columna: c.l, colClave: c.k, catalogo: i }); }); });
+      (Array.isArray(f.colsT) ? f.colsT : []).forEach((c) => { if (c && c.t === 'Catálogo maestro' && catsDeColumna(c).some((x) => (ALIAS[x] || x) === i)) out.push({ formulario: x.formulario, fid: x.fid, version: x.version, seccion: x.seccion, sid: x.sid, campo: f.l, clave: f.k, columna: c.l, colClave: c.k, catalogo: i, segun: c.catPor && c.catPor.col ? ((f.colsT.find((y) => y && y.k === c.catPor.col) || {}).l || c.catPor.col) : '' }); }); });
     return out; }
   // Los de un catálogo de Administración › Catálogos (admin): todos los ids que administra.
   function usosAdmin(admin) { return [].concat(...CATS.filter((c) => c.admin === admin).map((c) => usos(c.id))); }
   function idsDeAdmin(admin) { return CATS.filter((c) => c.admin === admin).map((c) => c.id); }
-  function texto(u) { return u.formulario + ' v' + u.version + ' › ' + u.seccion + ' › ' + u.campo + (u.columna ? ' › columna «' + u.columna + '»' : ''); }
-  W.SiriusCatalogoValores = { __v: 1, catalogoValores, opcionesDe, nombre, lista, def, usos, usosAdmin, idsDeAdmin, texto, nz, INTERIORES };
+  function texto(u) { return u.formulario + ' v' + u.version + ' › ' + u.seccion + ' › ' + u.campo + (u.columna ? ' › columna «' + u.columna + '»' + (u.segun ? ' (según ' + u.segun + ')' : '') : ''); }
+  W.SiriusCatalogoValores = { __v: 2, catalogoValores, catsDeColumna, opcionesDe, nombre, lista, def, usos, usosAdmin, idsDeAdmin, texto, nz, INTERIORES };
   W.catalogoValores = catalogoValores;
 })();

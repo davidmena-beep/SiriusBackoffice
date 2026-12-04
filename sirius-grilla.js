@@ -27,6 +27,10 @@
 // AV-1b (02/12/2026): con compacto y props.averias, la grilla de averías de la base (SQL 135) como la tabla de extras: columnas clave con insignias de gravedad y estado,
 //   la ubicación bajo la pieza, edición de una fila debajo, «Descartado» atenuado y fuera del conteo por gravedad del pie, «+ Agregar avería» y props.zonas para Pieza o zona.
 // EX-0c · DEC-322 · DEC-323 (30/11/2026): SiriusGrillaCaptura acepta origenFijo (orígenes cuyas filas no se quitan: «Solicitud» en el informe).
+// AV-2 (04/12/2026 · SQL 140): columna de «Catálogo maestro» que depende de otra columna de la misma grilla: catPor { col, valores: { <valor de col>: <catálogo> } }. Sus opciones salen de
+//   catalogoValores(catPor.valores[valor de esa columna en la fila]) y, sin valor (o con uno que no está en el mapa), de «cat». SG.catDe(cols, c, fila) da el catálogo de la fila, SG.valsCol(cols, c, fila)
+//   sus valores y SG.resumenCatPor(cols, c) el texto «Según Ubicación: Externa → Piezas externas de vehículo; …». Al cambiar la columna de la que depende, la captura limpia el valor que ya no está
+//   en la lista nueva. El editor tiene «Catálogo según otra columna» (columna de la misma grilla y un catálogo por cada valor de esa columna).
 // CAT-1b (03/12/2026 · SQL 138): SG.catVals(id) es SiriusCatalogoValores.catalogoValores(id) (la misma regla que catalogo_valores de la base) y SG.CATS la lista de
 //   todos los catálogos que se pueden vincular (sirius-catalogo-valores.js); un id que esa función no conoce (eqmarcas) sigue con la regla de antes.
 (function () {
@@ -44,6 +48,18 @@
       eqtipos: [].concat.apply([], (Q.categorias || []).map(function (c) { return c.tipos; })), eqmarcas: (Q.marcasModelos || []).map(function (x) { return x.marca; }) };
     return (m[id] || []).map(function (x) { return typeof x === 'string' ? x : (x && (x.nombre || x.n)) || ''; }).filter(Boolean); }
   function cats() { var CV = window.SiriusCatalogoValores; if (!CV) return CATS; var L = CV.lista().map(function (c) { return [c.id, c.nombre]; }); CATS.forEach(function (x) { if (!L.some(function (y) { return y[0] === x[0]; })) L.push(x); }); return L; } // CAT-1b
+  // AV-2 · SQL 140: catálogo de una columna según otra columna de la misma fila (catPor); sin valor en esa columna, el «cat» de la columna.
+  var nrmP = function (s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' '); };
+  function catDe(cols, c, row) { var p = c && c.catPor; if (!p || !p.col || !p.valores) return c ? c.cat : ''; var j = (cols || []).findIndex(function (x) { return x && x.k === p.col; }), v = j >= 0 && row ? nrmP(row[j]) : ''; if (!v) return c.cat;
+    var hit = Object.keys(p.valores).filter(function (k) { return nrmP(k) === v; })[0]; return hit && p.valores[hit] ? p.valores[hit] : c.cat; }
+  function valsCol(cols, c, row) { return catVals(catDe(cols, c, row)); }
+  function catsCol(c) { var o = []; if (!c) return o; if (c.cat) o.push(c.cat); var p = c.catPor; if (p && p.valores) Object.keys(p.valores).forEach(function (k) { if (p.valores[k] && o.indexOf(p.valores[k]) < 0) o.push(p.valores[k]); }); return o; }
+  function valsTodas(c) { var o = []; catsCol(c).forEach(function (id) { catVals(id).forEach(function (x) { if (o.indexOf(x) < 0) o.push(x); }); }); return o; }
+  // Los valores que puede tomar la columna de la que depende otra (Lista propia, Sí/No o Catálogo maestro).
+  function valoresDe(c) { return !c ? [] : c.t === 'Sí/No' ? ['Sí', 'No'] : c.t === 'Lista propia' ? (c.opts || []).slice() : c.t === 'Catálogo maestro' ? valsTodas(c) : []; }
+  function resumenCatPor(cols, c) { var p = c && c.catPor; if (!p || !p.col) return ''; var d = (cols || []).filter(function (x) { return x && x.k === p.col; })[0]; if (!d) return '';
+    var vs = valoresDe(d), claves = Object.keys(p.valores || {}); var L = (vs.length ? vs : claves).map(function (v) { return v + ' → ' + catNombre(p.valores && p.valores[v] ? p.valores[v] : c.cat); });
+    return 'Según ' + (d.l || d.k) + ': ' + L.join('; '); }
   function catNombre(id) { var c = cats().find(function (x) { return x[0] === id; }); return c ? c[1] : ''; }
   var DEF0 = { l: '', k: '', t: 'Texto', req: false, opts: [], cat: '', min: '', max: '', dec: '', fmt: '', lmax: '', def: '', fila: false };
   var NUEVAS = { f: '', otro: false, insp: false, exime: false }; // EX-0a · DEC-323: solo se guardan si la columna las usa (o ya las traía)
@@ -71,7 +87,7 @@
     if (/^(año|cantidad|potencia|n\.º|número de|área \(|capacidad|altura|edad)|\((mm|kg|m²|m2|kw|kva|hp|t|años?)\)/i.test(s)) return { t: 'Número', min: '0' };
     return {}; }
   var SG = {};
-  SG.TIPOS = TIPOS; Object.defineProperty(SG, 'CATS', { get: cats, enumerable: true }); SG.catNombre = catNombre; SG.slug = slug; SG.catVals = catVals;
+  SG.TIPOS = TIPOS; Object.defineProperty(SG, 'CATS', { get: cats, enumerable: true }); SG.catNombre = catNombre; SG.slug = slug; SG.catVals = catVals; SG.catDe = catDe; SG.valsCol = valsCol; SG.valsTodas = valsTodas; SG.resumenCatPor = resumenCatPor; SG.valoresDe = valoresDe;
   // Modelo tipado de un campo Grilla (sin modificar el campo).
   SG.tipar = function (campo, prefijo) { var key = campo.key || campo.k || '', known = CONOCIDAS[key] || {}, pre = prefijo || '';
     var cols = (campo.colsT && campo.colsT.length) ? campo.colsT.map(function (c) { return C1(c); }) : (campo.cols || []).filter(function (l) { return String(l).trim(); }).map(function (l) { var x = known[l] || inferir(l); return C0(Object.assign({}, x, { l: l, k: pre + slug(l), opts: (x.opts || []).slice() })); });
@@ -85,9 +101,9 @@
       return r; });
     return { colsT: cols, cols: cols.map(function (c) { return c.l; }), filas: m.filas, rows: m.filas.modo === 'fijas' ? m.filas.lista.slice() : [] }; };
   SG.claveUnica = function (cols, base) { var k = base, n = 2; while (cols.some(function (c) { return c.k === k; })) k = base + '_' + (n++); return k; };
-  SG.ejemplo = function (c) { if (c.def !== '' && c.def != null) return String(c.def); var t = c.t;
+  SG.ejemplo = function (c, cols) { if (c.def !== '' && c.def != null) return String(c.def); var t = c.t;
     if (t === 'Número') return c.min !== '' ? String(c.min) : '0'; if (t === 'Moneda') return null; if (t === 'Fecha') return c.fmt === 'Fecha y hora' ? '14/10/2026 09:40' : '14/10/2026';
-    if (t === 'Sí/No') return 'Sí'; if (t === 'Lista propia') return (c.opts || [])[0] || ''; if (t === 'Catálogo maestro') return catVals(c.cat)[0] || ''; return ''; };
+    if (t === 'Sí/No') return 'Sí'; if (t === 'Lista propia') return (c.opts || [])[0] || ''; if (t === 'Catálogo maestro') { if (c.catPor && cols) { var fe = cols.map(function (x) { return x === c ? '' : SG.ejemplo(x, cols); }); return valsCol(cols, c, fe)[0] || ''; } return catVals(c.cat)[0] || ''; } return ''; };
   // EX-0a · DEC-323: error de la fórmula de una columna Cálculo ('' si está bien). Solo claves de columnas Número o Moneda de la misma fila (no la propia),
   // números, + − × ÷ / * y paréntesis (la sintaxis de SiriusFormula, sin SUMA ni otras funciones).
   SG.errorFormula = function (c, cols) { var f = String((c && c.f) || '').trim(), FX = window.SiriusFormula, L = cols || [];
@@ -129,7 +145,7 @@
     var casilla = function (id, label, checked, on, titulo) { return h('label', { key: id, htmlFor: id, title: titulo || undefined, style: { display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--text-strong)', cursor: ro ? 'default' : 'pointer' } }, h('input', { id: id, type: 'checkbox', checked: !!checked, disabled: ro, onChange: on, style: { width: 16, height: 16, accentColor: 'var(--cyan-700)' } }), label); };
     var cambiarTipo = function (i, c, v) { var p = { t: v, opts: v === 'Lista propia' && !(c.opts || []).length ? ['Opción 1', 'Opción 2'] : c.opts, cat: v === 'Catálogo maestro' && !c.cat ? 'piezas' : c.cat, def: '', min: '', max: '', dec: '', fmt: '' };
       if (v === 'Cálculo') Object.assign(p, { req: false, f: c.f || '', fmt: 'Moneda' }); else if ('f' in c) p.f = '';
-      if (v !== 'Sí/No' && c.exime) p.exime = false; if (v !== 'Lista propia' && v !== 'Catálogo maestro' && c.otro) p.otro = false; setCol(i, p); };
+      if (v !== 'Catálogo maestro' && c.catPor) p.catPor = undefined; /* AV-2 */ if (v !== 'Sí/No' && c.exime) p.exime = false; if (v !== 'Lista propia' && v !== 'Catálogo maestro' && c.otro) p.otro = false; setCol(i, p); };
     var marcarExime = function (i, c) { emit(function (m) { var on = !c.exime; m.cols.forEach(function (x, j) { if (j !== i && x.exime) x.exime = false; }); m.cols[i].exime = on; }); };
     var cols = M.cols.map(function (c, i) { var id = uid + '-c' + i, d = drafts[i] || '', calc = c.t === 'Cálculo';
       var valid = [], formulaEl = null;
@@ -151,7 +167,7 @@
       var defEl = c.t === 'Foto' || c.fila || calc ? null : c.t === 'Moneda' ? monto(id + '-def', 'Valor por defecto', c.def, function (v) { setCol(i, { def: v }); }) :
         c.t === 'Sí/No' ? campoSel(id + '-def', 'Valor por defecto', c.def || '', [['', 'Sin valor'], 'Sí', 'No'], function (v) { setCol(i, { def: v }); }) :
         c.t === 'Lista propia' ? campoSel(id + '-def', 'Valor por defecto', c.def || '', [['', 'Sin valor']].concat(c.opts || []), function (v) { setCol(i, { def: v }); }) :
-        c.t === 'Catálogo maestro' ? campoSel(id + '-def', 'Valor por defecto', c.def || '', [['', 'Sin valor']].concat(catVals(c.cat)), function (v) { setCol(i, { def: v }); }) :
+        c.t === 'Catálogo maestro' ? campoSel(id + '-def', 'Valor por defecto', c.def || '', [['', 'Sin valor']].concat(valsTodas(c)), function (v) { setCol(i, { def: v }); }) :
         campoTxt(id + '-def', 'Valor por defecto', c.def, function (v) { setCol(i, { def: v }); }, { placeholder: c.t === 'Fecha' ? 'DD/MM/AAAA' : '' });
       var opciones = c.t === 'Lista propia' ? h('div', { role: 'group', 'aria-label': 'Opciones de ' + (c.l || 'la columna'), style: { display: 'flex', flexDirection: 'column', gap: 6 } },
         h('span', { style: lbl }, 'Opciones de la lista'),
@@ -160,6 +176,13 @@
         h('div', { style: { display: 'flex', gap: 6 } }, h('input', { type: 'text', 'aria-label': 'Nueva opción de ' + (c.l || 'la columna'), placeholder: 'Nueva opción', value: d, disabled: ro, onChange: function (e) { var v = e.target.value; setDrafts(function (x) { var y = Object.assign({}, x); y[i] = v; return y; }); }, onKeyDown: function (e) { if (e.key === 'Enter' && d.trim()) { e.preventDefault(); setCol(i, { opts: (c.opts || []).concat(d.trim()) }); setDrafts(function (x) { var y = Object.assign({}, x); y[i] = ''; return y; }); } }, style: Object.assign({}, inp, { flex: 1 }) }),
           mini('Agregar', 'Agregar la opción a ' + (c.l || 'la columna'), function () { if (!d.trim()) return; setCol(i, { opts: (c.opts || []).concat(d.trim()) }); setDrafts(function (x) { var y = Object.assign({}, x); y[i] = ''; return y; }); }, ro || !d.trim(), ro ? why : 'Escribe la opción'))) : null;
       var catalogo = c.t === 'Catálogo maestro' ? campoSel(id + '-cat', 'Catálogo maestro', c.cat || 'piezas', cats(), function (v) { setCol(i, { cat: v, def: '' }); }) : null;
+      // AV-2 · SQL 140: «Catálogo según otra columna»: la columna (de esta misma grilla) y un catálogo por cada valor de esa columna.
+      var catPorEl = null, resCP = c.t === 'Catálogo maestro' ? SG.resumenCatPor(M.cols, c) : '';
+      if (c.t === 'Catálogo maestro') { var pp = c.catPor || null, otras = M.cols.filter(function (x, j) { return j !== i && !x.fila && (x.t === 'Lista propia' || x.t === 'Sí/No' || x.t === 'Catálogo maestro'); }), colP = pp ? M.cols.filter(function (x) { return x.k === pp.col; })[0] : null, valsP = colP ? SG.valoresDe(colP) : [];
+        catPorEl = h('div', { role: 'group', 'aria-label': 'Catálogo según otra columna de ' + (c.l || 'la columna'), 'data-grilla-catpor-editor': c.k, style: { display: 'flex', flexDirection: 'column', gap: 8, padding: 10, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)' } },
+          campoSel(id + '-cpor', 'Catálogo según otra columna', pp ? pp.col : '', [['', 'Ninguna: siempre el mismo catálogo']].concat(otras.map(function (x) { return [x.k, x.l || x.k]; })), function (v) { if (!v) { setCol(i, { catPor: undefined }); return; } var d0 = M.cols.filter(function (x) { return x.k === v; })[0], o = {}; SG.valoresDe(d0).forEach(function (x) { o[x] = c.cat || 'piezas'; }); setCol(i, { catPor: { col: v, valores: o } }); }),
+          pp ? h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 10 } }, (valsP.length ? valsP : Object.keys(pp.valores || {})).map(function (vp) { return campoSel(id + '-cpor-' + slug(vp), 'Si ' + (colP ? (colP.l || colP.k) : pp.col) + ' es «' + vp + '»', (pp.valores || {})[vp] || c.cat || 'piezas', cats(), function (v) { var o = Object.assign({}, pp.valores || {}); o[vp] = v; setCol(i, { catPor: { col: pp.col, valores: o }, def: '' }); }); })) : null,
+          h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, pp ? (colP ? 'Sin valor en «' + (colP.l || colP.k) + '», la lista es la de «Catálogo maestro». Si cambia ese valor, la pieza que ya no está en la lista nueva se limpia.' : 'La columna «' + pp.col + '» ya no existe en esta grilla: se usa «Catálogo maestro».') : 'Elige la columna de la que depende: cada valor de esa columna tiene su propio catálogo.')); }
       return h('li', { key: c.k + i, draggable: !ro, onDragStart: function (e) { setDrag(i); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); } catch (er) {} }, onDragOver: function (e) { if (drag != null) e.preventDefault(); }, onDrop: function (e) { e.preventDefault(); if (drag != null) moverA(drag, i); setDrag(null); }, onDragEnd: function () { setDrag(null); },
         style: { listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10, padding: 12, border: '1px solid ' + (drag === i ? 'var(--color-brand)' : 'var(--border-subtle)'), borderRadius: 'var(--radius-sm)', background: '#FFFFFF' } },
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
@@ -168,6 +191,7 @@
           h('code', { title: 'La clave no cambia después de crear la columna', style: { fontSize: 12, color: 'var(--text-muted)', fontFamily: 'ui-monospace, Menlo, Consolas, monospace' } }, c.k),
           c.fila ? h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, '· Nombre de la fila') : null,
           calc ? h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, '· Se calcula') : null,
+          resCP ? h('span', { 'data-grilla-catpor': c.k, style: { fontSize: 12, color: 'var(--text-muted)' } }, '· ' + resCP) : null,
           c.insp ? h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, '· Solo en la inspección') : null,
           c.exime ? h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, '· Con «No» libera la fila') : null,
           h('span', { style: { flex: 1 } }),
@@ -182,7 +206,7 @@
           c.t === 'Lista propia' || c.t === 'Catálogo maestro' ? casilla(id + '-otro', 'Acepta «Otro» con texto', c.otro, function () { setCol(i, { otro: !c.otro }); }, 'Agrega la opción «Otro» con un texto: el valor queda «Otro: texto»') : null,
           casilla(id + '-insp', 'Solo en la inspección', c.insp, function () { setCol(i, { insp: !c.insp }); }, 'La columna no aparece en la Nueva solicitud'),
           c.t === 'Sí/No' ? casilla(id + '-exime', 'Si es No, libera la fila', c.exime, function () { marcarExime(i, c); }, 'Con «No» las demás columnas obligatorias de la fila dejan de serlo y sus cálculos dan 0. Solo una columna por grilla.') : null),
-        opciones, catalogo, formulaEl,
+        opciones, catalogo, catPorEl, formulaEl,
         valid.length ? h('div', { role: 'group', 'aria-label': 'Validaciones de ' + c.l, style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 10 } }, valid) : null,
         defEl); });
     var colsSec = h('section', { 'aria-labelledby': uid + '-ct', style: { display: 'flex', flexDirection: 'column', gap: 8 } },
@@ -209,12 +233,12 @@
       fijas && !ro ? h('div', { style: { display: 'flex', gap: 6 } }, h('input', { type: 'text', 'aria-label': 'Nueva fila', placeholder: 'Nueva fila', value: nuevaFila, onChange: function (e) { setNuevaFila(e.target.value); }, onKeyDown: function (e) { if (e.key === 'Enter' && nuevaFila.trim()) { e.preventDefault(); filaOp(function (L) { L.push(nuevaFila.trim()); }); setNuevaFila(''); } }, style: Object.assign({}, inp, { flex: 1 }) }),
         mini('Agregar fila', 'Agregar fila', function () { filaOp(function (L) { L.push(nuevaFila.trim()); }); setNuevaFila(''); }, !nuevaFila.trim(), 'Escribe el nombre de la fila')) : null);
     // ---- vista previa
-    var celda = function (c, ri, filaNombre) { var ej = SG.ejemplo(c), aria = (c.l || 'Columna') + (filaNombre ? ' · ' + filaNombre : '') + ' (vista previa)', base = { height: 32, padding: '0 6px', border: '1.5px solid var(--input-outlined-border)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontFamily: 'var(--font-brand)', fontSize: 13, color: 'var(--text-strong)', width: '100%', boxSizing: 'border-box', minWidth: 90 };
+    var celda = function (c, ri, filaNombre) { var ej = SG.ejemplo(c, M.cols), aria = (c.l || 'Columna') + (filaNombre ? ' · ' + filaNombre : '') + ' (vista previa)', base = { height: 32, padding: '0 6px', border: '1.5px solid var(--input-outlined-border)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontFamily: 'var(--font-brand)', fontSize: 13, color: 'var(--text-strong)', width: '100%', boxSizing: 'border-box', minWidth: 90 };
       if (c.fila) return h('strong', { style: { fontSize: 13, color: 'var(--text-strong)', whiteSpace: 'nowrap' } }, filaNombre || 'Fila');
       if (c.t === 'Cálculo') return h('span', { 'aria-label': aria + ' · se calcula', style: Object.assign({}, base, { display: 'inline-flex', alignItems: 'center', color: 'var(--text-muted)', fontStyle: 'italic' }) }, 'Se calcula');
       if (c.t === 'Foto') return h('span', { 'aria-label': aria, role: 'img', style: { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 32, border: '1px dashed var(--border-default)', borderRadius: 6, color: 'var(--text-muted)', fontSize: 11 } }, 'Foto');
       if (c.t === 'Moneda' && window.SiriusMonto) return h(window.SiriusMonto, { ariaLabel: aria, value: c.def !== '' && c.def != null ? Number(c.def) : 1200, disabled: true, alto: 32 });
-      if (['Sí/No', 'Lista propia', 'Catálogo maestro'].indexOf(c.t) >= 0) { var ops = c.t === 'Sí/No' ? ['Sí', 'No'] : c.t === 'Lista propia' ? (c.opts || []) : catVals(c.cat); return h('select', { 'aria-label': aria, disabled: true, value: ej || '', style: base }, [h('option', { key: '_', value: '' }, 'Selecciona')].concat(ops.slice(0, 30).map(function (o) { return h('option', { key: o, value: o }, o); }))); }
+      if (['Sí/No', 'Lista propia', 'Catálogo maestro'].indexOf(c.t) >= 0) { var ops = c.t === 'Sí/No' ? ['Sí', 'No'] : c.t === 'Lista propia' ? (c.opts || []) : c.catPor ? valsCol(M.cols, c, M.cols.map(function (x) { return x === c ? '' : SG.ejemplo(x, M.cols); })) : catVals(c.cat); return h('select', { 'aria-label': aria, disabled: true, value: ej || '', style: base }, [h('option', { key: '_', value: '' }, 'Selecciona')].concat(ops.slice(0, 30).map(function (o) { return h('option', { key: o, value: o }, o); }))); }
       return h('input', { type: 'text', 'aria-label': aria, disabled: true, value: ej || '', placeholder: c.t === 'Fecha' ? 'DD/MM/AAAA' : c.t === 'Número' ? '0' : 'Texto', style: base }); };
     var filasPrev = fijas ? F.lista.slice(0, 4) : [''];
     var prev = h('section', { 'aria-labelledby': uid + '-pt', style: { display: 'flex', flexDirection: 'column', gap: 8 } },
@@ -243,7 +267,7 @@
     'Número de serie o chasis': [function (s) { var P = (((window.SIRIUS_EQUIPOS || {}).identificacion || {}).pin || {}).patron || '^[A-Z0-9-]{4,30}$'; return new RegExp(P).test(s); }, 'Solo mayúsculas, letras, números y guion (4 a 30 caracteres)'],
     'Medida de neumático (205/55 R16)': [function (s) { return /^\d{3}\/\d{2} ?R\d{2}$/i.test(s); }, 'Medida inválida (205/55 R16)'], 'Correo': [function (s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s); }, 'Correo inválido'] };
   // Error de una celda ('' si está bien). obligatorios: también marca las obligatorias vacías.
-  SG.errorCelda = function (c, v, obligatorios) {
+  SG.errorCelda = function (c, v, obligatorios, row, cols) {
     if (c.fila || c.t === 'Cálculo') return ''; // EX-0a: una columna Cálculo no se escribe: nunca da error
     if (vacio(v, c)) return c.req && obligatorios ? 'Obligatorio' : '';
     var t = c.t, s = String(v).trim();
@@ -257,7 +281,7 @@
     if (t === 'Lista propia' && c.otro && /^Otro(\s*:|$)/.test(s)) return /^Otro\s*:\s*\S/.test(s) ? '' : 'Escribe cuál';
     if (t === 'Lista propia') { var L = c.opts || [], vs = c.multiple ? s.split(/\s*,\s*/) : [s]; return vs.every(function (x) { return L.indexOf(x) >= 0; }) ? '' : 'No está en la lista: ' + L.join(', '); }
     if (t === 'Catálogo maestro' && c.otro && /^Otro(\s*:|$)/.test(s)) return /^Otro\s*:\s*\S/.test(s) ? '' : 'Escribe cuál'; // EX-0a · DEC-323
-    if (t === 'Catálogo maestro') return SG.catVals(c.cat).indexOf(s) >= 0 ? '' : 'No está en el catálogo ' + (SG.CATS.find(function (x) { return x[0] === c.cat; }) || ['', ''])[1];
+    if (t === 'Catálogo maestro') { var cid = SG.catDe(cols, c, row); return SG.catVals(cid).indexOf(s) >= 0 ? '' : 'No está en el catálogo ' + (SG.CATS.find(function (x) { return x[0] === cid; }) || ['', ''])[1]; } // AV-2: el de la ubicación (catPor)
     if (t === 'Foto') { var k = typeof v === 'number' ? v : v ? 1 : 0; return c.min && k < Number(c.min) ? 'Mínimo ' + c.min + (Number(c.min) === 1 ? ' foto' : ' fotos') : ''; }
     if (c.lmax && s.length > Number(c.lmax)) return 'Máximo ' + c.lmax + ' caracteres';
     var f = FMT[c.fmt]; if (f && !f[0](s)) return f[1];
@@ -265,7 +289,7 @@
   // Valida toda la grilla: { celdas: { 'fila-col': error }, filas: error de cantidad, lista: [{ fila, col, texto }], total }.
   // EX-0a · DEC-323: en una fila con la columna «exime» en «No», las demás columnas obligatorias dejan de serlo.
   SG.validar = function (m, valores, obligatorios) { var out = { celdas: {}, filas: '', lista: [], total: 0 }, F = m.filas || {}, V = valores || [], ex = SG.colExime(m);
-    V.forEach(function (row, ri) { var libre = SG.libre(m, row); m.cols.forEach(function (c, ci) { var e = SG.errorCelda(c, row[ci], obligatorios && !(libre && ci !== ex)); if (e) { out.celdas[ri + '-' + ci] = e; out.lista.push({ fila: ri, col: ci, texto: e }); } }); });
+    V.forEach(function (row, ri) { var libre = SG.libre(m, row); m.cols.forEach(function (c, ci) { var e = SG.errorCelda(c, row[ci], obligatorios && !(libre && ci !== ex), row, m.cols); if (e) { out.celdas[ri + '-' + ci] = e; out.lista.push({ fila: ri, col: ci, texto: e }); } }); });
     if (F.modo !== 'fijas') { if (F.min && V.length < Number(F.min)) out.filas = 'Agrega al menos ' + F.min + (Number(F.min) === 1 ? ' fila' : ' filas'); else if (F.max && V.length > Number(F.max)) out.filas = 'Máximo ' + F.max + ' filas'; }
     out.total = out.lista.length + (out.filas ? 1 : 0); return out; };
   // Filas iniciales de la captura: las fijas con su nombre; las libres con el mínimo (vacías salvo el valor por defecto).
@@ -320,13 +344,13 @@
   SG.modeloSolicitud = function (def) { if (!def) return null; var m = SG.tipar(def, ''); m.cols = SG.columnasSolicitud(m); m.def = def; return m; };
   var etq = function (c) { return '«' + (c.l || c.k) + '»'; }, nTxt = function (x) { return String(x).replace('.', ','); };
   // Error de una celda con dato en la solicitud, con los mensajes de la base ('' si está bien).
-  SG.errorSolicitud = function (c, v) { if (c.fila || c.t === 'Cálculo' || c.t === 'Foto' || vacio(v, c)) return ''; var t = c.t, s = String(v).trim();
+  SG.errorSolicitud = function (c, v, row, cols) { if (c.fila || c.t === 'Cálculo' || c.t === 'Foto' || vacio(v, c)) return ''; var t = c.t, s = String(v).trim();
     if (t === 'Número' || t === 'Moneda') { var n = numero(v); if (n == null) return etq(c) + ' debe ser un número';
       if (t === 'Número' && String(c.dec) === '0' && Math.round(n) !== n) return etq(c) + ' debe ser un número entero';
       if (c.min !== '' && c.min != null && n < Number(c.min)) return etq(c) + ' debe ser mayor o igual que ' + nTxt(c.min);
       if (c.max !== '' && c.max != null && n > Number(c.max)) return etq(c) + ' debe ser menor o igual que ' + nTxt(c.max); return ''; }
     if ((t === 'Catálogo maestro' || t === 'Lista propia') && c.otro && /^Otro(\s*:|$)/.test(s)) return /^Otro\s*:\s*\S/.test(s) ? '' : 'escribe cuál es en ' + etq(c) + ' (Otro)';
-    if (t === 'Catálogo maestro') return SG.catVals(c.cat).indexOf(s) >= 0 ? '' : '«' + s + '» no está en el catálogo de ' + etq(c) + (c.otro ? ' (elige «Otro» y escríbelo)' : '');
+    if (t === 'Catálogo maestro') return SG.valsCol(cols, c, row).indexOf(s) >= 0 ? '' : '«' + s + '» no está en el catálogo de ' + etq(c) + (c.otro ? ' (elige «Otro» y escríbelo)' : '');
     if (t === 'Lista propia') return (c.opts || []).indexOf(s) >= 0 ? '' : '«' + s + '» no está en la lista de ' + etq(c) + (c.otro ? ' (elige «Otro» y escríbelo)' : '');
     if (t === 'Sí/No') return s === 'Sí' || s === 'No' ? '' : etq(c) + ' debe ser Sí o No';
     if (t === 'Fecha') return fechaOk(s, c.fmt === 'Fecha y hora') ? '' : etq(c) + ' debe ser una fecha válida';
@@ -338,7 +362,7 @@
   SG.validarSolicitud = function (m, filas) { var out = { celdas: {}, faltas: {}, lista: [], total: 0 }, C = (m && m.cols) || [], c0 = C.findIndex(function (c) { return c.t !== 'Cálculo' && !c.fila; });
     (filas || []).forEach(function (row, ri) { if (SG.filaVacia(m, row)) return;
       if (c0 >= 0 && vacio(row[c0], C[c0])) { var t0 = 'indica ' + etq(C[c0]); out.celdas[ri + '-' + c0] = t0; out.faltas[ri + '-' + c0] = true; out.lista.push({ fila: ri, col: c0, texto: t0 }); }
-      C.forEach(function (c, ci) { var e = SG.errorSolicitud(c, row[ci]); if (e) { out.celdas[ri + '-' + ci] = e; out.lista.push({ fila: ri, col: ci, texto: e }); } }); });
+      C.forEach(function (c, ci) { var e = SG.errorSolicitud(c, row[ci], row, C); if (e) { out.celdas[ri + '-' + ci] = e; out.lista.push({ fila: ri, col: ci, texto: e }); } }); });
     out.total = out.lista.length; return out; };
   // La fila como viaja a la base: { clave: valor } solo con las columnas de la solicitud que tienen dato; números como número; la columna de cálculo no se envía.
   SG.filaSolicitud = function (m, fila) { var o = {}; ((m && m.cols) || []).forEach(function (c, ci) { var v = (fila || [])[ci]; if (c.t === 'Cálculo' || c.t === 'Foto' || c.fila || c.insp || vacio(v, c)) return;
@@ -358,8 +382,8 @@
   SG.nrmHoja = nrmH;
   // EX-0b3 · DEC-326: un valor de Catálogo maestro o Lista propia se compara sin mayúsculas ni tildes y queda escrito como en el catálogo («aros de aleacion» → «Aros de aleación»; «otro: x» → «Otro: x»).
   var nrmC = function (s) { return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' '); };
-  var comoCat = function (c, s) { if (!s || (c.t !== 'Catálogo maestro' && c.t !== 'Lista propia')) return s; var mo = /^otro\s*:\s*(.*)$/i.exec(s); if (c.otro && mo) return 'Otro: ' + mo[1];
-    var L = c.t === 'Lista propia' ? (c.opts || []) : SG.catVals(c.cat), n = nrmC(s), hit = L.find(function (x) { return nrmC(x) === n; }); return hit || s; };
+  var comoCat = function (c, s, fila, cols) { if (!s || (c.t !== 'Catálogo maestro' && c.t !== 'Lista propia')) return s; var mo = /^otro\s*:\s*(.*)$/i.exec(s); if (c.otro && mo) return 'Otro: ' + mo[1];
+    var L = c.t === 'Lista propia' ? (c.opts || []) : SG.valsCol(cols || [c], c, fila), n = nrmC(s), hit = L.find(function (x) { return nrmC(x) === n; }); return hit || s; };
   SG.comoCatalogo = comoCat;
   // Lee la hoja: { err (columnas que faltan), warn (columnas ignoradas), rows [{ fila (de Excel), ref (texto del bien), obj { clave: valor } }] }. Las filas sin datos no cuentan.
   SG.leerHoja = function (grid, m, op) { var err = [], warn = [], rows = [], G = grid || [], H = op.hoja, vac = function (c) { return txtH(c) === ''; };
@@ -370,7 +394,7 @@
     var usadas = Object.keys(idx).map(function (k) { return idx[k]; }); G[hi].forEach(function (h, i) { var t = txtH(h); if (t && i !== iRef && usadas.indexOf(i) < 0 && calc.indexOf(nrmH(t)) < 0) warn.push('Hoja ' + H + ': se ignoró la columna ' + t); });
     if (err.length) return { err: err, warn: warn, rows: rows };
     G.slice(hi + 1).forEach(function (r, k) { r = r || []; var o = {}; m.cols.forEach(function (c, ci) { if (idx[ci] == null) return; var v = r[idx[ci]]; if (vac(v)) return;
-        if (c.t === 'Número' || c.t === 'Moneda') { var n = numH(v); o[c.k] = n == null ? txtH(v) : n; } else o[c.k] = comoCat(c, txtH(v)); });
+        if (c.t === 'Número' || c.t === 'Moneda') { var n = numH(v); o[c.k] = n == null ? txtH(v) : n; } else o[c.k] = comoCat(c, txtH(v), m.cols.map(function (x) { return o[x.k]; }), m.cols); });
       if (!Object.keys(o).length) return; rows.push({ fila: (op.r0 || 0) + hi + k + 2, ref: txtH(r[iRef]), obj: o }); });
     return { err: err, warn: warn, rows: rows }; };
   // Errores de las filas de un bien con los mensajes de la solicitud y su hoja y fila: «Hoja Extras, fila 3: indica «Extra»».
@@ -419,7 +443,10 @@
     var ocF = !!props.ocultarFoto, verCol = function (c) { return !(ocF && c && c.t === 'Foto'); }, nVis = m.cols.filter(verCol).length; // EX-3a: ocultarFoto = sin las columnas Foto (el dato queda en la fila)
     var fotos = Array.isArray(props.fotos) ? props.fotos : null, conOrigen = !!props.conOrigen, fijoO = Array.isArray(props.origenFijo) ? props.origenFijo : []; // EX-0c: las filas con ese origen («Solicitud») no se quitan
     var set = function (nv) { if (props.onChange) props.onChange(nv); if (!props.valores) setPropias(nv); };
-    var setCelda = function (ri, ci, val) { var nv = V.map(function (r) { return r.slice(); }); nv[ri][ci] = val; set(nv); };
+    var setCelda = function (ri, ci, val) { var nv = V.map(function (r) { return r.slice(); }); nv[ri][ci] = val;
+      // AV-2 · SQL 140: al cambiar la columna de la que depende otra (catPor), el valor que ya no está en la lista nueva se limpia.
+      m.cols.forEach(function (d, dj) { if (dj !== ci && d.catPor && d.catPor.col === m.cols[ci].k) { var cur = nv[ri][dj]; if (cur !== '' && cur != null && cur !== false && !(d.otro && /^Otro(\s*:|$)/.test(String(cur))) && SG.valsCol(m.cols, d, nv[ri]).indexOf(String(cur)) < 0) nv[ri][dj] = ''; } });
+      set(nv); };
     var tocar = function (ri, ci) { setToc(function (t) { var o = Object.assign({}, t); o[ri + '-' + ci] = true; return o; }); };
     // EX-0b · DEC-323: modo «solicitud» (Nueva solicitud): solo las columnas de la solicitud, todo opcional, mensajes de la base, cantidad vacía = 1 y el total debajo.
     var sol = props.modo === 'solicitud'; if (sol) m.cols = SG.columnasSolicitud(m);
@@ -439,12 +466,12 @@
       if (c.t === 'Foto' && fotos) { var fv = v === true ? '' : v == null || v === false ? '' : String(v), hay = !fv || fotos.some(function (o) { return o.v === fv; });
         ctl = h('select', Object.assign({ id: id, 'aria-label': aria, disabled: ro, value: fv, onChange: function (ev) { setCelda(ri, ci, ev.target.value || false); tocar(ri, ci); }, style: st }, inv), [h('option', { key: '_', value: '' }, 'Sin foto')].concat(hay ? [] : [h('option', { key: '__x', value: fv }, 'Foto ' + fv)], fotos.map(function (o) { return h('option', { key: o.v, value: o.v }, o.l); }))); }
       else if ((c.t === 'Lista propia' || c.t === 'Catálogo maestro') && c.otro) { var sv = v == null ? '' : String(v), esO = /^Otro(\s*:|$)/.test(sv), det = esO ? sv.replace(/^Otro\s*:?\s*/, '') : '';
-        var opsO = (c.t === 'Lista propia' ? (c.opts || []) : SG.catVals(c.cat)).filter(function (o) { return o !== 'Otro'; }).concat(['Otro']), fueraO = sv && !esO && opsO.indexOf(sv) < 0; // EX-0a: también Catálogo maestro
+        var opsO = (c.t === 'Lista propia' ? (c.opts || []) : SG.valsCol(m.cols, c, r)).filter(function (o) { return o !== 'Otro'; }).concat(['Otro']), fueraO = sv && !esO && opsO.indexOf(sv) < 0; // EX-0a: también Catálogo maestro
         ctl = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } }, h('select', Object.assign({ id: id, 'aria-label': aria, disabled: ro, value: esO ? 'Otro' : sv, onChange: function (ev) { setCelda(ri, ci, ev.target.value); tocar(ri, ci); }, style: st }, inv), [h('option', { key: '_', value: '' }, 'Selecciona')].concat(fueraO ? [h('option', { key: '__f', value: sv }, sv + ' (no válido)')] : [], opsO.map(function (o) { return h('option', { key: o, value: o }, o); }))),
           esO ? h('input', { id: id + '-otro', type: 'text', 'aria-label': aria + ' · cuál', disabled: ro, placeholder: 'Escribe cuál', value: det, onChange: function (ev) { setCelda(ri, ci, 'Otro: ' + ev.target.value); }, onBlur: function () { tocar(ri, ci); }, style: base }) : null); }
       else if (c.t === 'Foto') ctl = h('label', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, color: 'var(--text-strong)', whiteSpace: 'nowrap', cursor: ro ? 'default' : 'pointer' } }, h('input', Object.assign({ id: id, type: 'checkbox', checked: !!v, disabled: ro, 'aria-label': aria, onChange: function (ev) { setCelda(ri, ci, ev.target.checked); tocar(ri, ci); }, style: { width: 18, height: 18, accentColor: 'var(--color-brand)' } }, inv)), 'Con foto');
       else if (c.t === 'Moneda' && window.SiriusMonto) ctl = h(window.SiriusMonto, { id: id, ariaLabel: aria, value: v === '' || v == null ? null : Number(v), disabled: ro, permitirNegativo: true, invalid: !!e, alto: 34, style: { fontSize: 14, padding: '0 8px' } /* UX-1: como las demás celdas */, ariaDescribedby: e && (sol || /^(Mínimo|Máximo|Obligatorio)/.test(e)) ? eid : undefined, onChange: function (n, er, t) { setCelda(ri, ci, er ? String(t) : n == null ? '' : n); }, onBlur: function () { tocar(ri, ci); } });
-      else if (['Sí/No', 'Lista propia', 'Catálogo maestro'].indexOf(c.t) >= 0) { var ops = c.t === 'Sí/No' ? ['Sí', 'No'] : c.t === 'Lista propia' ? (c.opts || []) : SG.catVals(c.cat), fuera = v && ops.indexOf(String(v)) < 0;
+      else if (['Sí/No', 'Lista propia', 'Catálogo maestro'].indexOf(c.t) >= 0) { var ops = c.t === 'Sí/No' ? ['Sí', 'No'] : c.t === 'Lista propia' ? (c.opts || []) : SG.valsCol(m.cols, c, r), fuera = v && ops.indexOf(String(v)) < 0;
         ctl = h('select', Object.assign({ id: id, 'aria-label': aria, disabled: ro, value: v == null ? '' : String(v), onChange: function (ev) { setCelda(ri, ci, ev.target.value); tocar(ri, ci); }, onBlur: function () { tocar(ri, ci); }, style: st }, inv), [h('option', { key: '_', value: '' }, 'Selecciona')].concat(fuera ? [h('option', { key: '__f', value: String(v) }, String(v) + ' (no válido)')] : [], ops.map(function (o) { return h('option', { key: o, value: o }, o); }))); }
       else ctl = h('input', Object.assign({ id: id, type: 'text', 'aria-label': aria, disabled: ro, value: v == null ? '' : String(v), inputMode: c.t === 'Número' ? 'decimal' : undefined, placeholder: c.t === 'Fecha' ? (c.fmt === 'Fecha y hora' ? 'DD/MM/AAAA HH:MM' : 'DD/MM/AAAA') : '', maxLength: c.lmax ? Number(c.lmax) + 5 : undefined, onChange: function (ev) { setCelda(ri, ci, ev.target.value); }, onBlur: function () { tocar(ri, ci); }, style: c.t === 'Número' ? Object.assign({}, st, { textAlign: 'right', fontVariantNumeric: 'tabular-nums' }) : st }, inv));
       var propio = !sol && c.t === 'Moneda' && window.SiriusMonto && e && !/^(Mínimo|Máximo|Obligatorio)/.test(e); // el aviso de formato lo muestra SiriusMonto
@@ -484,7 +511,7 @@
       // Pieza o zona: las opciones de la versión (sin repetir) que están en las zonas conocidas; el valor de la fila se conserva aunque quede fuera.
       var nrmA = function (s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); };
       var ZN = Array.isArray(props.zonas) && props.zonas.length ? props.zonas.map(nrmA) : null;
-      var colPi = function (r) { var c = m.cols[aPi], vis = [], v = txA(r, aPi), cm = c.t === 'Catálogo maestro'; (cm ? SG.catVals(c.cat) : (c.opts || [])).forEach(function (o) { if (vis.indexOf(o) < 0 && (!ZN || ZN.indexOf(nrmA(o)) >= 0 || o === v)) vis.push(o); }); return Object.assign({}, c, cm ? { t: 'Lista propia' } : {}, { opts: vis }); }; // CAT-1b: con «Catálogo maestro» (piezasVehiculo, piezasEquipo), las del catálogo filtradas igual
+      var colPi = function (r) { var c = m.cols[aPi], vis = [], v = txA(r, aPi), cm = c.t === 'Catálogo maestro'; (cm ? SG.valsCol(m.cols, c, r) : (c.opts || [])).forEach(function (o) { if (vis.indexOf(o) < 0 && (!ZN || ZN.indexOf(nrmA(o)) >= 0 || o === v)) vis.push(o); }); return Object.assign({}, c, cm ? { t: 'Lista propia' } : {}, { opts: vis }); }; // CAT-1b: con «Catálogo maestro» (piezasVehiculo, piezasEquipo), las del catálogo filtradas igual
       var errsA = function (ri) { var L = []; m.cols.forEach(function (c, ci) { var e = errDe(ri, ci); if (e) L.push([ci, e]); }); return L; };
       var irAa = function (ri, ci) { setAbA(ri); setTimeout(function () { var el = document.getElementById(uid + '-' + ri + '-' + ci); if (el && el.focus) el.focus(); }, 40); };
       var elegir = function (r) { var fid = fotoA(r); if (fid && props.onElegirFila) props.onElegirFila(fid, true); };

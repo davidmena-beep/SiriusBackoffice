@@ -4,6 +4,113 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO AV-2 · Averías con piezas según la ubicación (externas o internas); fecha del PDF en hora de Ecuador; aviso del motivo en la decisión
+
+Publiqué la versión 519 de SIRIUS. Los archivos subieron en la 518 y esta versión cierra el registro con el tiempo de la etapa.
+
+No se tocaron la base, las apps, `_ds`, `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura); `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Mapa de impacto
+
+- **`datos-catalogos-maestros.js` (v1.6):** 4 catálogos nuevos como la base (SQL 140): `piezasExtVehiculo` (30), `piezasIntVehiculo` (9), `piezasExtEquipo` (41) y `piezasIntEquipo` (4), con su historial.
+- **`sirius-catalogo-valores.js`:** los 4 en el grupo «Averías»; `catsDeColumna(c)` para que «En qué campos se usa» cuente también las columnas con catálogo según otra columna, con «(según Ubicación)».
+- **`sirius-grilla.js`:** columna con `catPor: {col, valores}`, general para cualquier columna de una grilla.
+  - Las opciones salen de `catalogoValores(catPor.valores[valor de la columna padre])`; sin valor, la lista «cat».
+  - Al cambiar la columna padre, el valor se borra si no está en la lista nueva.
+  - La validación, la captura y la vista previa usan la fila; el editor de Formularios tiene el bloque «Catálogo según otra columna» y el encabezado de la columna muestra el resumen.
+- **`Catalogos.dc.html`:** grupo «Averías» con los 4 catálogos como listas editables (como Colores) y «En qué campos se usa».
+- **`sirius-documentos-pdf.js`:** `horaEc(t)` convierte todo ISO con zona (Z o -05:00) a America/Guayaquil antes de formatear. Una sola función para «Generado el», fecha y hora de inspección y de carga, firmas e historial; exportada como `fechaHoraEc`.
+- **`sirius-completar.js` y `sirius-modo-completar.js`:** `SC.motivoPide / motivoFalta / motivoAviso`; línea «Escribe al menos 10 caracteres (te faltan N)» bajo el motivo y «Falta el motivo: al menos 10 caracteres» al pasar el cursor por el botón principal (barra y cabecera).
+- **`SIRIUS Back-office.dc.html`:** el motivo que falta llega a la barra (`bar.motivoFalta`, `wsF1.motivoFalta`); `pdfhoraec` en KNOWN_ESC y su montaje.
+- **Datos y escenas:** `datos-cx-averias.js`, `datos-cx-catalogos.js`, `datos-cx-equipo.js` y `datos-escenas.js` (ver Escenas). `inventario-proyecto.md` actualizado.
+
+### Verificación
+
+- **Averías del 50007 (cxinfaverias, edición de fila):**
+  - Capó (Externa) ofrece solo piezas externas; Volante (Interna) solo internas;
+  - al cambiar Capó de Externa a Interna, la pieza queda vacía y obligatoria.
+- **Formularios:** la columna Pieza o zona dice «Según Ubicación: Externa → Piezas externas de vehículo; Interna → Piezas internas de vehículo»; el editor del bloque funciona aislado. Catálogos muestra los 4 en «Averías» con sus campos.
+- **PDF:** con `generadoEn` «2026-12-04T16:38:00Z», el pie del informe dice «Generado el 04/12/2026 · 11:38 por Daniela Ruiz» (leído del documento generado en la escena pdfhoraec). `fechaHoraEc` de «2026-12-04T16:38:00Z» y de «2026-12-04T11:38:00-05:00» da «04/12/2026 · 11:38»; sin zona, igual que antes; un texto no fecha devuelve nulo.
+- **Decisión (informe por completar, Control de calidad):** «Devolver al inspector» con «Revisar» dice «te faltan 3» y el botón sigue sin habilitar, con «Revisar las fotos» el aviso desaparece y habilita. «Cambiar el criterio» con «Ok» dice «te faltan 8»; «Devolver a coordinación», «Enviar a calificación» y «No asegurable» con «Corto» dicen «te faltan 5». Al pasar el cursor sobre el botón: «Falta el motivo: al menos 10 caracteres».
+- **Regresión contra la versión 517:**
+  - EX-4, CT-1 y WS-4 salen idénticos;
+  - AV-1b igual salvo lo esperado: el Capó ya no ofrece piezas internas, y la escena tiene 2 averías más (6 en vez de 4);
+  - PDF de cxinfaverias (Vehículo y Equipo), cxinfextras y pdfeqcx: iguales, salvo el conteo de averías de cxinfaverias (3 → 5 en «Hallazgos relevantes»), por las 2 averías nuevas.
+- **Sintaxis:** `node --check` pasa en los 10 `.js` tocados y en los scripts de Back-office y Catálogos. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Otras pantallas:** solo el módulo del PDF usa `horaEc`; los formateadores propios de otras pantallas no cambian.
+- **Fechas sin zona y solo fecha:** un ISO sin zona se muestra como antes; los campos de solo fecha no llevan hora.
+- **cxinfaverias:** ahora tiene 6 averías (Capó y Volante solo ahí); las escenas derivadas siguen con 4. La escena de AV-1b tiene `generadoEn` «2026-12-02T15:30:00Z» (sigue mostrando 10:30).
+- **Vínculos:** `piezasVehiculo` y `piezasEquipo` ya no se vinculan a la columna de pieza en catalogosvinculados; la lista la da `catPor`.
+- **Siluetas:** el filtro por zona de la silueta se aplica sobre la lista del catálogo.
+- **Frase de ayuda:** reemplazada por la línea «te faltan N» la anterior «Escribe el motivo (al menos 10 caracteres)».
+- **Piezas:** las listas se dedujeron de las opciones existentes; conviene confirmarlas contra la carga real de la base.
+- **No probado:** el lector de pantalla, la pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+cxinfaverias (Capó externa y Volante interna), `pdfhoraec` (nueva: PDF con generadoEn UTC), infcompletarcambiar y autodecision (aviso del motivo; se probaron con el rol Control de calidad y Administrador) y Catálogos y Formularios abiertos desde cxinfaverias como Administrador.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 04/12/2026 12:39 · fin 04/12/2026 13:23 · 44 min
+
+---
+
+## 18/10/2026 · 20:50 — ENVÍO UI-2 · Menú lateral: submenús con sangría y jerarquía según el sistema de diseño; cantones con su nombre común
+
+Publiqué la versión 517 de SIRIUS. Los archivos subieron en la 516 y esta versión cierra el registro con el tiempo de la etapa.
+
+Solo estilos y estructura del menú: rutas, permisos y la lista de ítems de cada rol no cambian. No se tocaron la base, las apps ni el sistema de diseño (`_ds`).
+
+### Mapa de impacto
+
+- **`sirius-menu-lateral.js` (nuevo):** `SiriusSideNav`, con los mismos props, clases (`ads-sidenav*`) y tokens (`--sidenav-*`) del SideNav del sistema de diseño.
+  - **Submenús:** van con sangría alineada al texto del módulo (52 px, no al ícono) y una línea vertical sutil que los agrupa. Letra de 15 px (un punto menos) y peso regular.
+  - **Submenú activo:** fondo de selección (`--sidenav-sub-active-bg`), texto en el azul del menú y su tramo de la línea marcado.
+  - **Insignias:** a la derecha.
+  - **Secciones:** cada una se abre por su cuenta (Solicitudes y Administración pueden quedar abiertas a la vez) y la activa se abre sola.
+  - **Menú contraído:** los submenús salen en un panel flotante al pasar el cursor o al tocar el ícono. Con el teclado: Enter lleva al primer submenú, las flechas recorren y Esc cierra y vuelve al módulo. Un módulo sin submenús se comporta como antes (expande y navega).
+- **`SIRIUS Back-office.dc.html`:** el menú usa `SiriusSideNav`. Catálogos y Conflictos pasan su insignia como `badge` del submenú, en vez de dentro del texto.
+- **`sirius-catalogo-valores.js`:** `catalogoValores('zonas')` usa el nombre común del cantón (columna «buscador»: Quito, Guayaquil, Puerto Quito); sin él, el oficial. Es la regla de la base (SQL 138d). Los datos del prototipo ya traían el nombre común en los 225 cantones.
+- **`datos-cx-catalogos.js`:** en catalogosvinculados, el 50007 trae «Quito» en Cantón matriculación y en Ciudad de circulación.
+
+### Verificación
+
+- **Menú expandido (Administrador, escena catrecom):**
+  - Solicitudes (2) y Administración (15) abiertos a la vez;
+  - el texto de los 15 submenús empieza en x = 52, igual que el de los módulos, con la línea de agrupación;
+  - submenús en 15 px y peso 400; el activo con fondo #DCE5FB y texto #0033A1;
+  - insignias Catálogos 17 y Conflictos 10, ambas a 18 px del borde derecho.
+- **Menú contraído:**
+  - al pasar el cursor por Administración sale el panel con los 15 submenús, el activo y las 2 insignias; al salir se cierra;
+  - al tocar Solicitudes sale «Bandeja · Nueva solicitud», y elegir «Nueva solicitud» navega y cierra el panel;
+  - con el teclado: Enter en Administración enfoca «Usuarios y roles», la flecha baja pasa a «Catálogos» y Esc cierra y devuelve el foco;
+  - Agenda (sin submenús) expande el menú y navega, como antes.
+- **Navegación y permisos:** módulos, submenús y destino al elegir cada submenú iguales a la 515 para Administrador, Ejecutivo de inspecciones, Suscriptor, Coordinador de inspecciones, Inspector y Ejecutivo comercial.
+- **Cantones:** 221 nombres comunes («Quito» y «Puerto Quito» están; «DISTRITO METROPOLITANO DE QUITO» ya no aparece). En catalogosvinculados, Cantón matriculación y Ciudad de circulación con «Quito» no quedan «Por confirmar».
+- **Sintaxis:** `node --check` pasa en los 3 `.js` tocados y en el script del Back-office. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Componente propio:** el menú no usa el SideNav del sistema de diseño, sino uno igual con la jerarquía nueva, para no tocar `_ds`. Conviene llevar el cambio al componente del sistema de diseño.
+- **Color del submenú activo:** es el azul del menú (#0033A1), el mismo del módulo activo. El cian de marca no tiene contraste suficiente sobre el fondo de selección.
+- **Secciones abiertas:** antes solo quedaba abierta una sección; ahora cada una se abre o cierra por su cuenta y la sección activa se abre sola.
+- **Cantones con el mismo nombre común:** Bolívar y Olmedo (en dos provincias cada uno) se ofrecen una sola vez, igual que antes con el nombre oficial.
+- **No probado:** el lector de pantalla, la pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+catrecom (insignias de Catálogos y Conflictos), inicio (roles) y catalogosvinculados (cantones).
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 03/12/2026 22:23 · fin 03/12/2026 22:33 · 10 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO CAT-1b · Catálogos vinculados en el Back-office: administrar los nuevos, «En qué campos se usa», vínculo en Formularios, inspector que ejecutó y el interruptor «Ofrecer también la red»
 
 Publiqué la versión 515 de SIRIUS. Los archivos subieron en la 514 y esta versión cierra el registro con el tiempo de la etapa.

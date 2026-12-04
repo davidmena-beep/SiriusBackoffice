@@ -1,4 +1,7 @@
 // SIRIUS · Renderizador de documentos PDF desde el modelo común (etapa DP1 · DEC-125 y DEC-126).
+// AV-2 (04/12/2026 · SQL 140): toda fecha y hora del PDF (generado el, fecha y hora de inspección y de carga, firmas, historial y el reloj de la base) se muestra en hora de Ecuador
+//   (America/Guayaquil): horaEc(texto) convierte un texto ISO con su zona («Z» o «-05:00») antes de dar formato (la base guarda en UTC); un texto sin zona es la hora tal cual, como antes.
+//   SiriusDocumentosPdf.fechaHoraEc(texto) la expone para las pantallas que usen la misma regla.
 // AV-1b (02/12/2026): con la grilla de averías de la base (ctx.aveN, SQL 135), la tabla bajo el diagrama sale con # · Pieza o zona · Ubicación · Tipo de daño · Profundidad ·
 //   Gravedad · Superficie · Preexistente y sin las descartadas (las filtra el contexto). Las versiones anteriores, como antes.
 // EX-0c · DEC-322 · DEC-323 (30/11/2026): con una versión que define las grillas con colsT, «Extras verificados» y «Implementos y accesorios» salen con sus columnas
@@ -33,11 +36,21 @@
   const num = (x) => { if (vacio(x)) return null; const n = Number(String(x).replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : null; };
   const numDec = (x) => { if (vacio(x)) return null; const n = Number(String(x).replace(',', '.')); return isFinite(n) ? n : null; };
   // «16/10/26 · 09:15» → «16/10/2026 · 09:15»; «2026-10-16» → «16/10/2026».
-  function f4(s) { if (vacio(s)) return ''; const t = String(s), m = /^(\d\d)\/(\d\d)\/(\d\d)(?!\d)(.*)$/.exec(t); if (m) return m[1] + '/' + m[2] + '/20' + m[3] + m[4]; const i = /^(\d{4})-(\d\d)-(\d\d)/.exec(t); return i ? i[3] + '/' + i[2] + '/' + i[1] : t; }
+  // AV-2: la única conversión de un texto ISO con hora a la hora de Ecuador (America/Guayaquil, UTC−5 sin horario de verano). Con «Z» o un desfase («-05:00»), convierte; sin zona, deja la hora del texto.
+  function horaEc(t) { const m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)(?::(\d\d)(?:[.,]\d+)?)?\s*(Z|[+-]\d\d(?::?\d\d)?)?$/i.exec(String(t == null ? '' : t).trim()); if (!m) return null;
+    let y = +m[1], mo = +m[2], d = +m[3], hh = +m[4], mi = +m[5]; const conZona = !!m[7];
+    if (conZona) { const z = m[7].toUpperCase(); let off = 0; if (z !== 'Z') { const sg = z[0] === '-' ? -1 : 1, zz = z.slice(1).replace(':', ''); off = sg * (+zz.slice(0, 2) * 60 + (+zz.slice(2, 4) || 0)); }
+      const utc = Date.UTC(y, mo - 1, d, hh, mi, +(m[6] || 0)) - off * 60000; let ok = false;
+      try { const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(utc)).forEach((x) => { p[x.type] = x.value; }); y = +p.year; mo = +p.month; d = +p.day; hh = +p.hour % 24; mi = +p.minute; ok = isFinite(y + mo + d + hh + mi); } catch (e) { ok = false; }
+      if (!ok) { const l = new Date(utc - 5 * 3600000); y = l.getUTCFullYear(); mo = l.getUTCMonth() + 1; d = l.getUTCDate(); hh = l.getUTCHours(); mi = l.getUTCMinutes(); } }
+    return { y, mo, d, hh, mi, conZona }; }
+  const fecEc = (o) => String(o.d).padStart(2, '0') + '/' + String(o.mo).padStart(2, '0') + '/' + o.y, fhEc = (o) => fecEc(o) + ' · ' + String(o.hh).padStart(2, '0') + ':' + String(o.mi).padStart(2, '0');
+  // Un ISO con zona sale en hora de Ecuador, «16/10/2026 · 09:15» (con conHora === false, solo la fecha: vencimientos y otras fechas sin hora). Un ISO sin zona sigue como antes (solo la fecha).
+  function f4(s, conHora) { if (vacio(s)) return ''; const t = String(s), m = /^(\d\d)\/(\d\d)\/(\d\d)(?!\d)(.*)$/.exec(t); if (m) return m[1] + '/' + m[2] + '/20' + m[3] + m[4]; const ez = horaEc(t); if (ez && ez.conZona) return conHora === false ? fecEc(ez) : fhEc(ez); const i = /^(\d{4})-(\d\d)-(\d\d)/.exec(t); return i ? i[3] + '/' + i[2] + '/' + i[1] : t; }
   const sinPunto = (s) => String(s || '').replace(' · ', ' ');
   function fecha(s) { const m = /^(\d\d)\/(\d\d)\/(\d{2,4})/.exec(String(s || '')); if (!m) return null; const y = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]); return new Date(y, Number(m[2]) - 1, Number(m[1])); }
   // P-1f: con la conexión, si la base informa su hora (reloj.ahora), «hoy» es esa fecha (vencimientos de la matrícula y de la licencia).
-  function relojCx() { const X = window.SIRIUS_CONEXION, m = X && X.activo === true && X.reloj ? /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(String(X.reloj.ahora || '')) : null; return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], 0) : null; }
+  function relojCx() { const X = window.SIRIUS_CONEXION, o = X && X.activo === true && X.reloj ? horaEc(X.reloj.ahora) : null; return o ? new Date(o.y, o.mo - 1, o.d, o.hh, o.mi, 0) : null; } /* AV-2: la hora de la base en hora de Ecuador */
   function hoy() { const r = relojCx(); if (r) return new Date(r.getFullYear(), r.getMonth(), r.getDate()); const e = E(); return e.hoy ? e.hoy() : new Date(2026, 9, 18); }
   function ahora() { const r = relojCx(); if (r) return r; const e = E(); return e.ahora ? e.ahora() : new Date(2026, 9, 18, 20, 30); }
   const z2 = (n) => String(n).padStart(2, '0');
@@ -97,7 +110,7 @@
   const NOFMT = /anio|identificacion|cedula|imei|voucher|puntos|edad|pasajeros|airbags|cilindraje/;
   function txt(d, k) { const x = d.val[k]; if (vacio(x)) return null; if (typeof x === 'boolean') return x ? 'Sí' : 'No'; if (k === 'veh_cilindraje' && num(x) != null) return miles(num(x)) + ' cc'; /* P-1f: «2.500 cc» */
     if (typeof x === 'number') { const s = NOFMT.test(k) ? String(x) : miles(x); return k === 'veh_kilometraje' || k === 'veh_kilometraje_anual' ? s + ' km' : /^veh_valor_/.test(k) ? usd(x) : k === 'veh_edad_conductor' ? s + ' años' : s; }
-    return /fecha|vigencia|caducidad/.test(k) ? f4(x) : String(x); }
+    return /fecha|vigencia|caducidad/.test(k) ? f4(x, /hora/.test(k)) : String(x); }
   const mismoNombre = (a, b) => String(a || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '') === String(b || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
   function propDistinto(d) { const n = d.val.veh_nombre_matricula; return !vacio(n) && !vacio(d.caso.asegurado) && !mismoNombre(n, d.caso.asegurado); }
   // Condición de una sección o de un campo («k = v», «distinto del asegurado», «tiene valor», «hay extras», «hay averías»).
@@ -164,8 +177,8 @@
       else if (id === 'averia') { if (!d.ave.length) return; const m = averias(d)[0], n = d.ave.length; add(id, n === 1 ? '1 avería: ' + lc1(m.pieza) + ' (' + m.grav + ')' : t(id, { n, pieza: lc1(m.pieza), gravedad: m.grav }), String(m.grav || 'Baja').toLowerCase()); }
       else if (id === 'diferenciaValor') { const x = val.veh_diferencia_valor; if (x != null && Math.abs(x) > 10) add(id, t(id, { pct: pct(x, true), alerta: x < 0 ? 'posible sobreseguro' : 'posible infraseguro' })); }
       else if (id === 'extrasLimite') { const x = val.veh_extras_sobre_casco; if (x != null && x > 20) add(id, t(id, { pct: pct(x) })); }
-      else if (id === 'matricula') { const f = fecha(val.veh_vigencia_matricula); if (f) { const dias = (f - hoy()) / 864e5; if (dias < 0) add(id, 'Matrícula vencida el ' + f4(val.veh_vigencia_matricula)); else if (dias <= 30) add(id, 'Matrícula vence el ' + f4(val.veh_vigencia_matricula)); } }
-      else if (id === 'licencia') { const f = fecha(val.veh_caducidad_licencia); if (f && f < hoy()) add(id, t(id, { fecha: f4(val.veh_caducidad_licencia) })); }
+      else if (id === 'matricula') { const f = fecha(val.veh_vigencia_matricula); if (f) { const dias = (f - hoy()) / 864e5; if (dias < 0) add(id, 'Matrícula vencida el ' + f4(val.veh_vigencia_matricula, false)); else if (dias <= 30) add(id, 'Matrícula vence el ' + f4(val.veh_vigencia_matricula, false)); } }
+      else if (id === 'licencia') { const f = fecha(val.veh_caducidad_licencia); if (f && f < hoy()) add(id, t(id, { fecha: f4(val.veh_caducidad_licencia, false) })); }
       else if (id === 'kmInconsistente') { const km = num(val.veh_kilometraje), an = num(val.veh_anio_modelo), anios = an != null ? hoy().getFullYear() - an : null, porRegla = (d.res.reglas || []).some(x => x.regla === 'Kilometraje inconsistente'); if (porRegla || (km != null && anios != null && km < 1000 && anios > 2)) add(id, t(id, { km: km != null ? miles(km) : RAYA, anios: anios != null ? anios : RAYA })); }
       else if (id === 'fotoGaleria') { const n = d.fotos.filter(x => x.f.marca === 'galeria').length; if (n) add(id, n === 1 ? '1 foto cargada desde la galería' : t(id, { n })); }
       else if (id === 'externaNoDisponible') d.vex.filter(x => x.res === 'Servicio no disponible').forEach(x => add(id, t(id, { fuente: x.consulta, fecha: f4(x.at) || RAYA })));
@@ -301,7 +314,7 @@
     else if (s.mostrarReglas && r.reglas.length) meta.push(esc('Enviado a calificación por ' + (r.reglas.length === 1 ? 'la regla ' : 'las reglas ') + unir(r.reglas.map(x => '«' + x.regla + '»' + (x.pct ? ' (' + x.pct + ')' : '')))));
     // P-1f · DEC-273 (resumen para el APS): condiciones de póliza y «Inspección por <modalidad> del <fecha> · resultado del <fecha>».
     if (s.mostrarCondiciones && d.val && txt(d, 'veh_condiciones_poliza') && FIN_VEH.includes(estV)) meta.push('Condiciones de póliza: ' + esc(txt(d, 'veh_condiciones_poliza')));
-    if (s.mostrarInspeccion && d.val) { const mod = txt(d, 'veh_modalidad_realizada'), fi = f4(d.val.veh_fecha_hora_inspeccion || ''), fr = FIN_VEH.includes(estV) && r.veredicto && r.dec && r.dec.at ? f4(r.dec.at).slice(0, 10) : '';
+    if (s.mostrarInspeccion && d.val) { const mod = txt(d, 'veh_modalidad_realizada'), fi = f4(d.val.veh_fecha_hora_inspeccion || '', true), fr = FIN_VEH.includes(estV) && r.veredicto && r.dec && r.dec.at ? f4(r.dec.at).slice(0, 10) : '';
       const t = [mod || fi ? 'Inspección' + (!mod ? '' : /^(presencial|virtual|documental)/i.test(mod) ? ' ' + lc1(mod) : ' por ' + lc1(mod)) + (fi ? ' del ' + fi : '') : '', /* «por autoinspección»; «presencial», «virtual guiada» y «documental» como adjetivo */ fr ? 'resultado del ' + fr : ''].filter(Boolean).join(' · '); if (t) meta.push(esc(t)); }
     if (s.mostrarEmision && r.emi) { const e = r.emi; meta.push('Emisión: <b>' + esc(e.res) + '</b>' + esc((e.poliza ? ' · ' + e.poliza : '') + (e.autorizador ? ' · autorizó ' + e.autorizador : '') + (e.fecha ? ' · ' + f4(e.fecha) : ''))); }
     return '<div role="group" aria-label="' + esc(s.titulo || 'Resultado') + '" style="display:flex;gap:14px;align-items:flex-start;border:1.5px solid ' + col[0] + ';background:' + col[1] + ';border-radius:8px;padding:10px 14px">'
@@ -438,7 +451,7 @@
       + L.map(x => '<div style="position:relative;text-align:center;flex:1 1 0;min-width:0"><div style="width:12px;height:12px;border-radius:50%;background:' + C.acc + ';margin:0 auto 4px"></div><b style="display:block;color:' + C.ink + ';font-size:8pt">' + esc(x.e) + '</b><span style="white-space:nowrap">' + esc(corto(x.f)) + '</span></div>').join('') + '</div>'; };
   // P-1f · DEC-273: firmas solo de quien actuó (realizó la autoinspección, atendió, inspeccionó, completó y determinó o completó, calificó), con la firma de quien atiende.
   function actuaron(d) { const val = d.val, mod = String(val.veh_modalidad_realizada || ''), r = d.res || {}, est = estadoVeh(d), fin = FIN_VEH.includes(est) && !!r.veredicto, dec = fin ? r.dec : null, L = [];
-    if (/autoinspecci/i.test(mod)) { const f = f4(d.cx ? d.enviadoCx || d.declCx || '' : (d.v.informe || {}).carga || val.veh_fecha_hora_carga || ''); if (f) L.push({ cab: 'REALIZÓ LA AUTOINSPECCIÓN', n: 'El cliente', r: 'Desde su enlace · ' + f, x: 'Registrado en SIRIUS' }); }
+    if (/autoinspecci/i.test(mod)) { const f = f4(d.cx ? d.enviadoCx || d.declCx || '' : (d.v.informe || {}).carga || val.veh_fecha_hora_carga || '', true); if (f) L.push({ cab: 'REALIZÓ LA AUTOINSPECCIÓN', n: 'El cliente', r: 'Desde su enlace · ' + f, x: 'Registrado en SIRIUS' }); }
     if (!vacio(val.veh_persona_atiende)) { const fi = val.veh_firma_atiende, u = typeof fi === 'string' && /^(data:image|https?:|assets\/|blob:)/.test(fi) ? fi : fi && typeof fi === 'object' && fi.url ? fi.url : ''; L.push({ cab: 'ATENDIÓ', n: txt(d, 'veh_persona_atiende'), r: 'Quien atendió la inspección' + (val.veh_relacion_asegurado ? ' · ' + lc1(val.veh_relacion_asegurado) : ''), x: 'Registrado en SIRIUS', firma: u }); }
     if (/presencial|virtual/i.test(mod) && !vacio(val.veh_inspector_ejecuto)) L.push({ cab: 'INSPECCIONÓ', n: txt(d, 'veh_inspector_ejecuto'), r: 'Inspector' + (d.insp && d.insp.tipo === 'Agencia' ? ' · ' + d.insp.ag : d.insp ? ' · ' + lc1(d.insp.tipo) : '') + (/virtual/i.test(mod) ? ' · inspección virtual' : ''), x: 'Registrado en SIRIUS' });
     const c = d.completoCx || (dec && dec.forma === 'completar' ? { por: dec.por, rol: dec.rol, resp: dec.resp, at: dec.at, determino: true } : null);
@@ -454,7 +467,7 @@
     const quien = (r) => /Quien atiende/.test(r) ? [txt(d, 'veh_persona_atiende') || RAYA, 'Quien atendió la inspección' + (val.veh_relacion_asegurado ? ' · ' + lc1(val.veh_relacion_asegurado) : '')]
       : /^Inspector/.test(r) ? [txt(d, 'veh_inspector_ejecuto') || RAYA, 'Inspector' + (d.insp && d.insp.tipo === 'Agencia' ? ' · ' + d.insp.ag : tipo ? ' · ' + tipo : '')]
       : /Aceptación del cliente/.test(r) ? [d.caso.asegurado || RAYA, 'Aceptación del cliente en la videollamada'] : /Ejecutivo/.test(r) ? [d.caso.backoffice || d.usuario || RAYA, 'Ejecutivo de inspecciones'] : [RAYA, r];
-    if (L.length === 1 && /^Declaración/.test(L[0])) { const f = d.cx ? d.declCx || '' : f4(val.veh_fecha_hora_inspeccion || (d.v.informe || {}).inspeccion || ''); if (!f) return ''; /* P-1c3: la declaración solo con su registro fechado */
+    if (L.length === 1 && /^Declaración/.test(L[0])) { const f = d.cx ? d.declCx || '' : f4(val.veh_fecha_hora_inspeccion || (d.v.informe || {}).inspeccion || '', true); if (!f) return ''; /* P-1c3: la declaración solo con su registro fechado */
       return '<div style="padding-top:calc(' + sep.replace(' ', '') + ' - 14px);break-inside:avoid"><div style="border:1px solid ' + C.line + ';border-radius:6px;padding:10px 12px;font-size:9pt;color:' + C.ink + '"><b style="display:block;margin-bottom:2px">Declaración del cliente</b>' + esc(L[0].replace('{fecha}', f)) + '</div></div>'; }
     return '<div style="padding-top:calc(' + sep.replace(' ', '') + ' - 14px);break-inside:avoid;display:grid;grid-template-columns:repeat(' + Math.max(2, L.length) + ',minmax(0,1fr));gap:40px;font-size:8.5pt;text-align:center;color:' + C.ink + '">'
       + L.map(r => { const q = quien(r); return '<div><div style="height:' + esp.replace(' ', '') + '"></div><div style="border-top:1px solid ' + C.ink + ';padding-top:4px"><b style="display:block;font-size:9pt">' + esc(q[0]) + '</b><i style="font-style:normal;color:' + C.muted + ';font-size:7.5pt">' + esc(q[1]) + '</i></div></div>'; }).join('') + '</div>'; };
@@ -585,7 +598,7 @@
     if (!L.length) return ''; return H2(n, s.titulo) + '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px">' + L.map(x => campoHtml(x.l, x.v)).join('') + '</div>'; };
   // PE-2d · DEC-320: con la conexión, «Seguimientos del caso» son las garantías de la base del caso y del bien (ov.garCx), por vencimiento: título, plazo, vencimiento, prioridad y estado.
   const GAR_EST = { Cumplida: [C.okbg, C.ok], Vencida: [C.badbg, C.bad], Pendiente: [C.warnbg, C.warn], 'En ampliación': [C.warnbg, C.warn] };
-  const garLi = (g) => { const pl = Number(g.plazoDias != null ? g.plazoDias : g.plazo_dias), vc = f4(g.vence), est = String(g.estado || 'Propuesta'), c = GAR_EST[est] || [C.soft, C.muted],
+  const garLi = (g) => { const pl = Number(g.plazoDias != null ? g.plazoDias : g.plazo_dias), vc = f4(g.vence, false), est = String(g.estado || 'Propuesta'), c = GAR_EST[est] || [C.soft, C.muted],
       partes = [pl > 0 ? pl + (pl === 1 ? ' día' : ' días') : 'Plazo por definir']; if (vc) partes.push('vence el ' + vc); if (!vacio(g.prioridad)) partes.push('Prioridad ' + String(g.prioridad).toLowerCase());
     return '<li style="display:flex;gap:8px;align-items:baseline;padding:4px 0;border-bottom:1px dotted ' + C.line + ';font-size:9.5pt;color:' + C.ink + '">' + tag(est.toUpperCase(), c[0], c[1]) + '<span><b>' + esc(g.titulo || g.codigo || 'Garantía') + '</b> · ' + esc(partes.join(' · ')) + '</span></li>'; };
   REM.seguimientos = (d, s, n) => { if (d.ov && Array.isArray(d.ov.garCx)) { const G = d.ov.garCx.slice().sort((a, b) => (String(a.vence || '9999') < String(b.vence || '9999') ? -1 : String(a.vence || '9999') > String(b.vence || '9999') ? 1 : 0)); if (!G.length) return ''; return H2(n, s.titulo) + '<ul style="list-style:none;margin:0;padding:0">' + G.map(garLi).join('') + '</ul>'; }
@@ -632,7 +645,7 @@
     const lgAg = der === 'proveedor' && agencia && window.SiriusUsuarios && window.SiriusUsuarios.logoAgencia ? window.SiriusUsuarios.logoAgencia(agencia) : null;
     /* PE-2b · DEC-310: Equipo con la conexión: BORRADOR mientras el caso está en curso; al determinarse, el código lo da la base al descargar (documentoRegistrar) */
     const emCx = !!(ctx.em && ctx.cx), borrEm = emCx && !FIN_VEH.includes(estadoVeh(ctx)), eqId = String(ctx.rid || '').indexOf(String(ctx.caso) + '-') === 0 ? String(ctx.rid).slice(String(ctx.caso).length + 1) : String(ctx.rid || '');
-    const cod = emCx ? (borrEm ? 'IV-' + ctx.caso + '-' + eqId + '-BORRADOR' : (o.codigo || '')) : codigo(did + '|' + ctx.rid + '|' + ctx.caso + '|v' + ver), ins = f4(d.val.veh_fecha_hora_inspeccion || d.val.em_fecha_hora_inspeccion || '');
+    const cod = emCx ? (borrEm ? 'IV-' + ctx.caso + '-' + eqId + '-BORRADOR' : (o.codigo || '')) : codigo(did + '|' + ctx.rid + '|' + ctx.caso + '|v' + ver), ins = f4(d.val.veh_fecha_hora_inspeccion || d.val.em_fecha_hora_inspeccion || '', true);
     const cab = (enc && enc.datosCabecera || []).map(x => x.replace('{caso.numero}', d.caso.numero + (d.total > 1 ? (ctx.em ? ' · Equipo ' : ' · Riesgo ') + (d.idx + 1) + ' de ' + d.total : '')).replace('{veh_fecha_hora_inspeccion}', ins || RAYA).replace('{em_fecha_hora_inspeccion}', ins || RAYA).replace('{documento.codigo}', cod || 'se asigna al descargar'));
     const tipoDoc = /resumen/.test(did0) || /APS/.test(doc.destino || '') ? 'resumen' : 'informe', archivo = window.SiriusSalidaVeh ? window.SiriusSalidaVeh.archivo(DOC_ID[id] ? id : tipoDoc, ctx) : did + '.pdf';
     const pie = es.pie || {}, interno = /interno/i.test(doc.destino || ''), pd = [], mm = (x) => String(x || '14 mm').replace(/\s+/g, '');
@@ -809,7 +822,7 @@
     if (!e) e = r.veredicto ? 'Inspeccionado' : (((ctx.v || {}).informe || {}).estado === 'Enviado' ? 'Pendiente calificación' : 'Informe por completar');
     if (r.veredicto && !ov.estado && !FIN_VEH.includes(e)) e = 'Inspeccionado'; return e; }
   async function sha256(t) { const b = new TextEncoder().encode(String(t)), C = window.crypto && window.crypto.subtle; if (!C) throw new Error('Este navegador no calcula la huella del documento (SHA-256).'); const h = await C.digest('SHA-256', b); return Array.from(new Uint8Array(h)).map(x => x.toString(16).padStart(2, '0')).join(''); }
-  const fechaHoraIso = (t) => { const m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d:\d\d)/.exec(String(t || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' · ' + m[4] : fmtAhora(); };
+  const fechaHoraIso = (t) => { const o = horaEc(t); return o ? fhEc(o) : fmtAhora(); }; /* AV-2: «2026-12-04T16:38:00Z» → «04/12/2026 · 11:38» */
   const cortoDe = (e) => { const x = ((window.SIRIUS_FLUJO || {}).estados || []).find(z => z.nombre === e); return x ? x.corta : e; };
   async function documentoVector(id, ctx, opts) {
     const V = window.SiriusPdfVector; if (!V || !(await V.listo())) throw new Error('No se pudo cargar el generador de PDF');
@@ -887,6 +900,6 @@
     return { ok: true, registro, doc: L.doc, archivo: cd.archivo, paginas: np, sinPosicion: L.sinPos || 0 /* PE-2a: textos sin posición (deben ser 0) */, codigo: cod, estado: est, borrador, textos: L.log, html, bloques: cd.blocks.map(b => ({ sec: (b.sis || []).join(','), tipo: b.tipo || '' })), titulos: (def.secciones || []).map(s => s.titulo || s.tipo) };
   }
 
-  window.SiriusDocumentosPdf = { documento, documentoVector, estadoVeh, hallazgos: (ctx, ids, opts) => hallazgos(preparar(ctx, opts), ids), diagrama: (ctx, opts) => diagrama(preparar(ctx, opts)), averias: (ctx, opts) => averias(preparar(ctx, opts)), codigo, modelos: MODELOS,
+  window.SiriusDocumentosPdf = { fechaHoraEc: (t) => { const o = horaEc(t); return o ? fhEc(o) : null; }, documento, documentoVector, estadoVeh, hallazgos: (ctx, ids, opts) => hallazgos(preparar(ctx, opts), ids), diagrama: (ctx, opts) => diagrama(preparar(ctx, opts)), averias: (ctx, opts) => averias(preparar(ctx, opts)), codigo, modelos: MODELOS,
     modelo, on, porId, vigentePara, docsDe, borrador, editar, definicion, impacto, publicar, descartar, agregar, puede, retirar, eliminar, registrarGenerado, generadosDe, capitulosRG, contraste, estiloBase, arbol, fraseCond, reglaTxt, cumpleRegla, evalItems, itemValido, avisoLogo, logoPor, FONDO_ENC, nombreTipo, etiquetaSec, sello, anotar, tocar, clone };
 })();

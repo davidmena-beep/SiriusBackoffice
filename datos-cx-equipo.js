@@ -37,7 +37,9 @@
     // BX-1: versionretirada y parterota (los mismos casos que cxinfaverias).
     versionretirada: ['50087', 'interno', 'ejecutivo'], parterota: ['50087', 'interno', 'ejecutivo'],
     // CAT-1b: catalogosvinculados (el formulario de Equipo también en esa escena; datos-cx-catalogos.js arma la versión 6 con SQL 138 y abre el 50007 por defecto).
-    catalogosvinculados: ['50087', 'interno', 'ejecutivo'] };
+    catalogosvinculados: ['50087', 'interno', 'ejecutivo'],
+    // AV-2: pdfhoraec (el PDF del 50007 con la base en UTC; el registro de documentos de la escena lo arma datos-cx-averias.js).
+    pdfhoraec: ['50087', 'interno', 'ejecutivo'] };
   const AS1 = { aseequipo: { suma: 100000, vrn: '150000' }, aseequipolimite: { suma: 180000, vrn: '195000' }, aseequipoexterno: { suma: 100000, vrn: '150000' }, ubiequipo: { suma: 100000, vrn: '150000' }, ubiequipomodal: { suma: 100000, vrn: '150000' }, ubiequipoguardado: { suma: 100000, vrn: '150000' }, ubiequipoeditado: { suma: 100000, vrn: '150000' }, pdfeqcx: { suma: 100000, vrn: '150000' }, pdfeqcxfinal: { suma: 100000, vrn: '150000' }, pdfeqcxflota: { suma: 100000, vrn: '150000' } };
   const UB = ['ubiequipo', 'ubiequipomodal', 'ubiequipoguardado', 'ubiequipoeditado'];
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = ESC[k]; });

@@ -19,8 +19,8 @@ window.SIRIUS_CATALOGOS_VINCULOS = {
       em_uso: 'usosEquipo', em_actividad: 'ciiu', em_motivos_no_asegurable: 'motivosNoAsegurable' } },
   dependeDe: { veh_modelo: 'veh_marca', em_modelo: 'em_marca', em_tipo: 'em_categoria' },
   columnas: {
-    'Vehículos livianos': { veh_extras: { veh_extra: 'extras' }, veh_averias: { veh_av_pieza: 'piezasVehiculo', veh_av_tipo: 'tiposDano' } },
-    'Equipo y maquinaria': { em_averias: { em_av_pieza: 'piezasEquipo', em_av_tipo: 'tiposDano' } } }
+    'Vehículos livianos': { veh_extras: { veh_extra: 'extras' }, veh_averias: { veh_av_tipo: 'tiposDano' } }, /* AV-2 · SQL 140: «Pieza o zona» ya no es un catálogo único: toma uno de piezas externas o internas según la ubicación (catPor, datos-cx-averias.js) */
+    'Equipo y maquinaria': { em_averias: { em_av_tipo: 'tiposDano' } } }
 };
 (function () {
   const A = window.SIRIUS_CX_AUTO; if (!A || !A.cxSim || !A.cxEscenas) return;
@@ -55,7 +55,7 @@ window.SIRIUS_CATALOGOS_VINCULOS = {
     const c = o.casos.find((x) => x && x.id === '50007'), inf = c && ((o.informes || {})[c.id] || [])[0];
     if (c) { c.modalidad = 'Presencial'; c.visita = { estado: 'Terminada', modalidad: 'Presencial', agendadoEn: '2026-10-16T09:30', origen: 'Coordinación', inspector: 'Diana Cárdenas', inicio: '2026-10-17T09:40', llegada: '2026-10-17T09:52', fin: '2026-10-17T10:31' }; } /* visita presencial de la app del inspector */
     if (inf) { inf.plantillaVersion = 16; inf.canal = 'App del inspector'; const rs = Object.assign({}, inf.respuestas); delete rs.veh_inspector_ejecuto; /* la app no lo envió: se propone el inspector de la visita */
-      inf.respuestas = Object.assign(rs, { veh_combustible: R('GASOLINA', 'Campo'), veh_uso: R('PARTICULAR', 'Campo'), veh_gad_matriculacion: R('RUMIÑAHUI', 'Campo'), veh_tipo_carroceria: R('SUV', 'Campo'), veh_clase: R('JEEP', 'Campo') }); }
+      inf.respuestas = Object.assign(rs, { veh_combustible: R('GASOLINA', 'Campo'), veh_uso: R('PARTICULAR', 'Campo'), veh_gad_matriculacion: R('Quito', 'Campo'), veh_ciudad_circulacion: R('Quito', 'Campo') /* UI-2: el nombre común del cantón */, veh_tipo_carroceria: R('SUV', 'Campo'), veh_clase: R('JEEP', 'Campo') }); }
     const e = o.casos.find((x) => x && x.id === '50087'), ie = e && ((o.informes || {})[e.id] || [])[0];
     if (ie) { ie.plantillaVersion = 6; ie.respuestas = Object.assign({}, ie.respuestas, { em_categoria: R('Construcción y minería', 'Campo'), em_tipo: R('Excavadora', 'Campo'), em_actividad: R('F4100 · Construcción de edificios', 'Campo'), em_uso: R('Contratista', 'Campo') }); }
     cpFijar(); o.catalogosVinculados = { escena: ESC }; return o; };
