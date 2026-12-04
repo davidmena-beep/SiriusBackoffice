@@ -171,12 +171,13 @@
     var Q = D(), C = Q.categorias || [], MM = Q.marcasModelos || [], SINO = ['Sí', 'No'], VM = { k: 'em_matricula', v: 'Sí' };
     var F = function (k, l, t, o) { return Object.assign({ k: k, l: l, t: t }, o || {}); };
     var tipos = [].concat.apply([], C.map(function (c) { return c.tipos; }));
+    // CAT-1b (SQL 138): también Categoría (eqcat), Tipo (eqtipos, según la categoría), Tipo de licencia (licencias), Uso (usosEquipo), Actividad (ciiu) y Motivos de no asegurable.
     // Etapa CT-1 · DEC-308: Marca, Modelo, Color y País de origen salen de los catálogos maestros (catalogo y dependeDe en el propio campo); las opciones son su copia, en MAYÚSCULAS.
     var CMq = window.SIRIUS_CATALOGOS_MAESTROS || {}, MQ = (CMq.marcasMaquinaria && CMq.marcasMaquinaria.length) ? CMq.marcasMaquinaria : MM.map(function (m) { return { marca: String(m.marca).toUpperCase(), modelos: (m.modelos || []).map(function (x) { return { modelo: String(x).toUpperCase() }; }) }; });
     var marcas = MQ.map(function (m) { return m.marca; }), modelos = [].concat.apply([], MQ.map(function (m) { return (m.modelos || []).map(function (x) { return typeof x === 'string' ? x : x.modelo; }); }));
     var campos = {
-      eqi: [F('em_categoria', 'Categoría', 'Catálogo', { req: 'PV', opts: C.map(function (c) { return c.nombre; }), help: 'Catálogos maestros › Categorías y tipos de equipo.' }),
-        F('em_tipo', 'Tipo', 'Catálogo', { req: 'PV', opts: tipos, help: 'Lista según la categoría elegida.' }),
+      eqi: [F('em_categoria', 'Categoría', 'Catálogo', { catalogo: 'eqcat', req: 'PV', opts: C.map(function (c) { return c.nombre; }), help: 'Catálogos maestros › Categorías y tipos de equipo.' }),
+        F('em_tipo', 'Tipo', 'Catálogo', { catalogo: 'eqtipos', dependeDe: 'em_categoria', req: 'PV', opts: tipos, help: 'Lista según la categoría elegida.' }),
         F('em_tipo_descripcion', 'Descripción del equipo', 'Texto', { req: 'PV', vis: { k: 'em_tipo', v: 'Otro (describir)' }, minLen: 5, help: 'Obligatoria si el tipo es «Otro (describir)»: mínimo 5 caracteres. El PDF muestra esta descripción y el caso queda en Conflictos como «Valor fuera de catálogo».' }),
         F('em_marca', 'Marca', 'Catálogo', { req: 'PV', opts: marcas, catalogo: 'marcasMaquinaria', src: ['Extracción automática'], help: 'Catálogos maestros › Marcas y modelos de equipo.' }),
         F('em_modelo', 'Modelo', 'Catálogo', { req: 'PV', opts: modelos, catalogo: 'modelosMaquinaria', dependeDe: 'em_marca', src: ['Extracción automática'], help: 'Catálogo según la marca elegida.' }),
@@ -191,10 +192,10 @@
         F('em_anio_matricula', 'Año de la matrícula', 'Número', { src: ['Extracción automática'], vis: Object.assign({}, VM) }), F('em_vigencia_matricula', 'Caducidad de la matrícula', 'Fecha', { src: ['Extracción automática'], vis: Object.assign({}, VM) }), F('em_especie_matricula', 'Número de especie', 'Texto', { src: ['Extracción automática'], vis: Object.assign({}, VM) }),
         F('em_propietario', 'Propietario según la matrícula', 'Texto', { src: ['Extracción automática'], vis: Object.assign({}, VM) }), F('em_identificacion_propietario', 'Cédula o RUC del propietario', 'Texto', { src: ['Extracción automática'], vis: Object.assign({}, VM) }), F('em_avaluo_matricula', 'Avalúo según la matrícula', 'Moneda', { src: ['Extracción automática'], vis: Object.assign({}, VM) }),
         F('em_condicion_matricula', 'Condición de la matrícula', 'Texto', { src: ['Extracción automática'], vis: VM, help: 'Por ejemplo: RESERVA DE DOMINIO.' }), F('em_documento_propiedad', 'Documento de propiedad', 'Opción única', { opts: ['Factura', 'Contrato'] }),
-        F('em_licencia', 'Licencia del operador', 'Sí/No', { req: 'PV', opts: SINO }), F('em_tipo_licencia', 'Tipo de licencia', 'Catálogo', { opts: ['E', 'G'], vis: { k: 'em_licencia', v: 'Sí' }, src: ['Extracción automática'] }),
+        F('em_licencia', 'Licencia del operador', 'Sí/No', { req: 'PV', opts: SINO }), F('em_tipo_licencia', 'Tipo de licencia', 'Catálogo', { catalogo: 'licencias', opts: ['E', 'G'], vis: { k: 'em_licencia', v: 'Sí' }, src: ['Extracción automática'] }),
         F('em_vigencia_licencia', 'Vigencia de la licencia', 'Fecha', { vis: { k: 'em_licencia', v: 'Sí' }, src: ['Extracción automática'] }), F('em_permiso_operacion', 'Permiso de operación', 'Opción única', { opts: ['Sí', 'No', 'No aplica'] }),
         F('em_ficha_tecnica', 'Ficha técnica o catálogo', 'Sí/No', { opts: SINO }), F('em_contrato_arrendamiento', 'Contrato de arrendamiento', 'Sí/No', { opts: SINO, vis: { k: 'em_uso', v: 'Alquiler a terceros' } })],
-      equ: [F('em_uso', 'Uso', 'Opción única', { req: 'PV', opts: ['Propio', 'Alquiler a terceros', 'Contratista'] }), F('em_actividad', 'Actividad', 'Catálogo', { req: 'PV', opts: ['Construcción', 'Minería', 'Petrolera', 'Agrícola', 'Portuaria', 'Industrial', 'Otra'] }),
+      equ: [F('em_uso', 'Uso', 'Opción única', { catalogo: 'usosEquipo', req: 'PV', opts: ['Propio', 'Alquiler a terceros', 'Contratista'] }), F('em_actividad', 'Actividad', 'Catálogo', { catalogo: 'ciiu', req: 'PV', opts: ['Construcción', 'Minería', 'Petrolera', 'Agrícola', 'Portuaria', 'Industrial', 'Otra'] }),
         F('em_horas_dia', 'Horas promedio por día', 'Número'), F('em_turnos', 'Turnos por día', 'Número'), F('em_operador', 'Operador', 'Opción única', { opts: ['Propio', 'Tercero'] }), F('em_experiencia_operador', 'Experiencia del operador (años)', 'Número'),
         F('em_fecha_nac_operador', 'Fecha de nacimiento del operador', 'Fecha', { help: 'Con ella se calcula la edad del operador a la fecha de la inspección.', llenado: {"como": "captura", "donde": "Ambos", "captura": "Fecha", "obligatorio": "no"} }), /* FO-1 · DEC-333: como en la base (SQL 129) */
         F('em_edad_operador', 'Edad del operador', 'Cálculo', { f: 'EDAD({em_fecha_nac_operador})', locked: true, help: 'Años cumplidos a la fecha de la inspección del informe, con la fecha de nacimiento del operador.', llenado: {"como": "auto", "donde": "Oficina", "fuente": "Cálculo de la plantilla", "obligatorio": "no"} }),
@@ -223,7 +224,7 @@
       // y con suma asegurada hasta calificacion.limiteDeterminacion; el informe filtra las opciones (SiriusEquipos.asegurabilidad).
       eqr: [F('em_decision_inspector', 'Decisión del inspector', 'Opción única', { req: 'PVD', opts: SE.DECISIONES.slice() }),
         F('em_cobertura', 'Cobertura sugerida', 'Opción única', { req: 'PVD', opts: SE.OPC.cobertura.slice() }),
-        F('em_motivos_no_asegurable', 'Motivos de no asegurable', 'Opción múltiple', { req: 'PVD', opts: SE.OPC.noAsegurable.slice(), vis: { k: 'em_decision_inspector', v: 'Determinar como no asegurable' } }),
+        F('em_motivos_no_asegurable', 'Motivos de no asegurable', 'Opción múltiple', { catalogo: 'motivosNoAsegurable', req: 'PVD', opts: SE.OPC.noAsegurable.slice(), vis: { k: 'em_decision_inspector', v: 'Determinar como no asegurable' } }),
         F('em_motivo_no_asegurable_detalle', 'Detalle del motivo', 'Texto', { vis: { k: 'em_decision_inspector', v: 'Determinar como no asegurable' }, help: 'Obligatorio solo si eliges «Otro».' }),
         F('em_motivos_envio_calificacion', 'Motivos de envío a calificación', 'Opción múltiple', { req: 'PVD', opts: SE.OPC.envio.slice(), vis: { k: 'em_decision_inspector', v: 'Enviar a calificación' } }),
         F('em_motivo_envio_detalle', 'Detalle del envío', 'Texto', { vis: { k: 'em_decision_inspector', v: 'Enviar a calificación' } }),

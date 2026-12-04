@@ -580,7 +580,7 @@ window.SIRIUS_GRILLAS_AVERIAS = {
 
 (function () {
   const A = window.SIRIUS_CX_AUTO; if (!A || !A.cxSim || !A.cxEscenas) return;
-  const ESC = 'cxinfaverias', ESCS = ['cxinfaverias', 'versionretirada', 'parterota'] /* BX-1: las mismas versiones y casos */, G = window.SIRIUS_GRILLAS_AVERIAS, clon = (x) => JSON.parse(JSON.stringify(x));
+  const ESC = 'cxinfaverias', ESCS = ['cxinfaverias', 'versionretirada', 'parterota', 'catalogosvinculados'] /* BX-1: las mismas versiones y casos · CAT-1b: catalogosvinculados parte de ellas (datos-cx-catalogos.js) */, G = window.SIRIUS_GRILLAS_AVERIAS, clon = (x) => JSON.parse(JSON.stringify(x));
   const esc0 = () => { try { return new URLSearchParams(location.search).get('escena') || ''; } catch (e) { return ''; } };
   A.cxEscenas[ESC] = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.versionretirada = ['50087', 'interno', 'ejecutivo']; A.cxEscenas.parterota = ['50007', 'interno', 'ejecutivo'];
   const DEF = (k) => { const SG = window.SiriusGrilla, d = SG && SG.DEF_SOLICITUD && SG.DEF_SOLICITUD[k]; return d ? clon(d) : null; };

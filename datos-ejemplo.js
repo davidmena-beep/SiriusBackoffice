@@ -1,4 +1,7 @@
 // Fuente única de datos de ejemplo de vehículos (SIRIUS prototipo).
+// CAT-1b (03/12/2026 · SQL 138): los campos de Vehículos livianos (y Motos, que se copia de ella) vinculados a un catálogo llevan «catalogo» como en la base:
+//   veh_agencia (sucursales), veh_inspector_ejecuto (inspectores), veh_marca, veh_modelo, veh_tipo_carroceria (tiposVehiculo), veh_clase (clasesVehiculo), veh_color,
+//   veh_pais_origen, veh_combustible (combustibles), veh_gad_matriculacion y veh_ciudad_circulacion (zonas), veh_uso (usosVehiculo) y veh_tipo_licencia. Sus «opts» quedan solo de respaldo.
 // Todo dato de ejemplo nuevo se agrega solo aquí. Lo leen SIRIUS Back-office y Niveles de calificación.
 // resultado: determinado (por el inspector) · regla (enviado por regla) · facultad (enviado por facultad) · decision (enviado por decisión del inspector)
 (function () {
@@ -645,40 +648,40 @@
         ins: [
           {k: 'veh_fecha_hora_inspeccion', l: 'Fecha y hora de inspección', t: 'Fecha', req: 'PVA', locked: true, src: ['Extracción automática'], help: 'Se toma de los metadatos de las fotos.'},
           {k: 'veh_modalidad_realizada', l: 'Modalidad realizada', t: 'Catálogo', req: 'PVAD', locked: true, src: ['Solicitud'], opts: ['Presencial', 'Virtual guiada', 'Autoinspección', 'Documental'], help: 'Precargada de la visita.'},
-          {k: 'veh_agencia', l: 'Sucursal', t: 'Catálogo', req: 'PV', src: ['Solicitud'], fix: true, opts: SUC, help: 'Se toma de la solicitud; no se edita en el informe.'},
-          {k: 'veh_inspector_ejecuto', l: 'Inspector que ejecutó', t: 'Catálogo', req: 'PV', locked: true, src: ['Solicitud'], opts: ['Marco Tapia', 'Luis Andrade', 'Diana Cárdenas'], by: {A: 'No aplica'}}, // etapa P-6e-4 · DEC-211: sin inspector en sitio no aplica (Formularios › Campos › Quién lo llena)
+          {k: 'veh_agencia', catalogo: 'sucursales', l: 'Sucursal', t: 'Catálogo', req: 'PV', src: ['Solicitud'], fix: true, opts: SUC, help: 'Se toma de la solicitud; no se edita en el informe.'},
+          {k: 'veh_inspector_ejecuto', catalogo: 'inspectores', l: 'Inspector que ejecutó', t: 'Catálogo', req: 'PV', locked: true, src: ['Solicitud'], opts: ['Marco Tapia', 'Luis Andrade', 'Diana Cárdenas'], by: {A: 'No aplica'}}, // etapa P-6e-4 · DEC-211: sin inspector en sitio no aplica (Formularios › Campos › Quién lo llena)
           {k: 'veh_persona_atiende', l: 'Persona que atiende', t: 'Texto', req: 'P', lmax: 120, by: {A: 'No aplica'}},
           {k: 'veh_relacion_asegurado', l: 'Relación con el asegurado', t: 'Catálogo', req: 'P', opts: ['Asegurado', 'Familiar', 'Empleado', 'Conductor', 'Otro'], by: {A: 'No aplica'}},
           {k: 'veh_fecha_hora_carga', l: 'Fecha y hora de carga', t: 'Fecha', locked: true, sys: true, by: {P: 'Back-office',V: 'Back-office',A: 'Back-office',D: 'Back-office'}, help: 'Campo del sistema: se registra al cargar el informe y no se edita.'}
         ],
         veh: [
           {k: 'veh_placa', l: 'Placa', t: 'Texto', code: 'VEH_PLACA', req: 'PVAD', src: ['Solicitud', 'Servicio de placas', 'Extracción automática'], fmt: 'Placa', rules: true},
-          {k: 'veh_marca', l: 'Marca', t: 'Catálogo', code: 'VEH_MARCA', req: 'PVAD', src: ['Servicio de placas', 'Extracción automática'], opts: ['Chevrolet', 'Kia', 'Hyundai', 'Toyota', 'Mazda', 'Renault', 'Nissan']},
-          {k: 'veh_modelo', l: 'Modelo o versión', t: 'Catálogo', code: 'VEH_MODELO', req: 'PVAD', src: ['Servicio de placas', 'Extracción automática'], opts: ['Onix LT', 'Sportage LX', 'Tucson GL', 'Hilux 4x4']},
+          {k: 'veh_marca', catalogo: 'marcas', l: 'Marca', t: 'Catálogo', code: 'VEH_MARCA', req: 'PVAD', src: ['Servicio de placas', 'Extracción automática'], opts: ['Chevrolet', 'Kia', 'Hyundai', 'Toyota', 'Mazda', 'Renault', 'Nissan']},
+          {k: 'veh_modelo', catalogo: 'modelos', dependeDe: 'veh_marca', l: 'Modelo o versión', t: 'Catálogo', code: 'VEH_MODELO', req: 'PVAD', src: ['Servicio de placas', 'Extracción automática'], opts: ['Onix LT', 'Sportage LX', 'Tucson GL', 'Hilux 4x4']},
           {k: 'veh_anio_modelo', l: 'Año del modelo', t: 'Número', code: 'VEH_ANIO', req: 'PVAD', src: ['Servicio de placas'], min: 1980, max: 2027, rules: true},
           {k: 'veh_vin', l: 'VIN o chasis', t: 'Texto', code: 'VEH_VIN', req: 'PVAD', src: ['Servicio de placas', 'Extracción automática'], fmt: 'VIN', lmax: 17},
           {k: 'veh_numero_motor', l: 'Motor', t: 'Texto', req: 'PV', src: ['Servicio de placas', 'Extracción automática']},
-          {k: 'veh_tipo_carroceria', l: 'Tipo de Vehículo', t: 'Catálogo', code: 'VEH_CARROCERIA', req: 'PVAD', src: ['Servicio de placas'], opts: ['Sedán', 'Hatchback', 'SUV', 'Camioneta cabina simple', 'Camioneta doble cabina', 'Otros']},
-          {k: 'veh_clase', l: 'Clase de Vehículo', t: 'Catálogo', req: 'PV', src: ['Servicio de placas'], opts: ['Automóvil', 'Jeep', 'Camioneta', 'Furgoneta']},
-          {k: 'veh_color', l: 'Color', t: 'Catálogo', req: 'PV', src: ['Servicio de placas', 'Extracción automática'], opts: ['Blanco', 'Negro', 'Gris', 'Plata', 'Rojo', 'Azul']},
+          {k: 'veh_tipo_carroceria', catalogo: 'tiposVehiculo', l: 'Tipo de Vehículo', t: 'Catálogo', code: 'VEH_CARROCERIA', req: 'PVAD', src: ['Servicio de placas'], opts: ['Sedán', 'Hatchback', 'SUV', 'Camioneta cabina simple', 'Camioneta doble cabina', 'Otros']},
+          {k: 'veh_clase', catalogo: 'clasesVehiculo', l: 'Clase de Vehículo', t: 'Catálogo', req: 'PV', src: ['Servicio de placas'], opts: ['Automóvil', 'Jeep', 'Camioneta', 'Furgoneta']},
+          {k: 'veh_color', catalogo: 'colores', l: 'Color', t: 'Catálogo', req: 'PV', src: ['Servicio de placas', 'Extracción automática'], opts: ['Blanco', 'Negro', 'Gris', 'Plata', 'Rojo', 'Azul']},
           {k: 'veh_pais_origen', l: 'País de origen', t: 'Catálogo', src: ['Servicio de placas'], opts: ['Ecuador', 'Colombia', 'Corea del Sur', 'Japón', 'China', 'Brasil'], catalogo: 'paises' /* CT-1 · DEC-308: catálogo de origen en el campo; las opts quedan como copia */},
           {k: 'veh_cilindraje', l: 'Cilindraje', t: 'Número', src: ['Servicio de placas'], min: 50, max: 8000, help: 'En centímetros cúbicos.'},
           {k: 'veh_pasajeros', l: 'Pasajeros', t: 'Número', src: ['Servicio de placas'], min: 1, max: 60},
-          {k: 'veh_combustible', l: 'Combustible', t: 'Opción única', opts: ['Gasolina', 'Diésel', 'Híbrido', 'Eléctrico']},
+          {k: 'veh_combustible', catalogo: 'combustibles', l: 'Combustible', t: 'Opción única', opts: ['Gasolina', 'Diésel', 'Híbrido', 'Eléctrico']},
           {k: 'veh_camv_cpn', l: 'CAMV o CPN', t: 'Texto', src: ['Servicio de placas']}
         ],
         mat: [
           {k: 'veh_nombre_matricula', l: 'Nombre en la matrícula', t: 'Texto', req: 'PVAD', src: ['Extracción automática']},
           {k: 'veh_identificacion_propietario', l: 'Identificación del propietario', t: 'Texto', req: 'PVAD', src: ['Solicitud', 'Extracción automática'], fmt: 'Cédula'},
-          {k: 'veh_gad_matriculacion', l: 'Cantón matriculación', t: 'Catálogo', src: ['Extracción automática'], opts: ['Quito', 'Guayaquil', 'Cuenca', 'Manta']},
+          {k: 'veh_gad_matriculacion', catalogo: 'zonas', l: 'Cantón matriculación', t: 'Catálogo', src: ['Extracción automática'], opts: ['Quito', 'Guayaquil', 'Cuenca', 'Manta']},
           {k: 'veh_anio_matricula', l: 'Año de la matrícula', t: 'Número', src: ['Extracción automática'], min: 1990, max: 2027},
           {k: 'veh_vigencia_matricula', l: 'Vigencia de la matrícula', t: 'Fecha', src: ['Extracción automática']},
           {k: 'veh_interes_asegurable', l: 'Interés asegurable', t: 'Opción única', req: 'PVD', opts: ['Propietario', 'Arrendatario', 'Acreedor prendario', 'Otro']},
           {k: 'veh_contrato_compraventa', l: '¿Presenta contrato de compraventa?', t: 'Sí/No', opts: ['Sí', 'No'], rules: true}
         ],
         uso: [
-          {k: 'veh_uso', l: 'Uso', t: 'Opción única', req: 'PVA', src: ['Solicitud'], opts: ['Particular', 'Comercial', 'Público', 'Cuenta propia', 'Alquiler'], rules: true},
-          {k: 'veh_ciudad_circulacion', l: 'Ciudad de circulación', t: 'Catálogo', req: 'PV', src: ['Solicitud', 'Cliente 360'], opts: ['Quito', 'Guayaquil', 'Cuenca', 'Manta', 'Ambato'], help: 'Buscador de cantones.'},
+          {k: 'veh_uso', catalogo: 'usosVehiculo', l: 'Uso', t: 'Opción única', req: 'PVA', src: ['Solicitud'], opts: ['Particular', 'Comercial', 'Público', 'Cuenta propia', 'Alquiler'], rules: true},
+          {k: 'veh_ciudad_circulacion', catalogo: 'zonas', l: 'Ciudad de circulación', t: 'Catálogo', req: 'PV', src: ['Solicitud', 'Cliente 360'], opts: ['Quito', 'Guayaquil', 'Cuenca', 'Manta', 'Ambato'], help: 'Buscador de cantones.'},
           {k: 'veh_anio_compra', l: 'Año de compra', t: 'Número', min: 1980, max: 2026},
           {k: 'veh_kilometraje', l: 'Kilometraje', t: 'Número', req: 'PVA', src: ['Extracción automática'], min: 0, max: 999999, rules: true, help: 'Lectura del odómetro, en km.'},
           {k: 'veh_kilometraje_anual', l: 'Kilometraje por año', t: 'Cálculo', f: '{veh_kilometraje} / MAX(1, AÑO(HOY()) - {veh_anio_compra})', help: 'Kilometraje dividido para los años transcurridos desde la compra (mínimo 1). Se recalcula al cambiar el kilometraje o el año de compra.'},
@@ -687,7 +690,7 @@
           {k: 'veh_nombre_conductor', l: 'Nombre del conductor', t: 'Texto', req: 'PVA'},
           {k: 'veh_fecha_nac_conductor', l: 'Fecha de nacimiento del conductor', t: 'Fecha', src: ['Extracción automática'], help: 'De la licencia del conductor (campo 3). Con ella se calcula la edad a la fecha de la inspección.'},
           {k: 'veh_edad_conductor', l: 'Edad del conductor', t: 'Cálculo', f: 'EDAD({veh_fecha_nac_conductor}, {veh_fecha_hora_inspeccion})', locked: true, min: 16, max: 99, help: 'Años cumplidos a la fecha de la inspección, con la fecha de nacimiento del conductor.'},
-          {k: 'veh_tipo_licencia', l: 'Tipo de licencia', t: 'Catálogo', src: ['Extracción automática'], opts: ['A', 'B', 'C', 'D', 'E', 'F', 'G']},
+          {k: 'veh_tipo_licencia', catalogo: 'licencias', l: 'Tipo de licencia', t: 'Catálogo', src: ['Extracción automática'], opts: ['A', 'B', 'C', 'D', 'E', 'F', 'G']},
           {k: 'veh_caducidad_licencia', l: 'Caducidad de la licencia', t: 'Fecha', src: ['Extracción automática']},
           {k: 'veh_puntos_licencia', l: 'Puntos de la licencia', t: 'Número', min: 0, max: 30}
         ],

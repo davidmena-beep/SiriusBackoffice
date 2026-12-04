@@ -4,6 +4,99 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO CAT-1b · Catálogos vinculados en el Back-office: administrar los nuevos, «En qué campos se usa», vínculo en Formularios, inspector que ejecutó y el interruptor «Ofrecer también la red»
+
+Publiqué la versión 515 de SIRIUS. Los archivos subieron en la 514 y esta versión cierra el registro con el tiempo de la etapa.
+
+Sin cambios en la base ni en las apps. La base manda: los datos del prototipo ahora tienen los 5 catálogos nuevos (SQL 138), los vínculos del adjunto y agenda.redTambien (SQL 136).
+
+### Mapa de impacto
+
+- **`sirius-catalogo-valores.js` (nuevo):** `catalogoValores(id)`, una sola función con la regla de catalogo_valores de la base para todos los ids:
+  - textos de SIRIUS_CATALOGOS_MAESTROS: tiposVehiculo, clasesVehiculo, combustibles, usosVehiculo, usosEquipo, colores y paises;
+  - sucursales y motivosNoAsegurable (SIRIUS_CATALOGOS); zonas (cantones activos); eqcat y eqtipos (SIRIUS_EQUIPOS.categorias); ciiu («código · descripción»);
+  - tiposBien (tipos de vehículo de las siluetas); inspectores (usuarios activos con el rol Inspector); piezasVehiculo y piezasEquipo (zonas de las siluetas + piezas interiores); tiposDano (SIRIUS_CAPTURA.danos.tipos);
+  - los de antes siguen igual (marcas, modelos, licencias, extras, marcasMaquinaria, modelosMaquinaria…);
+  - `usos(id)`: los campos y columnas vinculados de la versión vigente de cada formulario (SIRIUS_FORMULARIOS).
+- **Quién la usa:** el informe (`sirius-llenado.js`), las grillas (`sirius-grilla.js`, `SG.catVals` y `SG.CATS`), Nueva solicitud y su Excel, Formularios y su vista previa, y Campos personalizados. Las opciones propias del campo solo se usan si el catálogo viene vacío.
+- **Datos como la base:**
+  - `datos-catalogos-maestros.js` (v1.5): los 5 catálogos nuevos con las opciones que tenían los campos;
+  - `datos-ejemplo.js` y `sirius-equipos.js`: «catalogo» en los campos del adjunto (Vehículos livianos y Motos; Equipo y maquinaria);
+  - `datos-cx-autoinspeccion.js`: el campo publicado lleva sus opciones y su «catalogo», como lo publica Formularios;
+  - `datos-portal-cliente.js` (v1.5): agenda.redTambien.
+- **`Catalogos.dc.html`:**
+  - Clases y Tipos de vehículo, Combustibles, Usos del vehículo y Usos del equipo (nuevo) como Colores y Países: alta, edición, baja como Inactivo, importar, «Exportar» a Excel e historial (con la carga de SQL 138). Lo guardado vuelve a SIRIUS_CATALOGOS_MAESTROS en la sesión;
+  - «En qué campos se usa»: lista con enlace a cada campo o columna en Formularios;
+  - desactivar o eliminar un valor avisa con los campos que dejan de ofrecerlo;
+  - «Motivos de no asegurable» sigue en su lugar; ahora lo usan Vehículos y Equipo y maquinaria.
+- **`Formularios.dc.html`:**
+  - «Catálogo vinculado» (todos los ids o «Lista propia») en Catálogo, Opción única y Opción múltiple;
+  - con catálogo, las opciones son de solo lectura: «Del catálogo · Opciones del catálogo <nombre>: N» y «Administrar en Catálogos ›»;
+  - la vista previa muestra las opciones del catálogo. Las columnas de grilla ya tenían «Catálogo maestro» con «cat»; ahora ofrecen todos los catálogos.
+- **Informe (`SIRIUS Back-office.dc.html`):**
+  - el «catalogo» publicado en la base manda;
+  - «Inspector que ejecutó» (visita Presencial o Virtual): lista de inspectores activos. Si la app no lo envió, se propone el de la visita con el origen «Propuesto» y se puede cambiar. En autoinspección sigue «No aplica · autoinspección».
+- **Portal del cliente › Agenda (`sirius-portal-cliente.js`):** interruptor «Ofrecer también la red» con su explicación. Publica SIRIUS_PORTAL_CLIENTE completo, con el resto como estaba; con la conexión, en la base. Publicar los plazos conserva el valor que trae la base.
+- **Escenas:** catalogosvinculados (`datos-cx-catalogos.js`, nuevo) y portalredtambien.
+
+### Verificación
+
+- **catalogosvinculados (Vehículos livianos 16, Equipo y maquinaria 6):**
+  - informe del 50007: Tipo de vehículo (8), Clase (7), Combustible (4), Cantón (221 cantones), Uso (5) y Sucursal (11) salen de los catálogos;
+  - informe del 50087: Categoría (5), Tipo (las 7 de «Construcción y minería») y Actividad CIIU (52);
+  - «GLP» agregado en Catálogos › Combustibles: aparece en el informe, en el «Combustible» de Nueva solicitud y en la validación de esa columna en la plantilla Excel, sin tocar Formularios;
+  - desactivar «GASOLINA» avisa: «Se usa en 2 campos vinculados» con Vehículos livianos v16 y Motos v2 › Identificación del vehículo › Combustible. Después deja de ofrecerse;
+  - el enlace de «En qué campos se usa» abre el campo en Formularios con «Catálogo vinculado: Combustibles» y sus opciones de solo lectura.
+- **Formularios (borrador de Equipo y maquinaria v2):** Uso pasa de «Usos del equipo» a «Lista propia» (opciones editables) y a CIIU (52, solo lectura).
+- **Inspector que ejecutó:** «Diana Cárdenas · Propuesto»; cambiado a Marco Tapia queda «Editado». La lista trae 8 inspectores activos.
+- **Averías (catalogosvinculados):** Pieza o zona sale de piezasVehiculo, filtrada por las zonas del SUV (26, igual que en cxinfaverias); Tipo de daño sale de tiposDano.
+- **portalredtambien:**
+  - la base trae «Encendido». Al apagarlo y publicar, se envía SIRIUS_PORTAL_CLIENTE completo con redTambien false (versión 2);
+  - al publicar después solo un plazo (90 minutos), redTambien sigue en false (versión 3);
+  - con ?cxok=0 no cambia nada.
+- **Catálogos:** 37 catálogos; Usos del equipo con historial (carga de SQL 138) y exportación .xlsx (3 filas con su estado).
+- **Regresión:**
+  - sin contar las listas de opciones, texto igual al de la 511 en cxinfaverias (5 vistas), cxinfextras, modocompletar, autoporseccion e inicio;
+  - igual en formularios, formeditor, grillaeditor, portalcliente, campos, nsbulk, cxexcelcatalogo y cxnuevaextras;
+  - cambian solo, como se esperaba:
+    - las listas de los campos vinculados;
+    - en Equipo, la nota del tipo según la categoría y «Por confirmar» en una actividad fuera del CIIU;
+    - «En qué campos se usa» en Catálogos;
+    - el interruptor en portalplazos;
+    - «Del catálogo» en formemcatalogo;
+  - PDF igual en 5 casos; AV-1b (tabla de averías) y EX-4 (extras) dan lo mismo que la 511;
+  - sin errores nuevos en la consola.
+- **Sintaxis:** `node --check` pasa en los 14 `.js` tocados y en el script de las 5 páginas.
+
+### Diferencias y pendientes
+
+- **33 vínculos:** el adjunto tiene 29 (14 de Vehículos, 10 de Equipo y 5 columnas). Motos los toma de Vehículos livianos. Si los 4 que faltan son de otro formulario, la regla es la misma.
+- **Valores de los catálogos nuevos:** el adjunto muestra 6 de 12 tipos y 6 de 9 clases; se sumaron las del prototipo (SUV, OTROS, FURGONETA). Conviene cargar la lista completa de la base.
+- **Piezas:** las siluetas del prototipo no tienen las zonas de camión, tractor, retroexcavadora ni bulldozer, y sí las de la moto: piezasVehiculo da 40 y piezasEquipo 22, no las 39 y 44 de la base. «Cabina» no se repite.
+- **Cantones:** son los nombres de la tabla («DISTRITO METROPOLITANO DE QUITO»). Un valor de antes que no está, como «Quito», queda «Por confirmar».
+- **Equipo:**
+  - Motivos de no asegurable ahora usa el catálogo general (sin «Otro»); el detalle solo se pide si el catálogo trae «Otro»;
+  - las actividades de antes («Construcción») quedan «Por confirmar» frente al CIIU.
+- **Nueva solicitud:** no tiene campo de combustible. En la escena lo pide un campo personalizado de tipo Catálogo maestro (combustibles), que es solo de la escena.
+- **Escenas:** «portalred» ya era una escena del portal del cliente; la nueva se llama portalredtambien.
+- **Exportar:** Colores y Países no tenían «Exportar»; se agregó para los 5 nuevos y Motivos de no asegurable.
+- **Sin campos que los usen:** «Países de origen» y «Cantones de matriculación» siguen en Catálogos, pero ya ningún campo los usa (veh_pais_origen usa paises y veh_gad_matriculacion usa zonas).
+- **Fuera de Catálogos:** tiposDano se administra en la captura de daños e inspectores en Usuarios y roles; Formularios lo indica en lugar del enlace.
+- **Formularios con la conexión:** abrir un campo de Vehículos fallaba ya en la 511 (los campos simulados venían sin opciones). Ahora el campo se publica completo y el editor tolera la falta de listas.
+- **No probado:**
+  - las listas en la app del inspector (no se tocó su código);
+  - la base real, el lector de pantalla y navegadores distintos de Chromium.
+
+### Escenas
+
+catalogosvinculados (?bien=equipo) y portalredtambien (?cxok=0). Para la regresión: cxinfaverias, cxinfextras, cxinfimpl, modocompletar, autoporseccion, cxexcelcatalogo, cxnuevaextras, formemcatalogo, portalplazos, catpaises y las pantallas de Administración.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 03/12/2026 20:48 · fin 03/12/2026 21:51 · 63 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO BX-1 · Blindaje de la ficha del caso (cada parte aislada ante errores), error «reading 'steps'», importación de catálogos desde Excel y pie del inicio de sesión
 
 Publiqué la versión 511 de SIRIUS. Los archivos subieron en la 510 y esta versión cierra el registro con el tiempo de la etapa.

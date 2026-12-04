@@ -17,7 +17,7 @@
 <script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="sirius-motivo.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script>
 <script src="sirius-fecha.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-ejemplo.js"></script>
-<script src="sirius-formulas.js"></script><script src="sirius-grilla.js"></script>
+<script src="sirius-formulas.js"></script><script src="sirius-catalogo-valores.js"></script><script src="sirius-grilla.js"></script>
 </helmet>
 <section data-screen-label="BO-04 Nueva solicitud" style="display:flex;flex-direction:column;gap:20px;min-width:0;font-family:var(--font-brand)">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
@@ -394,11 +394,15 @@ class Component extends DCLogic {
   cpCampos(ent) { const C = window.SIRIUS_CAMPOS, g = this.state.d.tipoRiesgo; if (!C || !g) return []; return C.campos.filter(x => x.entidad === ent && x.aplicaA.includes(g) && C.puedeVer(x, this.props.role || '') && C.editable(x, this.props.role || '', true)).sort((a, b) => a.orden - b.orden); }
   cpParse(x, raw) { if (raw === '' || raw == null) return null; if (x.tipo === 'sino') return raw === 'Sí' ? true : raw === 'No' ? false : null; if ((x.tipo === 'numero' || x.tipo === 'moneda') && /^-?\d+([.,]\d+)?$/.test(String(raw).trim())) return Number(String(raw).trim().replace(',', '.')); return String(raw).trim(); }
   cpErr(x, raw) { const v = this.cpParse(x, raw); if (v === null) return x.momento === 'Nueva solicitud' ? 'Este dato es obligatorio en la nueva solicitud.' : ''; return window.SIRIUS_CAMPOS.validar(x, v); }
+  // CAT-1b · SQL 138: las listas vinculadas a un catálogo salen de catalogoValores(id) (sirius-catalogo-valores.js); las propias solo si el catálogo viene vacío.
+  catVals(id, propias) { const CV = window.SiriusCatalogoValores; return CV ? CV.opcionesDe(id, propias || []) : (propias || []).slice(); }
+  cpCatOpts(x) { return this.catVals(x.catalogo, (x.opciones || []).filter(o => o.activa !== false).map(o => o.v)); }
   cpFields(prefix, ent, vals) {
     const C = window.SIRIUS_CAMPOS; return this.cpCampos(ent).map(x => {
       const path = prefix + 'cp.' + x.clave, req = x.momento === 'Nueva solicitud', v = x.validacion || {};
       const help = [x.ayuda, x.origen !== 'Manual' ? 'En casos de ' + x.origen + ' este dato llega por integración.' : ''].filter(Boolean).join(' ');
       if (x.tipo === 'lista') return this.F(path, x.etiqueta, 'select', { req, help, options: (x.opciones || []).filter(o => o.activa !== false).map(o => o.v) });
+      if (x.tipo === 'catalogo') return this.F(path, x.etiqueta, 'select', { req, help, options: this.cpCatOpts(x) }); // CAT-1b: Catálogo maestro → catalogoValores
       if (x.tipo === 'sino') return this.F(path, x.etiqueta, 'radio', { req, help, options: ['Sí', 'No'] });
       if (x.tipo === 'fecha') return this.F(path, x.etiqueta, 'input', { req, help, type: 'date' });
       return this.F(path, x.etiqueta, 'input', { req, help, ph: v.ejemplo ? 'Ej. ' + v.ejemplo : '', money: x.tipo === 'moneda', inputMode: x.tipo === 'numero' || x.tipo === 'moneda' ? 'decimal' : 'text' });
@@ -913,7 +917,7 @@ class Component extends DCLogic {
     const TVs = this.TIPOS_VEH; if (cols.some(c => c.key === 'tipoVeh')) set('tipoVeh', { type: 'list', formulae: [CAT + '$J$2:$J$' + (TVs.length + 1)], errorTitle: 'Tipo no válido', error: 'Elige un tipo de la lista (catálogo de tipos).', showErrorMessage: false }); /* T-2c: lo escrito antes («Moto», «SUV») también se reconoce al subir */
     cols.filter(c => c.cp).forEach(c => { const x = c.cp, v = x.validacion || {};
       if (x.tipo === 'sino') set(c.key, { type: 'list', formulae: ['"Sí,No"'], errorTitle: x.etiqueta, error: 'Elige Sí o No.' });
-      else if (x.tipo === 'lista') { const o = (x.opciones || []).filter(q => q.activa !== false).map(q => q.v); if (o.length && o.join(',').length < 250 && !o.some(t => t.includes(','))) set(c.key, { type: 'list', formulae: ['"' + o.join(',') + '"'], errorTitle: x.etiqueta, error: 'Elige una opción de la lista.' }); }
+      else if (x.tipo === 'lista' || x.tipo === 'catalogo') { const o = x.tipo === 'catalogo' ? this.cpCatOpts(x) : (x.opciones || []).filter(q => q.activa !== false).map(q => q.v); if (o.length && o.join(',').length < 250 && !o.some(t => t.includes(','))) set(c.key, { type: 'list', formulae: ['"' + o.join(',') + '"'], errorTitle: x.etiqueta, error: x.tipo === 'catalogo' ? 'Elige una opción del catálogo.' : 'Elige una opción de la lista.' }); } /* CAT-1b: Catálogo maestro */
       else if ((x.tipo === 'numero' || x.tipo === 'moneda') && v.min != null && v.max != null) set(c.key, { type: 'decimal', operator: 'between', formulae: [v.min, v.max], errorTitle: x.etiqueta, error: 'Ingresa un número entre ' + v.min + ' y ' + v.max + '.' }); });
     if (SG && SG.hojaPlantilla && mX) { const k0 = mX.cols[0].k, kn = (mX.cols.find(c => c.t === 'Número') || {}).k, km = (mX.cols.find(c => c.t === 'Moneda') || {}).k, km2 = (mX.cols.find(c => /marca/i.test(c.l)) || {}).k, o = (a) => { const r = {}; Object.keys(a).forEach(k => { if (k && k !== 'undefined' && a[k] != null) r[k] = a[k]; }); return r; };
       SG.hojaPlantilla(wb, { hoja: 'Extras', m: mX, ref: { l: 'Vehículo', ancho: 14, nota: 'La placa del vehículo (hoja Vehículos) o «Fila N» si no tiene placa.' }, listas: { [k0]: CAT + '$H$2:$H$' + nX }, notas: { [k0]: 'Elige un extra de la lista. Si no está, escribe Otro: … (por ejemplo «Otro: Spoiler trasero»).' },
@@ -1019,7 +1023,7 @@ class Component extends DCLogic {
         this.F('aps', 'Correo electrónico APS', 'input', { type: 'email', inputMode: 'email', help: 'Se precarga con el broker; puedes editarlo.' }),
         this.F('orden', 'Número de orden de emisión (opcional)', 'inputbtn', { upper: true, ph: 'Ej. EMI-408400', help: s.bpmSt === 'found' ? '' : 'Si lo dejas vacío, el caso queda “Sin orden de emisión”.', btnLabel: s.bpmSt === 'loading' ? 'Consultando…' : 'Consultar en BPM', btnDisabled: !d.orden.trim() || s.bpmSt === 'loading', btnWhy: s.bpmSt === 'loading' ? 'Consultando en BPM…' : !d.orden.trim() ? 'Escribe el número de orden para consultar' : '', onBtn: () => this.lookupBPM(), after: () => this.setState({ bpmSt: 'idle' }), span: '1 / span 2' }),
         this.F('tipo', 'Tipo de solicitud', 'select', { options: this.tipos, req: true }),
-        this.F('sucursal', 'Sucursal', 'select', { options: (((window.SIRIUS_EJEMPLO || {}).catalogos || {}).sucursales || []).map((x) => typeof x === 'string' ? x : (x && (x.nombre || x.n)) || '').filter(Boolean), req: true }),
+        this.F('sucursal', 'Sucursal', 'select', { options: this.catVals('sucursales', (((window.SIRIUS_EJEMPLO || {}).catalogos || {}).sucursales || []).map((x) => typeof x === 'string' ? x : (x && (x.nombre || x.n)) || '').filter(Boolean)) /* CAT-1b */, req: true }),
       ].concat(
         [this.F('tipoRiesgo', 'Tipo de riesgo', 'radio', { req: true, options: ['Vehículos', 'Ramos Generales'], span: '1 / span 2', after: () => this.patchD(x => { x.vehForm = null; x.vehEditId = null; }) })],
         [this.F('lineaVeh', 'Línea de negocio', 'select', { req: true, options: this.lineas, help: 'Una sola por caso, para todos sus ramos o vehículos.' })]) }];

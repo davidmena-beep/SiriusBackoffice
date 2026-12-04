@@ -1,10 +1,10 @@
-// SIRIUS · Catálogos maestros (etapa 10a) · v1.4 · PROVISIONAL (v1.4: catálogo central de la base 1.2 — marcas, wmi, colores y extras —, etapa EX-0b3 · DEC-326 · CT-1 · DEC-308: Países y Marcas y modelos de maquinaria, SQL 108; versión de datos 1.1 · v1.3: motivos de no inspección de un vehículo, etapa R-0 · v1.1: Sail, Soluto y CX-30, etapa 16g · v1.2: catálogo Colores, etapa C2-7b)
+// SIRIUS · Catálogos maestros (etapa 10a) · v1.5 · PROVISIONAL (v1.5: catálogos nuevos de los campos vinculados, SQL 138, etapa CAT-1b · v1.4: catálogo central de la base 1.2 — marcas, wmi, colores y extras —, etapa EX-0b3 · DEC-326 · CT-1 · DEC-308: Países y Marcas y modelos de maquinaria, SQL 108; versión de datos 1.1 · v1.3: motivos de no inspección de un vehículo, etapa R-0 · v1.1: Sail, Soluto y CX-30, etapa 16g · v1.2: catálogo Colores, etapa C2-7b)
 // Preparado en asesoría el 31/10/26. Solo datos: la interfaz los lee de aquí. Fuente única de cada catálogo; nada se duplica en otro archivo.
 // Todo el contenido es provisional (insumos del negocio por conseguir: Suscripción, ANT, catálogo WMI completo, fuentes oficiales de mapas).
 // Decisiones: DEC-077 a DEC-082. Los resultados ya guardados de los casos no se recalculan.
 
 window.SIRIUS_CATALOGOS_MAESTROS = {
-  version: "1.2", // EX-0b3 · DEC-326: la versión del catálogo central de la base (1.2: marcas, wmi y colores en MAYÚSCULAS; extras, SQL 121); manda la base
+  version: "1.3", // CAT-1b · SQL 138: tiposVehiculo, clasesVehiculo, combustibles, usosVehiculo y usosEquipo · EX-0b3 · DEC-326: la versión del catálogo central de la base (1.2: marcas, wmi y colores en MAYÚSCULAS; extras, SQL 121); manda la base
   historial: { fecha: "18/10/2026 20:20", persona: "Andrea Salazar", motivo: "Carga de los catálogos maestros (etapa 10a)" },
 
   // 1 · Catálogo de seguimientos: valores por código (DEC-077). Reemplazan norma, prioridad y evidencia de la lista de datos-ejemplo.js
@@ -173,6 +173,16 @@ window.SIRIUS_CATALOGOS_MAESTROS = {
   // 10 · Marcas y modelos de maquinaria (etapa CT-1 · DEC-308 · SQL 108): [{ marca, modelos: [{ modelo }] }] en MAYÚSCULAS, desde SIRIUS_EQUIPOS.marcasModelos.
   //      Catálogos de origen «Marcas de maquinaria» (marcasMaquinaria → em_marca) y «Modelos de maquinaria» (modelosMaquinaria → em_modelo, depende de em_marca).
   //      Se administra en Catálogos › Marcas y modelos de equipo. Nueva solicitud de Equipo sigue con SIRIUS_EQUIPOS.marcasModelos hasta la etapa EQ-1.
+  // CAT-1b · SQL 138: catálogos nuevos de texto (MAYÚSCULAS y sin tildes en Vehículos), con las opciones que tenían los campos del formulario vigente
+  // (adjunto mapa_catalogos_campos.xlsx). tiposVehiculo y clasesVehiculo: el adjunto muestra 6 de 12 y 6 de 9; se suman las de la lista propia del prototipo
+  // (SUV, OTROS y FURGONETA). Los administra Catálogos (Tipos de vehículo, Clases de vehículo, Combustibles, Usos del vehículo, Usos del equipo) y los lee catalogoValores(id).
+  tiposVehiculo: ["SEDAN", "COUPE", "HATCHBACK", "JEEP", "CABINA SIMPLE", "CABINA DOBLE", "SUV", "OTROS"],
+  clasesVehiculo: ["AUTOMOVIL", "CAMIONETA", "MOTOCICLETA", "JEEP", "VEHICULO UTILITARIO", "VEHICULO ESPECIAL", "FURGONETA"],
+  combustibles: ["GASOLINA", "DIESEL", "HIBRIDO", "ELECTRICO"],
+  usosVehiculo: ["PARTICULAR", "COMERCIAL", "PUBLICO", "CUENTA PROPIA", "ALQUILER"],
+  usosEquipo: ["Propio", "Alquiler a terceros", "Contratista"],
+  historialCatalogosVinculados: {"fecha": "03/12/2026 20:48", "motivo": "SQL 138: catálogos de los campos vinculados (las opciones que ya tenían los campos)", "persona": "Asesoría SIRIUS (SQL 138)"},
+
   marcasMaquinaria: [
     {"marca": "CATERPILLAR", "modelos": [{"modelo": "966M XE"}, {"modelo": "950 GC"}, {"modelo": "320 GX"}, {"modelo": "416F2"}, {"modelo": "140 GC"}]},
     {"marca": "KOMATSU", "modelos": [{"modelo": "PC210LC-11"}, {"modelo": "WA380-8"}, {"modelo": "D61PX-24"}]},

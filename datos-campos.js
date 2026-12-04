@@ -1,4 +1,5 @@
 // SIRIUS · Campos personalizados del caso y del riesgo (v1.1 · provisional · etapa 10c · 31/10/2026)
+// CAT-1b (03/12/2026): un campo de tipo «Catálogo maestro» toma sus opciones de catalogoValores(catalogo) (sirius-catalogo-valores.js) y se valida contra ellas.
 // v1.1: el origen solo aplica a casos que llegan por integración; en la solicitud manual todo se llena a mano.
 //       Valores de integración que no cumplen la validación se guardan y se marcan «Revisar» (no se rechazan).
 // Fuente única de: definición de los campos adicionales que la compañía agrega a la solicitud (fuera del informe,
@@ -107,6 +108,7 @@
     if (campo.tipo === 'texto') { if (x.largoMax && String(v).length > x.largoMax) return 'Máximo ' + x.largoMax + ' caracteres.'; if (x.patron && !new RegExp(x.patron).test(v)) return 'Usa el formato ' + x.ejemplo + '.'; }
     if (campo.tipo === 'numero' || campo.tipo === 'moneda') { const n = Number(v); if (isNaN(n)) return 'Ingresa un número.'; const fm = (k) => campo.tipo === 'moneda' && window.SIRIUS_COMPANIA ? window.SIRIUS_COMPANIA.formatoMonto(k) : k; if (x.min != null && n < x.min) return 'El mínimo es ' + fm(x.min) + '.'; if (x.max != null && n > x.max) return 'El máximo es ' + fm(x.max) + '.'; }
     if (campo.tipo === 'lista' && !campo.opciones.some(o => o.v === v && o.activa !== false)) return 'Elige una opción de la lista.';
+    if (campo.tipo === 'catalogo' && window.SiriusCatalogoValores) { const CV = window.SiriusCatalogoValores, L = CV.catalogoValores(campo.catalogo); if (L.length && !L.some(o => CV.nz(o) === CV.nz(v))) return 'Elige una opción del catálogo.'; } // CAT-1b: la lista sale de catalogoValores
     return '';
   };
   // ¿El valor llegó por integración? Solo si el caso se creó por el mismo sistema que el origen del campo.

@@ -27,6 +27,8 @@
 // AV-1b (02/12/2026): con compacto y props.averias, la grilla de averías de la base (SQL 135) como la tabla de extras: columnas clave con insignias de gravedad y estado,
 //   la ubicación bajo la pieza, edición de una fila debajo, «Descartado» atenuado y fuera del conteo por gravedad del pie, «+ Agregar avería» y props.zonas para Pieza o zona.
 // EX-0c · DEC-322 · DEC-323 (30/11/2026): SiriusGrillaCaptura acepta origenFijo (orígenes cuyas filas no se quitan: «Solicitud» en el informe).
+// CAT-1b (03/12/2026 · SQL 138): SG.catVals(id) es SiriusCatalogoValores.catalogoValores(id) (la misma regla que catalogo_valores de la base) y SG.CATS la lista de
+//   todos los catálogos que se pueden vincular (sirius-catalogo-valores.js); un id que esa función no conoce (eqmarcas) sigue con la regla de antes.
 (function () {
   if (window.SiriusGrillaEditor) return;
   var TIPOS = ['Texto', 'Número', 'Moneda', 'Cálculo', 'Fecha', 'Sí/No', 'Lista propia', 'Catálogo maestro', 'Foto'];
@@ -35,13 +37,14 @@
   var FMT_TEXTO = ['Ninguno', 'Mayúsculas', 'Placa', 'Número de serie o chasis', 'Medida de neumático (205/55 R16)', 'Correo'];
   var FMT_FECHA = ['Fecha', 'Fecha y hora'];
   function slug(s) { return String(s || '').toLowerCase().replace(/ñ/g, 'ni').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 28).replace(/_+$/, '') || 'columna'; }
-  function catVals(id) { var E = window.SIRIUS_EJEMPLO || {}, K = E.catalogos || {}, Q = window.SIRIUS_EQUIPOS || {}, CM = window.SIRIUS_CATALOGOS_MAESTROS || {};
+  function catVals(id) { var CV = window.SiriusCatalogoValores; if (CV && CV.def(id)) return CV.catalogoValores(id); /* CAT-1b */ var E = window.SIRIUS_EJEMPLO || {}, K = E.catalogos || {}, Q = window.SIRIUS_EQUIPOS || {}, CM = window.SIRIUS_CATALOGOS_MAESTROS || {};
     // EX-0a · DEC-323 · EX-0b3 · DEC-326: Extras sale solo del catálogo maestro central (el «nombre» de los que no están «Inactivo»); ya no hay respaldo en SIRIUS_EJEMPLO.
     if (id === 'extras') return (Array.isArray(CM.extras) ? CM.extras : []).filter(function (x) { return x && (typeof x === 'string' || x.estado !== 'Inactivo'); }).map(function (x) { return typeof x === 'string' ? x : x.nombre || ''; }).filter(Boolean);
     var m = { piezas: K.piezas, danos: K.danos, gravedad: K.gravedad, coberturas: K.coberturas, verif: K.verificacion, sucursales: K.sucursales,
       eqtipos: [].concat.apply([], (Q.categorias || []).map(function (c) { return c.tipos; })), eqmarcas: (Q.marcasModelos || []).map(function (x) { return x.marca; }) };
     return (m[id] || []).map(function (x) { return typeof x === 'string' ? x : (x && (x.nombre || x.n)) || ''; }).filter(Boolean); }
-  function catNombre(id) { var c = CATS.find(function (x) { return x[0] === id; }); return c ? c[1] : ''; }
+  function cats() { var CV = window.SiriusCatalogoValores; if (!CV) return CATS; var L = CV.lista().map(function (c) { return [c.id, c.nombre]; }); CATS.forEach(function (x) { if (!L.some(function (y) { return y[0] === x[0]; })) L.push(x); }); return L; } // CAT-1b
+  function catNombre(id) { var c = cats().find(function (x) { return x[0] === id; }); return c ? c[1] : ''; }
   var DEF0 = { l: '', k: '', t: 'Texto', req: false, opts: [], cat: '', min: '', max: '', dec: '', fmt: '', lmax: '', def: '', fila: false };
   var NUEVAS = { f: '', otro: false, insp: false, exime: false }; // EX-0a · DEC-323: solo se guardan si la columna las usa (o ya las traía)
   var clon = function (x) { return JSON.parse(JSON.stringify(x)); }, igual = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
@@ -68,7 +71,7 @@
     if (/^(año|cantidad|potencia|n\.º|número de|área \(|capacidad|altura|edad)|\((mm|kg|m²|m2|kw|kva|hp|t|años?)\)/i.test(s)) return { t: 'Número', min: '0' };
     return {}; }
   var SG = {};
-  SG.TIPOS = TIPOS; SG.CATS = CATS; SG.slug = slug; SG.catVals = catVals;
+  SG.TIPOS = TIPOS; Object.defineProperty(SG, 'CATS', { get: cats, enumerable: true }); SG.catNombre = catNombre; SG.slug = slug; SG.catVals = catVals;
   // Modelo tipado de un campo Grilla (sin modificar el campo).
   SG.tipar = function (campo, prefijo) { var key = campo.key || campo.k || '', known = CONOCIDAS[key] || {}, pre = prefijo || '';
     var cols = (campo.colsT && campo.colsT.length) ? campo.colsT.map(function (c) { return C1(c); }) : (campo.cols || []).filter(function (l) { return String(l).trim(); }).map(function (l) { var x = known[l] || inferir(l); return C0(Object.assign({}, x, { l: l, k: pre + slug(l), opts: (x.opts || []).slice() })); });
@@ -156,7 +159,7 @@
           h('button', { type: 'button', 'aria-label': 'Quitar la opción ' + o, title: ro ? why : 'Quitar la opción ' + o, 'aria-disabled': ro ? 'true' : undefined, onClick: function () { if (!ro) setCol(i, { opts: c.opts.filter(function (_, j) { return j !== oi; }) }); }, style: { width: 24, height: 24, border: 'none', borderRadius: '50%', background: 'transparent', cursor: ro ? 'not-allowed' : 'pointer', color: 'var(--text-muted)', fontSize: 15 } }, '×')); })),
         h('div', { style: { display: 'flex', gap: 6 } }, h('input', { type: 'text', 'aria-label': 'Nueva opción de ' + (c.l || 'la columna'), placeholder: 'Nueva opción', value: d, disabled: ro, onChange: function (e) { var v = e.target.value; setDrafts(function (x) { var y = Object.assign({}, x); y[i] = v; return y; }); }, onKeyDown: function (e) { if (e.key === 'Enter' && d.trim()) { e.preventDefault(); setCol(i, { opts: (c.opts || []).concat(d.trim()) }); setDrafts(function (x) { var y = Object.assign({}, x); y[i] = ''; return y; }); } }, style: Object.assign({}, inp, { flex: 1 }) }),
           mini('Agregar', 'Agregar la opción a ' + (c.l || 'la columna'), function () { if (!d.trim()) return; setCol(i, { opts: (c.opts || []).concat(d.trim()) }); setDrafts(function (x) { var y = Object.assign({}, x); y[i] = ''; return y; }); }, ro || !d.trim(), ro ? why : 'Escribe la opción'))) : null;
-      var catalogo = c.t === 'Catálogo maestro' ? campoSel(id + '-cat', 'Catálogo maestro', c.cat || 'piezas', CATS, function (v) { setCol(i, { cat: v, def: '' }); }) : null;
+      var catalogo = c.t === 'Catálogo maestro' ? campoSel(id + '-cat', 'Catálogo maestro', c.cat || 'piezas', cats(), function (v) { setCol(i, { cat: v, def: '' }); }) : null;
       return h('li', { key: c.k + i, draggable: !ro, onDragStart: function (e) { setDrag(i); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(i)); } catch (er) {} }, onDragOver: function (e) { if (drag != null) e.preventDefault(); }, onDrop: function (e) { e.preventDefault(); if (drag != null) moverA(drag, i); setDrag(null); }, onDragEnd: function () { setDrag(null); },
         style: { listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10, padding: 12, border: '1px solid ' + (drag === i ? 'var(--color-brand)' : 'var(--border-subtle)'), borderRadius: 'var(--radius-sm)', background: '#FFFFFF' } },
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
@@ -481,7 +484,7 @@
       // Pieza o zona: las opciones de la versión (sin repetir) que están en las zonas conocidas; el valor de la fila se conserva aunque quede fuera.
       var nrmA = function (s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim(); };
       var ZN = Array.isArray(props.zonas) && props.zonas.length ? props.zonas.map(nrmA) : null;
-      var colPi = function (r) { var c = m.cols[aPi], vis = [], v = txA(r, aPi); (c.opts || []).forEach(function (o) { if (vis.indexOf(o) < 0 && (!ZN || ZN.indexOf(nrmA(o)) >= 0 || o === v)) vis.push(o); }); return Object.assign({}, c, { opts: vis }); };
+      var colPi = function (r) { var c = m.cols[aPi], vis = [], v = txA(r, aPi), cm = c.t === 'Catálogo maestro'; (cm ? SG.catVals(c.cat) : (c.opts || [])).forEach(function (o) { if (vis.indexOf(o) < 0 && (!ZN || ZN.indexOf(nrmA(o)) >= 0 || o === v)) vis.push(o); }); return Object.assign({}, c, cm ? { t: 'Lista propia' } : {}, { opts: vis }); }; // CAT-1b: con «Catálogo maestro» (piezasVehiculo, piezasEquipo), las del catálogo filtradas igual
       var errsA = function (ri) { var L = []; m.cols.forEach(function (c, ci) { var e = errDe(ri, ci); if (e) L.push([ci, e]); }); return L; };
       var irAa = function (ri, ci) { setAbA(ri); setTimeout(function () { var el = document.getElementById(uid + '-' + ri + '-' + ci); if (el && el.focus) el.focus(); }, 40); };
       var elegir = function (r) { var fid = fotoA(r); if (fid && props.onElegirFila) props.onElegirFila(fid, true); };

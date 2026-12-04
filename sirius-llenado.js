@@ -4,9 +4,11 @@
 // maestros (reemplaza el vínculo VL-F1 que estaba programado en datos-ejemplo.js). opcionesCampo filtra por el valor del campo padre («Depende de»).
 // Etapa CT-1 · DEC-308: el «Catálogo de origen» se guarda en el propio campo (catalogo, dependeDe) en cualquier formulario; catDe(fd) lee el del campo y, si no tiene,
 // el de SIRIUS_LLENADO.campos (Vehículos sigue igual). Catálogos nuevos: paises, marcasMaquinaria y modelosMaquinaria (filtrado por la marca).
+// Etapa CAT-1b (SQL 138): lista(id, padre) es SiriusCatalogoValores.catalogoValores (sirius-catalogo-valores.js), la misma regla que catalogo_valores de la base para todos
+// los ids; catalogos() y nombreCatalogo() también salen de ahí. Si el catálogo viene vacío, opcionesCampo usa las opciones propias del campo.
 (function () {
   'use strict';
-  const W = window; if (W.SiriusLlenado && W.SiriusLlenado.__v >= 3) return;
+  const W = window; if (W.SiriusLlenado && W.SiriusLlenado.__v >= 4) return;
   const D = () => W.SIRIUS_LLENADO || {}, O = () => D().opciones || {};
   const NOM = () => Object.fromEntries((O().como || []).map(([k, l]) => [k, l])), OBL = () => Object.fromEntries((O().obligatorio || []).map(([k, l]) => [k, l]));
   function de(k) { return (D().campos || {})[k] || null; }
@@ -22,11 +24,12 @@
   // Etapa C2-7b · catálogos de origen (Administración › Catálogos). La lista sale de los catálogos maestros o de SIRIUS_EJEMPLO.catalogos.
   const CM = () => W.SIRIUS_CATALOGOS_MAESTROS || {}, K = () => ((W.SIRIUS_EJEMPLO || {}).catalogos) || {};
   const nz = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
-  function catalogos() { return (O().catalogos || []).slice(); }
-  function nombreCatalogo(id) { const c = (O().catalogos || []).find((x) => x.id === id); return c ? c.nombre : (id || '—'); }
+  const CV = () => W.SiriusCatalogoValores || null; // CAT-1b
+  function catalogos() { const V = CV(); if (V) { const O0 = O().catalogos || []; return V.lista().map((c) => { const o = O0.find((x) => x.id === c.id); return Object.assign({}, c, { adminId: c.admin, admin: o ? o.admin : c.nombre }); }); } return (O().catalogos || []).slice(); }
+  function nombreCatalogo(id) { const V = CV(); if (V && V.def(id)) return V.nombre(id); const c = (O().catalogos || []).find((x) => x.id === id); return c ? c.nombre : (id || '—'); }
   const modTxt = (o) => [o.modelo].concat((o.versiones || []).map((v) => o.modelo + ' ' + v));
   // lista(id, padre): opciones del catálogo; con padre, solo las del valor elegido en el campo padre (marca → modelos, modelo → versiones).
-  function lista(id, padre) { const M = CM().marcas || [], tiene = padre != null && padre !== '';
+  function lista(id, padre) { const V = CV(); if (V) return V.catalogoValores(id, padre); /* CAT-1b: una sola regla */ const M = CM().marcas || [], tiene = padre != null && padre !== '';
     switch (id) {
       case 'marcas': return M.map((m) => m.marca);
       case 'modelos': return [].concat(...M.filter((m) => !tiene || nz(m.marca) === nz(padre)).map((m) => [].concat(...m.modelos.map(modTxt))));
@@ -44,7 +47,7 @@
   // CT-1: el catálogo del campo y, si no tiene, el de su configuración de llenado (SIRIUS_LLENADO).
   function catDe(fd) { if (!fd) return null; if (fd.catalogo) return { catalogo: fd.catalogo, dependeDe: fd.dependeDe || undefined }; const c = fd.llenado || de(fd.k || fd.key); return c && c.catalogo ? c : null; }
   function opcionesCampo(fd, valores) { const c = catDe(fd); if (!c || !c.catalogo) return ((fd && fd.opts) || []).slice();
-    const pv = c.dependeDe ? (valores || {})[c.dependeDe] : null, f = pv ? lista(c.catalogo, pv) : []; return f.length ? f : lista(c.catalogo); }
+    const pv = c.dependeDe ? (valores || {})[c.dependeDe] : null, f = pv ? lista(c.catalogo, pv) : []; if (f.length) return f; const L = lista(c.catalogo); return L.length ? L : ((fd && fd.opts) || []).slice(); /* CAT-1b: catálogo vacío → opciones propias */ }
   // ¿El valor está en el catálogo? Fuera del catálogo queda «Por confirmar» (regla de Catálogos maestros: se guarda tal cual y se avisa).
   function enCatalogo(fd, v, valores) { const c = catDe(fd); if (!c || !c.catalogo || v == null || v === '') return true; return opcionesCampo(fd, valores).some((t) => nz(t) === nz(v)); }
   // Campos que dependen de k (se limpian cuando cambia k).
@@ -61,5 +64,5 @@
   function obligatorio(fd, momento) { const c = fd && (fd.llenado || de(fd.k)); if (!c) return null; return momento === 'terminar' ? c.obligatorio === 'terminar' : c.obligatorio === 'terminar' || c.obligatorio === 'completar'; }
   function aplicarEjemplo() { const E = W.SIRIUS_EJEMPLO; if (E && E.plantillas && E.plantillas['Vehículos livianos v1']) aplicar(E.plantillas['Vehículos livianos v1']); if (E && E.plantillas && E.plantillas['Equipo y maquinaria v1']) aplicar(E.plantillas['Equipo y maquinaria v1'], true); /* CT-1 */ }
   aplicarEjemplo();
-  W.SiriusLlenado = { __v: 3, catDe, de, umbral, texto, nombreComo, nombreOblig, aplicar, aplicarEjemplo, enCampo, obligatorio, opciones: O, catalogos, nombreCatalogo, lista, opcionesCampo, enCatalogo, dependientes };
+  W.SiriusLlenado = { __v: 4, catDe, de, umbral, texto, nombreComo, nombreOblig, aplicar, aplicarEjemplo, enCampo, obligatorio, opciones: O, catalogos, nombreCatalogo, lista, opcionesCampo, enCatalogo, dependientes };
 })();

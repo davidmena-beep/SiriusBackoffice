@@ -335,8 +335,8 @@ class Component extends DCLogic {
     pn.v.tipo = f.tipo; pn.on.tipo = (e) => this.setF({ tipo: e.target.value }); pn.tipoOpts = C.tipos.map(t => ({ v: t.id, l: t.nombre }));
     pn.v.tipoRo = this.tipoNombre(f.tipo); pn.hp.tipoRo = 'El tipo no cambia porque el campo ya tiene ' + this.plural(nvals, 'valor', 'valores') + '. Para otro tipo, inactívalo y crea uno nuevo.';
     pn.hp.tipo = tipoDef.nota || '';
-    const cats = Object.keys(window.SIRIUS_CATALOGOS_MAESTROS || {}).filter(x => !['version', 'historial'].includes(x));
-    pn.isCatalogo = f.tipo === 'catalogo'; pn.catOpts = [{ v: '', l: 'Elige un catálogo' }].concat(cats.map(x => ({ v: x, l: x }))); pn.v.catalogo = f.catalogo; pn.on.catalogo = (e) => this.setF({ catalogo: e.target.value });
+    const CVc = window.SiriusCatalogoValores, cats = CVc ? CVc.lista().map(x => x.id) : Object.keys(window.SIRIUS_CATALOGOS_MAESTROS || {}).filter(x => !['version', 'historial'].includes(x)); /* CAT-1b: los catálogos de catalogoValores */
+    pn.isCatalogo = f.tipo === 'catalogo'; pn.catOpts = [{ v: '', l: 'Elige un catálogo' }].concat(cats.map(x => ({ v: x, l: CVc ? CVc.nombre(x) + ' (' + x + ')' : x }))); pn.v.catalogo = f.catalogo; pn.on.catalogo = (e) => this.setF({ catalogo: e.target.value });
     pn.isLista = f.tipo === 'lista';
     const dupSeen = {}; pn.opciones = f.opciones.map((o, i) => { const t = o.v.trim().toLowerCase(), bad = !t || dupSeen[t]; dupSeen[t] = 1; const uso = o.orig ? this.usoOpcion(st.orig, o.v) : 0;
       return { v: o.v, ro: !!o.orig, aria: 'Opción ' + (i + 1) + (o.orig ? ' (guardada, no cambia de texto)' : ''), bad: st.showErr && bad ? 'true' : undefined, bd: st.showErr && bad ? 'var(--color-danger)' : 'var(--input-outlined-border)', bg: o.orig ? 'var(--neutral-100,#F2F4F7)' : '#FFFFFF', fg: o.activa ? 'var(--text-strong)' : 'var(--text-muted)',
