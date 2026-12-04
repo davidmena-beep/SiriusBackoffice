@@ -6,6 +6,7 @@
 // Esta base simulada solo sirve a la escena:
 //   cxinfaverias (Vehículos livianos 15 · caso 50007 Toyota RAV4 SUV · 4 averías: Puerta delantera izquierdo Alta con foto, Asientos delanteros Media interna agregada
 //                 en el Back-office, Parachoques posterior Baja y Parabrisas Descartada; con ?bien=equipo, Equipo y maquinaria 5 · caso 50087 Excavadora · 2 averías).
+// VD-1 (04/12/2026 · SQL 141): videoinspector es la misma base del 50007 con el video 360° que sube la app del inspector (canal «App del inspector», duración y tamaño en meta, sin grados).
 // AV-2 (04/12/2026 · SQL 140): «Pieza o zona» (veh_av_pieza y em_av_pieza) pasa a { t: 'Catálogo maestro', cat: piezasExtVehiculo (o de equipo), catPor: { col: ubicación, valores: { Externa: piezasExt…, Interna: piezasInt… } } }
 //   en la versión nueva (las piezas salen de los catálogos nuevos de SIRIUS_CATALOGOS_MAESTROS). cxinfaverias suma al 50007 la avería interna «Volante» y la externa «Capó»; pdfhoraec es la misma base con el
 //   PDF registrado con generadoEn en UTC («2026-12-04T16:38:00Z» → «04/12/2026 · 11:38» en hora de Ecuador); las demás escenas registran 15:30 UTC = el 10:30 de siempre.
@@ -583,9 +584,9 @@ window.SIRIUS_GRILLAS_AVERIAS = {
 
 (function () {
   const A = window.SIRIUS_CX_AUTO; if (!A || !A.cxSim || !A.cxEscenas) return;
-  const ESC = 'cxinfaverias', ESCS = ['cxinfaverias', 'versionretirada', 'parterota', 'catalogosvinculados', 'pdfhoraec' /* AV-2 */] /* BX-1: las mismas versiones y casos · CAT-1b: catalogosvinculados parte de ellas (datos-cx-catalogos.js) */, G = window.SIRIUS_GRILLAS_AVERIAS, clon = (x) => JSON.parse(JSON.stringify(x));
+  const ESC = 'cxinfaverias', ESCS = ['cxinfaverias', 'versionretirada', 'parterota', 'catalogosvinculados', 'pdfhoraec' /* AV-2 */, 'videoinspector' /* VD-1 */] /* BX-1: las mismas versiones y casos · CAT-1b: catalogosvinculados parte de ellas (datos-cx-catalogos.js) */, G = window.SIRIUS_GRILLAS_AVERIAS, clon = (x) => JSON.parse(JSON.stringify(x));
   const esc0 = () => { try { return new URLSearchParams(location.search).get('escena') || ''; } catch (e) { return ''; } };
-  A.cxEscenas[ESC] = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.versionretirada = ['50087', 'interno', 'ejecutivo']; A.cxEscenas.parterota = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.pdfhoraec = ['50007', 'interno', 'ejecutivo'];
+  A.cxEscenas[ESC] = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.versionretirada = ['50087', 'interno', 'ejecutivo']; A.cxEscenas.parterota = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.pdfhoraec = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.videoinspector = ['50007', 'interno', 'ejecutivo']; /* VD-1 */
   const DEF = (k) => { const SG = window.SiriusGrilla, d = SG && SG.DEF_SOLICITUD && SG.DEF_SOLICITUD[k]; return d ? clon(d) : null; };
   // Versión de extras o implementos (SQL 121, Retirada) y la nueva (SQL 135, Vigente) con la grilla de averías copiada tal cual del adjunto.
   const NUEVAS = [{ nom: 'Vehículos livianos', clave: 'veh_extras', suma: 'veh_valor_sugerido_extras', ave: 'veh_averias', n0: 14, n: 15 }, { nom: 'Equipo y maquinaria', clave: 'em_implementos', suma: 'em_valor_implementos', ave: 'em_averias', n0: 4, n: 5 }];
@@ -610,7 +611,13 @@ window.SIRIUS_GRILLAS_AVERIAS = {
     A.cxEquipo.documentoRegistrar = function (X, d) { if (ESCS.indexOf(esc0()) < 0 || String((d || {}).caso) !== '50007') return regEq(X, d); const cod = String((d || {}).huella || '').slice(0, 8).toUpperCase(), pre = /resumen/.test(String((d || {}).documento)) ? 'RV' : 'IV';
       return Promise.resolve({ ok: true, codigo: cod, mostrar: pre + '-' + d.caso + '-V1-' + cod, generadoEn: esc0() === 'pdfhoraec' ? '2026-12-04T16:38:00Z' : '2026-12-02T15:30:00Z' /* AV-2: la base guarda en UTC; 15:30 UTC = 10:30 en Ecuador, como antes */, por: ((X && X.usuario) || {}).nombre || '', estado: 'Informe por completar', veredicto: null }); }; }
   const simX = A.cxSim;
-  A.cxSim = function (escena) { if (escena === 'pdfhoraec') return A.cxSim(ESC); /* AV-2: la misma base, con el PDF registrado en UTC */
+  // VD-1 (SQL 141): videoinspector = la misma base del 50007 con el video 360° que sube la app del inspector (V7c): paso video_360, tipo_archivo «video», canal «App del inspector»,
+  // sin grados (la vuelta solo la mide la autoinspección) y con su duración y tamaño en meta. Reemplaza al video de la autoinspección de ese caso (un solo video por formulario).
+  const videoInspector = (o) => { if (!o || !o.casos || !o.casos[0]) return o; const id = o.casos[0].id, L = (o.evidencias || {})[id]; if (!Array.isArray(L)) return o; const v0 = L.find((e) => e.paso === 'video_360') || {}, i = L.indexOf(v0);
+    const nuevo = { id: 'ins-01', paso: 'video_360', tipoArchivo: 'video', url: v0.url || '', hora: '17/10/26 · 11:42', canal: 'App del inspector', meta: { duracion: 8, tamano: 36218 }, dispositivo: 'Celular del inspector · App V7c', gps: [-0.1807, -78.4678], precision: 6, validacion: {} };
+    if (i >= 0) L.splice(i, 1, nuevo); else L.push(nuevo); return o; };
+  A.cxSim = function (escena) { if (escena === 'videoinspector') return videoInspector(A.cxSim(ESC)); /* VD-1 */
+    if (escena === 'pdfhoraec') return A.cxSim(ESC); /* AV-2: la misma base, con el PDF registrado en UTC */
     if (escena === 'versionretirada' || escena === 'parterota') { /* BX-1 */ const o = A.cxSim(ESC); if (o && escena === 'versionretirada') { const iv = ((o.informes || {})['50007'] || [])[0]; if (iv) iv.plantillaVersion = 9; /* una versión que no existe: se usa la vigente con aviso */ } if (o) o.bx1 = { escena }; return o; }
     if (escena !== ESC) return simX(escena);
     const out = A.cxSim('cxinfextras'), eq = A.cxSim('cxinfimpl'); if (!out || !out.casos || !out.casos[0]) return out;

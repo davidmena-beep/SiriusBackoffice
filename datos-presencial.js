@@ -74,3 +74,9 @@ window.SIRIUS_PRESENCIAL = {
   E.plantillaVigente = (nombre) => { const ks = Object.keys(E.plantillas || {}).filter((k) => (E.plantillas[k].nombre || '') === nombre && E.plantillas[k].estado === 'Vigente'); return ks.length ? ks.sort((a, b) => (E.plantillas[b].version || 0) - (E.plantillas[a].version || 0))[0] : null; };
   Object.keys(SP.plantillas).forEach((nombre) => { const k = E.plantillaVigente(nombre); if (k) E.plantillasVigentes[nombre] = k; });
 })();
+
+// Etapa VD-1 (04/12/2026) · SQL 141: el paso «Video 360°» que la base agregó a Vehículos livianos y a Equipo y maquinaria (versiones vigentes y borrador).
+// No es un paso de foto: no entra al recorrido de ningún tipo ni a las fotos esperadas de la autoinspección; la app del inspector (V7c) lo pide si su casilla
+// Presencial o Virtual guiada está marcada y lo sube como evidencia «video_360» (tipo_archivo «video», canal «App del inspector»). La autoinspección ya subía su video con el mismo paso.
+window.SIRIUS_PRESENCIAL.video360 = { id: 'video_360', name: 'Video 360°', group: 'Video', guide: 'Video · 360', guia: { tipo: 'video', orientacion: 'horizontal' }, req: { P: true, V: false, A: true, D: false },
+  auto: { seccion: 'Video', ayuda: 'Una vuelta completa alrededor del vehículo con el celular en horizontal; se pide aparte, después de las fotos.' }, formularios: ['f1', 'f5'], min: 1, max: 1, rep: false, ex: [], feeds: [], link: '', vis: null };

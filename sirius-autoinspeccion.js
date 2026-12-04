@@ -212,7 +212,7 @@
   function listaForm(steps, form, ordenA) { const U = window.SiriusSiluetasUI, L = steps || [], byId = {}; L.forEach(s => { byId[s.id] = s; });
     const O = U && U.ordenModo ? U.ordenModo(L, ordenA || null, 'A') : L.filter(s => s.req && s.req.A).map(s => s.id), A = O.map(id => byId[id]).filter(Boolean);
     const act = A.filter(s => !esDocP(s)).map(s => conAuto(s, form)), docs = L.filter(s => esDocP(s) && s.req && s.req.A).map(s => conAuto(s, form)); /* AU-2 · DEC-312: los documentos salen en el orden de Pasos de foto (el de la lista de pasos); el recorrido (ordenA) solo ordena las fotos */
-    const desRec = L.filter(s => !esDocP(s) && !(s.req && s.req.A)).map(s => s.autoDes ? s : Object.assign({}, s, { autoDes: { motivo: 'Sin la columna Autoinspección en el formulario' } }));
+    const desRec = L.filter(s => !esDocP(s) && !(U && U.esVideo && U.esVideo(s)) && !(s.req && s.req.A)).map(s => s.autoDes ? s : Object.assign({}, s, { autoDes: { motivo: 'Sin la columna Autoinspección en el formulario' } }));
     const desDoc = L.filter(s => esDocP(s) && !(s.req && s.req.A) && s.autoDes);
     return { act, docs, desRec, desDoc, orden: O }; }
 

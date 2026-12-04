@@ -8,6 +8,7 @@
 //     (mapaPos), «Sin ubicar», copiar posiciones, guía de cada paso desde la biblioteca y vista previa en la app; SiriusSiluetaNueva agrega una silueta.
 //   Etapa T-2a · DEC-328: los tipos del mapa son «tipos» de la versión (fichas «Tipos del formulario» con «Agregar tipo» y «Quitar» en un borrador; un tipo en un
 //     solo formulario vigente) y cada paso puede marcarse «No aplica a este tipo» (pasosNoAplica[tipo]: tachado, fuera del dibujo y del recorrido). Sin «tipos», la regla anterior.
+//   Etapa VD-1 (04/12/2026): el paso «Video 360°» (group «Video», guia { tipo: 'video' }) no es un paso de foto: esVideo(s) lo deja fuera del recorrido de cada tipo (ordenFotos, recorridoTipo), del orden por modalidad (ordenModo), del mapa y de la lista de fotos; su guía «Video · 360» es fija (SiriusGuiaPaso la muestra sin selector) y una nota dice «Se pide aparte, después de las fotos».
 //   Etapa BX-1 (02/12/2026): ordenBase, ordenFotos y recorridoTipo aceptan una versión null (v = v || {}); una versión vacía en SIRIUS_FORMULARIOS no rompe tiposEnFormularios.
 //   Etapa T-2b · DEC-329: cada tipo tiene su recorrido (ordenTipo[tipo], mapaPos[tipo] y pasosNoAplica[tipo]), igual en todas las modalidades; recorridoTipo(version, tipo, M)
 //     aplica la REGLA DEL RECORRIDO de la base (lista, contador de las fichas y vista previa). Las fichas son el selector; la modalidad, una barra segmentada que solo filtra.
@@ -171,7 +172,17 @@
       sinC ? NotaMarco() : null,
       h('span', { style: { fontSize: 12, color: 'var(--text-muted)', textAlign: 'center' } }, (vert ? 'Vertical' : 'Horizontal') + ' · ' + (g.tipo === 'silueta' ? 'silueta ' + nombreCarr(p.silueta).toLowerCase() + ' · ' + ((VISTAS.find(x => x[0] === g.vista) || [0, g.vista])[1] || '').toLowerCase() : 'marco ' + (g.marco || 'libre')) + ' · ' + disp + ' · ' + (bloq ? 'el disparador espera las validaciones que bloquean' : 'disparador habilitado'))); }
 
-  function SiriusGuiaPaso(p) { const maq = p.formulario === 'em', g = completar(p.guia, p.paso, p.grupo, maq, p.guide), ro = !!p.ro, why = ro ? (p.roWhy || 'Solo lectura') : '', pre = 'gp-' + String(p.paso || 'x').replace(/[^a-z0-9_]/gi, '');
+  // VD-1: la guía del paso de video es fija («Video · 360», horizontal): se ve y no se cambia a una de foto; sin silueta, marco ni validaciones de foto.
+  function GuiaVideo(p) { const pre = 'gp-' + String(p.paso || 'x').replace(/[^a-z0-9_]/gi, '');
+    return h('section', { id: 'fm-guia', 'data-guia-video': p.paso, 'aria-labelledby': pre + '-t', style: { display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 14, borderTop: '1px solid var(--border-subtle)' } },
+      h('h3', { id: pre + '-t', tabIndex: -1, style: { margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-strong)' } }, 'Guía'),
+      h('p', { 'data-guia-video-nota': '', style: { margin: 0, padding: '8px 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontSize: 14, lineHeight: 1.45, color: 'var(--text-body)' } }, h('b', { style: { color: 'var(--text-strong)' } }, 'Se pide aparte, después de las fotos.'), ' No lleva silueta ni punto en el Mapa de captura y no entra al recorrido de fotos de ningún tipo.'),
+      h('div', { role: 'group', 'aria-label': 'Guía de la cámara', style: { display: 'flex', flexDirection: 'column', gap: 4 } }, h('span', { style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, 'Guía de la cámara'),
+        h('span', { 'data-guia-video-fija': '', 'aria-disabled': 'true', title: 'La guía del video no se cambia a una guía de foto', style: { display: 'inline-flex', alignItems: 'center', alignSelf: 'flex-start', minHeight: 36, padding: '0 12px', border: '1.5px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontSize: 14, fontWeight: 700, color: 'var(--text-strong)', cursor: 'not-allowed' } }, p.guide || 'Video · 360'),
+        h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Orientación horizontal. La guía de este paso es un video de recorrido; no se cambia a una de foto.')));
+  }
+  function SiriusGuiaPaso(p) { return (p.guia && p.guia.tipo === 'video') || /^\s*video\s*·/i.test(String(p.guide || '')) || p.grupo === 'Video' ? h(GuiaVideo, p) : h(GuiaFoto, p); } /* VD-1: dos componentes, para que los hooks no cambien al pasar de un paso a otro */
+  function GuiaFoto(p) { const maq = p.formulario === 'em', g = completar(p.guia, p.paso, p.grupo, maq, p.guide), ro = !!p.ro, why = ro ? (p.roWhy || 'Solo lectura') : '', pre = 'gp-' + String(p.paso || 'x').replace(/[^a-z0-9_]/gi, '');
     const s0 = R().useState(maq ? 'cargadora' : p.formulario === 'moto' ? 'moto' : 'sedan'), sil = s0[0], setSil = s0[1], s1 = R().useState([]), simula = s1[0], setSimula = s1[1];
     const set = (patch) => { if (ro || !p.onChange) return; const n = Object.assign({}, g, patch); if (patch.tipo || patch.vista || patch.marco) { const t0 = (CAP().textosPorGuia || {})[claveTexto(g)] || ''; if (!g.texto || g.texto === t0) n.texto = (CAP().textosPorGuia || {})[claveTexto(n)] || ''; }
       if (patch.activas) n.bloquean = (g.bloquean || []).filter(x => patch.activas.includes(x)); p.onChange(n); };
@@ -213,11 +224,12 @@
   const esDoc = (s) => !!s && (s.group === 'Documentos' || /^documentos_|^eq_doc/.test(String(s.id || '')));
   // Guía desde el texto guide de hoy (versiones sin guia): «Silueta · frente», «Franja · VIN», «Documento · …», «Libre · …».
   function guiaDeTexto(t) { const m = /^\s*([^·]+?)\s*·\s*(.*)$/.exec(String(t || '')); if (!m) return null; const k = m[1].trim().toLowerCase(), d = m[2].trim().toLowerCase();
+    if (k === 'video') return { tipo: 'video', orientacion: 'horizontal' }; /* VD-1 */
     if (k === 'silueta') return { tipo: 'silueta', vista: /izq/.test(d) ? 'lateral_izq' : /der/.test(d) ? 'lateral_der' : /poster|atr/.test(d) ? 'posterior' : /super/.test(d) ? 'superior' : 'frente', orientacion: 'horizontal' };
     const mk = { placa: 'placa', franja: 'franja', documento: 'documento', tarjeta: 'documento', tablero: 'tablero', 'círculo': 'circulo', circulo: 'circulo', libre: 'libre' }[k];
     return mk ? { tipo: 'marco', marco: mk, orientacion: mk === 'documento' ? 'vertical' : 'horizontal' } : null; }
   // Normaliza las guías antiguas de la app ({ tipo: 'franja' | 'tarjeta' | 'libre' }) a silueta o marco.
-  function normGuia(g) { if (!g || g.tipo === 'silueta' || g.tipo === 'marco') return g; const mk = { franja: 'franja', tarjeta: 'documento', documento: 'documento', libre: 'libre', placa: 'placa', tablero: 'tablero', circulo: 'circulo' }[g.tipo];
+  function normGuia(g) { if (!g || g.tipo === 'silueta' || g.tipo === 'marco' || g.tipo === 'video') return g; const mk = { franja: 'franja', tarjeta: 'documento', documento: 'documento', libre: 'libre', placa: 'placa', tablero: 'tablero', circulo: 'circulo' }[g.tipo];
     return mk ? Object.assign({}, g, { tipo: 'marco', marco: mk, orientacion: g.orientacion || (mk === 'documento' ? 'vertical' : 'horizontal') }) : g; }
   // Texto guide con el formato de hoy a partir de la guía; el detalle del marco se conserva si ya lo tenía.
   function textoDeGuia(g, guideAnt, nombre) { if (!g) return guideAnt || ''; if (g.tipo === 'silueta') return 'Silueta · ' + ((VISTAS_G.find(x => x[0] === g.vista) || [0, g.vista || 'frente'])[1] || '').toLowerCase();
@@ -226,7 +238,7 @@
     return (PREF_G[g.marco || 'libre'] || 'Libre') + (det ? ' · ' + det : ''); }
   // Orden de una modalidad (regla de C2-13): los marcados en la columna, en el orden guardado; uno marcado que no está entra justo después del
   // marcado que lo precede en la lista de pasos (al inicio si no hay ninguno antes); uno desmarcado sale.
-  function ordenModo(steps, O, M) { const mar = (s) => !!(s.req && s.req[M]), L = []; (O || []).forEach(id => { if (L.indexOf(id) < 0 && steps.some(s => s.id === id && mar(s))) L.push(id); });
+  function ordenModo(steps, O, M) { const mar = (s) => !!(s.req && s.req[M]) && !esVideo(s), L = []; /* VD-1: el video no entra al orden */ (O || []).forEach(id => { if (L.indexOf(id) < 0 && steps.some(s => s.id === id && mar(s))) L.push(id); });
     steps.forEach((s, i) => { if (!mar(s) || L.indexOf(s.id) >= 0) return; let at = 0; for (let j = i - 1; j >= 0; j--) { if (mar(steps[j])) { const k = L.indexOf(steps[j].id); if (k >= 0) { at = k + 1; break; } } } L.splice(at, 0, s.id); });
     return L; }
   // Posición sugerida: la de SIRIUS_SILUETAS.mapaCaptura[carrocería] para el mismo paso; si el paso de la plantilla tiene otro id (p. ej. «Lateral izquierdo»
@@ -303,10 +315,11 @@
   // Para un tipo T y una modalidad M: 1) los pasos de foto con req[M] que no están en pasosNoAplica[T], en el orden de ordenTipo[T] (los que no están
   // en ese orden van al final, en el orden de Pasos de foto); 2) después, los documentos con req[M] que no están en pasosNoAplica[T], en el orden de
   // Pasos de foto. Documento: group «Documentos», auto.seccion «Documentos» o id que empieza por «documentos_». Sin ordenTipo[T]: orden<M> y, si no hay, ordenP.
+  const esVideo = (s) => !!s && ((s.guia && s.guia.tipo === 'video') || s.group === 'Video' || s.id === 'video_360'); /* VD-1: el video se pide aparte, después de las fotos */
   const esDocR = (s) => !!s && (s.group === 'Documentos' || (s.auto && s.auto.seccion === 'Documentos') || /^documentos_/.test(String(s.id || '')));
   function ordenBase(v, tipo, M) { v = v || {}; /* BX-1: sin versión (null), orden vacío */ const OT = (v.ordenTipo || {})[tipo]; if (Array.isArray(OT)) return OT; const OM = v['orden' + M]; if (Array.isArray(OM)) return OM; return Array.isArray(v.ordenP) ? v.ordenP : []; }
   // Orden completo de los pasos de foto del tipo (todos, aunque no se pidan en M): el de ordenBase y, al final, los que faltan en el orden de Pasos de foto.
-  function ordenFotos(v, tipo, M) { v = v || {}; /* BX-1: sin versión (null), sin pasos */ const ids = (v.steps || []).filter(s => !esDocR(s)).map(s => s.id), L = []; ordenBase(v, tipo, M).forEach(id => { if (ids.indexOf(id) >= 0 && L.indexOf(id) < 0) L.push(id); }); ids.forEach(id => { if (L.indexOf(id) < 0) L.push(id); }); return L; }
+  function ordenFotos(v, tipo, M) { v = v || {}; /* BX-1: sin versión (null), sin pasos */ const ids = (v.steps || []).filter(s => !esDocR(s) && !esVideo(s)).map(s => s.id), L = []; ordenBase(v, tipo, M).forEach(id => { if (ids.indexOf(id) >= 0 && L.indexOf(id) < 0) L.push(id); }); ids.forEach(id => { if (L.indexOf(id) < 0) L.push(id); }); return L; }
   function recorridoTipo(v, tipo, M) { v = v || {}; const steps = v.steps || [], by = {}; steps.forEach(s => { by[s.id] = s; }); const NA = ((v.pasosNoAplica || {})[tipo]) || [], pide = (s) => !!(s && s.req && s.req[M]) && NA.indexOf(s.id) < 0;
     const fotos = ordenFotos(v, tipo, M).map(id => by[id]).filter(pide), docs = steps.filter(s => esDocR(s) && pide(s));
     return { fotos, docs, pasos: fotos.concat(docs), total: fotos.length + docs.length, noAplica: steps.filter(s => NA.indexOf(s.id) >= 0) }; }
@@ -643,6 +656,6 @@
 
   Object.assign(window, { SiriusSiluetasCatalogo, SiriusMapaCaptura, SiriusGuiaPaso });
   window.SiriusSiluetaSvg = svgPantalla; // L-4: vista superior con ilustración en pantalla (no en el PDF)
-  window.SiriusSiluetasUI = { tiposEnFormularios, formularioDeTipo, tiposSolicitud, /* T-2c · DEC-328 */ recorridoTipo, ordenFotos, esDocR, /* T-2b · DEC-329: REGLA DEL RECORRIDO */ svgPantalla, guiaSvg, sinContorno, imgSup, tiposForm, respaldoTipos, grupoForm, geoId, /* T-2a: carrForm se quitó (tipos de la versión) */ mapaSvg, pasosMapa, completar, claveTexto, marcoSvg, VistaPrevia, guiaDeTexto, normGuia, textoDeGuia, ordenModo, posDe, copiarPos, validarSvg, agregarSilueta, esDoc }; // C2-15: utilidades del mapa editable y la guía
+  window.SiriusSiluetasUI = { tiposEnFormularios, formularioDeTipo, tiposSolicitud, /* T-2c · DEC-328 */ recorridoTipo, ordenFotos, esDocR, esVideo /* VD-1 */, /* T-2b · DEC-329: REGLA DEL RECORRIDO */ svgPantalla, guiaSvg, sinContorno, imgSup, tiposForm, respaldoTipos, grupoForm, geoId, /* T-2a: carrForm se quitó (tipos de la versión) */ mapaSvg, pasosMapa, completar, claveTexto, marcoSvg, VistaPrevia, guiaDeTexto, normGuia, textoDeGuia, ordenModo, posDe, copiarPos, validarSvg, agregarSilueta, esDoc }; // C2-15: utilidades del mapa editable y la guía
   window.SiriusSiluetaNueva = SiriusSiluetaNueva;   // etapa 12d-1c: VistaPrevia para el panel del espacio de trabajo
 })();

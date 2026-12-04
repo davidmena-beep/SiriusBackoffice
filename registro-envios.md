@@ -4,6 +4,64 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO VD-1 · Formularios y Evidencias con el paso «Video 360°» (video parametrizable por modalidad)
+
+Publiqué la versión 522 de SIRIUS. Los archivos subieron en la 521 y esta versión cierra el registro con el tiempo de la etapa.
+
+No se tocaron la base, las apps, `_ds`, `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura); `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Mapa de impacto
+
+- **`datos-presencial.js`:** `SIRIUS_PRESENCIAL.video360`, el paso de la base (SQL 141): grupo Video, guía «Video · 360», req P y A, `formularios` f1 y f5.
+- **`datos-cx-autoinspeccion.js` y `datos-cx-equipo.js`:** la base simulada trae el paso en la versión vigente de Vehículos livianos y en Equipo y maquinaria; en Equipo, `ordenA` se calcula antes de agregarlo.
+- **`Formularios.dc.html`:**
+  - `conVideo` agrega el paso a las versiones no Retiradas de f1 y f5 (versión vigente y borrador);
+  - el grupo «Video» no tiene «Agregar paso»;
+  - el paso muestra el nombre, el grupo, la guía y las 4 casillas, sin los bloques solo de foto, y su grupo y su guía no se cambian;
+  - queda fuera de `ordenPres`.
+- **`sirius-siluetas-ui.js`:** `esVideo`, `GuiaVideo` (ficha fija «Video · 360» y la nota «Se pide aparte, después de las fotos») y `SiriusGuiaPaso`, que elige entre video y foto sin cambiar los hooks; `ordenFotos` y `ordenModo` excluyen el video; `guiaDeTexto` y `normGuia` reconocen «video».
+- **`sirius-autoinspeccion.js`:** `listaForm` excluye el video de los documentos y del recorrido.
+- **`sirius-evidencias.js`:** el panel de datos del video muestra Vuelta solo si hay grados, Duración y Tamaño solo si vienen, y siempre Fecha y Canal.
+- **`SIRIUS Back-office.dc.html`:** `cxEvidencias` lee duración, tamaño y grados también de `meta`; escena `videoinspector` en KNOWN_ESC y su montaje.
+- **`sirius-modo-completar.js`:** la vista «Todas» del panel de Evidencias del informe agrega el grupo «Video de 360°».
+- **`datos-cx-averias.js` y `datos-escenas.js`:** escena `videoinspector`.
+
+### Verificación
+
+- **Formularios (escena pasoguia):**
+  - el paso aparece en el grupo «Video» de Vehículos livianos v4 (Vigente) y v5 (Borrador) y en Equipo y maquinaria v1, y no en las versiones Retiradas;
+  - las casillas Presencial y Autoinspección vienen marcadas; la guía es la ficha fija con la nota y sin selector;
+  - hay 9 botones «Agregar paso» para 10 grupos: ninguno en Video.
+- **Quitar Presencial y publicar:** en v5, la casilla deja req.P = false; al publicar, la versión queda Vigente con el video solo en Autoinspección.
+- **Mapa de captura y recorrido:** el video no está en el mapa, en `ordenP` ni en `ordenTipo`, ni en el recorrido de ningún tipo en ninguna modalidad; `recorridoTipo` de todos los formularios, versiones, tipos y modalidades y las listas de autoinspección (pasos y documentos) son idénticos a la versión 519. El Mapa de captura sigue en «19 pasos» y Equipo en 9 pasos y 5 documentos.
+- **Evidencias (escena videoinspector):** el video del inspector con canal «App del inspector» se reproduce (`<video>` de 8 s, listo); el panel dice «Duración 0:08 · Tamaño 35 KB · Fecha 17/10/26 · 11:42 · Canal App del inspector», sin «Vuelta»; el de autoinspección sigue con «Vuelta 352°».
+- **Informe (`?fvista=informe`):** en el panel de Evidencias, la vista «Todas» muestra el grupo «Video de 360°» con el canal y la duración, y el mini abre el reproductor.
+- **Regresión contra la versión 519:**
+  - Formularios (FM-1, FM-2 y 13 escenas de pasos y Mapa de captura, T-2b): solo cambia la lista, que trae el paso de video, y los conteos (52 → 53 pasos, 9 → 10 grupos, 19 → 20 en las listas de la base); `formautomapa` y `formautoform` salen idénticas;
+  - Evidencias (evunificadas, visorzoom, evidencias, infcxfotos, ctrlvideo, calctrlvideo, cxinfaverias, modocompletar): idénticas, 0 diferencias.
+- **Sintaxis:** `node --check` pasa en los 9 `.js` tocados y en los scripts de Formularios y Back-office. `sirius-conexion.js` mide 70 bytes y `datos-motores-ia.js` es igual al de la versión 519. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Texto de ayuda:** el `auto.ayuda` del paso es de redacción propia; el de la base no se conoce aquí. Conviene confirmarlo.
+- **Versiones Retiradas:** no llevan el paso, como en la base.
+- **Conteos:** Formularios cuenta un paso más (53 en vez de 52, 10 grupos en vez de 9) y las listas de la base pasan de 19 a 20, de 15 a 16 y de 14 a 15.
+- **Paso de video:** no muestra mínimo, máximo, repetible, imagen guía, qué extrae, campos que alimenta, lectura ni tipos, y su grupo y su guía están en solo lectura; «Eliminar paso» sigue disponible.
+- **Equipo y maquinaria:** el borrador con el paso solo existe en las escenas que lo crean.
+- **Vista «Todas» del panel de Evidencias del informe:** ahora también lista el video de autoinspección en un grupo «Video de 360°»; es un cambio visible en escenas anteriores al abrir «Todas».
+- **Datos del video del inspector:** la duración y el tamaño se leen de `meta` o de los campos directos; la escena videoinspector reemplaza el video de autoinspección del 50007 por el del inspector.
+- **No probado:** el lector de pantalla, la pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+`videoinspector` (nueva, área «Informe»: caso 50007 con el video del inspector; `?fvista=informe` abre el panel de Evidencias del informe), y pasoguia, mapatipos, formautomapapasos, evidencias y modocompletar como regresión.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 04/12/2026 14:55 · fin 04/12/2026 15:31 · 36 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO AV-2 · Averías con piezas según la ubicación (externas o internas); fecha del PDF en hora de Ecuador; aviso del motivo en la decisión
 
 Publiqué la versión 519 de SIRIUS. Los archivos subieron en la 518 y esta versión cierra el registro con el tiempo de la etapa.
