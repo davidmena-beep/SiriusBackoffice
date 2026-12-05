@@ -4,6 +4,100 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO IN-1 · El informe muestra solo los campos de su versión del formulario
+
+Publiqué la versión 526 de SIRIUS. Los archivos subieron en la 525 y esta versión cierra el registro con el tiempo de la etapa.
+
+No se tocaron la base, las apps, `_ds`, `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js`; `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - `cxConTipo` (la puerta por la que pasa la plantilla del informe con la conexión) ahora filtra la plantilla del prototipo por las claves de la versión del informe (`cxSoloVersion`, `cxVerClaves`) y quita las secciones que quedan vacías;
+  - `cpRespuestas` no envía lo que no está en la versión (`cxFueraVersion`), tampoco un valor editado en la sesión;
+  - escena `informeversion`.
+- **`sirius-salida-veh.js`:** `contextoCx` (PDF y vista previa) quita de la plantilla y de los valores los campos que no están en la versión publicada del informe.
+- **`datos-cx-averias.js` y `datos-escenas.js`:** escena `informeversion` (Vehículos livianos v22 sin «Sticker VIN» ni «Plaqueta panorámica», como el 50095).
+
+### Verificación
+
+- **Completar › Verificación de identificación (informeversion, v22):** solo «Número de chasis en relieve».
+- **Encabezado:** «14 de 65 campos aplicables»; en la v15 (cxinfaverias) el mismo caso dice «13 de 67»: bajan los dos campos.
+- **Guardar borrador:** con «No aplica» puesto en la sesión en «Sticker VIN», el envío `guardarInforme` lleva 96 respuestas (98 en la v15) sin `veh_verificacion_sticker_vin` ni `veh_verificacion_plaqueta_panoramica`; en la base simulada el sticker no se guarda y la plaqueta guardada de antes queda igual.
+- **PDF y vista previa:** el contexto del PDF no trae los dos campos ni el valor guardado de la plaqueta; la línea «Identificación» dice «Verificado: número de chasis en relieve.». «Sticker VIN» solo aparece como nombre de la foto F-9 (es un paso de foto de la versión, no un campo).
+- **Versión que sí tiene los campos (cxinfaverias, v15):** se siguen mostrando y enviando.
+- **Regresión contra la versión 524:** con la conexión (cxinfaverias, modocompletar, leccaso, cxinfextras, pdfhoraec, calpdfcx, cxlimpio, pdfvehcxuno, firmaatiende, testigoscaso, cxinfimpl, versionretirada) y sin conexión (infextras, svpdq, dp1veh, evidencias): idénticas, 0 diferencias.
+- **Sintaxis:** `node --check` pasa en los 3 `.js` tocados y en los scripts del Back-office. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Caso 50095:** no tengo acceso a la base real; lo reproduje con la escena `informeversion` (base simulada). Conviene confirmarlo en el 50095.
+- **Campos de la versión que no están en la plantilla del prototipo:** el filtro solo quita; un campo nuevo de la versión que el prototipo no conoce sigue sin dibujarse (salvo los que ya agregaba «Tipo de vehículo inspeccionado»). En las versiones simuladas no hay ninguno.
+- **Sin la versión publicada:** si la versión del informe no está en lo publicado o no trae campos (p. ej. leccaso, v1), se usa la plantilla como antes.
+- **Varios vehículos:** el informe por vehículo de un caso con varios riesgos no pasa por este filtro.
+- **No probado:** el lector de pantalla, la pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+`informeversion` (nueva) y cxinfaverias como caso con los campos en su versión.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 04/12/2026 23:37 · fin 04/12/2026 23:48 · 11 min
+
+---
+
+## 18/10/2026 · 20:50 — ENVÍO FM-3 · Formularios: columna «En campo» por modalidad (datos clave del app del inspector · DEC-349)
+
+Publiqué la versión 524 de SIRIUS. Los archivos subieron en la 523 y esta versión cierra el registro con el tiempo de la etapa.
+
+No se tocaron la base, las apps, `_ds`, `sirius-conexion.js` (70 bytes) ni `datos-motores-ia.js` (solo lectura); `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Mapa de impacto
+
+- **`sirius-en-campo.js` (nuevo):** las reglas de «En campo» (`campo: { P, V }` con clave, opcional, criterio o null, SQL 143), el valor inicial de los datos del prototipo, el resumen por modalidad y los controles: la tabla de la sección y el bloque del panel del campo.
+- **`Formularios.dc.html`:**
+  - Campos: la sección se ve en «Tarjetas» (como antes, por omisión) o en «Tabla»; la tabla tiene Campo · Tipo · Obligatorio · «En campo» con un selector por modalidad activa (Presencial y Virtual guiada) y arriba el resumen «En campo · Presencial: N clave · N opcionales»;
+  - el panel del campo tiene el bloque «En campo · datos clave del app» con el mismo selector;
+  - guardar, publicar y lo que va a la base (`pubDatos`) llevan `campo` en todos los campos (null sin valor) si la versión usa «En campo»; si ninguno lo trae, no se agrega;
+  - «Crear nueva versión» y crear como copia copian `campo` tal cual; «Comparar versiones» lista «En campo: … → …»;
+  - escenas `encampo` y `encampopanel`.
+- **`sirius-evidencias.js`:** `SiriusEvidenciaCampo`, la miniatura de un campo de tipo Foto del informe que abre el visor.
+- **`SIRIUS Back-office.dc.html`:** carga `sirius-en-campo.js`; el informe muestra la «Firma de quien atiende» como miniatura cuando su valor es el id de una evidencia del caso; escenas `firmaatiende`, `formencampo` y `formencampopanel`.
+- **`datos-cx-averias.js` y `datos-escenas.js`:** escena `firmaatiende` (50007 como visita Presencial con la firma como evidencia `ins-firma-01`).
+
+### Verificación
+
+- **Formularios › Vehículos livianos › Campos (formencampo, borrador v5):** la vista Tabla muestra «En campo» en Presencial y Virtual guiada; Placa = Clave en P y V; el resumen dice «En campo · Presencial: 26 clave · 32 opcionales · 4 del criterio del app».
+- **Reglas:** Extras, Averías y los cálculos de Valores quedan en «No» deshabilitado; la firma ofrece solo Clave y No; «Criterio del app» aparece solo en Decisión del inspector, Motivo de no asegurable, Motivo de envío a calificación y Observación general; la versión vigente se ve en solo lectura (30 selectores deshabilitados).
+- **Motor a «No» en Presencial y publicar (formencampopanel):** el selector del panel y el de la tabla quedan en «No»; el campo queda `{"P": null, "V": "clave"}`; con un campo nuevo agregado sin «En campo», al publicar todos los campos llevan P y V y lo que va a la base también trae `{"P": null, "V": "clave"}`. Resumen: 25 clave en Presencial.
+- **Duplicar:** «Crear nueva versión» desde la v5 publicada da la v6 con el mismo «En campo» en todos los campos (comparación campo por campo idéntica).
+- **Informe con firma (firmaatiende):** Asegurabilidad muestra «Firma de quien atiende *» como miniatura con «App del inspector · 17/10/26 · 11:55»; al tocarla abre el visor con la firma (1 de 1).
+- **Regresión contra la versión 522:**
+  - Formularios (formbase, pasoguia, mapatipos, extrasapagado, danosactivar, formautomapapasos, presencial19, pasoseditar): idénticas;
+  - disenadorllenado y grillaeditor: solo agregan el selector «Tarjetas | Tabla» y el bloque «En campo» del panel (en la grilla, «No» con su explicación);
+  - informe y Evidencias (cxinfaverias, modocompletar, evidencias, infcxfotos, videoinspector, evunificadas, cxinfextras, leccaso, testigoscaso): idénticas, 0 diferencias.
+- **Sintaxis:** `node --check` pasa en los 4 `.js` tocados y en los scripts de Formularios y Back-office. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **La tabla:** la pestaña Campos mostraba la sección en tarjetas; agregué la vista «Tabla» con la columna «En campo» y dejé «Tarjetas» por omisión para no cambiar lo que ya se veía. La escena `formencampo` abre la tabla.
+- **Valores iniciales:** solo Vehículos livianos (v2 a v5) trae «En campo» en el prototipo, deducido de «Cómo se llena» (DEC-186); no son los de la base (SQL 143), que no conozco. Equipo, Motos y los demás formularios no usan «En campo» hasta que se elija.
+- **«Grilla y Cálculo deshabilitado en No»:** lo entendí como selector fijo en «No» (Extras y Averías van siempre en el app por su propio paso).
+- **El app:** el app real lee `campo`; el app simulado del prototipo sigue armando lo que muestra con «Cómo se llena» (no se tocaron las apps).
+- **Firma:** se muestra solo si el valor es el id de una evidencia del caso; los informes anteriores con texto («Firma de Ramiro Paz») siguen sin mostrarla. En firmaatiende la cabecera del caso conserva el estado «Autoinspección recibida» del caso base.
+- **No probado:** el lector de pantalla, la pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+`formencampo`, `formencampopanel` y `firmaatiende` (nuevas); disenadorllenado y grillaeditor muestran el bloque nuevo del panel.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 04/12/2026 20:05 · fin 04/12/2026 20:29 · 24 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO VD-1 · Formularios y Evidencias con el paso «Video 360°» (video parametrizable por modalidad)
 
 Publiqué la versión 522 de SIRIUS. Los archivos subieron en la 521 y esta versión cierra el registro con el tiempo de la etapa.

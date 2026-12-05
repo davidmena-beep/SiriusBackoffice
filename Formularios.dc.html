@@ -18,7 +18,7 @@
 <script src="sirius-fecha.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script><script src="sirius-vis.js"></script><script src="sirius-formulas.js"></script><script src="sirius-catalogo-valores.js"></script><script src="sirius-grilla.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-ejemplo.js"></script><script src="datos-presencial.js"></script><script src="datos-equipo-maquinaria.js"></script><script src="sirius-equipos.js"></script><script src="datos-autoinspeccion.js"></script><script src="sirius-autoinspeccion.js"></script><script src="sirius-ayuda-vin.js"></script><script src="sirius-portal-cliente.js"></script><script src="datos-flujo.js"></script><script src="datos-agenda-liquidaciones.js"></script><script src="datos-red.js"></script><script src="sirius-red-fuente.js"></script><script src="sirius-agenda.js"></script><script src="datos-portal-cliente.js"></script><script src="sirius-portal-caso.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
-<script src="sirius-limite.js"></script>
+<script src="sirius-limite.js"></script><script src="sirius-en-campo.js"></script>
 </helmet>
 <div style="font-family:var(--font-brand);color:var(--text-body);min-width:0;display:flex;flex-direction:column;gap:14px">
 <sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Formularios de inspección" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
@@ -277,8 +277,10 @@
 <div style="flex:1 1 360px;display:flex;flex-direction:column;gap:16px;min-width:0;padding:20px 24px 24px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#FFFFFF">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 16px">
 <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span style="font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">{{ cs.eyebrow }}</span><h2 style="margin:0;font-size:22px;font-weight:500;line-height:1.2;color:var(--text-strong)">{{ cs.label }}</h2></div>
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><sc-if value="{{ cs.preex }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="neutral" hint-size="200px,22px"><span style="white-space:nowrap">Preexistencias del vehículo</span></x-import></sc-if><span style="font-size:13px;color:var(--text-muted)">Vista del inspector · Presencial</span></div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><sc-if value="{{ cs.preex }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="neutral" hint-size="200px,22px"><span style="white-space:nowrap">Preexistencias del vehículo</span></x-import></sc-if><sc-if value="{{ cs.esTarj }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;color:var(--text-muted)">Vista del inspector · Presencial</span></sc-if><div role="group" aria-label="Ver la sección como" data-cs-vista style="display:inline-flex;border:1.5px solid var(--border-default);border-radius:var(--radius-sm);overflow:hidden"><sc-for list="{{ cs.vistas }}" as="vw" hint-placeholder-count="2"><button type="button" aria-pressed="{{ vw.pressed }}" onClick="{{ vw.pick }}" style="height:30px;padding:0 12px;border:none;background:{{ vw.bg }};color:{{ vw.fg }};font-family:var(--font-brand);font-size:13px;font-weight:700;cursor:pointer" style-focus="outline:2px solid var(--color-brand);outline-offset:-2px">{{ vw.l }}</button></sc-for></div></div>
 </div>
+<sc-if value="{{ cs.esTabla }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusEnCampoTabla" from="./sirius-en-campo.js" campos="{{ cs.ecCampos }}" todos="{{ cs.ecTodos }}" mods="{{ cs.ecMods }}" ro="{{ cs.ecRo }}" ro-why="{{ cs.ecRoWhy }}" sel="{{ cs.ecSel }}" on-cambio="{{ cs.ecCambio }}" on-abrir="{{ cs.ecAbrir }}" nota="{{ cs.ecNota }}" hint-size="100%,400px"></x-import></sc-if>
+<sc-if value="{{ cs.esTarj }}" hint-placeholder-val="{{ true }}">
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
 <sc-for list="{{ cs.fields }}" as="f" hint-placeholder-count="6">
 <div role="button" tabIndex="0" aria-pressed="{{ f.pressed }}" onClick="{{ f.onClick }}" onKeyDown="{{ f.onKey }}" style="grid-column:{{ f.span }};display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border-radius:var(--radius-sm);border:1.5px solid {{ f.border }};background:{{ f.bg }};cursor:pointer" style-hover="border-color:var(--cyan-300)" style-focus="outline:2px solid var(--color-brand);outline-offset:2px">
@@ -305,6 +307,7 @@
 </div>
 </sc-for>
 </div>
+</sc-if>
 <sc-if value="{{ cs.empty }}" hint-placeholder-val="{{ false }}"><div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:32px 16px;border:1.5px dashed var(--border-default);border-radius:var(--radius-sm);text-align:center"><span style="font-size:15px;font-weight:700;color:var(--text-strong)">Esta sección aún no tiene campos</span><sc-if value="{{ dragOn }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="sm" on-click="{{ cs.add }}" hint-size="140px,36px">Agregar campo</x-import></sc-if></div></sc-if>
 </div>
 <aside aria-label="Propiedades" style="flex:1 0 330px;max-width:380px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;display:flex;flex-direction:column;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#FFFFFF">
@@ -369,6 +372,7 @@
 <tbody><sc-for list="{{ fp.mods }}" as="m" hint-placeholder-count="4"><tr><th scope="row" style="padding:6px 0;border-top:1px solid var(--border-subtle);text-align:left;font-weight:400;color:var(--text-body);white-space:nowrap">{{ m.label }}</th><td style="padding:6px;border-top:1px solid var(--border-subtle);text-align:center"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Checkbox" checked="{{ m.req }}" on-change="{{ m.onReq }}" unavailable-reason="{{ fp.roWhy }}" hint-size="20px,20px"></x-import></td><td style="padding:6px 0;border-top:1px solid var(--border-subtle)"><select aria-describedby="fm-ro-note" aria-label="{{ m.byAria }}" key="{{ m.by }}" defaultValue="{{ m.by }}" onChange="{{ m.onBy }}" disabled="{{ fp.ro }}" style="width:100%;height:34px;padding:0 6px;border:1.5px solid var(--input-outlined-border);border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:13px;color:var(--text-strong)" style-focus="border-color:var(--color-brand);outline:none;box-shadow:0 0 0 3px var(--cyan-100)"><sc-for list="{{ fp.byOpts }}" as="b" hint-placeholder-count="3"><option value="{{ b }}">{{ b }}</option></sc-for></select></td></tr></sc-for></tbody>
 </table>
 </section>
+<x-import component-from-global-scope="SiriusEnCampoPanel" from="./sirius-en-campo.js" campo="{{ fp.ecCampo }}" mods="{{ fp.ecMods }}" ro="{{ fp.ro }}" ro-why="{{ fp.roWhy }}" on-cambio="{{ fp.ecCambio }}" hint-size="100%,140px"></x-import>
 <section aria-labelledby="fp-src" style="display:flex;flex-direction:column;gap:8px">
 <h4 id="fp-src" style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Fuente de precarga · por prioridad</h4>
 <sc-if value="{{ fp.noSrc }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;color:var(--text-body)">Sin precarga</span></sc-if>
@@ -798,10 +802,16 @@ class Component extends DCLogic {
     return S && Array.isArray(S.formularios) && S.formularios.length ? S : null; }
   // Etapa VD-1 · SQL 141: el paso «Video 360°» (SIRIUS_PRESENCIAL.video360) en las versiones vigentes y en el borrador de Vehículos livianos (f1) y Equipo y maquinaria (f5); las retiradas no lo tienen.
   conVideo(forms) { const VD = (window.SIRIUS_PRESENCIAL || {}).video360; if (!VD || !Array.isArray(forms)) return forms; forms.forEach(f => { if ((VD.formularios || []).indexOf(f.id) < 0) return; (f.versions || []).forEach(v => { if (!v || v.estado === 'Retirada' || !Array.isArray(v.steps) || v.steps.some(x => x.id === VD.id)) return; const st = this.clone(VD); delete st.formularios; v.steps.push(st); }); }); return forms; }
-  seed() { if ((this.props.escena || '') === 'formbase') this.simBase(); const loc = this.seedLocal(), pb = this.leerBase(); if (!pb) return this.conVideo(loc); this._needSeed = false; // con lo publicado no hace falta esperar los datos del prototipo
+  // Etapa FM-3 · DEC-349 · SQL 143: «En campo» por modalidad (campo = { P, V }). La base ya lo guarda; en los datos del prototipo, una versión sin «En campo»
+  // lo toma de «Cómo se llena» de sus campos (SiriusEnCampo.sembrar), solo en la plantilla que tiene «Cómo se llena» (SIRIUS_LLENADO.plantilla: Vehículos livianos). Lo que ya trae campo no se toca.
+  conCampo(forms) { const EC = window.SiriusEnCampo, PL = (window.SIRIUS_LLENADO || {}).plantilla || 'Vehículos livianos'; if (!EC || !Array.isArray(forms)) return forms; forms.forEach(f => f.name === PL && (f.versions || []).forEach(v => { if (v && Array.isArray(v.secs)) EC.sembrar(this.all(v)); })); return forms; }
+  // FM-3: al guardar o publicar, una versión que usa «En campo» lleva campo en TODOS sus campos (null en las modalidades sin valor); si ningún campo la trae, no se agrega.
+  campoNorm(v) { const EC = window.SiriusEnCampo; return EC && v && Array.isArray(v.secs) ? EC.normalizar(this.all(v)) : 0; }
+  campoCopia(v) { const EC = window.SiriusEnCampo; if (!EC || !v || !Array.isArray(v.secs) || !EC.usa(this.all(v))) return v; const c = Object.assign({}, v, { secs: this.clone(v.secs) }); this.campoNorm(c); return c; }
+  seed() { if ((this.props.escena || '') === 'formbase') this.simBase(); const loc = this.seedLocal(), pb = this.leerBase(); if (!pb) return this.conCampo(this.conVideo(loc)); this._needSeed = false; // con lo publicado no hace falta esperar los datos del prototipo
     const forms = this.verNorm(this.clone(pb.formularios)), fuera = Array.isArray(pb.eliminados) ? pb.eliminados.map(String) : []; /* P-6f-0b · DEC-217: un formulario eliminado no vuelve desde los datos del prototipo */
     loc.forEach(f => { if (!forms.some(x => x.id === f.id) && !fuera.includes(String(f.id))) forms.push(f); });
-    return this.conVideo(forms); }
+    return this.conCampo(this.conVideo(forms)); }
   // Escena formbase (demostración): simula que la base trae SIRIUS_FORMULARIOS con Vehículos livianos v5 «Vigente» y la v4 «Retirada». Se limpia al cambiar de escena (irEscena).
   simBase() { if (window.__sirFormBaseSim) return; const loc = this.seedLocal(); if (!loc.length) return;
     const forms = this.clone(loc), f1 = forms.find(x => x.id === 'f1'), v4 = f1 && f1.versions.find(v => v.n === 4), v5 = f1 && f1.versions.find(v => v.n === 5); if (!v4 || !v5) return;
@@ -986,6 +996,7 @@ class Component extends DCLogic {
       if (st) { st.req = { P: false, V: false, A: false, D: false }; delete st.auto; delete st.autoDes; delete st.autoPrev; v5.auto.sel = v5.steps.filter(x => x.req && x.req.A).map(x => x.id); }
       Object.assign(s, { view: 'editor', fid: 'f1', vn: 5, sec: null, tab: 1, step: 'danos_danos', irA: 'fm-autopasos' }); }
     if (e === 'presencial19') Object.assign(s, { view: 'editor', fid: 'f1', vn: 4, sec: null, tab: 1, step: 'identificacion_numero_motor' }); // etapa C2-11: columna Presencial en 19 pasos (versión 4)
+    if (e === 'encampo' || e === 'encampopanel') { const f1 = s.forms.find(x => x.id === 'f1'), dr = f1 && (f1.versions.find(x => x.estado === 'Borrador') || f1.versions[f1.versions.length - 1]); if (dr) Object.assign(s, { view: 'editor', fid: 'f1', vn: dr.n, sec: 'veh', fld: e === 'encampopanel' ? 'veh_numero_motor' : null, open: { veh: true }, tab: 0, csVista: 'tabla', irA: e === 'encampopanel' ? 'fp-encampo' : undefined }); } // FM-3 · DEC-349: «En campo» en la tabla de la sección y en el panel del campo
     if (e === 'pasoguia') Object.assign(s, { view: 'editor', fid: 'f1', vn: 5, sec: null, tab: 1, step: 'exteriores_frontal', irA: 'fm-guia' }); // etapa 12d-1: frente en horizontal con el contorno ajustado
     // Etapa 12d-1 · columna «Autoinspección» (DEC-155), ayuda del VIN y mapa de captura de la autoinspección.
     // Etapa 12d-1c · los pasos de autoinspección se configuran en el espacio de trabajo (pestaña Autoinspección › Recorrido).
@@ -1260,6 +1271,7 @@ class Component extends DCLogic {
       if (x.src.join('|') !== y.src.join('|')) ch.push('Fuentes de precarga');
       if (x.help !== y.help) ch.push('Texto de ayuda');
       if (x.locked !== y.locked || x.rules !== y.rules || x.preex !== y.preex) ch.push('Comportamiento');
+      { const EC = window.SiriusEnCampo; if (EC && (EC.trae(x) || EC.trae(y)) && EC.texto(x) !== EC.texto(y)) ch.push('En campo: ' + EC.texto(x) + ' → ' + EC.texto(y)); } /* FM-3 */
       { const a = x.llenado || {}, b = y.llenado || {}; if (JSON.stringify([a.como, a.fuente, a.pasos, a.umbral, a.captura]) !== JSON.stringify([b.como, b.fuente, b.pasos, b.umbral, b.captura])) ch.push('Cómo se llena: ' + this.llTxt(x.llenado) + ' → ' + this.llTxt(y.llenado)); const ca = x.catalogo || a.catalogo || '', cb = y.catalogo || b.catalogo || '', da = x.catalogo ? (x.dependeDe || '') : (a.dependeDe || ''), db = y.catalogo ? (y.dependeDe || '') : (b.dependeDe || ''); /* CT-1: el catálogo del campo y, sin él, el de SIRIUS_LLENADO */ if (ca !== cb) ch.push('Catálogo de origen: ' + this.llCat(ca) + ' → ' + this.llCat(cb)); if (da !== db) ch.push('Depende de: ' + this.llDep(B, da) + ' → ' + this.llDep(B, db)); if (a.donde !== b.donde) ch.push('Dónde se captura: ' + (a.donde || '—') + ' → ' + (b.donde || '—')); if (a.obligatorio !== b.obligatorio) ch.push('Obligatorio para: ' + ((window.SiriusLlenado && window.SiriusLlenado.nombreOblig(a.obligatorio)) || '—') + ' → ' + ((window.SiriusLlenado && window.SiriusLlenado.nombreOblig(b.obligatorio)) || '—')); } // C2-7
       if (ch.length) out.mod.push({ kind: 'Campo', name: y.label, where: B[k].s.label, detail: ch.join(' · '), key: k, typeChanged: x.type !== y.type, renamed: x.label !== y.label });
     });
@@ -1343,7 +1355,7 @@ class Component extends DCLogic {
       f.versions.forEach(v => { if (v.estado === 'Dada de baja') v.estado = 'Retirada'; v.vigenteDesde = v.estado === 'Borrador' ? '' : (v.vigenteDesde || v.desde || '');
         if (v.motivo == null) { const l = (v.log || []).filter(x => x.reason).pop(); v.motivo = l ? l.reason : ''; } v.enCurso = usos.filter(x => x.formulario === f.name + ' v' + v.n).length; }); this.ayNorm(f); });
     return forms; }
-  pubDatos(forms, cambio, hist) { return { publicadoEn: this.nowStr(), publicadoPor: this.user(), historial: this.clone((hist || this.state.hist || []).slice(0, 200)), formularios: forms.map(f => Object.assign({}, f, { versions: f.versions.map(v0 => { const v = this.verSinOmision(v0); return Object.assign({}, v, { estado: v.estado, vigenteDesde: v.vigenteDesde || '', motivo: v.motivo || '' }, this.cfgV(f, v)); }) })), /* P-6e-1: cada versión con modalidades, criteriosA y documentos */
+  pubDatos(forms, cambio, hist) { return { publicadoEn: this.nowStr(), publicadoPor: this.user(), historial: this.clone((hist || this.state.hist || []).slice(0, 200)), formularios: forms.map(f => Object.assign({}, f, { versions: f.versions.map(v0 => { const v = this.campoCopia(this.verSinOmision(v0)); /* FM-3 */ return Object.assign({}, v, { estado: v.estado, vigenteDesde: v.vigenteDesde || '', motivo: v.motivo || '' }, this.cfgV(f, v)); }) })), /* P-6e-1: cada versión con modalidades, criteriosA y documentos */
     vigentes: forms.reduce((o, f) => { const vg = this.vigente(f); o[f.id] = vg ? vg.n : null; return o; }, {}), eliminados: ((this.state && this.state.eliminados) || []).slice(), contrato: 'La app y los portales usan solo la versión «Vigente» de cada plantilla; un borrador nunca se usa fuera de Formularios.', cambio }; }
   quedaPublicado(datos) { const X = window.SIRIUS_CONEXION; if (X && X.activo === true) { window.SIRIUS_FORMULARIOS = JSON.parse(JSON.stringify(datos)); this.setState({ deBase: true, basePub: { en: datos.publicadoEn, por: datos.publicadoPor } }); } } // C2-13: con { ok: true } lo publicado queda en window.SIRIUS_FORMULARIOS; con { ok: false } no cambia
   pubBase(f, n, accion, motivo, prev, aviso, formsPub) { const SP = window.SiriusPublicar; if (!SP || !SP.activo()) return;
@@ -1447,7 +1459,7 @@ class Component extends DCLogic {
     const badDate = p.when === 'fecha' && !(p.date && p.date > today), noMot = !String(p.mot || '').trim();
     if (badDate || noMot) { this.setState({ pub: Object.assign({}, p, { err: badDate, motErr: noMot }) }); setTimeout(() => { const el = document.getElementById(badDate ? 'pub-date' : 'pub-mot'); if (el) el.focus(); }, 30); return; }
     const forms = this.clone(this.state.forms), f = forms.find(x => x.id === this.state.fid), v = f.versions.find(x => x.n === this.state.vn);
-    if (Array.isArray(v.ordenP)) v.ordenP = this.ordenPres(v.steps, v.ordenP); /* C2-13: ordenP con exactamente los pasos marcados en Presencial */ this.normVA(v); /* C2-15 */
+    if (Array.isArray(v.ordenP)) v.ordenP = this.ordenPres(v.steps, v.ordenP); /* C2-13: ordenP con exactamente los pasos marcados en Presencial */ this.normVA(v); /* C2-15 */ this.campoNorm(v); /* FM-3: campo en todos los campos */
     this.tiposPublicar(forms, f, v); const nRefs = this.limpiarRefs(v); /* FM-1 */ /* T-2a · DEC-328: la versión publicada lleva «tipos» y «pasosNoAplica»; si la base rechaza un tipo que ya está en otro formulario vigente, se muestra su mensaje y se revierte */
     if (p.when === 'hoy') { f.versions.forEach(x => { if (x.estado === 'Vigente') { x.estado = 'Retirada'; x.retiradaEl = today; } }); v.estado = 'Vigente'; v.desde = today; v.vigenteDesde = today; }
     else { v.estado = 'Programada'; v.desde = p.date; v.vigenteDesde = p.date; }
@@ -1893,7 +1905,7 @@ class Component extends DCLogic {
       savedColor: !ro && st.dirty ? 'var(--color-warning)' : 'var(--text-muted)',
       isDraft: !ro, isRO: ro, roWhy: ro ? this.roWhyOf(v) : undefined, roText, canNew: v.estado === 'Vigente' || v.estado === 'Retirada', hasCmp: f.versions.length > 1,
       goList: () => this.setState({ view: 'list', modal: null }),
-      onSave: () => { const d = window.SIRIUS_EJEMPLO.ahora(), prev = { dirty: st.dirty, saved: st.saved }, formsS = this.clone(st.forms), vS = formsS.find(x => x.id === f.id).versions.find(x => x.n === v.n); this.normP(vS); /* C2-13: ordenP exacto al guardar */ this.setState({ forms: formsS, dirty: false, saved: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }); this.toast('Borrador de la versión ' + v.n + ' guardado');
+      onSave: () => { const d = window.SIRIUS_EJEMPLO.ahora(), prev = { dirty: st.dirty, saved: st.saved }, formsS = this.clone(st.forms), vS = formsS.find(x => x.id === f.id).versions.find(x => x.n === v.n); this.normP(vS); /* C2-13: ordenP exacto al guardar */ this.campoNorm(vS); /* FM-3: campo en todos los campos */ this.setState({ forms: formsS, dirty: false, saved: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') }); this.toast('Borrador de la versión ' + v.n + ' guardado');
         /* C2-12: con la conexión, el borrador se guarda en la base con estado «Borrador»: no cambia lo que usan la app ni los portales */ this.pubBase(f, v.n, 'guardarBorrador', 'Borrador de la versión ' + v.n + ' guardado', prev, 'Borrador guardado en la base: la app y los portales siguen usando la versión vigente', formsS); },
       onDescartar: () => this.setState({ modal: { kind: 'desc', n: v.n }, vmMot: '', vmErr: false }),
       vp: { open: !!st.verOpen, n: String(f.versions.length), btn: 'Versiones (' + f.versions.length + ')', toggle: () => this.setState(s => ({ verOpen: !s.verOpen })), close: () => this.setState({ verOpen: false }),
@@ -1949,6 +1961,9 @@ class Component extends DCLogic {
     }), addSec: () => this.addSec() };
     const cs = { eyebrow: 'Sección ' + (v.secs.indexOf(cur) + 1) + ' de ' + v.secs.length, label: cur ? cur.label || 'Sin nombre' : '', preex: !!(cur && cur.preex), empty: !(cur && cur.fields.length),
       fields: cur ? cur.fields.map(x => this.fv(x, v, sel === x.key, () => this.setState({ fld: x.key }))) : [], add: () => cur && this.addField(cur.id) };
+    /* FM-3 · DEC-349: vista de la sección en tarjetas (como se ve en el informe) o en tabla con la columna «En campo» por modalidad */
+    { const tabla = st.csVista === 'tabla', ec = this.ecVals(v, ro); Object.assign(cs, { esTabla: tabla, esTarj: !tabla, vistas: [['tarjetas', 'Tarjetas'], ['tabla', 'Tabla']].map(([k, l]) => ({ l, pressed: (k === 'tabla') === tabla ? 'true' : 'false', bg: (k === 'tabla') === tabla ? 'var(--color-brand)' : '#FFFFFF', fg: (k === 'tabla') === tabla ? '#FFFFFF' : 'var(--text-strong)', pick: () => this.setState({ csVista: k }) })),
+      ecCampos: cur ? cur.fields : [], ecTodos: all, ecMods: ec.mods, ecRo: ec.ro, ecRoWhy: ec.roWhy, ecSel: sel || '', ecCambio: ec.cambio, ecAbrir: (k) => this.setState({ fld: k }), ecNota: 'Clave: el inspector lo confirma o llena en el lugar y no puede terminar sin él · Opcional: lo ve en el lugar; si lo deja vacío, se completa después · Criterio del app: lo llena el criterio de asegurabilidad · No: solo en el Back-office. «Obligatorio» no cambia: sigue mandando al completar el informe.' }); }
     const out = { tree, cs, hasFp: !!sel, hasSp: !sel && !!cur };
     if (sel) out.fp = this.fpVals(v, ro, sel);
     else if (cur) out.sp = { label: cur.label, onLabel: (e) => { const val = e.target.value; this.upd(vv => { vv.secs.find(s => s.id === cur.id).label = val; }); }, count: cur.fields.length + (cur.fields.length === 1 ? ' campo' : ' campos') + ' · ' + cur.fields.filter(x => x.core).length + ' de Integración BPM',
@@ -1962,6 +1977,10 @@ class Component extends DCLogic {
     { n: 'DEPRECIACION_EQUIPO(año de puesta en servicio, año de fabricación, horómetro)', d: 'Porcentaje de depreciación del equipo.' },
     { n: 'EDAD({fecha de nacimiento}, {fecha de referencia})', d: 'Años cumplidos a la fecha de referencia. Sin la segunda fecha usa la de la inspección del informe y, si no hay, hoy. Si falta alguna fecha o no es válida, no hay resultado («—»). Los dos campos deben ser de tipo Fecha.' }].map((o, i) => Object.assign({ id: i }, o)); }
   fmlErrs(v, x) { const SF = window.SiriusFormula; if (!SF || !SF.errores || x.type !== 'Cálculo' || !String(x.formula || '').trim()) return []; const T = {}; this.all(v).forEach(y => { T[y.key] = y.type; }); return SF.errores(x.formula, (k) => (T[k] == null ? null : T[k])).map((t, i) => ({ id: i, t })); }
+  // FM-3 · DEC-349: modalidades del formulario que tienen «En campo» (Presencial y Virtual guiada activas en la versión) y el cambio de un selector.
+  ecVals(v, ro) { const f = this.state.forms.find(x => x.id === this.state.fid), mo = f ? this.cfgV(f, v).modalidades || {} : { P: true, V: true };
+    return { mods: ['P', 'V'].filter(k => mo[k]), ro: !!ro, roWhy: ro ? this.roWhyOf(v) : undefined,
+      cambio: (key, M, val) => { if (ro) return; this.setF(key, ff => ({ campo: Object.assign({ P: null, V: null }, ff.campo && typeof ff.campo === 'object' ? ff.campo : {}, { [M]: val || null }) })); } }; }
   fpVals(v, ro, key) {
     const st = this.state, r = this.findF(v, key), x = r.f, u = this.usesOf(x, v);
     const numeric = ['Número', 'Moneda'].includes(x.type), textual = x.type === 'Texto';
@@ -2001,7 +2020,9 @@ class Component extends DCLogic {
       llDonde: ll ? ll.donde : '', llDondes: opt(SLo.donde || [], ll && ll.donde), onLlDonde: (e) => llSet({ donde: e.target.value }),
       llObl: ll ? ll.obligatorio : '', llObls: opt(SLo.obligatorio || [], ll && ll.obligatorio), onLlObl: (e) => llSet({ obligatorio: e.target.value }) };
     const mvSrc = (i, d) => set(ff => { const a = ff.src.slice(); const t = a[i]; a[i] = a[i + d]; a[i + d] = t; return { src: a }; });
+    const ecP = this.ecVals(v, ro); /* FM-3 · DEC-349 */
     return Object.assign(llVals, {
+      ecCampo: x, ecMods: ecP.mods, ecCambio: ecP.cambio,
       label: x.label || 'Sin etiqueta', key: x.key, code: x.code, core: x.core, isInfo: !x.core, preex: x.preex, ro, roWhy: ro ? this.roWhyOf(v) : undefined,
       lbl: x.label, onLabel: (e) => set({ label: e.target.value }), help: x.help, onHelp: (e) => set({ help: e.target.value }),
       type: x.type, types: this.TYPES, typeDis: ro || x.core,

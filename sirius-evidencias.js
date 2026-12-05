@@ -1,4 +1,5 @@
 // SIRIUS · Evidencias unificadas y visor único (prototipo · etapa C2-6 · DEC-184)
+// FM-3 · DEC-349 (04/12/2026): SiriusEvidenciaCampo, la miniatura de un campo de tipo Foto del informe (la firma de quien atiende) que abre el visor.
 // VD-1 (04/12/2026 · SQL 141): el video del inspector (paso video_360, tipo_archivo «video», canal «App del inspector») se ve como el de la autoinspección; el visor muestra la vuelta solo si trae grados y la duración y el tamaño solo si vienen (meta).
 // EQ-3 · DEC-327 (30/11/2026): el filtro de la pestaña Evidencias dice «Equipo» cuando el caso trabaja por equipo (props.sustantivo).
 // Una sola fuente de evidencias por caso y un solo visor amplio. El Back-office arma la lista del caso (demostración: datos de ejemplo; conexión:
@@ -162,4 +163,13 @@ function fmtDist(m) { if (m == null || isNaN(m)) return '—'; return m < 1000 ?
     if (p.url) return h('img', { src: p.url, alt: (p.nombre || 'Foto') + ' · imagen de la evidencia', 'data-ev-img': '1', style: { width: '100%', height: '100%', minHeight: 60, objectFit: 'cover', display: 'block' } });
     if (p.sinImagen) return h('span', { 'data-ev-sinimagen': '1', style: { display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', minHeight: 60, fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', background: 'var(--surface-subtle)' } }, 'Sin imagen');
     return h('span', { 'aria-hidden': 'true', style: { display: 'block', width: '100%', height: '100%', minHeight: 60 } }, imagen({ paso: p.paso, pasoNombre: p.nombre, documento: /matr[ií]cula|licencia|c[eé]dula|documento|factura/i.test(String(p.nombre || '')) }, false)); };
+  // FM-3 · DEC-349: un campo de tipo Foto del informe (la «Firma de quien atiende») guarda el id de la evidencia ({ valor: id, evidencia: id }).
+  // Se ve como miniatura que abre el visor de evidencias, como las fotos de las grillas. Props: caso, ev (id), etiqueta, req.
+  W.SiriusEvidenciaCampo = function (p) { const [, setR] = R().useState(0); R().useEffect(() => on(() => setR((x) => x + 1)), []);
+    const e = lista(p.caso).find((x) => String(x.id) === String(p.ev) || String(x.idCx || '') === String(p.ev)), et = p.etiqueta || 'Foto';
+    return h('div', { 'data-ev-campo': String(p.ev || ''), style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } },
+      h('span', { style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, et, p.req ? h('span', { 'aria-label': 'obligatorio', style: { color: 'var(--color-danger)' } }, ' *') : null),
+      e ? h(Mini, { ev: Object.assign({}, e, { pasoNombre: et }), onClick: () => abrir(p.caso, e.id, [e.id]), st: { width: 168, maxWidth: '100%' } })
+        : h('span', { 'data-ev-campo-falta': '1', style: { fontSize: 13, color: 'var(--text-muted)' } }, 'La evidencia ' + String(p.ev || '') + ' no está en las evidencias del caso.'),
+      e ? h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, [canal(e.canal), e.fecha].filter(Boolean).join(' · ')) : null); };
 })();

@@ -41,6 +41,7 @@
     const v = vehiculo(rid); if (!v) return null;
     if (v.eq) return contextoEq(v, rid, ov, caso, asegurado);
     return contextoDe(v, rid, ov, caso, asegurado); }
+  // IN-1 (04/12/2026): con la conexión (contextoCx), el PDF y la vista previa usan solo los campos de la versión del formulario del informe.
   // El mismo armado para el vehículo de ejemplo y para el que se arma con la base (contextoCx): valores, grillas, derivados, resultado y etiqueta.
   function contextoDe(v, rid, ov, caso, asegurado) {
     const T = tpl(v), inf = v.informe || {}, IC = inf.campos || {}, IG = inf.grillas || {}, C = IV()[rid] || {}, CC = C.campos || {}, CG = C.grillas || {};
@@ -144,6 +145,11 @@
     if (TPv && window.SiriusVis && window.SiriusVis.conCamposTipo) { const pub = [].concat(...Object.keys(TPv.campos || {}).map(s0 => TPv.campos[s0] || [])), T2 = window.SiriusVis.conCamposTipo(ctx.T, pub);
       if (T2 !== ctx.T) { const ant = new Set([].concat(...Object.keys(ctx.T.campos || {}).map(s0 => (ctx.T.campos[s0] || []).map(f => f.k)))); ctx.T = T2;
         [].concat(...Object.keys(T2.campos).map(s0 => T2.campos[s0])).filter(f => !ant.has(f.k)).forEach(f => { const r0 = ((inf0 || {}).respuestas || {})[f.k], x = r0 && typeof r0 === 'object' && 'valor' in r0 ? r0.valor : r0; if (x != null && x !== '' && (ctx.val[f.k] == null || ctx.val[f.k] === '')) ctx.val[f.k] = x; }); } }
+    /* IN-1: el informe se dibuja solo con los campos de la versión del formulario del informe: lo que la plantilla del prototipo trae y la versión no, no sale
+       (ni su etiqueta ni un valor que la base tenga guardado de una versión anterior, que queda en la base sin cambios). Sin la versión publicada, como antes. */
+    if (TPv && TPv.campos && ctx.T && ctx.T.campos) { const K = new Set([].concat(...Object.keys(TPv.campos).map(s0 => (TPv.campos[s0] || []).map(f => String(f.k))))); if (K.size) { const fuera = [];
+      const campos = {}; Object.keys(ctx.T.campos).forEach(s0 => { campos[s0] = (ctx.T.campos[s0] || []).filter(f => { const ok = K.has(String(f.k)); if (!ok) fuera.push(f.k); return ok; }); });
+      if (fuera.length) { ctx.T = Object.assign({}, ctx.T, { campos }); fuera.forEach(k0 => { delete ctx.val[k0]; if (ctx.meta) delete ctx.meta[k0]; }); ctx.fueraVersion = fuera; } } }
     // Trazabilidad (eventos[caso]): solicitud, inicio de la inspección, envío del informe, calificación y emisión, con fecha y hora.
     const ev = ((X.eventos || {})[c.id] || []).slice().reverse(), pl = ctx.placa || '', deVeh = (e) => RS.length < 2 || [pl, String(ref)].some(q => q && String(e.detalle || '').indexOf(q) >= 0);
     const busca = (re0, veh) => { const e = ev.find(x => x && re0.test(String(x.accion || '')) && (!veh || deVeh(x))); return e ? isoTxt(e.hora) : ''; };

@@ -6,6 +6,8 @@
 // Esta base simulada solo sirve a la escena:
 //   cxinfaverias (Vehículos livianos 15 · caso 50007 Toyota RAV4 SUV · 4 averías: Puerta delantera izquierdo Alta con foto, Asientos delanteros Media interna agregada
 //                 en el Back-office, Parachoques posterior Baja y Parabrisas Descartada; con ?bien=equipo, Equipo y maquinaria 5 · caso 50087 Excavadora · 2 averías).
+// IN-1 (04/12/2026): informeversion = el 50007 con su informe en Vehículos livianos v22, que ya no tiene «Sticker VIN» ni «Plaqueta panorámica».
+// FM-3 · DEC-349 (04/12/2026): firmaatiende es la misma base del 50007 como visita Presencial, con la firma de quien atiende como evidencia (ins-firma-01) y su id en veh_firma_atiende.
 // VD-1 (04/12/2026 · SQL 141): videoinspector es la misma base del 50007 con el video 360° que sube la app del inspector (canal «App del inspector», duración y tamaño en meta, sin grados).
 // AV-2 (04/12/2026 · SQL 140): «Pieza o zona» (veh_av_pieza y em_av_pieza) pasa a { t: 'Catálogo maestro', cat: piezasExtVehiculo (o de equipo), catPor: { col: ubicación, valores: { Externa: piezasExt…, Interna: piezasInt… } } }
 //   en la versión nueva (las piezas salen de los catálogos nuevos de SIRIUS_CATALOGOS_MAESTROS). cxinfaverias suma al 50007 la avería interna «Volante» y la externa «Capó»; pdfhoraec es la misma base con el
@@ -584,9 +586,9 @@ window.SIRIUS_GRILLAS_AVERIAS = {
 
 (function () {
   const A = window.SIRIUS_CX_AUTO; if (!A || !A.cxSim || !A.cxEscenas) return;
-  const ESC = 'cxinfaverias', ESCS = ['cxinfaverias', 'versionretirada', 'parterota', 'catalogosvinculados', 'pdfhoraec' /* AV-2 */, 'videoinspector' /* VD-1 */] /* BX-1: las mismas versiones y casos · CAT-1b: catalogosvinculados parte de ellas (datos-cx-catalogos.js) */, G = window.SIRIUS_GRILLAS_AVERIAS, clon = (x) => JSON.parse(JSON.stringify(x));
+  const ESC = 'cxinfaverias', ESCS = ['cxinfaverias', 'versionretirada', 'parterota', 'catalogosvinculados', 'pdfhoraec' /* AV-2 */, 'videoinspector' /* VD-1 */, 'firmaatiende' /* FM-3 */, 'informeversion' /* IN-1 */] /* BX-1: las mismas versiones y casos · CAT-1b: catalogosvinculados parte de ellas (datos-cx-catalogos.js) */, G = window.SIRIUS_GRILLAS_AVERIAS, clon = (x) => JSON.parse(JSON.stringify(x));
   const esc0 = () => { try { return new URLSearchParams(location.search).get('escena') || ''; } catch (e) { return ''; } };
-  A.cxEscenas[ESC] = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.versionretirada = ['50087', 'interno', 'ejecutivo']; A.cxEscenas.parterota = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.pdfhoraec = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.videoinspector = ['50007', 'interno', 'ejecutivo']; /* VD-1 */
+  A.cxEscenas[ESC] = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.versionretirada = ['50087', 'interno', 'ejecutivo']; A.cxEscenas.parterota = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.pdfhoraec = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.firmaatiende = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.informeversion = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.videoinspector = ['50007', 'interno', 'ejecutivo']; /* VD-1 */
   const DEF = (k) => { const SG = window.SiriusGrilla, d = SG && SG.DEF_SOLICITUD && SG.DEF_SOLICITUD[k]; return d ? clon(d) : null; };
   // Versión de extras o implementos (SQL 121, Retirada) y la nueva (SQL 135, Vigente) con la grilla de averías copiada tal cual del adjunto.
   const NUEVAS = [{ nom: 'Vehículos livianos', clave: 'veh_extras', suma: 'veh_valor_sugerido_extras', ave: 'veh_averias', n0: 14, n: 15 }, { nom: 'Equipo y maquinaria', clave: 'em_implementos', suma: 'em_valor_implementos', ave: 'em_averias', n0: 4, n: 5 }];
@@ -602,6 +604,10 @@ window.SIRIUS_GRILLAS_AVERIAS = {
       const v1 = clon(v0); Object.assign(v1, { n: X.n, estado: 'Vigente', desde: '2026-12-02', vigenteDesde: '2026-12-02', motivo: 'SQL 135: grilla de averías con ubicación, pieza o zona, tipo de daño, profundidad, gravedad, superficie, preexistente, estado, observación y foto' });
       (v1.secs || []).forEach((s) => (s.fields || []).forEach((x) => { if (x.key === X.ave) { Object.assign(x, clon(G[X.ave])); pieza140(x, X.ave.slice(0, X.ave.indexOf('_'))); } }));
       f.versions.forEach((x) => { x.estado = 'Retirada'; }); f.versions.push(v0, v1); r.vigentes[f.id] = X.n; });
+    /* IN-1: informeversion = Vehículos livianos v22 vigente sin «Sticker VIN» ni «Plaqueta panorámica» (solo estaban en las versiones retiradas, como en el caso 50095) */
+    if (esc0() === 'informeversion') { const f = r.formularios.find((x) => x && x.name === 'Vehículos livianos'); if (f && f.versions.length) { const v22 = clon(f.versions[f.versions.length - 1]);
+      (v22.secs || []).forEach((s) => { s.fields = (s.fields || []).filter((x) => x.key !== 'veh_verificacion_sticker_vin' && x.key !== 'veh_verificacion_plaqueta_panoramica'); });
+      Object.assign(v22, { n: 22, estado: 'Vigente', desde: '2026-12-04', vigenteDesde: '2026-12-04', motivo: 'Verificación de identificación solo con el número de chasis en relieve' }); f.versions.forEach((x) => { x.estado = 'Retirada'; }); f.versions.push(v22); r.vigentes[f.id] = 22; } }
     return r; };
   // Una fila como la deja la base: la clave de cada columna y el origen.
   const fila = (p, o) => { const r = { origen: o.origen }; Object.keys(o).forEach((k) => { if (k !== 'origen') r[p + '_av_' + k] = o[k]; }); if (o.foto) r._evidencia = o.foto; return r; };
@@ -616,7 +622,16 @@ window.SIRIUS_GRILLAS_AVERIAS = {
   const videoInspector = (o) => { if (!o || !o.casos || !o.casos[0]) return o; const id = o.casos[0].id, L = (o.evidencias || {})[id]; if (!Array.isArray(L)) return o; const v0 = L.find((e) => e.paso === 'video_360') || {}, i = L.indexOf(v0);
     const nuevo = { id: 'ins-01', paso: 'video_360', tipoArchivo: 'video', url: v0.url || '', hora: '17/10/26 · 11:42', canal: 'App del inspector', meta: { duracion: 8, tamano: 36218 }, dispositivo: 'Celular del inspector · App V7c', gps: [-0.1807, -78.4678], precision: 6, validacion: {} };
     if (i >= 0) L.splice(i, 1, nuevo); else L.push(nuevo); return o; };
-  A.cxSim = function (escena) { if (escena === 'videoinspector') return videoInspector(A.cxSim(ESC)); /* VD-1 */
+  // FM-3 · DEC-349: firmaatiende = la misma base del 50007 como visita Presencial: la app del inspector sube la firma de quien atiende como evidencia
+  // (paso firma_atiende) y el informe guarda en veh_firma_atiende el id de esa evidencia ({ valor: id, evidencia: id }).
+  const FIRMA_URL = 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20300%22%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%23ffffff%22%2F%3E%3Cpath%20d%3D%22M40%20190%20C70%20120%2095%20120%20100%20175%20S130%20230%20150%20160%20S185%2095%20200%20170%20S240%20220%20260%20150%20C275%20110%20300%20120%20310%20160%20S345%20200%20365%20140%22%20fill%3D%22none%22%20stroke%3D%22%231b2a4a%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2240%22%20y1%3D%22235%22%20x2%3D%22360%22%20y2%3D%22235%22%20stroke%3D%22%239aa7b8%22%20stroke-width%3D%222%22%2F%3E%3Ctext%20x%3D%22200%22%20y%3D%22268%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%22%20font-size%3D%2218%22%20fill%3D%22%235b6b80%22%3EFirma%20de%20quien%20atiende%3C%2Ftext%3E%3C%2Fsvg%3E';
+  const firmaAtiende = (o) => { if (!o || !o.casos || !o.casos[0]) return o; const c0 = o.casos[0], id = c0.id, L = (o.evidencias || {})[id], iv = (o.informes || {})[id], i0 = Array.isArray(iv) ? iv[0] : iv; if (!Array.isArray(L) || !i0) return o;
+    c0.modalidad = 'Presencial'; c0.visita = Object.assign({}, c0.visita, { modalidad: 'Presencial', origen: 'Coordinación', inspector: 'Diana Cárdenas' }); L.forEach((e) => { e.canal = 'App del inspector'; e.dispositivo = 'Celular del inspector · App V7c'; }); i0.canal = 'App del inspector';
+    L.push({ id: 'ins-firma-01', paso: 'firma_atiende', tipoArchivo: 'foto', url: FIRMA_URL, hora: '17/10/26 · 11:55', canal: 'App del inspector', dispositivo: 'Celular del inspector · App V7c', gps: [-0.1807, -78.4678], precision: 6, validacion: {} });
+    i0.respuestas = Object.assign({}, i0.respuestas, { veh_modalidad_realizada: { valor: 'Presencial', org: 'visita' }, veh_persona_atiende: { valor: 'Ramiro Paz', org: 'app' }, veh_relacion_asegurado: { valor: 'Titular', org: 'app' }, veh_firma_atiende: { valor: 'ins-firma-01', evidencia: 'ins-firma-01', org: 'app' } }); return o; };
+  // IN-1: el informe del 50007 en la versión 22; la base guarda un valor de «Plaqueta panorámica» de una versión anterior (no se muestra ni se envía; queda en la base).
+  const informeVersion = (o) => { const iv = o && (o.informes || {})['50007'], i0 = Array.isArray(iv) ? iv[0] : iv; if (!i0) return o; i0.plantillaVersion = 22; i0.respuestas = Object.assign({}, i0.respuestas, { veh_verificacion_chasis_relieve: { valor: 'Verificado', org: 'app' }, veh_verificacion_plaqueta_panoramica: { valor: 'Verificado', org: 'app' } }); return o; };
+  A.cxSim = function (escena) { if (escena === 'informeversion') return informeVersion(A.cxSim(ESC)); /* IN-1 */ if (escena === 'firmaatiende') return firmaAtiende(A.cxSim(ESC)); /* FM-3 */ if (escena === 'videoinspector') return videoInspector(A.cxSim(ESC)); /* VD-1 */
     if (escena === 'pdfhoraec') return A.cxSim(ESC); /* AV-2: la misma base, con el PDF registrado en UTC */
     if (escena === 'versionretirada' || escena === 'parterota') { /* BX-1 */ const o = A.cxSim(ESC); if (o && escena === 'versionretirada') { const iv = ((o.informes || {})['50007'] || [])[0]; if (iv) iv.plantillaVersion = 9; /* una versión que no existe: se usa la vigente con aviso */ } if (o) o.bx1 = { escena }; return o; }
     if (escena !== ESC) return simX(escena);
