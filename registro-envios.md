@@ -4,6 +4,56 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO AV-3 · Fotos de averías en su sección y en su fila; las grillas de neumáticos y verificaciones externas se guardan
+
+Publiqué la versión 530 de SIRIUS. Los archivos subieron en la 529 y esta versión cierra el registro con el tiempo de la etapa.
+
+No se tocaron la base, las apps, `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`; `sirius-lectura.js` y `sirius-lectura-worker.js` no existen. SiriusDanos (daños detectados por IA), Extras y las escenas sin conexión, sin cambio.
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - el paso «averia_<n>» como foto de grilla (`cxFotoAveria`): sección de averías, del bien, «Avería n · pieza · tipo de daño»;
+  - «Esta sección» con las fotos de las averías primero y en dos grupos (`cpFotosIds`, `cpFotosGrupos`);
+  - la columna Foto de cada avería es su evidencia por _evidencia o _paso (`cxFotoFila`);
+  - en el registro de fotos (vfFuente), la foto de una avería va con los daños;
+  - Neumáticos y Verificaciones externas: se cargan solo de la base y se envían como grilla en Guardar borrador y en Completar y enviar; igual Extras y Averías de versiones sin colsT (punto 8);
+  - escena `averiasfotos`.
+- **`sirius-modo-completar.js`:** el panel Evidencias acepta grupos con título en «Esta sección».
+- **`sirius-cx-informe.js` (v1.6):** lee las verificaciones también con { consulta, resultado, fecha, forma, observacion }.
+- **`sirius-documentos-pdf.js`:** con la conexión, la foto de cada avería sale de su fila y la tabla de averías dice «Foto F-n».
+- **`datos-cx-averias.js` y `datos-escenas.js`:** escena `averiasfotos`.
+
+### Verificación
+
+- **1 · Averías › Esta sección (averiasfotos):** «Fotos de las averías»: Avería 1 · Guardafango delantero derecho · Rayón, Avería 2 · Parachoques delantero · Rayón; después «Fotos exteriores (detección de daños)»: Frontal, Posterior, Parabrisas y los laterales.
+- **2 · Clic en una fila:** el panel muestra su foto (fila 1 → Avería 1, fila 2 → Avería 2); la columna Foto dice «Avería 1 · Guardafango delantero derecho», no «Sin foto» (también la fila 2, que solo trae _paso).
+- **3 · «Ver foto ›»:** muestra la foto de esa avería.
+- **4 · Neumáticos y Verificaciones externas:** llenadas y «Guardar borrador»: `guardarInforme` lleva veh_neumaticos (5 filas con pos, marca, medida, labrado y …By) y veh_verificaciones_externas (6 consultas con resultado, fecha, forma y observación). Con lo guardado en la base y la sesión descartada (como F5), las dos grillas vuelven llenas y bajan los pendientes (10 → 9).
+- **5 · Enviado (Pendiente calificación):** la pestaña Informe muestra los neumáticos (Michelin, 225/65 R17, 6 a 4) «Completa» y las verificaciones con su resultado (ANT «Con novedad» con su observación), sin «Por completar».
+- **6 · Vista previa y PDF:** «Neumáticos: Michelin 225/65 R17…», la tabla de verificaciones (ANT Con novedad, SRI Sin novedad), la tabla de averías con «Foto F-14» y «Foto F-15» y las dos fotos en el registro fotográfico («F-14 · Avería 1 · Guardafango delantero derecho · Rayón»). La pestaña Evidencias las muestra con su nombre (App del inspector).
+- **7 · Extras:** sin cambio (cxinfextras y cxinfimpl idénticas).
+- **Regresión contra la versión 528:** pantallas con la conexión (cxinfaverias, modocompletar, leccaso, cxinfextras, pdfhoraec, calpdfcx, cxlimpio, pdfvehcxuno, informeversion, firmaatiende, testigoscaso, cxinfimpl, versionretirada, mostrarsilista) y sin conexión (infextras, svpdq, dp1veh, evidencias, evunificadas): idénticas. Documentos PDF: iguales salvo lo esperado, «Foto F-n» bajo la pieza en la tabla de averías de la base (cxinfaverias, pdfhoraec, firmaatiende, informeversion; sin esa línea, idénticos).
+- **Sintaxis:** `node --check` pasa en los 5 `.js` tocados y en los scripts del Back-office. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Caso 50103:** no tengo acceso a la base real; lo reproduje con la escena `averiasfotos`. La base simulada de esa escena no guarda el borrador: para la recarga emulé lo que hace la base (respuestas + lo enviado). Conviene confirmarlo en el 50103.
+- **Foto de la fila:** al guardar, la columna Foto de una avería de la app lleva el id de su evidencia (antes, el paso «averia_<n>»); la base la sigue uniendo por _paso y _evidencia.
+- **PDF:** en todas las tablas de averías de la base aparece ahora «Foto F-n» bajo la pieza cuando la avería tiene foto.
+- **Neumáticos y verificaciones con la conexión:** ya no se muestran los valores de demostración (Goodyear, «Sin novedad · Consulta automática») cuando la base no trae la grilla.
+- **No probado:** el lector de pantalla, la pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+`averiasfotos` (nueva; `?fsec=neu` y `?fsec=vex`), cxinfaverias, cxinfextras y cxinfimpl como regresión.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 05/12/2026 14:05 · fin 05/12/2026 14:25 · 20 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO IN-2 · DEC-354: en el informe de Vehículos manda la versión publicada del formulario
 
 Publiqué la versión 528 de SIRIUS. Los archivos subieron en la 527 y esta versión cierra el registro con el tiempo de la etapa.

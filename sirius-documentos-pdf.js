@@ -189,7 +189,7 @@
 
   // Averías ordenadas por gravedad (Alta, Media, Baja), con su número, color y foto F-n.
   function averias(d) { if (d._ave) return d._ave; const fotos = d.fotos.filter(x => x.f.fila && x.f.fila.g === 'ave');
-    d._ave = d.ave.map((a, i) => ({ a, i })).sort((x, y) => ((GRAV[y.a.grav] || {}).o || 0) - ((GRAV[x.a.grav] || {}).o || 0) || x.i - y.i).map((x, k) => { const ft = fotos.find(f => f.f.fila.label === x.a.pieza) || (x.a.fotoPaso ? d.fotos.find(f => f.p.id === x.a.fotoPaso) : null); return Object.assign({}, x.a, { n: k + 1, color: (GRAV[x.a.grav] || GRAV.Baja).c, foto: ft ? ft.F : '' }); });
+    d._ave = d.ave.map((a, i) => ({ a, i })).sort((x, y) => ((GRAV[y.a.grav] || {}).o || 0) - ((GRAV[x.a.grav] || {}).o || 0) || x.i - y.i).map((x, k) => { const ft = fotos.find(f => f.f.fila.label === x.a.pieza) || (x.a.fotoPaso ? d.fotos.find(f => f.p.id === x.a.fotoPaso) : null) || (d.cx && x.a.foto ? d.fotos.find(f => f.p.id === x.a.foto || f.f.id === x.a.foto) : null) /* AV-3 (con la conexión): la foto de la fila (paso «averia_<n>» o id de la evidencia) */; return Object.assign({}, x.a, { n: k + 1, color: (GRAV[x.a.grav] || GRAV.Baja).c, foto: ft ? ft.F : '' }); });
     return d._ave; }
 
   // ---------- Diagrama de averías (lienzo de 700 × 300, 5 vistas a escala común) ----------
@@ -410,7 +410,7 @@
       // Etapa 12a: columnas por nombre; «Profundidad» es la mostrada (con confianza baja, «Por confirmar»).
       const CEL = { '#': (a) => TD('<span style="display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;color:#fff;font-weight:800;font-size:8pt;background:' + a.color + '">' + a.n + '</span>', nw), 'Pieza': (a) => TD(esc(a.pieza || RAYA) + (a.desc ? '<span style="display:block;font-size:7.5pt;color:' + C.muted + '">' + esc(a.desc) + '</span>' : '')), 'Tipo de daño': (a) => TD(esc(a.tipo || RAYA), nw),
         'Gravedad': (a) => { const g2 = GRAV[a.grav] || GRAV.Baja; return TD(tag(a.grav || RAYA, g2.bg, g2.fg), nw); }, 'Profundidad': (a) => TD(esc(a.prof && a.prof !== '—' ? a.prof : RAYA), nw), 'Superficie': (a) => TD(a.sup ? esc(String(a.sup).replace('.', ',')) + ' dm²' : RAYA, nw + ';text-align:right'), 'Foto': (a) => TD(esc(a.foto || RAYA), nw),
-        'Pieza o zona': (a) => TD(esc(a.pieza || RAYA)), 'Ubicación': (a) => TD(esc(a.ubic || RAYA), nw), 'Preexistente': (a) => TD(esc(a.preex || RAYA), nw) }; /* AV-1b */
+        'Pieza o zona': (a) => { const k = a.foto || '', f = k ? d.fotos.find(y => y.F === k || y.p.id === k || y.f.id === k) : null; return TD(esc(a.pieza || RAYA) + (f ? '<span style="display:block;font-size:7.5pt;color:' + C.muted + '">Foto ' + f.F + '</span>' : '')); }, /* AV-3: la foto de cada avería (su número en el registro fotográfico) */ 'Ubicación': (a) => TD(esc(a.ubic || RAYA), nw), 'Preexistente': (a) => TD(esc(a.preex || RAYA), nw) }; /* AV-1b */
       tabla = '<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt;margin-top:8px;color:' + C.ink + '"><colgroup>' + an.map(w => '<col style="width:' + w + '">').join('') + '</colgroup><thead><tr>' + cols.map(c => TH(esc(c), c === 'Superficie' ? 'right' : '')).join('') + '</tr></thead><tbody>'
         + A.map(a => '<tr>' + cols.map(c => (CEL[c] || (() => TD(RAYA)))(a)).join('') + '</tr>').join('') + '</tbody></table>'; }
     return H2(n, s.titulo) + '<div style="border:1px solid ' + C.line + ';border-radius:8px;padding:10px 12px 8px;background:#fff">' + g.svg + leg + '</div>' + tabla; };
@@ -614,6 +614,7 @@
 
   // ---------- Documento ----------
   // id: 'informe' | 'resumen' (el documento Vigente de ese destino) o el id del modelo. opts.def: definición a usar (borrador del diseñador).
+  // AV-3 (05/12/2026): en la tabla de averías de la base, bajo la pieza, «Foto F-n» de la foto de esa avería.
   // IN-2 · DEC-354: con la conexión, el informe de Vehículos se arma con la versión del formulario del informe (ctx.T.deVersion). El diseño del documento sigue
   // mandando en qué bloques salen; de la versión toman: el título de un bloque que lleva el título de una sección renombrada en la versión (p. ej. «Testigos del
   // tablero» → «Luces de advertencia») y los campos que la versión agregó y el prototipo no tiene, al final del bloque «campos» de su sección o, si ningún
