@@ -1,4 +1,6 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 05/12/2026 · CX-6: eventos[caso][i].enlace = { url, tipo, estado ('Vigente'|'Abierto'|…|'Reemplazado'|'Vencido'|'Completado'), vigente, vence, canales, visita, reenvio, original }
+//   en «Envió el enlace al cliente», «Reenvió el enlace al cliente» y otros eventos de enlace (para copiar el enlace desde el historial).
 // 02/12/2026 · CX-3 (DEC-337): si la base se pasa del tiempo al guardar, el mensaje lo dice claro (antes, el JSON del error 57014).
 // 02/12/2026 · CX-2 (DEC-336): acciones más rápidas. Después de cada acción, la conexión relee TODO (casos, evidencias con sus firmas,
 // controles, informes, calificaciones) antes de devolver el resultado: con muchos casos de prueba eso tarda varios segundos. Ahora:
@@ -328,6 +330,16 @@
     if (ints.length || !base) x.intentos = ints;
     return x;
   }
+  // CX-6 · 05/12/2026: enlaces del caso (todos, también los reemplazados o vencidos) para unir cada evento de envío o reenvío con su enlace.
+  // El envío y su enlace se graban en la misma transacción (misma hora); el reenvío usa el último enlace de ese tipo creado antes del evento.
+  function urlEnlace(e) { return (e.tipo === 'Autoinspección' ? 'https://davidmena-beep.github.io/autoinspecciones_v1/?t=' : 'https://davidmena-beep.github.io/Autoagendamiento/?t=') + e.token; }
+  function enlacesDelCaso(k) { var L = []; (k.visitas || []).forEach(function (v, i) { (v.enlaces || []).forEach(function (e) { if (e && e.token && e.creado) L.push({ tipo: e.tipo || 'Autoagendamiento', estado: e.estado || '', vence: e.vence || null, canales: Array.isArray(e.canales) ? e.canales : [], creado: e.creado, t: new Date(e.creado).getTime(), url: urlEnlace(e), visita: 'V' + (i + 1) }); }); }); return L.sort(function (a, b) { return a.t - b.t; }); }
+  function estadoEnlace(e) { var x = e.estado || ''; if (['Invalidado','Revocado','Vencido','Completado'].indexOf(x) < 0 && e.vence && new Date(e.vence).getTime() < Date.now()) return 'Vencido'; return x === 'Invalidado' || x === 'Revocado' ? 'Reemplazado' : !x || x === 'Enviado' ? 'Vigente' : x; }
+  function conEnlace(ev, e, EN) { if (!EN || !EN.length || !/enlace/i.test(String(e.accion || ''))) return ev; var h = new Date(e.hora).getTime(), d = String(e.detalle || ''), tipo = /^autoinspecci/i.test(d) ? 'Autoinspección' : /^autoagendamiento/i.test(d) ? 'Autoagendamiento' : null;
+    var M = EN.filter(function (x) { return !tipo || x.tipo === tipo; }), f = M.filter(function (x) { return Math.abs(x.t - h) < 5000; })[0], re = false;
+    if (!f && /reenvi/i.test(String(e.accion))) { f = M.filter(function (x) { return x.t <= h + 5000; }).pop(); re = !!f; }
+    if (!f) return ev; var est = estadoEnlace(f);
+    ev.enlace = { url: f.url, tipo: f.tipo, estado: est, vigente: ['Reemplazado','Vencido','Completado'].indexOf(est) < 0, vence: isoLocal(f.vence), canales: f.canales, visita: f.visita, reenvio: re, original: re ? reloj(f.creado) : '' }; return ev; }
   function aEvento(e) { var actor = (e.actor && e.actor.nombre) || (e.actor_tipo === 'Cliente' ? 'Cliente' : e.actor_tipo === 'Sistema' ? 'SIRIUS' : e.actor_tipo || '');
     return { hora: reloj(e.hora), accion: e.accion, detalle: e.detalle || '', actor: actor, rol: e.rol || (e.actor_tipo === 'Cliente' ? 'Portal del cliente' : '') }; }
 
@@ -697,7 +709,7 @@
       evs.forEach(function (e) { (porCaso[e.caso_id] = porCaso[e.caso_id] || []).push(e); });
       var nuevo = { casos: casos.map(function (k) { return aCaso(k, porCaso[k.id]); }), eventos: {} };
       if (Array.isArray(CX.honorarios)) CX.honorarios.forEach(function (x) { if (x._rid && RREF[x._rid]) x.riesgo = RREF[x._rid]; delete x._rid; });   // «50012-V1»
-      casos.forEach(function (k) { nuevo.eventos[String(k.numero)] = (porCaso[k.id] || []).map(aEvento); });
+      casos.forEach(function (k) { var EN = enlacesDelCaso(k); nuevo.eventos[String(k.numero)] = (porCaso[k.id] || []).map(function (e) { return conEnlace(aEvento(e), e, EN); }); });   // CX-6: cada envío o reenvío de enlace lleva su enlace
       var E = window.SIRIUS_EJEMPLO, det = {}, idPorCaso = {}; if (E && E.detallesCasos) nuevo.casos.forEach(function (c) { if (E.detallesCasos[c.id]) det[c.id] = E.detallesCasos[c.id]; });
       casos.forEach(function (k) { idPorCaso[k.id] = String(k.numero); }); ID_POR_CASO = idPorCaso;   // CX-5c: para recargar solo las evidencias
       return cargarEvidencias(idPorCaso).catch(function (e) { console.warn('[SIRIUS] evidencias:', e.message); return { evidencias: CX.evidencias, controles: CX.controles, informes: CX.informes, calificaciones: CX.calificaciones }; }).then(function (ev) {
