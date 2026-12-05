@@ -203,7 +203,7 @@
   var TIEMPOS = {};   // CX-2: lo que tardó la última consulta de cada tabla (ms) y su tamaño (filas)
   function get(ruta) { var t0 = Date.now(), k = String(ruta).split('?')[0]; return renovar().then(function () { return fetch(URLB + '/rest/v1/' + ruta, { headers: cab(), cache: 'no-store' }); }).then(function (r) { if (r.status === 401) throw new Error('sesion'); if (!r.ok) return r.text().then(function (t) { throw new Error(t); }); return r.json(); })
     .then(function (j) { TIEMPOS[k] = { ms: Date.now() - t0, filas: Array.isArray(j) ? j.length : null }; return j; }); }
-  // CX-4 · 04/12/2026 (CX-4b: firma por lotes) · La API de Supabase entrega como máximo «Max rows» filas por consulta (1000 de fábrica): pasado ese número, las filas
+  // CX-4 · 04/12/2026 (CX-4b: firma por lotes; CX-5: huella de cambios) · La API de Supabase entrega como máximo «Max rows» filas por consulta (1000 de fábrica): pasado ese número, las filas
   // más nuevas no llegaban, sin error (caso 50099: 22 fotos en la base y 0 en el Back-office). getTodo pide la lista por páginas de 1000 hasta
   // la última, con el id como desempate del orden para que ninguna fila se repita ni se salte entre páginas.
   var PAGINA = 1000, CON_ID = /^(agencias|calificaciones|casos|controles|eventos|evidencias|facturas|garantias|honorarios|informes|inspector_bloqueos|inspector_cobertura|liquidaciones|usuarios)$/;
@@ -340,7 +340,7 @@
   function iniciarLecturas() {
     try {
       var u = CX.usuario || {}, roles = u.roles || [u.rol]; if (!roles.some(function (r) { return INTERNOS.indexOf(r) >= 0; }) || CX.lecturas || !BASE_JS || /[?&]lecturas=off/.test(location.search)) return;
-      CX.rpc = rpc; CX.firmar = firmar; CX.lecturas = { activo: false };
+      CX.rpc = rpcCola; CX.firmar = firmar;   // CX-5: la cola de lectura pregunta primero si hay fotos nuevas CX.lecturas = { activo: false };
       // 26/11/2026 · SQL 101 · DEC-300: funciones de Supabase con la sesión del usuario (lectura de testigos con IA: lectura-tablero)
       CX.funcion = function (nombre, cuerpo) { return renovar().then(function () { return fetch(URLB + '/functions/v1/' + nombre, { method: 'POST', headers: cab(), body: JSON.stringify(cuerpo || {}) }); })
         .then(function (r) { return r.json().catch(function () { return { error: 'Respuesta no válida (' + r.status + ')' }; }).then(function (d) { if (!r.ok || (d && d.error)) throw new Error((d && (d.error || d.message)) || ('La función respondió ' + r.status)); return d; }); }); };
@@ -359,7 +359,7 @@
       cargarSug(); setInterval(cargarSug, 300000);
       (window.ort ? Promise.resolve() : cargarScript('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.wasm.min.js'))
         .then(function () { return window.SiriusLectura ? null : cargarScript(BASE_JS + 'sirius-lectura.js?v=103'); })
-        .then(function () { CX.recargar = function () { return cargarCasos().then(function (c) { if (c) avisar(); }).catch(function () {}); };   // 26/11/2026 · al terminar una lectura, el informe y los controles se refrescan
+        .then(function () { CX.recargar = function () { return sondeo(true).then(function (c) { if (c) avisar(); }).catch(function () {}); };   // 26/11/2026 · al terminar una lectura, el informe y los controles se refrescan
           CX.lecturas = window.SiriusLectura.cola(CX, { carpeta: BASE_JS }); })   // SQL 96: la lectura corre en un Web Worker (sirius-lectura-worker.js)
         .catch(function (e) { console.warn('[SIRIUS] lecturas automáticas no disponibles:', e.message); });
     } catch (e) { console.warn('[SIRIUS] lecturas automáticas:', e.message); }
@@ -371,7 +371,7 @@
   // todas las evidencias salían como «Prueba» (sin imagen). Un lote que falla se reintenta una vez y no arrastra a los demás.
   var LOTE_FIRMA = 200;
   function firmarLote(lote, intento) {
-    return renovar().then(function () { return fetch(URLB + '/storage/v1/object/sign/evidencias', { method: 'POST', headers: cab(), body: JSON.stringify({ expiresIn: 3600, paths: lote }) }); })
+    return renovar().then(function () { return fetch(URLB + '/storage/v1/object/sign/evidencias', { method: 'POST', headers: cab(), body: JSON.stringify({ expiresIn: 86400, paths: lote }) }); })
       .then(function (r) { if (!r.ok) throw new Error('firma ' + r.status); return r.json(); })
       .then(function (arr) { var m = {}; (arr || []).forEach(function (x) { if (x && x.path && x.signedURL) m[x.path] = URLB + '/storage/v1' + x.signedURL; }); return m; })
       .catch(function (e) { if (!intento) return firmarLote(lote, 1); console.warn('[SIRIUS] firma de fotos:', e && e.message); return {}; }); }
@@ -422,7 +422,7 @@
       getTodo('calificaciones?select=riesgo_id,nivel,resultado,observacion,fecha,riesgo:riesgos(caso_id,descripcion),usuario:usuarios(nombre,rol)&order=fecha').catch(function () { return getTodo('calificaciones?select=nivel,resultado,observacion,fecha,riesgo:riesgos(caso_id,descripcion),usuario:usuarios(nombre,rol)&order=fecha'); }).catch(function () { return []; })
     ]).then(function (res) {
       var evs = res[0], ctr = res[1], inf = res[2], cal = res[3] || [], rutas = evs.map(function (e) { return e.ruta; }).filter(function (r) { return !FIRMAS[r]; });
-      var refrescar = Date.now() - FIRMADO > 45 * 60000; if (refrescar) { FIRMAS = {}; rutas = evs.map(function (e) { return e.ruta; }); }
+      var refrescar = Date.now() - FIRMADO > 20 * 3600000;   // CX-5: firmas de 24 h, renovadas cada 20 h if (refrescar) { FIRMAS = {}; rutas = evs.map(function (e) { return e.ruta; }); }
       return firmar(rutas).then(function (m) { Object.keys(m).forEach(function (k) { FIRMAS[k] = m[k]; }); if (refrescar) FIRMADO = Date.now();
         var E = {}, C = {}, I = {}, Q = {};
         // Calificaciones registradas en la base (nivel 0 = al completar el informe dentro de la facultad; 1 = Ejecutivo; 2 = Suscriptor).
@@ -579,6 +579,26 @@
     (CX.casos || []).forEach(function (c) { var id = String(c.id || ''); if (id && !N.consentimiento.casos[id]) N.consentimiento.casos[id] = { whatsapp: true, sms: true, correo: true, origen: 'Prueba de concepto · se asume (DEC-263)' }; });
   }
   var relectura = null, ULTIMA = null;   // CX-2: una sola relectura a la vez
+  // CX-5 · 04/12/2026 · DEC-351 · Antes de recargar todo, el Back-office pregunta a la base qué cambió (bo_huella, SQL 146): si nada cambió,
+  // no recarga; con la pestaña oculta no consulta; al volver a la pestaña se pone al día. Cada 10 minutos, recarga completa de respaldo.
+  // Sin el SQL 146, recarga como antes.
+  var HUELLA = null, COMPLETA = 0, ULT_SONDEO = 0, SIN_HUELLA = false, COMPLETA_MS = 600000;
+  function huella() { if (SIN_HUELLA) return Promise.resolve(null);
+    return rpc('bo_huella', {}).then(function (h) { return h && typeof h === 'object' ? JSON.stringify(h) : null; },
+      function (e) { if (/PGRST202|bo_huella|404/.test(String(e && e.message))) SIN_HUELLA = true; return null; }); }
+  function sondeo(forzar) { if (!forzar && document.visibilityState !== 'visible') return Promise.resolve(false); ULT_SONDEO = Date.now();
+    return huella().then(function (h) {
+      if (!forzar && h && h === HUELLA && Date.now() - COMPLETA < COMPLETA_MS) { TIEMPOS.sondeo = { sinCambios: true, hora: new Date().toISOString() }; return false; }
+      return cargarCasos().then(function (c) { if (h) HUELLA = h; COMPLETA = Date.now(); TIEMPOS.sondeo = { sinCambios: false, hora: new Date().toISOString() }; return c; }); }); }
+  // La cola de lectura pregunta lo mismo: si no llegaron fotos ni cambiaron informes, no vuelve a buscar pendientes (hasta 2 minutos)
+  var COLA = { vacia: 0, ev: null, aplicado: null };
+  function rpcCola(fn, args) {
+    if (fn !== 'lectura_pendientes' && fn !== 'lectura_aplicar_recientes') return rpc(fn, args);
+    return (SIN_HUELLA ? Promise.resolve(null) : rpc('bo_huella', {}).catch(function () { return null; })).then(function (h) {
+      var ev = h && typeof h === 'object' ? String(h.evidencias) + '|' + String(h.informes) : null;
+      if (fn === 'lectura_aplicar_recientes') { if (ev && ev === COLA.aplicado) return null; return rpc(fn, args).then(function (r) { COLA.aplicado = ev; return r; }); }
+      if (ev && COLA.vacia && ev === COLA.ev && Date.now() - COLA.vacia < 120000) return { fotos: [], pendientes: 0 };
+      return rpc(fn, args).then(function (r) { if (r && Array.isArray(r.fotos) && !r.fotos.length && !r.pendientes) { COLA.vacia = Date.now(); COLA.ev = ev; } else COLA.vacia = 0; return r; }); }); }
   function cargarCasos() { if (relectura) return relectura; var t0 = Date.now();
     relectura = Promise.all([cargarCasos0(), cargarRed()]).then(function (r) { ponerRedEnUsuarios(); ponerConsentimiento(); var hr = JSON.stringify(CX.red); if (hr !== huellaRed) { huellaRed = hr; return true; } return r[0]; })
       .then(function (x) { relectura = null; ULTIMA = { ms: Date.now() - t0, fin: new Date().toISOString() }; return x; }, function (e) { relectura = null; throw e; });
@@ -731,6 +751,9 @@
       return Promise.all([Promise.all([rpc('configuracion_vigente', {}), origenes]).then(function (r) { CONFIG = r[0] || {}; Object.keys(ARCH).forEach(aplicar); aplicarEspeciales(); evento('*'); })
         .catch(function (e) { console.warn('[SIRIUS] configuración de la base no disponible:', e.message); }), cargarCasos()]);
     })
-    .then(function () { avisar(); iniciarLecturas(); setInterval(function () { cargarCasos().then(function (c) { if (c) avisar(); }).catch(function (e) { if (e.message === 'sesion') salir('Tu sesión venció. Ingresa de nuevo.'); }); }, SONDEO_MS); })
+    .then(function () { avisar(); iniciarLecturas(); huella().then(function (h) { if (h) { HUELLA = h; COMPLETA = Date.now(); } });   // CX-5
+      var vuelta = function () { sondeo(false).then(function (c) { if (c) avisar(); }).catch(function (e) { if (e.message === 'sesion') salir('Tu sesión venció. Ingresa de nuevo.'); }); };
+      setInterval(vuelta, SONDEO_MS);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - ULT_SONDEO > SONDEO_MS) vuelta(); }); })
     .catch(function (e) { if (e.message === 'sesion') salir('Tu sesión venció. Ingresa de nuevo.'); else { console.error('[SIRIUS] conexión:', e); aviso('no se pudieron leer los casos (' + String(e.message || e).slice(0, 220) + ')'); } });
 })();
