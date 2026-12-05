@@ -1,4 +1,4 @@
-// SIRIUS · Motor vectorial de los PDF de Vehículos y de Equipo y maquinaria (v1.2 · etapa PE-2a · DEC-310 · 29/11/2026; v1.1 · etapa P-1f · DEC-273 · 22/11/2026; v1.0 · etapa P-1c1 · DEC-272 · 21/11/2026)
+// SIRIUS · Motor vectorial de los PDF de Vehículos y de Equipo y maquinaria (v1.3 · etapa PDF-1 · 05/12/2026: tarjetas de firmas con el nombre en hasta 3 líneas dentro de su ancho, la misma altura en la fila y la firma de quien atiende con su fecha y hora; v1.2 · etapa PE-2a · DEC-310 · 29/11/2026; v1.1 · etapa P-1f · DEC-273 · 22/11/2026; v1.0 · etapa P-1c1 · DEC-272 · 21/11/2026)
 // PE-2a: una tabla con menos columnas en la cabecera que en sus filas completa la cabecera; listas en «tarjetas» (de dos en dos); mapa del lugar (teselas
 // de OpenStreetMap o, si no cargan, un recuadro con el pie); la tarjeta de identificación reduce la letra (hasta 2 líneas) para que nada se salga; ningún
 // texto se dibuja sin posición (se cuenta en sinPosicion).
@@ -77,7 +77,7 @@
       const hijos = Array.from(n.children);
       if (/padding-top:\s*calc\(/.test(s)) { const dec = n.querySelector('b');
         if (dec && /^Declaraci/.test(limpio(dec.textContent))) { const caja = dec.parentElement, tmp = caja.cloneNode(true); tmp.removeChild(tmp.querySelector('b')); out.push({ k: 'caja', t: limpio(dec.textContent), runs: runsDe(tmp) }); return; }
-        out.push({ k: 'firmas', L: hijos.map((h) => { const im = h.querySelector('img'); return { nombre: limpio((h.querySelector('b') || {}).textContent), rol: limpio((h.querySelector('i') || {}).textContent), cab: h.getAttribute('data-cab') || '', extra: h.getAttribute('data-extra') || '', verde: h.getAttribute('data-verde') === '1', firma: im ? im.getAttribute('src') || '' : '' }; }) }); return; }
+        out.push({ k: 'firmas', L: hijos.map((h) => { const im = h.querySelector('img'); return { nombre: limpio((h.querySelector('b') || {}).textContent), rol: limpio((h.querySelector('i') || {}).textContent), cab: h.getAttribute('data-cab') || '', extra: h.getAttribute('data-extra') || '', verde: h.getAttribute('data-verde') === '1', firma: im ? im.getAttribute('src') || '' : '', firmaTxt: h.getAttribute('data-firma-txt') || '' /* PDF-1 */ }; }) }); return; }
       if (hijos[0] && /position:\s*absolute/.test(sty(hijos[0])) && hijos.slice(1).every((h) => h.querySelector('b'))) { out.push({ k: 'tiempo', ev: hijos.slice(1).map((h) => ({ e: limpio(h.querySelector('b').textContent), f: limpio((h.querySelector('span') || {}).textContent) })) }); return; }
       if (hijos.length && hijos.every((h) => /flex-direction:\s*column/.test(sty(h)) && h.querySelectorAll(':scope > span').length === 2)) { out.push({ k: 'datos', campos: hijos.map((h) => { const sp = h.querySelectorAll(':scope > span'); return { l: limpio(sp[0].textContent), v: limpio(sp[1].textContent) }; }) }); return; }
       if (/display:\s*grid/.test(s) && hijos.length && hijos.every((h) => h.lastElementChild && h.lastElementChild.querySelector(':scope > b') && (h.querySelector('img') || h.querySelector('[style*="justify-content:center"]')))) {
@@ -241,7 +241,16 @@
   // P-1f · DEC-273: alto de las filas (datos, fotos y firmas) con la misma medida con que se dibujan, y el alto total de una pieza (para no partir una sección corta).
   LP.altoDatos = function (p, filas) { const n = 3, gap = 6, cw = (this.CW - (n - 1) * gap) / n; let h = 0; for (let i = 0, k = 0; i < p.campos.length && (!filas || k < filas); i += n, k++) { const nl = Math.max.apply(null, p.campos.slice(i, i + n).map((c) => this.lineasTxt(c.v, cw - 1, 8.8).length)); h += 4.6 + nl * 4 + 1.8 + 1.6; } return h ? h - 0.1 : 0; }; /* la última fila no necesita su espacio de abajo (como en datos(): cabe(h + 1,5)) */
   LP.altoFotos = function (p, filas) { const n = 3, gap = 4, cw = (this.CW - (n - 1) * gap) / n, ih = cw * 0.75; let h = 0; for (let i = 0, k = 0; i < p.items.length && (!filas || k < filas); i += n, k++) { const nm = Math.max(1, ...p.items.slice(i, i + n).map((f) => this.lineas(f.meta, cw - 1, 6.2, K.muted).slice(0, 4).length)); h += ih + 5.2 + nm * 2.85 + 2.4; } return h + (filas ? 0 : 1); };
-  LP.altoFirmas = function (p, filas) { const L = p.L || [], k = Math.min(3, Math.max(1, L.length)); let h = 0; for (let i = 0, j = 0; i < L.length && (!filas || j < filas); i += k, j++) h += 0.6 + (L.slice(i, i + k).some((f) => f.firma && this.img['firma:' + f.firma]) ? 40 : 26) + 4; return h; };
+  LP.altoFirmas = function (p, filas) { const L = p.L || [], k = Math.min(3, Math.max(1, L.length)), cw = (this.CW - (Math.max(2, k) - 1) * 4.2) / Math.max(2, k); let h = 0; for (let i = 0, j = 0; i < L.length && (!filas || j < filas); i += k, j++) h += 0.6 + this.firmasFila(L.slice(i, i + k), cw).h + 4; return h; };
+  // PDF-1: medidas de una fila de tarjetas de firmas. El nombre baja de línea dentro de su ancho: hasta 2 líneas a 10 pt; si no cabe, a 8,2 pt y hasta 3 líneas (nunca se
+  // sale de la tarjeta). Con la firma de quien atiende, la imagen (alto máx. 14 mm, sin deformar) y debajo «Firma registrada en la app · fecha · hora». Las tarjetas de la fila
+  // tienen la misma altura; «Registrado en SIRIUS» va al pie. Un nombre de una línea sin firma queda como antes (alto 26 mm).
+  LP.firmasFila = function (fila, cw) { const med = fila.map((f) => { let s = 10, nl = this.lineasTxt(f.nombre || '', cw - 8.8, s, true); if (nl.length > 2) { s = 8.2; nl = this.lineasTxt(f.nombre || '', cw - 8.8, s, true); if (nl.length > 3) { nl = nl.slice(0, 3); nl[2] = (/\s/.test(String(nl[2]).trim()) ? String(nl[2]).trim().replace(/\s+\S*$/, '') : String(nl[2]).trim().slice(0, -1)) + '…'; /* más de 3 líneas: la tercera termina en «…» */ } }
+      const lh = s * 0.42, finN = 11.8 + (nl.length - 1) * lh, fi = f.firma ? this.img['firma:' + f.firma] : null; let y = finN, img = null, cap = 0;
+      if (fi) { const hMax = 14, wMax = cw - 8.8; let ih = hMax, iw = ih * fi.w / fi.h; if (iw > wMax) { iw = wMax; ih = iw * fi.h / fi.w; } img = { y: finN + 1.8, w: iw, h: ih }; y = img.y + ih; if (f.firmaTxt) { cap = y + 2.8; y = cap; } }
+      const rolY = y + 4.6, rl = this.lineasTxt(f.rol || '', cw - 8, 7.2).slice(0, 2), finR = rl.length ? rolY + (rl.length - 1) * 3.3 : y, need = (f.extra ? Math.max(rolY + 6, finR + 2.7) : finR + 2) + 3.6; /* sin firma y con el nombre en una línea: 26 mm, como antes */
+      return { s, nl, lh, img, cap, rolY, rl, need }; });
+    return { med, h: Math.max(26, ...med.map((m) => m.need)) }; };
   LP.alto = function (p) { switch (p.k) {
     case 'datos': return this.altoDatos(p); case 'fotos': return this.altoFotos(p); case 'firmas': return this.altoFirmas(p); case 'tabla': return this.medirTabla(p).altoTot + 3; case 'diag': return this.altoDiag(p) + 3; case 'tiempo': return 18;
     case 'frase': { const nl = Math.max(this.lineasTxt(p.l, 37, 8.2, true).length, this.lineas(p.runs, this.CW - 40, 8.4, K.ink).length || 0); return 3 + nl * 4.1 + 2.2; }
@@ -305,13 +314,13 @@
       this.t(e.e, cx, y + 6.4, { s: 7.6, b: true, c: K.ink, a: 'center' }); this.t(e.f, cx, y + 10, { s: 7, c: K.muted, a: 'center' }); this.reg(e.e); this.reg(e.f); }); this.y = y + 12.8; };
   // Firmas: recuadros (atendió, inspeccionó y, si hay calificación, calificó con borde verde).
   LP.firmas = function (p) { const M = this.M, L = p.L, k = Math.min(3, Math.max(1, L.length)), gap = 4.2, cw = (this.CW - (Math.max(2, k) - 1) * gap) / Math.max(2, k); /* P-1f: hasta 3 por fila */
-    for (let i0 = 0; i0 < L.length; i0 += k) { const fila = L.slice(i0, i0 + k), conF = fila.some((f) => f.firma && this.img['firma:' + f.firma]), h = conF ? 40 : 26, dy = conF ? 14 : 0; this.y += 0.6; this.cabe(h + 0.5);
-      fila.forEach((f, i) => { const x = M + i * (cw + gap), verde = !!f.verde; this.doc.setDrawColor(verde ? K.verdeBorde : K.line); this.doc.setLineWidth(verde ? 0.45 : 0.3); this.doc.roundedRect(x, this.y, cw, h, 2.2, 2.2, 'S');
+    for (let i0 = 0; i0 < L.length; i0 += k) { const fila = L.slice(i0, i0 + k), FM = this.firmasFila(fila, cw), h = FM.h; this.y += 0.6; this.cabe(h + 0.5);
+      fila.forEach((f, i) => { const x = M + i * (cw + gap), verde = !!f.verde, m = FM.med[i]; this.doc.setDrawColor(verde ? K.verdeBorde : K.line); this.doc.setLineWidth(verde ? 0.45 : 0.3); this.doc.roundedRect(x, this.y, cw, h, 2.2, 2.2, 'S');
         this.t(f.cab, x + 4.4, this.y + 5.6, { s: 6.2, c: verde ? K.verdeBorde : K.muted, cs: 0.4 }); this.reg(f.cab, true);
-        this.t(f.nombre, x + 4.4, this.y + 11.8, { s: 10, b: true, c: K.ink }); this.reg(f.nombre, !!f.disenoNombre);
-        const fi = f.firma ? this.img['firma:' + f.firma] : null; if (fi) { const hh = 11.5, ww = Math.min(cw - 8.8, hh * fi.w / fi.h); this.doc.addImage(fi.data, 'PNG', x + 4.4, this.y + 13.6, ww, ww * fi.h / fi.w > hh ? hh : ww * fi.h / fi.w, undefined, 'FAST'); }
-        this.lineasTxt(f.rol, cw - 8, 7.2).slice(0, 2).forEach((t, k2) => this.t(t, x + 4.4, this.y + 16.4 + dy + k2 * 3.3, { s: 7.2, c: K.muted })); this.reg(f.rol, !!f.disenoNombre);
-        (f.extra ? [f.extra] : []).forEach((t) => { this.t(t, x + 4.4, this.y + 22.4 + dy, { s: 6.6, c: K.muted }); this.reg(t, true); }); });
+        m.nl.forEach((ln, k2) => this.t(ln, x + 4.4, this.y + 11.8 + k2 * m.lh, { s: m.s, b: true, c: K.ink })); this.reg(f.nombre, !!f.disenoNombre); /* PDF-1: el nombre en sus líneas, dentro de la tarjeta */
+        const fi = f.firma ? this.img['firma:' + f.firma] : null; if (fi && m.img) { this.doc.addImage(fi.data, 'PNG', x + 4.4, this.y + m.img.y, m.img.w, m.img.h, undefined, 'FAST'); if (m.cap) { this.t(f.firmaTxt, x + 4.4, this.y + m.cap, { s: 6.4, c: K.muted }); this.reg(f.firmaTxt, true); } }
+        m.rl.forEach((t, k2) => this.t(t, x + 4.4, this.y + m.rolY + k2 * 3.3, { s: 7.2, c: K.muted })); this.reg(f.rol, !!f.disenoNombre);
+        (f.extra ? [f.extra] : []).forEach((t) => { this.t(t, x + 4.4, this.y + h - 3.6, { s: 6.6, c: K.muted }); this.reg(t, true); }); }); /* PDF-1: al pie de la tarjeta (todas con la misma altura) */
       this.y += h + 4; } };
   // Galería: 3 por fila, cada foto con su número y su respaldo (fecha, hora, GPS con precisión y dispositivo).
   LP.fotos = function (p, porFila) { const M = this.M, n = porFila || 3, gap = 4, cw = (this.CW - (n - 1) * gap) / n, ih = cw * 0.75; /* P-1f: proporción real de la foto (4:3) */

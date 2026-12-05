@@ -4,6 +4,46 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO PDF-1 · Tarjetas del cierre del informe: el nombre no se monta y «Atendió» muestra la firma
+
+Publiqué la versión 532 de SIRIUS. Los archivos subieron en la 531 y esta versión cierra el registro con el tiempo de la etapa.
+
+No se tocaron la base, las apps, `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`.
+
+### Mapa de impacto
+
+- **`sirius-pdf-vector.js` (v1.3):** `firmasFila` mide cada fila de tarjetas: el nombre en sus líneas (2 a 10 pt o 3 a 8,2 pt), la firma con su leyenda, el rol y el pie; las tres tarjetas con la misma altura. `altoFirmas` usa las mismas medidas para paginar.
+- **`sirius-documentos-pdf.js`:** `firmaAtiende` busca la evidencia de la firma (por su id o por el paso firma_atiende del mismo bien) y da su URL y su hora; la tarjeta «Atendió» lleva la imagen y «Firma registrada en la app · fecha · hora». Corrige además la pieza de firmas del PDF vectorial, que no pasaba ese texto.
+- **`datos-cx-averias.js`, `datos-cx-equipo.js`, `datos-escenas.js` y `SIRIUS Back-office.dc.html`:** escena `pdffirma`.
+
+### Verificación
+
+- **1 · Página de cierre (pdffirma, PDF vectorial, página 3 de 5):** «ARIANNA ALESSANDRA / MENA CRIOLLO» en dos líneas dentro de «Atendió»; «Inspeccionó» y «Completó» con la misma altura; nada se monta.
+- **2 · Firma:** la tarjeta «Atendió» muestra la firma capturada en la app y «Firma registrada en la app · 17/10/2026 · 11:55» (hora de la evidencia).
+- **Nombre muy largo:** a 8,2 pt en 3 líneas («MARÍA DE LOS ÁNGELES / FERNANDA ALEJANDRA / VILLACRÉS DE LA…»), dentro de la tarjeta.
+- **3 · Sin firma:** «Ramiro Paz» en una línea da la tarjeta de 26 mm, como antes.
+- **4 · Pestaña Informe:** el campo «Firma de quien atiende» se ve como imagen (no el id «ins-firma-01»).
+- **5 · Regresión contra la versión 530:** PDF vectoriales (textos y posiciones de cada página) de pdfhoraec, cxinfaverias, pdfvehcxuno (5 documentos), svpdq y dp1veh (4 documentos sin conexión, con tarjetas Atendió · Inspeccionó · Calificó): idénticos.
+- **Sintaxis:** `node --check` pasa en los 5 `.js` tocados y en los scripts del Back-office. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Caso 50103:** no tengo acceso a la base real; lo reproduje con la escena `pdffirma`. Conviene confirmarlo con el PDF del 50103.
+- **Alto de la firma:** 14 mm como máximo en el PDF (unos 52 px en la vista HTML), sin deformar.
+- **Tarjeta con firma:** es más alta que antes (la imagen y su leyenda); las demás de la fila la acompañan.
+- **firmaatiende:** el PDF de esa escena no se puede registrar en la base simulada; la prueba se hizo en `pdffirma`.
+- **No probado:** el lector de pantalla, la pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+`pdffirma` (nueva) y, como regresión del PDF, pdfhoraec, cxinfaverias, pdfvehcxuno, svpdq y dp1veh.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 05/12/2026 14:44 · fin 05/12/2026 14:59 · 15 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO AV-3 · Fotos de averías en su sección y en su fila; las grillas de neumáticos y verificaciones externas se guardan
 
 Publiqué la versión 530 de SIRIUS. Los archivos subieron en la 529 y esta versión cierra el registro con el tiempo de la etapa.
