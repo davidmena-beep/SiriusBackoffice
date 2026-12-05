@@ -579,7 +579,7 @@
     (CX.casos || []).forEach(function (c) { var id = String(c.id || ''); if (id && !N.consentimiento.casos[id]) N.consentimiento.casos[id] = { whatsapp: true, sms: true, correo: true, origen: 'Prueba de concepto · se asume (DEC-263)' }; });
   }
   var relectura = null, ULTIMA = null;   // CX-2: una sola relectura a la vez
-  // CX-5c · 04/12/2026 · DEC-351 · (CX-5b: la función se llama huellaBase; «huella» ya era una variable de esta conexión) · Antes de recargar todo, el Back-office pregunta a la base qué cambió (bo_huella, SQL 146): si nada cambió,
+  // CX-5d · 04/12/2026 · DEC-351 · (CX-5d: la recarga completa no se pierde si coincide con una parcial; CX-5b: la función se llama huellaBase; «huella» ya era una variable de esta conexión) · Antes de recargar todo, el Back-office pregunta a la base qué cambió (bo_huella, SQL 146): si nada cambió,
   // no recarga; con la pestaña oculta no consulta; al volver a la pestaña se pone al día. Cada 10 minutos, recarga completa de respaldo.
   // Sin el SQL 146, recarga como antes.
   // CX-5c: la huella se consulta cada 5 s (es una consulta mínima). Si solo cambiaron fotos, controles, informes o calificaciones, se
@@ -598,13 +598,17 @@
       if (h === huella) return false; huella = h; CX.evidencias = ev.evidencias; CX.controles = ev.controles; CX.informes = ev.informes; CX.calificaciones = ev.calificaciones || {}; return true; },
       function (e) { relectura = null; throw e; });
     return relectura; }
+  // CX-5d: si hay una recarga parcial en curso, la completa espera a que termine y luego corre (antes se tomaba la parcial por completa
+  // y el cambio de estado del caso no se veía hasta la recarga de respaldo de 10 min)
+  function recargaCompleta() { var pend = relectura;
+    return (pend ? pend.then(function () {}, function () {}) : Promise.resolve()).then(function () { return relectura ? relectura.then(function () { return cargarCasos(); }, function () { return cargarCasos(); }) : cargarCasos(); }); }
   function sondeo(forzar) { if (!forzar && document.visibilityState !== 'visible') return Promise.resolve(false); ULT_SONDEO = Date.now();
     return huellaBase().then(function (o) { var h = o ? JSON.stringify(o) : null;
       if (!forzar && h && h === HUELLA && Date.now() - COMPLETA < COMPLETA_MS) return false;
       if (!forzar && !h && Date.now() - COMPLETA < SONDEO_MS) return false;   // sin huella (sin el SQL 146): recarga completa cada 20 s, como antes
       var cambiadas = o && HUELLA_OBJ ? Object.keys(o).filter(function (k) { return String(o[k]) !== String(HUELLA_OBJ[k]); }) : null;
       var parcial = !forzar && cambiadas && cambiadas.length && Date.now() - COMPLETA < COMPLETA_MS && cambiadas.every(function (k) { return SOLO_EVIDENCIAS[k]; });
-      return (parcial ? recargaEvidencias() : cargarCasos().then(function (c) { COMPLETA = Date.now(); return c; }))
+      return (parcial ? recargaEvidencias() : recargaCompleta().then(function (c) { COMPLETA = Date.now(); return c; }))
         .then(function (c) { if (h) { HUELLA = h; HUELLA_OBJ = o; } TIEMPOS.sondeo = { cambio: cambiadas || ['todo'], parcial: !!parcial, hora: new Date().toISOString() }; return c; }); }); }
   // La cola de lectura pregunta lo mismo: si no llegaron fotos ni cambiaron informes, no vuelve a buscar pendientes (hasta 2 minutos)
   var COLA = { vacia: 0, ev: null, aplicado: null };
