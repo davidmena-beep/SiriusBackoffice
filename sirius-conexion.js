@@ -579,17 +579,33 @@
     (CX.casos || []).forEach(function (c) { var id = String(c.id || ''); if (id && !N.consentimiento.casos[id]) N.consentimiento.casos[id] = { whatsapp: true, sms: true, correo: true, origen: 'Prueba de concepto · se asume (DEC-263)' }; });
   }
   var relectura = null, ULTIMA = null;   // CX-2: una sola relectura a la vez
-  // CX-5b · 04/12/2026 · DEC-351 · (CX-5b: la función se llama huellaBase; «huella» ya era una variable de esta conexión) · Antes de recargar todo, el Back-office pregunta a la base qué cambió (bo_huella, SQL 146): si nada cambió,
+  // CX-5c · 04/12/2026 · DEC-351 · (CX-5b: la función se llama huellaBase; «huella» ya era una variable de esta conexión) · Antes de recargar todo, el Back-office pregunta a la base qué cambió (bo_huella, SQL 146): si nada cambió,
   // no recarga; con la pestaña oculta no consulta; al volver a la pestaña se pone al día. Cada 10 minutos, recarga completa de respaldo.
   // Sin el SQL 146, recarga como antes.
-  var HUELLA = null, COMPLETA = 0, ULT_SONDEO = 0, SIN_HUELLA = false, COMPLETA_MS = 600000;
+  // CX-5c: la huella se consulta cada 5 s (es una consulta mínima). Si solo cambiaron fotos, controles, informes o calificaciones, se
+  // recargan solo esos (rápido); si cambió otra cosa (casos, visitas, eventos, usuarios…), la recarga completa de siempre.
+  var HUELLA = null, HUELLA_OBJ = null, COMPLETA = 0, ULT_SONDEO = 0, SIN_HUELLA = false, COMPLETA_MS = 600000, HUELLA_MS = 5000, ID_POR_CASO = null;
+  var SOLO_EVIDENCIAS = { evidencias: 1, controles: 1, informes: 1, calificaciones: 1 };
   function huellaBase() { if (SIN_HUELLA) return Promise.resolve(null);
-    return rpc('bo_huella', {}).then(function (h) { return h && typeof h === 'object' ? JSON.stringify(h) : null; },
+    return rpc('bo_huella', {}).then(function (h) { return h && typeof h === 'object' ? h : null; },
       function (e) { if (/PGRST202|bo_huella|404/.test(String(e && e.message))) SIN_HUELLA = true; return null; }); }
+  function recargaEvidencias() { if (relectura) return relectura; if (!ID_POR_CASO) return cargarCasos(); var t0 = Date.now();
+    relectura = cargarEvidencias(ID_POR_CASO).then(function (ev) {
+      var casos = CX.casos || [];
+      casos.forEach(function (c) { var inf = (ev.informes[c.id] || []).filter(function (x) { return x.criterio; }).slice(-1)[0]; if (inf) c.criterioInspector = { valor: inf.criterio.valor, comentario: inf.criterio.comentario || '', por: inf.criterio.por || '', hora: reloj(inf.criterio.hora) }; });
+      var h = JSON.stringify([casos, CX.eventos, Object.keys(ev.evidencias).map(function (k) { return k + ev.evidencias[k].length; }), ev.controles, ev.informes, ev.calificaciones]);
+      relectura = null; ULTIMA = { ms: Date.now() - t0, fin: new Date().toISOString(), solo: 'evidencias' };
+      if (h === huella) return false; huella = h; CX.evidencias = ev.evidencias; CX.controles = ev.controles; CX.informes = ev.informes; CX.calificaciones = ev.calificaciones || {}; return true; },
+      function (e) { relectura = null; throw e; });
+    return relectura; }
   function sondeo(forzar) { if (!forzar && document.visibilityState !== 'visible') return Promise.resolve(false); ULT_SONDEO = Date.now();
-    return huellaBase().then(function (h) {
-      if (!forzar && h && h === HUELLA && Date.now() - COMPLETA < COMPLETA_MS) { TIEMPOS.sondeo = { sinCambios: true, hora: new Date().toISOString() }; return false; }
-      return cargarCasos().then(function (c) { if (h) HUELLA = h; COMPLETA = Date.now(); TIEMPOS.sondeo = { sinCambios: false, hora: new Date().toISOString() }; return c; }); }); }
+    return huellaBase().then(function (o) { var h = o ? JSON.stringify(o) : null;
+      if (!forzar && h && h === HUELLA && Date.now() - COMPLETA < COMPLETA_MS) return false;
+      if (!forzar && !h && Date.now() - COMPLETA < SONDEO_MS) return false;   // sin huella (sin el SQL 146): recarga completa cada 20 s, como antes
+      var cambiadas = o && HUELLA_OBJ ? Object.keys(o).filter(function (k) { return String(o[k]) !== String(HUELLA_OBJ[k]); }) : null;
+      var parcial = !forzar && cambiadas && cambiadas.length && Date.now() - COMPLETA < COMPLETA_MS && cambiadas.every(function (k) { return SOLO_EVIDENCIAS[k]; });
+      return (parcial ? recargaEvidencias() : cargarCasos().then(function (c) { COMPLETA = Date.now(); return c; }))
+        .then(function (c) { if (h) { HUELLA = h; HUELLA_OBJ = o; } TIEMPOS.sondeo = { cambio: cambiadas || ['todo'], parcial: !!parcial, hora: new Date().toISOString() }; return c; }); }); }
   // La cola de lectura pregunta lo mismo: si no llegaron fotos ni cambiaron informes, no vuelve a buscar pendientes (hasta 2 minutos)
   var COLA = { vacia: 0, ev: null, aplicado: null };
   function rpcCola(fn, args) {
@@ -679,7 +695,7 @@
       if (Array.isArray(CX.honorarios)) CX.honorarios.forEach(function (x) { if (x._rid && RREF[x._rid]) x.riesgo = RREF[x._rid]; delete x._rid; });   // «50012-V1»
       casos.forEach(function (k) { nuevo.eventos[String(k.numero)] = (porCaso[k.id] || []).map(aEvento); });
       var E = window.SIRIUS_EJEMPLO, det = {}, idPorCaso = {}; if (E && E.detallesCasos) nuevo.casos.forEach(function (c) { if (E.detallesCasos[c.id]) det[c.id] = E.detallesCasos[c.id]; });
-      casos.forEach(function (k) { idPorCaso[k.id] = String(k.numero); });
+      casos.forEach(function (k) { idPorCaso[k.id] = String(k.numero); }); ID_POR_CASO = idPorCaso;   // CX-5c: para recargar solo las evidencias
       return cargarEvidencias(idPorCaso).catch(function (e) { console.warn('[SIRIUS] evidencias:', e.message); return { evidencias: CX.evidencias, controles: CX.controles, informes: CX.informes, calificaciones: CX.calificaciones }; }).then(function (ev) {
         nuevo.evidencias = ev.evidencias; nuevo.controles = ev.controles; nuevo.informes = ev.informes; nuevo.calificaciones = ev.calificaciones || {};
         nuevo.casos.forEach(function (c) { var inf = (ev.informes[c.id] || []).filter(function (x) { return x.criterio; }).slice(-1)[0]; if (inf) c.criterioInspector = { valor: inf.criterio.valor, comentario: inf.criterio.comentario || '', por: inf.criterio.por || '', hora: reloj(inf.criterio.hora) }; });
@@ -751,9 +767,9 @@
       return Promise.all([Promise.all([rpc('configuracion_vigente', {}), origenes]).then(function (r) { CONFIG = r[0] || {}; Object.keys(ARCH).forEach(aplicar); aplicarEspeciales(); evento('*'); })
         .catch(function (e) { console.warn('[SIRIUS] configuración de la base no disponible:', e.message); }), cargarCasos()]);
     })
-    .then(function () { avisar(); iniciarLecturas(); huellaBase().then(function (h) { if (h) { HUELLA = h; COMPLETA = Date.now(); } });   // CX-5
+    .then(function () { avisar(); iniciarLecturas(); huellaBase().then(function (o) { if (o) { HUELLA = JSON.stringify(o); HUELLA_OBJ = o; COMPLETA = Date.now(); } });   // CX-5
       var vuelta = function () { sondeo(false).then(function (c) { if (c) avisar(); }).catch(function (e) { if (e.message === 'sesion') salir('Tu sesión venció. Ingresa de nuevo.'); }); };
-      setInterval(vuelta, SONDEO_MS);
-      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - ULT_SONDEO > SONDEO_MS) vuelta(); }); })
+      setInterval(vuelta, HUELLA_MS);   // CX-5c: cada 5 s (solo la huella; recarga si algo cambió)
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - ULT_SONDEO > HUELLA_MS) vuelta(); }); })
     .catch(function (e) { if (e.message === 'sesion') salir('Tu sesión venció. Ingresa de nuevo.'); else { console.error('[SIRIUS] conexión:', e); aviso('no se pudieron leer los casos (' + String(e.message || e).slice(0, 220) + ')'); } });
 })();
