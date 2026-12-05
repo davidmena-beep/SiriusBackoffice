@@ -4,6 +4,78 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO RC-1 · DEC-353: reglas de completado con «Tipo de inspector» y los destinos «Su agencia» y «El mismo inspector»; quién completa según la base
+
+Publiqué la versión 536 de SIRIUS. Los archivos subieron en la 535 y esta versión cierra el registro con el tiempo de la etapa.
+
+**DEC-353 (aprobado por David):** ningún inspector completa en el celular; todo informe se completa en el back-office. Las reglas de completado (SQL 147) aceptan `tipoInspector` y los destinos `suAgencia` y `mismoInspector`. Las reglas iniciales son: 1 agencia → su agencia, 2 interno → el mismo inspector, 3 independiente → interno; después vienen las que hubiera y, por defecto, interno. Su agencia y el mismo inspector no cobran el completado.
+
+No se tocaron las apps, `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`; la acción `reasignarCompletado` no cambia.
+
+### Mapa de impacto
+
+- **`datos-completado.js` (v1.1):**
+  - Las 3 reglas iniciales por tipo de inspector, seguidas de las dos de autoinspección (ahora reglas 4 y 5).
+  - Cinco destinos, tipos de inspector, modalidades, aviso de autoinspección, nota de honorarios y la lista de lo que solo usa la pantalla.
+  - `cxTipos`: tres casos presenciales en «Informe por completar» con su responsable de la base: 30011 de agencia, 30012 independiente y 30013 interno.
+- **`sirius-completado.js`:**
+  - Pantalla: condición «Tipo de inspector» y destinos «Su agencia» y «El mismo inspector», que se resuelven con el inspector de la visita. Cada regla se lee en una línea, con el aviso de autoinspección y la nota fija de honorarios. El probador suma el tipo y el inspector de la visita.
+  - Publicar: se conserva lo que la pantalla no edita y se puede volver a publicar sin cambios.
+  - Responsable: se lee de `informes[].responsable` en cualquier informe, con los textos nuevos («· su agencia», «· el mismo inspector»). `cobra` define quién cobra el completado.
+  - «Reasignar…» ofrece los atajos «Su agencia» y «El mismo inspector».
+- **`sirius-completar.js`:**
+  - `SC.asig` da el responsable de cualquier informe; `puede` y `quienCompleta` lo siguen. `SC.resp` sigue siendo solo la autoinspección.
+  - `SC.meToca` alimenta el filtro de la bandeja, que suma la columna «Lo completa» y el filtro «Todos · Me toca».
+- **`SIRIUS Back-office.dc.html`:**
+  - Cabecera del modo completar con «Lo completa: …».
+  - El Ejecutivo de inspecciones completa con las opciones de Control de calidad el informe que tiene asignado.
+  - El honorario se genera solo para una agencia u otro inspector asignados.
+  - Textos de la bandeja y de la reasignación; escenas.
+- **`Flujo.dc.html`:** subtítulo de la pestaña.
+- **`datos-escenas.js`:** 5 escenas nuevas.
+
+### Verificación
+
+- **1 · Reglas de completado (complrc):** las 3 reglas iniciales muestran su tipo de inspector y su destino:
+  - «Si el inspector es de agencia → Su agencia»
+  - «Si el inspector es interno → El mismo inspector»
+  - «Si el inspector es independiente → Ejecutivo de inspecciones»
+  
+  Las dos primeras llevan el aviso de autoinspección y la nota de honorarios está fija. Probador en Presencial: interno → «Marco Tapia · el mismo inspector»; de agencia → «Control de calidad de Eurosurvey · su agencia»; independiente → «Ejecutivo de inspecciones»; los tres sin honorario.
+- **2 · Publicar sin cambiar nada:** lo que va a la base lleva `tipoInspector` en las 3 reglas (agencia → suAgencia, interno → mismoInspector, independiente → interno). Para probar que se conservan los campos que la pantalla no edita, agregué una nota general y una nota en una regla: las dos llegaron.
+- **3 · Caso de un inspector independiente (30012):** la cabecera y la bandeja dicen «Lo completa: Ejecutivo de inspecciones».
+- **4 · Caso de un inspector de agencia (30011):** la cabecera dice «Lo completa: Control de calidad de Eurosurvey · su agencia», con «Sin honorario de completado».
+- **5 · Como Luis Andrade en el 30012:** no aparece «Completar y enviar» y se ve «Solo lectura · lo completa Ejecutivo de inspecciones».
+- **6 · Como Ejecutivo de inspecciones en el 30012:** entra al modo completar y envía `completarInforme`; el caso queda Inspeccionado.
+- **Más pruebas:**
+  - Bandeja del Administrador: «Todos (3) · Me toca (1)». La del Ejecutivo solo trae el 30012.
+  - Cristian Vaca completa el 30013 («· el mismo inspector»).
+  - Reasignar con «El mismo inspector» envía el inspector de la visita.
+- **Regresión contra la versión 534 (texto de pantalla):**
+  - Idénticas: autorecibida, ctrlindep, infcompletarind, caldeterminado y cxr0bcompletar.
+  - Con diferencias esperadas: en autointerno, autotercero, reasignar, autodecision, infcompletar, infcompletarcx, inspbo, cxr0dcalidad, infequipobandeja, aseequipo, modocompletar, complreglas y complprobar solo cambian los textos del responsable («Ejecutivo de inspecciones», «Lo completa: …», regla 4 o 5), la columna «Lo completa», el filtro «Me toca» y la pantalla de reglas nueva.
+- **Sintaxis:** `node --check` pasa en los 4 `.js` tocados. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Escenas:** las del paso 5 de la tarea usan la conexión simulada (como las de completado de P-6e-2), porque el responsable de los informes presenciales solo llega de la base. Sin conexión, los casos presenciales siguen como antes.
+- **Paso 6:** en la prueba di los campos obligatorios por llenos para no completar los 27 a mano; lo que probé fue el permiso y el envío.
+- **Modo del Ejecutivo:** completa el informe presencial con las opciones de Control de calidad (confirmar, cambiar o devolver), no con «Criterio y calificación» en un paso, que sigue siendo solo de la autoinspección.
+- **Reglas que no aplican:** «Su agencia» con un inspector que no es de agencia no aplica y sigue la siguiente. Una regla con modalidad Autoinspección y destino Su agencia o El mismo inspector no se puede publicar.
+- **Atajos de Reasignar:** «Su agencia» y «El mismo inspector» solo aparecen si la visita tiene inspector (y agencia, en el primer caso).
+- **Base real:** la regla de `completar_informe_caso` está en la base y no la puedo probar desde aquí.
+- **No probado:** lector de pantalla, pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+complrc, rcbandeja, rcindep, rcagencia y rcinterno (nuevas) y, como regresión, autorecibida, autointerno, autotercero, reasignar, complreglas, complprobar, infcompletar, infcompletarcx, ctrlindep, infcompletarind, inspbo, autodecision, caldeterminado, cxr0dcalidad, cxr0bcompletar, infequipobandeja, aseequipo y modocompletar.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 05/12/2026 16:33 · fin 05/12/2026 16:50 · 18 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO CO-1 · Enlaces de coordinación: un solo modal con «Copiar», el enlace en el historial y la fase Enlace compacta
 
 Publiqué la versión 534 de SIRIUS. Los archivos subieron en la 533 y esta versión cierra el registro con el tiempo de la etapa.
