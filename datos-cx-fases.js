@@ -36,6 +36,7 @@
   const VEH = [['PRB1212', 'Kia, Rio, 2022', 15000, 2022, 'sedan'], ['PR121A', 'Suzuki, GN125, 2023', 2400, 2023, 'moto'], ['PRB1213', 'Toyota, Hilux, 2021', 33200, 2021, 'camioneta']];
   const LUG_V1 = { provincia: '17', ciudad: Q, direccion: 'Av. Amazonas N36-152 y Naciones Unidas, Quito', referencia: 'Edificio Torre Azul, piso 3', punto: [-0.1765, -78.4845], zona: { id: 'z1701-1', nombre: 'Norte' }, estadoZona: 'Calculada', lejos: false, origen: 'Búsqueda' };
   const SUR = 'Av. Mariscal Sucre S12-45 y Ajaví', DIR2 = 'Av. de los Shyris y Naciones Unidas, La Carolina'; // P-6g-2e: la segunda dirección de 50012 (PRB1213)
+  const ENL = { ag1: 'https://clientes.asur.ec/agendar?token=AG-4TQ8WN', ai1: 'https://clientes.asur.ec/autoinspeccion?token=AI-9D2LHB', ai2: 'https://clientes.asur.ec/autoinspeccion?token=AI-R7C5XP', ai3: 'https://clientes.asur.ec/autoinspeccion?token=AI-K7M2QX' }; // CO-1: enlaces de la escena coenlaces
   const CHOFER = (num) => ({ tipo: 'otro', nombre: 'Jorge Pillajo', relacion: 'Chofer', numero: num || '0991234567' });
   const DET_CANC = 'La empresa decidió asegurar la flota con otra compañía; lo confirmó Fernanda Prueba por teléfono.';
   // escena → [con la visita V1, configuración de la vista por fases (la lee Coordinación en base.escena.fases)]
@@ -102,6 +103,10 @@
     migasangostas: [true, () => ({ fase: 'contacto', riesgos: ['PRB1212', 'PR121A'], contacto: qp('fmenu') === '1' ? { menu: true } : {} })],
     coordsalir: [true, () => { const s = qp('fsalir'), NOTA = 'Confirmó que recibe el lunes a las 10:00; pedir el ingreso por la puerta de carga.'; return s === 'limpio' ? { fase: 'contacto', riesgos: ['PRB1212', 'PR121A'], contacto: { salir: true } }
       : { fase: 'contacto', riesgos: ['PRB1212', 'PR121A'], contacto: s === '0' ? { nota: NOTA } : { nota: NOTA, salir: true } }; }],
+    // CO-1 (aprobado por David): coenlaces — 50012 con la V1 (PRB1213) agendada y la V2 (PR121A) de autoinspección con su enlace vigente (enviado a las 10:05 y reenviado a las 12:30,
+    // reemplazó al de las 17:00 del día anterior; el de autoagendamiento quedó Completado y el primero de autoinspección, Vencido). eventos[caso][i].enlace = { url, tipo, estado, vigente,
+    // vence, canales, visita, reenvio, original }. ?fpaso=enlace: Coordinar visita › Enlace para PRB1212 (WhatsApp y SMS marcados); presencial: Horario con Diana Cárdenas mañana 14:00.
+    coenlaces: [true, () => { const f = qp('fpaso'); return f === 'enlace' ? { fase: 'enlace', mod: 'Autoinspección', riesgos: ['PRB1212'], canales: ['WhatsApp', 'SMS'] } : f === 'presencial' ? { fase: 'horario', texto: SUR, riesgos: ['PRB1212'], fecha: 1, hIni: '14:00', hFin: '15:00', inspector: 'Diana Cárdenas' } : { cerrado: true }; }, { enl: true }],
     cxcoordfases: [true, () => (qp('fof') === '1' ? { fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], panelOferta: true, ofertaIns: ['Cristian Vaca', 'Diana Cárdenas', 'Luis Andrade'], enviar: 'oferta', diaVista: 3 }
       : { fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], fecha: 1, hIni: '14:00', hFin: '15:00', inspector: 'Diana Cárdenas', enviar: 'principal' })],
   };
@@ -127,6 +132,8 @@
         .concat(e[2] && e[2].v2 ? [{ n: 2, modalidad: 'Presencial', estado: 'Buscando inspector', origen: 'Coordinador', inspector: '', enlace: null, enlaces: [], riesgos: ['50012-V1', '50012-V2'], direccion: LUG_V1.direccion, lugar: JSON.parse(JSON.stringify(LUG_V1)),
           oferta: { inspectores: ['Cristian Vaca', 'Diana Cárdenas', 'Luis Andrade'], desde: dia(1), hasta: dia(3), minutos: 45, vigenciaHoras: 2, nota: '', vence: HOY + 'T15:40' } }] : []) };
     if (e[2] && e[2].dirs) c.riesgos.forEach((r, i) => { r.dir = i < 2 ? SUR : DIR2; }); /* P-6g-2e: 3 vehículos en 2 direcciones */
+    if (e[2] && e[2].enl) c.visitasBase.push({ n: 2, modalidad: 'Autoinspección', estado: 'Por agendar', inicio: null, fin: null, agendadoEn: '2026-10-15T17:00', origen: 'Coordinador', inspector: '', riesgos: ['50012-V2'], enlace: { tipo: 'Autoinspección', estado: 'Vigente', vence: '2026-10-18T10:05', url: ENL.ai3 },
+      enlaces: [{ tipo: 'Autoinspección', estado: 'Invalidado', enviadoEn: '2026-10-15T17:00', canal: 'WhatsApp', vence: '2026-10-17T17:00' }, { tipo: 'Autoinspección', estado: 'Vigente', enviadoEn: '2026-10-16T10:05', canal: 'WhatsApp', vence: '2026-10-18T10:05' }, { tipo: 'Autoinspección', estado: 'Vigente', enviadoEn: '2026-10-16T10:05', canal: 'SMS', vence: '2026-10-18T10:05' }, { tipo: 'Autoinspección', estado: 'Vigente', enviadoEn: '2026-10-16T12:30', canal: 'WhatsApp', vence: '2026-10-18T10:05', reenvio: true }] }); /* CO-1 */
     // Agenda de los inspectores (hoy, mañana sábado y el lunes): bloques ocupados con su caso.
     const casos = [c, otro('50007', 'Sofía Moreno Paz', [vis(1, 'Mauricio Endara', dia(0), '09:00', '09:45'), vis(2, 'Mauricio Endara', dia(0), '14:00', '15:00')]), otro('30001', 'Panadería La Ronda', [vis(1, 'Diana Cárdenas', dia(0), '15:00', '16:30')]),
       otro('20200', 'Talleres Andinos', [vis(1, 'Luis Andrade', dia(0), '15:00', '15:45'), vis(2, 'Luis Andrade', dia(1), '10:00', '10:45')]), otro('20189', 'Mónica Ruiz', [vis(1, 'Marco Tapia', dia(0), '16:00', '16:45'), vis(2, 'Marco Tapia', dia(3), '08:00', '12:00')]),
@@ -200,6 +207,14 @@
     if (r0inf) { X.informes['50012'] = r0inf; X.r0b = true; X.usuario = R0 === 'infcc' ? { nombre: 'Patricia Andrade', email: 'patricia.andrade@eurosurvey.com.ec', rol: 'Control de calidad (agencia)', roles: ['Control de calidad (agencia)'], tipoInspector: 'Agencia', agencia: 'Eurosurvey S.A.' } : R0 === 'infcal' && qp('frol') !== 'admin' && !(e[2] && e[2].admin) ? { nombre: 'Daniela Ruiz', email: 'daniela.ruiz@asur.ec', rol: 'Ejecutivo de inspecciones', roles: ['Ejecutivo de inspecciones'] } : Object.assign({}, U, { rol: 'Administrador', roles: ['Administrador', 'Coordinador de inspecciones'] }); } /* R-0b: con permiso para completar y calificar */
     if (e[2] && e[2].placa) X.casos.unshift(casoPlaca()); /* L-2 · DEC-295: el caso 50068 (GRZ3276) ya está abierto */
     if (e[2] && e[2].nueva && qp('fvista') === 'catalogo') X.usuario = Object.assign({}, U, { rol: 'Administrador' }); /* P-6f: Catálogos › Ramos */
+    if (e[2] && e[2].enl) { X.coEnlaces = true; const A = (h, ac, det, en) => Object.assign({ hora: h, accion: ac, detalle: det, actor: U.nombre, rol: U.rol }, en ? { enlace: en } : {}); /* CO-1: los envíos con su enlace (lo más reciente arriba) */
+      X.eventos['50012'] = [A('2026-10-16T12:30', 'Enlace reenviado', 'Autoinspección · V2 · PR121A · WhatsApp al 0990000012', { url: ENL.ai3, tipo: 'Autoinspección', estado: 'Vigente', vigente: true, vence: '2026-10-18T10:05', canales: ['WhatsApp'], visita: 2, reenvio: true, original: '2026-10-16T10:05' }),
+        A('2026-10-16T10:05', 'Enlace enviado', 'Autoinspección · V2 · PR121A · WhatsApp y SMS al 0990000012 · reemplazó al enlace de las 17:00 del 15/10', { url: ENL.ai3, tipo: 'Autoinspección', estado: 'Vigente', vigente: true, vence: '2026-10-18T10:05', canales: ['WhatsApp', 'SMS'], visita: 2 }),
+        A('2026-10-15T17:00', 'Enlace enviado', 'Autoinspección · V2 · PR121A · WhatsApp al 0990000012', { url: ENL.ai2, tipo: 'Autoinspección', estado: 'Reemplazado', vigente: false, vence: '2026-10-17T17:00', canales: ['WhatsApp'], visita: 2 }),
+        A('2026-10-14T16:10', 'Enlace enviado', 'Autoinspección · PR121A · Correo a flota.50012@prueba.sirius.ec', { url: ENL.ai1, tipo: 'Autoinspección', estado: 'Vencido', vigente: false, vence: '2026-10-15T16:10', canales: ['Correo'] }),
+        A('2026-10-14T11:20', 'Visita agendada', 'V1 · PRB1213 · Mauricio Endara · Quito · Zona Norte · el cliente agendó desde el enlace de autoagendamiento', null),
+        A('2026-10-13T17:00', 'Enlace enviado', 'Autoagendamiento · Presencial · WhatsApp y SMS al 0990000012', { url: ENL.ag1, tipo: 'Autoagendamiento', estado: 'Completado', vigente: false, vence: '2026-10-23T17:00', canales: ['WhatsApp', 'SMS'] })]
+        .concat(X.eventos['50012'].filter((x) => x.accion !== 'Visita agendada')).sort((a, b) => String(b.hora).localeCompare(String(a.hora))); }
     if (r0x) { X.evidencias['50012'] = r0x.filter((x) => x._foto).map((x) => { const o = Object.assign({}, x); delete o._foto; return o; }); X.eventos['50012'] = r0x.filter((x) => !x._foto).concat(X.eventos['50012']); } /* R-0 */
     return X; };
   // Base simulada: ofertarVisita y anularOferta (agendarVisita sigue en datos-cx-inspectores y datos-cx-lugar).
@@ -345,6 +360,17 @@
     if (window.SiriusCoordEstado) window.SiriusCoordEstado.aplicarBase(c, U.nombre); // G-2c8 · DEC-238
     return { ok: true, mensaje: 'Oferta enviada', ofertas: d.inspectores.length, vence: vence }; };
   CC.cxFases = { escenas: ESC, inspectores: INSPECTORES, disponibilidad: DISP, modSim: MODSIM };
+  // CO-1: en la escena coenlaces la base simulada registra cada envío y reenvío en eventos[caso] con su enlace; un enlace nuevo deja el anterior del mismo tipo como «Reemplazado».
+  const apCo = CC.aplicar;
+  CC.aplicar = function (X, tipo, d) { const r = apCo.call(this, X, tipo, d); if (!X || !X.coEnlaces || (tipo !== 'enviarEnlace' && tipo !== 'reenviarEnlace') || !r || r.ok === false || !r.enlace) return r;
+    const c = (X.casos || []).find((x) => x && String(x.id) === String((d || {}).caso)); if (!c) return r; const E = (X.eventos[c.id] = X.eventos[c.id] || []), V = c.visitasBase || [];
+    const v = V.find((x) => x && x.enlace && x.enlace.url === r.enlace) || {}, en = v.enlace || {}, ult = (v.enlaces || []).slice(-1)[0] || {}, hora = ult.enviadoEn || '2026-10-16T13:40', can = String(d.canal || '').split(/,\s*|\s+y\s+/).filter(Boolean);
+    const dest = (d.destinatario && (d.destinatario.numero || d.destinatario.correo)) || (tipo === 'reenviarEnlace' ? ((c.contacto || {}).cel || '') : '');
+    if (tipo === 'enviarEnlace') E.forEach((x) => { if (x.enlace && x.enlace.tipo === d.tipo && x.enlace.vigente) x.enlace = Object.assign({}, x.enlace, { estado: 'Reemplazado', vigente: false }); });
+    const orig = tipo === 'reenviarEnlace' ? (E.find((x) => x.enlace && x.enlace.url === r.enlace && !x.enlace.reenvio) || {}).hora || '' : '';
+    E.unshift({ hora: hora, accion: tipo === 'reenviarEnlace' ? 'Enlace reenviado' : 'Enlace enviado', detalle: [d.tipo, v.n ? 'V' + v.n : '', can.join(' y ') + (dest ? ' a ' + dest : '')].filter(Boolean).join(' · '), actor: (X.usuario || U).nombre, rol: (X.usuario || U).rol,
+      enlace: { url: r.enlace, tipo: d.tipo, estado: 'Vigente', vigente: true, vence: en.vence || '', canales: can, visita: v.n || null, reenvio: tipo === 'reenviarEnlace', original: orig } });
+    return r; };
 })();
 // Etapa G-2c5 · cxresponsableobjeto: la conexión entrega el caso 50012 en Agendado sin responsable y con el inspector como objeto { nombre, tipo, agencia } (también en su visita V1).
 // La bandeja se dibuja, el responsable dice «Valeria Cevallos», los filtros de Sucursal y Responsable se abren y la consola avisa una sola vez. ?fsuc=1: otro caso con la sucursal como objeto.

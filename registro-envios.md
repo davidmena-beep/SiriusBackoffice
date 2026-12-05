@@ -4,6 +4,55 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO CO-1 · Enlaces de coordinación: un solo modal con «Copiar», el enlace en el historial y la fase Enlace compacta
+
+Publiqué la versión 534 de SIRIUS. Los archivos subieron en la 533 y esta versión cierra el registro con el tiempo de la etapa.
+
+No se tocaron las apps, `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`; las acciones de la base no cambian (`enviarEnlace` y `reenviarEnlace` con los mismos datos).
+
+### Mapa de impacto
+
+- **`sirius-enlace-enviado.js` (nuevo, v1.0):** `SiriusEnlaceEnviado.abrir(d)` abre el modal «Enlace enviado» de 760 px, en dos columnas. A la izquierda va el mensaje por canal (pestañas solo de los canales usados) con «Para»; a la derecha, el enlace completo en monoespaciado, «Copiar enlace» (principal), «Copiar mensaje», tipo, estado, vence, canales y el enlace que reemplazó. La variante cita muestra la cita, el recuadro del inspector y el mensaje. También trae `SiriusHistorialCaso`, el panel lateral del historial.
+- **`Coordinacion.dc.html`:** `mostrarEnviado` reemplaza la vista previa «Entendido» en estos casos: enviar autoinspección, autoagendamiento (desde la pestaña y desde la fase Contacto), Reenviar, Generar uno nuevo, Reenviar por otro canal y agendar Presencial o Virtual guiada (como cita). `cxAccEnviado` lo usa para la tarjeta de la visita con la conexión (Reenviar enlace, Generar nuevo enlace y Enviar). `enlaceVigente` y `reenviarVigente` alimentan la fase Enlace, y `verHistorial` abre el panel con el filtro Enlaces. El modal de autoagendamiento pasa a md y lleva el destinatario en cada canal.
+- **`sirius-coordinar.js`:** `CanalesUI` muestra «Enviar por» como una fila por canal, con su destinatario al lado y sin «Enviar a». La vista previa tiene pestañas solo de los canales marcados y cuenta los caracteres. La fase Enlace queda compacta: enlace vigente con Copiar y Reenviar; Vehículos, Vigencia y Vence en una fila; vista previa de 372 px. El historial usa el panel compartido con Todo · Enlaces · Contacto · Estados.
+- **`sirius-enlace.js`:** `SiriusCanalesEnlace` con una fila por canal y su destinatario.
+- **`SIRIUS Back-office.dc.html`:** carga el módulo nuevo. `cxEventos`, `cxHist` y `coordHist` pasan `eventos[caso][i].enlace` al historial. `cxVisitaAccion` deja el aviso sin «Copiar enlace» y devuelve canal, tipo y vencimiento. Escena `coenlaces`.
+- **`datos-cx-fases.js` y `datos-escenas.js`:** escena `coenlaces`. En esa escena, la base simulada registra cada envío y reenvío con su enlace y deja el anterior del mismo tipo como «Reemplazado».
+
+### Verificación
+
+- **1 · Enviar** (coenlaces?fpaso=enlace › «Enviar enlace de autoinspección»): modal de 760 px con pestañas WhatsApp y SMS, el enlace nuevo, vence 20/10/26 · 20:30, canales «WhatsApp y SMS» y «Reemplazó: Enlace de V2…». «Copiar enlace» copia la misma dirección y confirma «Enlace copiado» (portapapeles leído en la prueba).
+- **2 · Reenviar desde la tarjeta de la visita** (V2): el mismo modal con el mismo enlace (…AI-K7M2QX), vence 18/10/26 · 10:05, por WhatsApp. Sin conexión (enlaceciclo): «Reenviar» y «Reenviar por otro canal» de la tarjeta del enlace abren el mismo modal.
+- **3 · Generar nuevo enlace:** el modal trae la dirección nueva y dice que reemplazó al de V2 (…AI-K7M2QX, «queda sin uso»).
+- **4 · Historial › Enlaces:** cada envío y reenvío con su enlace. Solo el vigente tiene «Copiar»; Reemplazado, Vencido y Completado no. Los reenvíos dicen «Mismo enlace que el envío de las 10:05».
+- **5 · Caso con enlace vigente:** arriba de la fase Enlace aparece «Enlace vigente · V2», con su dirección, «Copiar» (copia) y «Reenviar» (abre el modal). Sin enlace se ve «Sin enlace vigente».
+- **6 · WhatsApp y SMS marcados:** cada canal en su fila con «Fernanda Prueba · 0990000012» y Correo en gris con su correo. La vista previa tiene dos pestañas, 372 px y «220 caracteres». Ya no hay «Enviar a».
+- **7 · Agendar presencial** (coenlaces?fpaso=presencial): el mismo modal de 760 px en forma de cita, sin la columna del enlace, con la cita, el recuadro de Diana Cárdenas y el mensaje. «Ver en la Agenda» abre la Agenda.
+- **Sin dirección:** se ve «La base no devolvió la dirección del enlace» y no aparece «Copiar enlace».
+- **Celular (390 px):** el modal ocupa 350 px en una columna.
+- **Regresión contra la versión 532** (texto de pantalla): coordcartascx, cxvisitaenlace, coordvirtual, coordtabresumen, coordagendada, coordcartas, historialmixto, enlaceciclo y coordcartashist dan idénticos. En coordautoinsp, enlacecanales, envioenlace, coordcontacto, coordenlaceauto, cxcoordcontacto, coordfases, enlacesincorreo, enlaceagenda y cxcoordfases, las únicas diferencias son las de esta etapa: canales con destinatario, enlace vigente y Vence, y el modal nuevo en lugar de «Entendido».
+- **Sintaxis:** `node --check` pasa en los 5 `.js` tocados. Sin errores nuevos en la consola.
+
+### Diferencias y pendientes
+
+- **Base real:** el historial muestra el enlace cuando `eventos[caso][i].enlace` llega de la base. Solo la escena `coenlaces` lo simula, así que hay que pedirlo en la base real; sin ese dato, el evento se ve como antes.
+- **Enlace nuevo con la conexión:** la base invalida el enlace anterior del mismo tipo de todo el caso. Por eso, al enviar la autoinspección de PRB1212, el modal dice que reemplazó al de V2 (PR121A).
+- **Texto de los mensajes:** sale de la plantilla de Coordinación, porque la base no devuelve el mensaje enviado. El SMS muestra la nota del enlace corto.
+- **Aviso:** el aviso inferior («Enlace … reenviado por WhatsApp») sigue apareciendo junto al modal, ahora sin «Copiar enlace».
+- **«Para» con la conexión:** usa el contacto del caso, que es a quien envía la base.
+- **Panel del historial:** se abre fijo a la derecha, también sobre la barra superior.
+- **No probado:** lector de pantalla, pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+`coenlaces` (nueva; `?fpaso=enlace` y `?fpaso=presencial`) y, como regresión, coordautoinsp, enlacecanales, envioenlace, coordcontacto, coordenlaceauto, cxcoordcontacto, coordfases, cxcoordfases, coordcartascx, cxvisitaenlace, enlaceagenda, enlacesincorreo, enlaceciclo, coordvirtual, coordtabresumen, coordagendada, coordcartas, coordcartashist e historialmixto.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 05/12/2026 15:26 · fin 05/12/2026 15:58 · 33 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO PDF-1 · Tarjetas del cierre del informe: el nombre no se monta y «Atendió» muestra la firma
 
 Publiqué la versión 532 de SIRIUS. Los archivos subieron en la 531 y esta versión cierra el registro con el tiempo de la etapa.
