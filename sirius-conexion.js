@@ -203,7 +203,7 @@
   var TIEMPOS = {};   // CX-2: lo que tardó la última consulta de cada tabla (ms) y su tamaño (filas)
   function get(ruta) { var t0 = Date.now(), k = String(ruta).split('?')[0]; return renovar().then(function () { return fetch(URLB + '/rest/v1/' + ruta, { headers: cab(), cache: 'no-store' }); }).then(function (r) { if (r.status === 401) throw new Error('sesion'); if (!r.ok) return r.text().then(function (t) { throw new Error(t); }); return r.json(); })
     .then(function (j) { TIEMPOS[k] = { ms: Date.now() - t0, filas: Array.isArray(j) ? j.length : null }; return j; }); }
-  // CX-4 · 04/12/2026 · La API de Supabase entrega como máximo «Max rows» filas por consulta (1000 de fábrica): pasado ese número, las filas
+  // CX-4 · 04/12/2026 (CX-4b: firma por lotes) · La API de Supabase entrega como máximo «Max rows» filas por consulta (1000 de fábrica): pasado ese número, las filas
   // más nuevas no llegaban, sin error (caso 50099: 22 fotos en la base y 0 en el Back-office). getTodo pide la lista por páginas de 1000 hasta
   // la última, con el id como desempate del orden para que ninguna fila se repita ni se salte entre páginas.
   var PAGINA = 1000, CON_ID = /^(agencias|calificaciones|casos|controles|eventos|evidencias|facturas|garantias|honorarios|informes|inspector_bloqueos|inspector_cobertura|liquidaciones|usuarios)$/;
@@ -367,9 +367,20 @@
 
   // ---------- Contrato SIRIUS_CONEXION ----------
   // ---------- P-6b · evidencias (fotos reales con URL firmada), controles e informes ----------
-  function firmar(rutas) { var reales = rutas.filter(function (r) { return r && r.indexOf('(') !== 0; }); if (!reales.length) return Promise.resolve({});
-    return renovar().then(function () { return fetch(URLB + '/storage/v1/object/sign/evidencias', { method: 'POST', headers: cab(), body: JSON.stringify({ expiresIn: 3600, paths: reales }) }); })
-      .then(function (r) { return r.ok ? r.json() : []; }).then(function (arr) { var m = {}; (arr || []).forEach(function (x) { if (x && x.path && x.signedURL) m[x.path] = URLB + '/storage/v1' + x.signedURL; }); return m; }).catch(function () { return {}; }); }
+  // CX-4b · 04/12/2026 · Las rutas se firman por lotes de 200: con más de 1000 fotos, una sola firma con todas las rutas fallaba entera y
+  // todas las evidencias salían como «Prueba» (sin imagen). Un lote que falla se reintenta una vez y no arrastra a los demás.
+  var LOTE_FIRMA = 200;
+  function firmarLote(lote, intento) {
+    return renovar().then(function () { return fetch(URLB + '/storage/v1/object/sign/evidencias', { method: 'POST', headers: cab(), body: JSON.stringify({ expiresIn: 3600, paths: lote }) }); })
+      .then(function (r) { if (!r.ok) throw new Error('firma ' + r.status); return r.json(); })
+      .then(function (arr) { var m = {}; (arr || []).forEach(function (x) { if (x && x.path && x.signedURL) m[x.path] = URLB + '/storage/v1' + x.signedURL; }); return m; })
+      .catch(function (e) { if (!intento) return firmarLote(lote, 1); console.warn('[SIRIUS] firma de fotos:', e && e.message); return {}; }); }
+  function firmar(rutas) { var vistas = {}, reales = rutas.filter(function (r) { if (!r || r.indexOf('(') === 0 || vistas[r]) return false; vistas[r] = 1; return true; }); if (!reales.length) return Promise.resolve({});
+    var lotes = []; for (var i = 0; i < reales.length; i += LOTE_FIRMA) lotes.push(reales.slice(i, i + LOTE_FIRMA));
+    var m = {}, k = 0;
+    function sig() { if (k >= lotes.length) return Promise.resolve(m); var grupo = lotes.slice(k, k + 3); k += 3;   // de 3 en 3 lotes a la vez
+      return Promise.all(grupo.map(function (l) { return firmarLote(l, 0); })).then(function (rs) { rs.forEach(function (x) { Object.keys(x).forEach(function (r) { m[r] = x[r]; }); }); return sig(); }); }
+    return sig(); }
   // 25/11/2026 · Lecturas para el visor: la lectura automática (lecturas.ocr, SQL 93) se entrega campo por campo { campo: { valor, conf } };
   // la lectura rápida del celular (Tesseract) solo se muestra si todavía no hay lectura automática; la marca «en proceso» no se muestra.
   var NOMBRE_LECTURA = { placa: 'Placa', vin: 'VIN', motor: 'Motor', km: 'Kilometraje', marca: 'Marca', modelo: 'Modelo', anio_modelo: 'Año modelo', color1: 'Color', clase: 'Clase', tipo: 'Tipo',
