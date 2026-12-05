@@ -579,15 +579,15 @@
     (CX.casos || []).forEach(function (c) { var id = String(c.id || ''); if (id && !N.consentimiento.casos[id]) N.consentimiento.casos[id] = { whatsapp: true, sms: true, correo: true, origen: 'Prueba de concepto · se asume (DEC-263)' }; });
   }
   var relectura = null, ULTIMA = null;   // CX-2: una sola relectura a la vez
-  // CX-5 · 04/12/2026 · DEC-351 · Antes de recargar todo, el Back-office pregunta a la base qué cambió (bo_huella, SQL 146): si nada cambió,
+  // CX-5b · 04/12/2026 · DEC-351 · (CX-5b: la función se llama huellaBase; «huella» ya era una variable de esta conexión) · Antes de recargar todo, el Back-office pregunta a la base qué cambió (bo_huella, SQL 146): si nada cambió,
   // no recarga; con la pestaña oculta no consulta; al volver a la pestaña se pone al día. Cada 10 minutos, recarga completa de respaldo.
   // Sin el SQL 146, recarga como antes.
   var HUELLA = null, COMPLETA = 0, ULT_SONDEO = 0, SIN_HUELLA = false, COMPLETA_MS = 600000;
-  function huella() { if (SIN_HUELLA) return Promise.resolve(null);
+  function huellaBase() { if (SIN_HUELLA) return Promise.resolve(null);
     return rpc('bo_huella', {}).then(function (h) { return h && typeof h === 'object' ? JSON.stringify(h) : null; },
       function (e) { if (/PGRST202|bo_huella|404/.test(String(e && e.message))) SIN_HUELLA = true; return null; }); }
   function sondeo(forzar) { if (!forzar && document.visibilityState !== 'visible') return Promise.resolve(false); ULT_SONDEO = Date.now();
-    return huella().then(function (h) {
+    return huellaBase().then(function (h) {
       if (!forzar && h && h === HUELLA && Date.now() - COMPLETA < COMPLETA_MS) { TIEMPOS.sondeo = { sinCambios: true, hora: new Date().toISOString() }; return false; }
       return cargarCasos().then(function (c) { if (h) HUELLA = h; COMPLETA = Date.now(); TIEMPOS.sondeo = { sinCambios: false, hora: new Date().toISOString() }; return c; }); }); }
   // La cola de lectura pregunta lo mismo: si no llegaron fotos ni cambiaron informes, no vuelve a buscar pendientes (hasta 2 minutos)
@@ -751,7 +751,7 @@
       return Promise.all([Promise.all([rpc('configuracion_vigente', {}), origenes]).then(function (r) { CONFIG = r[0] || {}; Object.keys(ARCH).forEach(aplicar); aplicarEspeciales(); evento('*'); })
         .catch(function (e) { console.warn('[SIRIUS] configuración de la base no disponible:', e.message); }), cargarCasos()]);
     })
-    .then(function () { avisar(); iniciarLecturas(); huella().then(function (h) { if (h) { HUELLA = h; COMPLETA = Date.now(); } });   // CX-5
+    .then(function () { avisar(); iniciarLecturas(); huellaBase().then(function (h) { if (h) { HUELLA = h; COMPLETA = Date.now(); } });   // CX-5
       var vuelta = function () { sondeo(false).then(function (c) { if (c) avisar(); }).catch(function (e) { if (e.message === 'sesion') salir('Tu sesión venció. Ingresa de nuevo.'); }); };
       setInterval(vuelta, SONDEO_MS);
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - ULT_SONDEO > SONDEO_MS) vuelta(); }); })
