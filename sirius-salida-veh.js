@@ -41,10 +41,11 @@
     const v = vehiculo(rid); if (!v) return null;
     if (v.eq) return contextoEq(v, rid, ov, caso, asegurado);
     return contextoDe(v, rid, ov, caso, asegurado); }
+  // IN-2 · DEC-354 (05/12/2026): con la conexión, contextoCx arma la plantilla con SiriusCxInforme.plantillaVersion (secciones, campos, etiquetas, filas y columnas de la versión del informe).
   // IN-1 (04/12/2026): con la conexión (contextoCx), el PDF y la vista previa usan solo los campos de la versión del formulario del informe.
   // El mismo armado para el vehículo de ejemplo y para el que se arma con la base (contextoCx): valores, grillas, derivados, resultado y etiqueta.
   function contextoDe(v, rid, ov, caso, asegurado) {
-    const T = tpl(v), inf = v.informe || {}, IC = inf.campos || {}, IG = inf.grillas || {}, C = IV()[rid] || {}, CC = C.campos || {}, CG = C.grillas || {};
+    const T = v.Tcx || tpl(v) /* IN-2 · DEC-354: con la conexión, la plantilla de la versión del informe */, inf = v.informe || {}, IC = inf.campos || {}, IG = inf.grillas || {}, C = IV()[rid] || {}, CC = C.campos || {}, CG = C.grillas || {};
     const val = {}, meta = {}, put = (k, x, m) => { if (vacio(val[k]) && !vacio(x)) { val[k] = x; if (m) meta[k] = m; } };
     // 1) Informe del vehículo (con sus ediciones), 2) base, 3) complementos.
     Object.keys(IC).forEach(k => { const c = IC[k] || {}; if (!vacio(c.v)) put(k, c.v, c.src === 'ext' ? { doc: c.doc, conf: c.conf } : null); });
@@ -112,7 +113,7 @@
     const LV = riesgosCx(caso), RS = LV.map(x => x.r), k = LV.findIndex(x => x.id === String(ref)), r = k >= 0 ? LV[k].r : null; if (!r) return null;
     const rb = LV[k].rb, rbD = (rb && rb.datos) || {};
     const L = ((X.informes || {})[c.id] || []).filter(i => i && (RS.length < 2 || M.ridDe(i, RS) === String(ref))), inf0 = L[0] || null;
-    const TPv = tplPublicada(inf0, c), dX = defGrillaDe(TPv, 'veh_extras'), dAv = defGrillaDe(TPv, 'veh_averias'), R = M.respuestas(L, M.claves(), rb), V = M.valores(R, inf0), G = M.grillas(L, dX || dAv ? Object.assign({}, dX ? { veh_extras: dX } : {}, dAv ? { veh_averias: dAv } : {}) : null); /* EX-0c: los extras con la definición de su versión; AV-1b: también las averías */
+    const TPv = tplPublicada(inf0, c), dX = defGrillaDe(TPv, 'veh_extras'), dAv = defGrillaDe(TPv, 'veh_averias'), R = M.respuestas(L, M.clavesVersion ? M.claves().concat(M.clavesVersion(TPv && TPv._fv).filter(k0 => M.claves().indexOf(k0) < 0)) : M.claves(), rb) /* IN-2: también las claves de la versión */, V = M.valores(R, inf0), G = M.grillas(L, dX || dAv ? Object.assign({}, dX ? { veh_extras: dX } : {}, dAv ? { veh_averias: dAv } : {}) : null); /* EX-0c: los extras con la definición de su versión; AV-1b: también las averías */
     // Visita del vehículo: la de riesgos[].visita o, si no, la última de visitasBase que lo incluye (no cancelada).
     const VB = (Array.isArray(c.visitasBase) ? c.visitasBase : Array.isArray(c.visitas) ? c.visitas : []), rv0 = r.visita && typeof r.visita === 'object' ? r.visita : null;
     const vis = (rv0 && VB.find(x => x && Number(x.n) === Number(rv0.n))) || VB.filter(x => x && !/cancel|reagend/i.test(String(x.estado || '')) && (RS.length < 2 || (x.riesgos || []).map(String).includes(String(ref)))).pop() || rv0 || {};
@@ -140,6 +141,7 @@
       km: rbD.km, uso: rbD.uso || r.uso, carroceria: rbD.carroceria || r.carroceria, clase: rbD.clase || r.clase, modalidad: vis.modalidad || '', inspector: insN, sucursal: c.sucursal || '', lugar: ciudad, lugarVisita: lugarVis,
       extras: [] /* como Informe con la conexión: la grilla de extras sale de las respuestas (extManual); los de la solicitud no se repiten */, accesorios: rbD.valorExtras,
       informe: { estado: INF_EQ(inf0 && inf0.estado), inspeccion: isoTxt(autoI && inf0 && inf0.enviadoEn ? inf0.enviadoEn : (vis.llegada || vis.inicio || '')), carga: isoTxt(inf0 && inf0.enviadoEn), campos: IC, grillas: G } }; /* P-1c5: en autoinspección, la hora del envío del cliente */
+    if (TPv && TPv._fv && M.plantillaVersion) { const T0 = tpl(v), TV = M.plantillaVersion(T0, TPv._fv); if (TV !== T0) v.Tcx = TV; } /* IN-2 · DEC-354: secciones, campos, etiquetas, filas y columnas de la versión del informe (la misma función que el Back-office) */
     const ctx = contextoDe(v, String(ref), ov, c.id, asegurado || c.asegurado || '');
     /* T-2c · DEC-328: como el informe, la plantilla suma de la versión publicada «Tipo de vehículo inspeccionado» y los campos que dependen de él («Mostrar si … es uno de»), con su valor del informe */
     if (TPv && window.SiriusVis && window.SiriusVis.conCamposTipo) { const pub = [].concat(...Object.keys(TPv.campos || {}).map(s0 => TPv.campos[s0] || [])), T2 = window.SiriusVis.conCamposTipo(ctx.T, pub);
@@ -149,6 +151,7 @@
        (ni su etiqueta ni un valor que la base tenga guardado de una versión anterior, que queda en la base sin cambios). Sin la versión publicada, como antes. */
     if (TPv && TPv.campos && ctx.T && ctx.T.campos) { const K = new Set([].concat(...Object.keys(TPv.campos).map(s0 => (TPv.campos[s0] || []).map(f => String(f.k))))); if (K.size) { const fuera = [];
       const campos = {}; Object.keys(ctx.T.campos).forEach(s0 => { campos[s0] = (ctx.T.campos[s0] || []).filter(f => { const ok = K.has(String(f.k)); if (!ok) fuera.push(f.k); return ok; }); });
+      const T0 = tpl(v) || {}; Object.keys(T0.campos || {}).forEach(s0 => (T0.campos[s0] || []).forEach(f => { if (f && f.k && !K.has(String(f.k)) && fuera.indexOf(f.k) < 0) fuera.push(f.k); })); /* IN-2: con la plantilla de la versión, lo que el prototipo tiene y la versión no (un valor guardado de una versión anterior) tampoco sale */
       if (fuera.length) { ctx.T = Object.assign({}, ctx.T, { campos }); fuera.forEach(k0 => { delete ctx.val[k0]; if (ctx.meta) delete ctx.meta[k0]; }); ctx.fueraVersion = fuera; } } }
     // Trazabilidad (eventos[caso]): solicitud, inicio de la inspección, envío del informe, calificación y emisión, con fecha y hora.
     const ev = ((X.eventos || {})[c.id] || []).slice().reverse(), pl = ctx.placa || '', deVeh = (e) => RS.length < 2 || [pl, String(ref)].some(q => q && String(e.detalle || '').indexOf(q) >= 0);
@@ -209,7 +212,7 @@
       ['opts', 'help', 'src', 'vis', 'cols', 'rows', 'colsT', 'filas' /* EX-0c · DEC-323 */, 'min', 'max', 'locked', 'ui', 'alertas', 'catalogo', 'dependeDe'].forEach(a => { const y = g[a]; if (y != null && y !== '' && y !== false && !(Array.isArray(y) && !y.length)) o[a] = y; });
       if (g.fmt && g.fmt !== 'Ninguno') o.fmt = g.fmt; if (g.formula) o.f = g.formula; return o; }); });
     const t = { nombre: nom, version: Number(fv.n) || fv.n, estado: fv.estado || 'Vigente', secciones: S2.map(x => [x.id, x.label || x.titulo || x.id]), campos, pasos: (fv.steps || fv.pasos || []).filter(s0 => s0 && s0.id).map(s0 => Object.assign({ ex: [], feedsX: [], req: {} }, s0)), deBase: true };
-    tplPubC[ck] = { fv, t }; return t; }
+    Object.defineProperty(t, '_fv', { value: fv, enumerable: false }); /* IN-2: la versión de la que sale */ tplPubC[ck] = { fv, t }; return t; }
   // EX-0c · DEC-323: la definición de una grilla en la versión del informe (colsT); null si esa versión no la trae (las anteriores se leen como antes).
   function defGrillaDe(TP, k) { let o = null; Object.keys((TP && TP.campos) || {}).forEach(s0 => (TP.campos[s0] || []).forEach(f => { if (!o && f.k === k && Array.isArray(f.colsT) && f.colsT.length) o = f; })); return o; }
   function contextoEqCx(c, ref, ov0, asegurado) {

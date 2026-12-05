@@ -614,15 +614,30 @@
 
   // ---------- Documento ----------
   // id: 'informe' | 'resumen' (el documento Vigente de ese destino) o el id del modelo. opts.def: definición a usar (borrador del diseñador).
+  // IN-2 · DEC-354: con la conexión, el informe de Vehículos se arma con la versión del formulario del informe (ctx.T.deVersion). El diseño del documento sigue
+  // mandando en qué bloques salen; de la versión toman: el título de un bloque que lleva el título de una sección renombrada en la versión (p. ej. «Testigos del
+  // tablero» → «Luces de advertencia») y los campos que la versión agregó y el prototipo no tiene, al final del bloque «campos» de su sección o, si ningún
+  // bloque tiene campos de esa sección, en un bloque nuevo con el título de la sección, antes de Asegurabilidad. Sin la versión, las secciones tal cual.
+  function seccionesVersion(L, ctx) { const T = ctx && ctx.cx && ctx.T, dv = T && T.deVersion; if (!dv || !Array.isArray(L)) return L;
+    const P = ((E().plantillas || {})['Vehículos livianos v1'] || {}), tP = {}, tV = {}, ren = {}; (P.secciones || []).forEach(s => { if (Array.isArray(s)) tP[s[0]] = s[1]; }); (T.secciones || []).forEach(s => { if (Array.isArray(s)) tV[s[0]] = s[1]; });
+    Object.keys(tP).forEach(id => { if (tV[id] && tV[id] !== tP[id]) ren[tP[id]] = tV[id]; });
+    const out = L.map((s, i) => Object.assign({}, s, { _i: i }, s.titulo && ren[s.titulo] ? { titulo: ren[s.titulo] } : {}));
+    const secDe = {}; Object.keys(T.campos || {}).forEach(sid => (T.campos[sid] || []).forEach(f => { secDe[f.k] = sid; }));
+    const kOf = (x) => String(Array.isArray(x) ? x[0] : x || '').split(/[\s(+]/)[0], usadas = new Set(); L.forEach(s => (Array.isArray(s.campos) ? s.campos : []).forEach(x => usadas.add(kOf(x))));
+    const nuevos = {}; Object.keys(T.campos || {}).forEach(sid => (T.campos[sid] || []).forEach(f => { if (f.nuevoVersion && f.t !== 'Grilla' && f.t !== 'Foto' && !usadas.has(f.k) && f.k !== 'veh_tipo_inspeccion' && !(f.vis && f.vis.k === 'veh_tipo_inspeccion') /* T-2c ya los pone después de «Tipo de Vehículo» */) (nuevos[sid] = nuevos[sid] || []).push(f.k); }));
+    Object.keys(nuevos).forEach(sid => { const b = out.find(s => s.tipo === 'campos' && Array.isArray(s.campos) && s.campos.some(x => secDe[kOf(x)] === sid)), ks = nuevos[sid].map(k => [k, 'conValor']);
+      if (b) { b.campos = b.campos.concat(ks); return; }
+      const j = out.findIndex(s => ['asegurabilidad', 'seguimientos', 'lineaTiempo', 'firmas'].includes(s.tipo)); out.splice(j >= 0 ? j : out.length, 0, { tipo: 'campos', titulo: tV[sid] || sid, columnas: 3, campos: ks, _i: -1 }); });
+    return out; }
   function documento(id, ctx, opts) {
     const o = opts || {}, M = modelo(), did0 = (ctx && ctx.em ? DOC_ID_EM : DOC_ID)[id] || id, doc = o.def || vigentePara(did0); if (!doc || !doc.secciones || !ctx) return null;
     const did = doc.id || did0, es = Object.assign({}, estiloBase(), doc.estiloDoc || {}), C0 = Object.assign({}, C);
     Object.assign(C, { brand: es.colorPrincipal || C0.brand, acc: es.colorAcento || C0.acc });
     try {
     const d = preparar(ctx, o, doc.secciones), blocks = []; let nC = 0, brk = false, enc = null; const hechos = {};
-    const secs = doc.secciones.filter(s => !s.oculta), tablaAve = secs.find(s => s.tipo === 'tabla' && (s.grilla === 'ave' || (s.grilla === 'em_averias' && !s.titulo)));
+    const secs = seccionesVersion(doc.secciones, ctx).filter(s => !s.oculta) /* IN-2 · DEC-354 */, tablaAve = secs.find(s => s.tipo === 'tabla' && (s.grilla === 'ave' || (s.grilla === 'em_averias' && !s.titulo)));
     let cur = -1; const push = (b) => { if (brk) { b.brk = true; brk = false; } if (!b.sis) b.sis = [cur]; blocks.push(b); };
-    secs.forEach(s => { const t = s.tipo; cur = doc.secciones.indexOf(s);
+    secs.forEach(s => { const t = s.tipo; cur = s._i != null ? s._i : doc.secciones.indexOf(s);
       if (t === 'encabezado') { enc = s; return; } if (t === 'salto') { if (blocks.length) brk = true; return; }
       if (s.condiciones && !s.resumenSiNo && !cumple(d, s.condiciones)) return;
       // Secciones con el mismo agruparEn: un solo capítulo con una línea por sección (título en negrita), en la posición de la primera.

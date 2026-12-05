@@ -1,4 +1,4 @@
-// SIRIUS · Lectura del informe de la base (v1.4 · etapa AV-1b · 02/12/2026: grillas(L, defs) con defs.veh_averias da aveN y las averías por sus columnas (averiasDef); v1.3 · etapa EX-0c · DEC-322 · DEC-323 · 30/11/2026: las grillas con la definición de su versión (celda, fila, calcular, grillaDef, filasResp) y grillas(L, defs) con extN; v1.2 · etapa L-1 · DEC-292 a DEC-294 · 26/11/2026: procedencia de la lectura automática, __lecturas; v1.1 · etapa P-1f · DEC-273: la foto de cada extra y la avería sin pieza; v1.0 · etapa P-1c2 · DEC-272)
+// SIRIUS · Lectura del informe de la base (v1.5 · etapa IN-2 · DEC-354 · 05/12/2026: plantillaVersion(T, fv), la plantilla del informe de Vehículos desde la versión publicada, y clavesVersion(fv); v1.4 · etapa AV-1b · 02/12/2026: grillas(L, defs) con defs.veh_averias da aveN y las averías por sus columnas (averiasDef); v1.3 · etapa EX-0c · DEC-322 · DEC-323 · 30/11/2026: las grillas con la definición de su versión (celda, fila, calcular, grillaDef, filasResp) y grillas(L, defs) con extN; v1.2 · etapa L-1 · DEC-292 a DEC-294 · 26/11/2026: procedencia de la lectura automática, __lecturas; v1.1 · etapa P-1f · DEC-273: la foto de cada extra y la avería sin pieza; v1.0 · etapa P-1c2 · DEC-272)
 // Una sola lectura de informes[caso].respuestas para la pestaña Informe (etapa C2-8) y el PDF de Vehículos: cada campo por su clave de la plantilla
 // (veh_*) y, si no está, por la clave de la app (APP_K). El valor llega como texto o como { valor, org, conf, solicitud, confirmadoPor, documento }.
 // Lo guardado o completado en el back-office llega con la clave de la plantilla y por eso tiene prioridad sobre lo de la app. Antes vivía en el
@@ -91,5 +91,32 @@
     return GA.filas.map((f) => ({ pieza: g(f, 'pieza'), ubic: g(f, 'ubic'), tipo: g(f, 'tipo'), prof: g(f, 'prof'), grav: g(f, 'grav'), sup: g(f, 'sup'), preex: g(f, 'preex'), desc: g(f, 'obs'), foto: g(f, 'foto') === 'true' ? '' : g(f, 'foto'), origen: s(f.origen), estadoAv: g(f, 'est'), estado: /^descartad/i.test(g(f, 'est')) ? 'descartada' : 'aceptada' })).filter((a) => a.pieza || a.tipo || a.desc); }
   // Filas de una grilla en las respuestas del informe (la primera respuesta que la trae), o null.
   function filasResp(L, k) { for (const inf of L || []) { const r = (inf && inf.respuestas) || {}; if (has(r, k) && r[k] != null) { const x = r[k], v = x && typeof x === 'object' && !Array.isArray(x) ? (Array.isArray(x.valor) ? x.valor : x.filas) : x; if (Array.isArray(v)) return v; } } return null; }
-  window.SiriusCxInforme = { version: '1.4', APP_K, ORG, claves, ridDe, respuestas, lecturas, valores, spec, grillas, celda, fila, calcular, grillaDef, filasResp, averiasDef };
+  // IN-2 · DEC-354: con la conexión, en el informe de Vehículos manda la versión publicada del formulario del informe (plantilla_clave + plantilla_version).
+  // plantillaVersion(T, fv) arma la plantilla del informe con la forma de siempre (secciones [id, título], campos por sección { k, l, t, req, … }) desde la versión:
+  // secciones (orden y título), campos de cada sección (orden, etiqueta, tipo, opciones, catálogo, ayuda, obligatorio por modalidad, «Mostrar si», fórmula, formato,
+  // mín/máx, alertas) y grillas (columnas, colsT, filas fijas, pie). La plantilla del prototipo T solo completa lo que la versión no trae para la misma clave
+  // (p. ej. «ui», «fix», «sys» o la presentación); nunca etiqueta, orden, filas, columnas ni opciones. Un campo de la versión que el prototipo no tiene entra con su tipo;
+  // uno que la versión no tiene no entra. Las secciones sin campos no entran. Sin versión o sin campos en ella, devuelve T tal cual. La usan el Back-office (Informe,
+  // modo Completar, índice de secciones, conteos y pendientes) y sirius-salida-veh.js (vista previa, PDF y salida de vehículos).
+  const PV = new WeakMap();
+  const VER_SIEMPRE = ['opts', 'cols', 'rows', 'colsT', 'filas', 'foot'];
+  const VER_SI = ['help', 'src', 'vis', 'min', 'max', 'lmax', 'locked', 'ui', 'alertas', 'by', 'preex', 'code', 'rules', 'catalogo', 'dependeDe', 'llenado', 'core', 'dest', 'campo'];
+  const reqTxt = (r) => typeof r === 'string' ? r : ['P', 'V', 'A', 'D'].filter((m) => r && r[m]).join('');
+  const copia = (x) => x == null || typeof x !== 'object' ? x : JSON.parse(JSON.stringify(x));
+  function campoVersion(p, f) { const o = Object.assign({}, p || {}); if (!p) o.nuevoVersion = true; /* un campo que el prototipo no tiene (para el PDF) */ o.k = String(f.key); o.l = f.label || f.key; o.t = f.type || (p && p.t) || 'Texto';
+    VER_SIEMPRE.forEach((a) => { if (f[a] != null && !(Array.isArray(f[a]) && !f[a].length && a !== 'opts' && a !== 'rows' && a !== 'cols')) o[a] = copia(f[a]); else delete o[a]; });
+    if (has(f, 'req')) o.req = reqTxt(f.req);
+    VER_SI.forEach((a) => { if (!has(f, a) || f[a] === undefined) return; const y = f[a]; if (y === '' && (a === 'min' || a === 'max' || a === 'lmax')) { delete o[a]; return; } o[a] = copia(y); });
+    if (has(f, 'fmt')) { if (f.fmt && f.fmt !== 'Ninguno') o.fmt = f.fmt; else delete o.fmt; }
+    if (has(f, 'formula')) { if (f.formula) o.f = f.formula; else if (o.t !== 'Cálculo') delete o.f; }
+    return o; }
+  function plantillaVersion(T, fv) { const secs = ((fv && (fv.secs || fv.secciones)) || []).filter((x) => x && x.id && Array.isArray(x.fields)); if (!T || !secs.some((x) => x.fields.some((f) => f && f.key))) return T;
+    const hit = PV.get(T); if (hit && hit.fv === fv) return hit.t;
+    const P = {}, tit = {}; Object.keys(T.campos || {}).forEach((sid) => (T.campos[sid] || []).forEach((fd) => { if (fd && fd.k && !P[fd.k]) P[fd.k] = fd; })); (T.secciones || []).forEach((s) => { if (Array.isArray(s)) tit[s[0]] = s[1]; });
+    const campos = {}, secciones = []; let nuevos = 0;
+    secs.forEach((sc) => { const L = sc.fields.filter((f) => f && f.key).map((f) => { if (!P[f.key]) nuevos++; return campoVersion(P[f.key], f); }); if (!L.length) return; campos[sc.id] = L; secciones.push([sc.id, sc.label || sc.titulo || sc.nombre || tit[sc.id] || sc.id]); });
+    const t = Object.assign({}, T, { secciones, campos, deVersion: { n: fv.n, nuevos } }); PV.set(T, { fv, t }); return t; }
+  // Claves de los campos de una versión (para leer sus respuestas, también las de campos que el prototipo no tiene).
+  function clavesVersion(fv) { const out = []; ((fv && (fv.secs || fv.secciones)) || []).forEach((sc) => ((sc && sc.fields) || []).forEach((f) => { if (f && f.key && out.indexOf(f.key) < 0) out.push(String(f.key)); })); return out; }
+  window.SiriusCxInforme = { version: '1.5', APP_K, ORG, claves, ridDe, respuestas, lecturas, valores, spec, grillas, celda, fila, calcular, grillaDef, filasResp, averiasDef, plantillaVersion, clavesVersion, campoVersion };
 })();

@@ -4,6 +4,49 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO IN-2 · DEC-354: en el informe de Vehículos manda la versión publicada del formulario
+
+Publiqué la versión 528 de SIRIUS. Los archivos subieron en la 527 y esta versión cierra el registro con el tiempo de la etapa.
+
+No se tocaron la base, las apps, `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`; `sirius-lectura.js` y `sirius-lectura-worker.js` no existen.
+
+### Mapa de impacto
+
+- **`sirius-cx-informe.js` (v1.5):** `plantillaVersion(T, fv)`, la función única que arma la plantilla del informe desde la versión: secciones, campos y grillas de la versión; el prototipo solo completa lo que la versión no trae. También `clavesVersion(fv)`.
+- **`SIRIUS Back-office.dc.html`:** `cxConTipo` usa esa función (pestaña Informe, modo Completar, índice de secciones con conteos y pendientes, Neumáticos y Verificaciones externas con las filas de la versión); `cxResp` lee las respuestas de todas las claves de la versión.
+- **`sirius-salida-veh.js`:** `contextoCx` usa la misma función (vista previa, Documento PDF y salida de vehículos); lo que la versión no tiene, tampoco sale.
+- **`sirius-documentos-pdf.js`:** `seccionesVersion`: el título de un bloque de una sección renombrada y los campos que la versión agregó.
+- **`datos-cx-averias.js` y `datos-escenas.js`:** la v22 de `informeversion` con los cambios de la captura.
+
+### Verificación
+
+- **Completar › Verificaciones externas (informeversion, v22):** Fiscalía por placa, Fiscalía por cédula, ANT, SRI, SCVS, Siniestralidad, en ese orden; SCVS con «Sin novedad · 04/12/2026 · 10:05 · Consulta automática» (leída por el nombre de la fila).
+- **Índice de secciones:** títulos y orden de la v22: … Accesorios y seguridad › Luces de advertencia › Neumáticos › Extras › Averías › Verificaciones externas › Valores › Asegurabilidad.
+- **Campos frente a Formularios v22:** las 13 secciones y los 97 campos tienen el mismo orden, etiqueta, opciones y filas que la versión (comparación campo por campo, 0 diferencias); «Tipo de aros» ofrece Aluminio, Magnesio, Originales, Hierro, Cromados.
+- **Campo creado solo en Formularios:** «Observación de la verificación» aparece en Verificación de identificación con su valor, se envía al guardar y sale en la vista previa y el PDF.
+- **Vista previa y PDF:** las mismas secciones y filas (tabla de verificaciones con SCVS), «Luces de advertencia: Encendidos: Check engine.», «tipo de aros de cromados»; sin «Codificación del VIN» ni el valor guardado de la plaqueta.
+- **Versión anterior (cxinfaverias, v15):** conserva sus filas (…, Siniestralidad, SRI, Codificación del VIN) y «Testigos del tablero».
+- **Regresión contra la versión 526:** pantallas con la conexión (cxinfaverias, modocompletar, leccaso, cxinfextras, pdfhoraec, calpdfcx, cxlimpio, pdfvehcxuno, firmaatiende, testigoscaso, cxinfimpl, versionretirada, mostrarsilista) y sin conexión (infextras, svpdq, dp1veh, evidencias): idénticas; los documentos PDF (veh-informe y veh-resumen) de cxinfaverias, pdfhoraec, pdfvehcxuno, leccaso, mostrarsilista y firmaatiende: idénticos.
+- **Sintaxis:** `node --check` pasa en los 5 `.js` tocados y en los scripts del Back-office. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Casos 50095 y 50103:** no tengo acceso a la base real; lo reproduje con la escena `informeversion` (base simulada). Conviene confirmarlo en esos casos.
+- **Documento PDF:** sigue mandando su diseño (Administración › Documentos PDF): de la versión toma etiquetas, filas, el título de un bloque de una sección renombrada y los campos nuevos (al final del bloque de su sección o en un bloque nuevo); el orden de los capítulos del PDF es el del diseño.
+- **Grillas nuevas:** una grilla creada solo en Formularios en una sección común del informe de Vehículos todavía no tiene control propio (los demás tipos sí).
+- **Varios vehículos:** el informe por vehículo de un caso con varios riesgos no pasa por esta plantilla.
+- **No probado:** el lector de pantalla, la pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+`informeversion` (ampliada con la v22 de la captura) y cxinfaverias como caso en una versión anterior.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 05/12/2026 12:16 · fin 05/12/2026 12:39 · 23 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO IN-1 · El informe muestra solo los campos de su versión del formulario
 
 Publiqué la versión 526 de SIRIUS. Los archivos subieron en la 525 y esta versión cierra el registro con el tiempo de la etapa.
