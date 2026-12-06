@@ -13,6 +13,8 @@
 //   sin pendientes, «Continuar al informe ›» (continuarTxt).
 // Etapa C2-17: sin la prop alturaEvid, la evidencia también toma el alto disponible (220 a 460 px), la decisión va justo debajo y el pie queda sobre la barra fija,
 //   como en el paso «Controles»; notaCalif: línea discreta en el pie cuando no hay nada que calificar (el llamador no pasa onContinuar).
+// Etapa CO-3: props completo (el informe del vehículo ya está Completo, Enviado o en solo lectura: sin «Continuar al informe ›» en la barra ni en la franja; la franja
+//   dice «Informe completo») e irOtro { txt, fn } (botón «Ir a <placa> ›» cuando otro vehículo del caso sigue por completar).
 // Props: caso · titulo · nota · modo ('calificacion' | 'informe') · puede · soloLecturaTxt · acciones (pie) · contexto { solicitud, modalidad }
 //   controles [{ key, sev, tipo, detalle [texto], foto { url, prueba, paso, alt, evId } | { video: true, evId, grados, umbral, duracion, tamano } | null,
 //   comparacion { leido, solicitud } | null, declarado, estado, comentario, por, hora, todo, extra (evidencia propia del control) }]
@@ -168,10 +170,13 @@
     // ---------- Barra superior única: título, avance, severidad, filtros y las dos acciones generales ----------
     const contTxt = p.continuarTxt || (p.modo === 'informe' ? 'Continuar al informe ›' : 'Continuar a la calificación ›');
     let cont = null, contFn = null, contFinTxt = contTxt;
-    if (V && porVer && V.onVer) { contFn = verAccion; contFinTxt = p.continuarTxt || 'Continuar al informe ›'; }
+    const completo = !!p.completo, irOtro = completo && p.irOtro && p.irOtro.fn ? p.irOtro : null; /* CO-3: informe del vehículo completo, enviado o en solo lectura → sin «Continuar al informe ›»; franja «Informe completo» y, si hay otro vehículo por completar, «Ir a <placa> ›» */
+    if (completo) { contFn = irOtro ? irOtro.fn : null; contFinTxt = irOtro ? irOtro.txt : ''; }
+    else if (V && porVer && V.onVer) { contFn = verAccion; contFinTxt = p.continuarTxt || 'Continuar al informe ›'; }
     else if (V && !porVer && V.onContinuar) { contFn = V.onContinuar; contFinTxt = p.continuarTxt || 'Continuar al informe ›'; }
     else if (p.onContinuar && !ro) contFn = () => p.onContinuar();
-    if (V && porVer && V.onVer) cont = btn(p.continuarTxt || 'Continuar al informe ›', verAccion, true, { id: pref + '-cont', 'data-ctl-continuar': '1', 'data-ctl-ver': '1', title: 'Registra que viste los controles del caso y pasa al paso Informe' });
+    if (completo) cont = null;
+    else if (V && porVer && V.onVer) cont = btn(p.continuarTxt || 'Continuar al informe ›', verAccion, true, { id: pref + '-cont', 'data-ctl-continuar': '1', 'data-ctl-ver': '1', title: 'Registra que viste los controles del caso y pasa al paso Informe' });
     else if (V && !porVer && V.onContinuar) cont = btn(p.continuarTxt || 'Continuar al informe ›', V.onContinuar, true, { id: pref + '-cont', 'data-ctl-continuar': '1' });
     else if (p.onContinuar && !ro) { const okC = finCont || parcial || p.modo === 'informe', why = altasP.length ? 'Revisa primero ' + pl(altasP.length, 'el control de severidad alta', 'los ' + altasP.length + ' controles de severidad alta') : 'Quedan ' + pl(pend.length, 'control pendiente', 'controles pendientes');
       cont = btn(contTxt, () => { if (okC) p.onContinuar(); }, true, Object.assign({ id: pref + '-cont', 'data-ctl-continuar': '1', title: okC ? (p.continuarTitulo || (p.modo === 'informe' ? 'Va al paso «Informe»' : 'Va a «2 · Calificación del riesgo»')) : why }, okC ? {} : { 'aria-disabled': 'true', style: { background: '#e9eef4', color: T.muted, cursor: 'not-allowed' } })); }
@@ -193,7 +198,12 @@
       V && vv.msg && vv.ok === false ? h('span', { key: 'vm', role: 'alert', 'data-ctl-ver-msg': '1', style: { fontWeight: 700, color: T.mal } }, vv.msg) : null,
       aviso ? h('span', { key: 'av', role: 'status', style: { fontWeight: 700, color: T.ok } }, aviso) : null].filter(Boolean);
     // WS-2: aviso de éxito al resolver el último control, con «Continuar» destacado (y con el foco).
-    const listo = fin ? h('div', { role: 'status', 'data-ctl-listos': '1', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 14px', padding: '14px 20px', border: '1px solid #9fd4bd', borderRadius: 14, background: 'var(--alert-success-bg, #e7f4ee)', color: T.ok } },
+    const listo = completo && L.length ? h('div', { role: 'status', 'data-ctl-listos': '1', 'data-ctl-inf-completo': '1', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 14px', padding: '14px 20px', border: '1px solid #9fd4bd', borderRadius: 14, background: 'var(--alert-success-bg, #e7f4ee)', color: T.ok } },
+      h('span', { 'aria-hidden': 'true', style: { display: 'grid', placeItems: 'center', width: 28, height: 28, borderRadius: '50%', background: T.ok, color: '#FFFFFF', fontSize: 16, fontWeight: 800, flex: 'none' } }, '✓'),
+      h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 260px', minWidth: 0 } }, h('strong', { 'data-ctl-listos-tit': '', style: { fontSize: 16, fontWeight: 800, color: T.ok } }, 'Informe completo'),
+        h('span', { style: { fontWeight: 600, color: T.body, fontSize: 14 } }, irOtro ? 'El informe de este vehículo ya está completo. Queda otro vehículo del caso por completar.' : 'El informe de este vehículo ya está completo.')),
+      irOtro ? btn(irOtro.txt, irOtro.fn, true, { id: pref + '-ir-otro', 'data-ctl-ir-otro': '1', style: { minHeight: 44, padding: '0 22px', fontSize: 15, boxShadow: '0 0 0 3px rgba(0,166,230,.28)' } }) : null)
+      : fin ? h('div', { role: 'status', 'data-ctl-listos': '1', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 14px', padding: '14px 20px', border: '1px solid #9fd4bd', borderRadius: 14, background: 'var(--alert-success-bg, #e7f4ee)', color: T.ok } },
       h('span', { 'aria-hidden': 'true', style: { display: 'grid', placeItems: 'center', width: 28, height: 28, borderRadius: '50%', background: T.ok, color: '#FFFFFF', fontSize: 16, fontWeight: 800, flex: 'none' } }, '✓'),
       h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, flex: '1 1 260px', minWidth: 0 } }, h('strong', { 'data-ctl-listos-tit': '', style: { fontSize: 16, fontWeight: 800, color: T.ok } }, 'No quedan controles pendientes'),
         h('span', { style: { fontWeight: 600, color: T.body, fontSize: 14 } }, contFn ? 'Todos los controles tienen decisión. Sigue con «' + String(contFinTxt).replace(/ ›$/, '') + '».' : 'Todos los controles tienen decisión.')),

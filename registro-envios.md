@@ -4,6 +4,57 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO CO-3 · Casos con varios vehículos: enlace solo de los vehículos elegidos, informe por vehículo sin fotos ajenas y botones del informe
+
+Publiqué la versión 551 de SIRIUS. Los archivos subieron en la 550 y esta versión cierra el registro con el tiempo de la etapa.
+
+Base en SQL 153 (enviarEnlace con `riesgos`). No se tocaron las apps, `_ds`, `datos-motores-ia.js` ni `sirius-conexion.js` (70 bytes, no se incluye en la entrega).
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - cxEnlaceAntes: el tipo «agendar» (y la autoinspección de Coordinar visita) agrega `riesgos` con los vehículos elegidos; reenviar y el enlace de una visita existente no cambian; { ok: false } se muestra como antes.
+  - Fotos sin vehículo (dos o más vehículos): cxEvidenciasV, evListaVeh, vfFuente, cxFotoFila y delBien solo toman las fotos del vehículo.
+  - Helpers cpEstVeh, cpVehListo, cpVehPend, cpPlacaVeh, cpCtlPendN, cpIrVeh y cpTrasCompletar. cpPasosVals: con el informe del vehículo completo, enviado o en solo lectura, sin «Continuar al informe ›» y con `completo` e `irOtro` hacia la lista de controles.
+  - cpEnviar: tras completar un vehículo (respuesta de la base o local) pasa al siguiente «Por completar» con el aviso «Informe de … completo. Sigue …»; si no queda ninguno, se queda en el informe completado.
+  - Cabecera: «Completar el informe» solo si queda un vehículo por completar; desde un vehículo completo va al primero por completar (orden de los chips). cpPuede: un vehículo completado en la sesión queda en solo lectura.
+  - Escena cxvariosveh (KNOWN_ESC, R0_ESC, R0T, r0Tab).
+- **`sirius-controles-lista.js`:** props `completo` (franja «Informe completo», sin «Continuar al informe ›») e `irOtro` («Ir a <placa> ›»).
+- **`sirius-conexion-vistas.js`:** SiriusCxControles pasa `completo` e `irOtro`.
+- **`sirius-evidencias.js`:** el filtro de un vehículo no suma las fotos sin vehículo; grupo final «Sin vehículo asignado» con la nota «Fotos que llegaron sin vehículo; no entran en ningún informe.»; chip «Sin vehículo» en la miniatura.
+- **`sirius-salida-veh.js`:** la vista previa y el PDF de un vehículo solo usan sus fotos.
+- **`datos-cx-fases.js` y `datos-escenas.js`:** escena cxvariosveh.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Coordinar visita (coordautoinsp) con solo PRB1212: enviarEnlace lleva `riesgos: ["50012-V1"]`; antes no llevaba riesgos. Con ?cxok=0 se ve «La base rechazó la acción (prueba)» | Correcto |
+| 2 | PRB1212 completo › Controles: sin «Continuar al informe ›» (0 botones), franja «Informe completo» con «Ir a PR121A ›» | Correcto |
+| 3 | Botón azul desde PRB1212: elige PR121A y abre su paso Controles (1 pendiente) | Correcto |
+| 4 | Completar PRB1212 con PR121A pendiente: pasa a PR121A › Controles con «Informe de PRB1212 completo. Sigue PR121A.»; completar el último: se queda en el informe de PR121A en solo lectura, sin botón azul | Correcto |
+| 5 | Evidencias de PRB1212 (selector, panel «Evidencias de campo · 6», cxEvidenciasV): ninguna foto sin vehículo | Correcto |
+| 6 | Vista previa y PDF de PRB1212: una sola matrícula (F-3) y una sola licencia (F-4) | Correcto |
+| 7 | Evidencias del caso: «Todos los canales (14)» con el chip «Sin vehículo» en las 2 y el grupo final con la nota; con PRB1212, 6 fotos y sin el grupo | Correcto |
+| 8 | Un vehículo (modocompletar, cxlimpio, infcompletarcx): textos, evidencias y PDF iguales a la v549 | Correcto |
+| 9 | `sirius-conexion.js` 70 bytes, no incluido; node --check de los JS cambiados | Correcto |
+
+Regresión de textos frente a la v549: iguales cxr0dcalidad, r0evidencias, coordautoinsp, enlacecanales, coenlaces, infcompletarcx, modocompletar, controleslista, calctl, ctl, evidencias, vfevid y cxlimpio. Con diferencias esperadas (la foto sin vehículo ya no entra en el vehículo): cxr0b, cxr0bcompletar, cxr0cauto, cxr0cvacio («Evidencias de campo · 4», «sin fotos» en Documentos) y cxr0dadmin (Calificación «4 fotos · 0 doc.»); los PDF de cxr0bcompletar sin la matrícula sin vehículo. Sin errores nuevos en consola.
+
+### Diferencias y pendientes
+
+- Los controles son del caso: en un vehículo completo se ven con su estado y el Administrador puede seguir revisándolos; solo cambian los botones de continuar.
+- En la escena, PRB1212 está completado en la sesión (la base lo aplica en su siguiente lectura, como cuando la conexión responde local); por eso su informe muestra la plantilla «Por completar» y la nota de solo lectura de siempre.
+- Con la base simulada de cxr0b, cxr0bcompletar y las demás escenas de 50012, un vehículo completado se vuelve a leer «Completo» y se ve en el informe de solo lectura sin pasos.
+
+### Escenas
+
+- `cxvariosveh` (nueva): 50012 con PRB1212 completado y PR121A por completar, matrícula y licencia de cada uno y dos fotos sin vehículo.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 06/12/2026 15:06 · fin 06/12/2026 15:44 · 38 min
+
 ## 18/10/2026 · 20:50 — ENVÍO FM-7 · Formularios: simplificación de columnas por modalidad («En el informe» y «Se pide durante la inspección»)
 
 Publiqué la versión 549 de SIRIUS. Los archivos subieron en la 548 y esta versión cierra el registro con el tiempo de la etapa.
