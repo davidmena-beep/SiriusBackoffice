@@ -4,6 +4,58 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO UX-2 · Back-office: buscador en los campos de catálogo u opción con muchas opciones (p. ej. «Ciudad de circulación»)
+
+Publiqué la versión 542 de SIRIUS. Los archivos subieron en la 541 y esta versión cierra el registro con el tiempo de la etapa.
+
+No cambian la base ni las apps. No se tocaron `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`.
+
+### Mapa de impacto
+
+- **`sirius-buscador.js` (nuevo, v1.0):** `SiriusCampoBuscador`, el campo con buscador para listas de más de 15 opciones.
+  - Filtra sin importar mayúsculas ni tildes; primero salen las que empiezan con lo escrito.
+  - Se elige con clic o con ↑ ↓ y Enter; Esc cierra.
+  - Solo guarda un valor de la lista. Si se escribe otra cosa y se sale, vuelve al valor anterior. Si lo escrito coincide con una opción, la elige; vacío deja el campo sin valor.
+  - Un valor guardado que no está en la lista se ve con «Fuera del catálogo · por confirmar».
+  - Accesible: `role="combobox"`, `aria-expanded`, `aria-controls`, lista `role="listbox"` con `aria-activedescendant`, opciones con `aria-selected`, aviso del número de opciones y foco visible.
+- **`SIRIUS Back-office.dc.html`:** en el informe (modo Completar, pestaña Informe y «Editar informe» en calificación), un Catálogo u Opción única con más de 15 opciones usa el buscador en lugar del `<select>`. Con un valor fuera de la lista no se repite el aviso anterior «Por confirmar · no está en el catálogo». Escenas `buscadorciudad`, `buscadorfuera` y `buscadorcalif`.
+- **`Formularios.dc.html`:** la vista previa usa el mismo buscador y se puede probar.
+- **`datos-cx-buscador.js` (nuevo) y `datos-escenas.js`:** escenas del 50007 en visita Presencial con «Ciudad de circulación» = Quito o «Quito Norte» (`?fciudad=` cambia el valor).
+
+### Verificación
+
+- **1 · «amba» (buscadorciudad):** sugiere Ambato, Riobamba y Chaguarpamba, con Ambato activo. Enter guarda «Ambato».
+- **2 · «sucua»:** encuentra «Sucúa»; Enter lo guarda.
+- **3 · «xyz» y salir:** la lista dice «Sin coincidencias: elige un valor de la lista». Al salir vuelve a «Sucúa» y no se guarda «xyz».
+- **Teclado y ratón:** ↓ abre la lista en el valor actual y se mueve; Esc cierra y restaura el texto; clic en «Cuenca» lo guarda.
+- **Accesibilidad:** el foco se ve con el borde de marca y su sombra. `aria-activedescendant` apunta a la opción activa.
+- **4 · 15 opciones o menos:** Uso (5), Conductor habitual (2) y Tipo de licencia (11) siguen como lista. Color, con 15, también.
+- **5 · Calificación (buscadorcalif, 20141):** en solo lectura el buscador se ve deshabilitado. Con «Editar informe» queda editable; «amba» + Enter guarda Ambato.
+- **Fuera del catálogo (buscadorfuera):** «Quito Norte» se ve con «Fuera del catálogo · por confirmar», enlazado con `aria-describedby`.
+- **Vista previa de Formularios:** Modelo, País de origen, Cantón matriculación y Ciudad de circulación llevan buscador; «sucua» → Sucúa.
+- **Regresión contra la versión 540:**
+  - Texto de pantalla idéntico en visfilaspres, cxinfextras, informeversion, modocompletar, infcompletarcaso, calcxcalif, formencampo, form, formmodulos, catalogosvinculados y emcalif.
+  - En visfilaspres y cxinfaverias, las 3 listas largas (Ciudad de circulación, Cantón matriculación y País de origen) pasan a buscador; en modocompletar, las 2 (Actividad y País). Las 26, 24 y 18 listas cortas siguen igual.
+  - Sin errores nuevos en la consola.
+
+### Diferencias y pendientes
+
+- **Grillas:** las celdas de catálogo dentro de las grillas (por ejemplo, «Extra» o «Pieza o zona») siguen con su control de hoy. El cambio aplica a los campos del informe.
+- **Campos personalizados:** el editor de «Campos personalizados» del Resumen del caso no cambia.
+- **Enter sin escribir:** con la lista abierta y sin escribir, Enter elige la opción activa, como en un combobox estándar.
+- **Fuera del catálogo:** el aviso «Fuera del catálogo · por confirmar» reemplaza, en estos campos, al aviso anterior «Por confirmar · no está en el catálogo …».
+- **No probado:** lector de pantalla real, pantalla táctil y navegadores distintos de Chromium.
+
+### Escenas
+
+buscadorciudad, buscadorfuera y buscadorcalif (nuevas), la vista previa de Formularios (formencampo › Vista previa) y, como regresión, las listadas en Verificación.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 05/12/2026 22:20 · fin 05/12/2026 22:37 · 18 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO FM-5 · Formularios: «Mostrar si» con la condición «la grilla tiene filas» (campos que dependen de una grilla)
 
 Publiqué la versión 540 de SIRIUS. Los archivos subieron en la 539 y esta versión cierra el registro con el tiempo de la etapa.
