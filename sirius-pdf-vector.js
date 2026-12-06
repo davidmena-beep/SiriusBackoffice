@@ -1,4 +1,4 @@
-// SIRIUS · Motor vectorial de los PDF de Vehículos y de Equipo y maquinaria (v1.3 · etapa PDF-1 · 05/12/2026: tarjetas de firmas con el nombre en hasta 3 líneas dentro de su ancho, la misma altura en la fila y la firma de quien atiende con su fecha y hora; v1.2 · etapa PE-2a · DEC-310 · 29/11/2026; v1.1 · etapa P-1f · DEC-273 · 22/11/2026; v1.0 · etapa P-1c1 · DEC-272 · 21/11/2026)
+// SIRIUS · Motor vectorial de los PDF de Vehículos y de Equipo y maquinaria (v1.4 · etapa FM-5b · 06/12/2026: pieza «largo» —el párrafo de un campo «Texto largo» con su etiqueta, sus saltos de línea y que sigue en la página siguiente línea por línea si no cabe—; v1.3 · etapa PDF-1 · 05/12/2026: tarjetas de firmas con el nombre en hasta 3 líneas dentro de su ancho, la misma altura en la fila y la firma de quien atiende con su fecha y hora; v1.2 · etapa PE-2a · DEC-310 · 29/11/2026; v1.1 · etapa P-1f · DEC-273 · 22/11/2026; v1.0 · etapa P-1c1 · DEC-272 · 21/11/2026)
 // PE-2a: una tabla con menos columnas en la cabecera que en sus filas completa la cabecera; listas en «tarjetas» (de dos en dos); mapa del lugar (teselas
 // de OpenStreetMap o, si no cargan, un recuadro con el pie); la tarjeta de identificación reduce la letra (hasta 2 líneas) para que nada se salga; ningún
 // texto se dibuja sin posición (se cuenta en sinPosicion).
@@ -69,6 +69,7 @@
         if (num) { out.push({ k: 'cap', n: num, t: lab, dosPuntos: true }); out.push({ k: 'parr', runs }); } else out.push({ k: 'frase', l: lab, runs }); return; }
       const cP = colorDe(s), chico = /font-size:\s*8\.5pt/.test(s) && cP; out.push({ k: 'parr', runs: runsDe(n, { c: cP, b: negrita(s, 'p') }), chico, estado: !chico && cP && cP.toLowerCase() !== '#14263f' ? cP : '' }); return; }
     if (tag === 'div' || tag === 'section' || tag === 'span') {
+      if (n.hasAttribute('data-texto-largo')) { const lb = n.querySelector(':scope > span'), pp = n.querySelector(':scope > p'); out.push({ k: 'largo', l: limpio(lb ? lb.textContent : ''), runs: pp ? runsDe(pp, { c: null, b: false }) : [] }); return; } /* FM-5b */
       if (n.hasAttribute('data-pv-mapa')) { const pt = String(n.getAttribute('data-pv-mapa') || '').split(',').map(Number); out.push({ k: 'mapa', lat: pt[0], lng: pt[1], con: pt.length === 2 && isFinite(pt[0]) && isFinite(pt[1]), pie: n.getAttribute('data-pie') || '', titulo: n.getAttribute('data-titulo') || '' }); return; } /* PE-2a */
       if (n.hasAttribute('data-tarjeta') || (n.children.length && Array.from(n.children).every((h) => h.hasAttribute('data-tarjeta')))) { out.push({ k: 'tarjetas', items: (n.hasAttribute('data-tarjeta') ? [n] : Array.from(n.children)).map(tarjetaDe) }); return; } /* PE-2a: listas en tarjetas */
       if (!limpio(n.textContent) && !n.querySelector('svg,img')) return;
@@ -236,7 +237,7 @@
 
   // ---------- Cuerpo ----------
   LP.altoMin = function (p) { if (!p) return 0; switch (p.k) {
-    case 'tabla': { const m = this.medirTabla(p); return m.altoTot <= 70 ? m.altoTot : 7.2 + m.filas.slice(0, 2).reduce((a, f) => a + f.h, 0); } case 'datos': return this.altoDatos(p, 1); case 'frase': return 8; case 'hall': return 7; case 'parr': return 10;
+    case 'tabla': { const m = this.medirTabla(p); return m.altoTot <= 70 ? m.altoTot : 7.2 + m.filas.slice(0, 2).reduce((a, f) => a + f.h, 0); } case 'datos': return this.altoDatos(p, 1); case 'frase': return 8; case 'hall': return 7; case 'parr': return 10; case 'largo': return 4.4 + Math.min(3, this.lineas(p.runs, this.CW, 8.8, K.ink).length) * 4.3;
     case 'diag': return this.altoDiag(p); case 'tiempo': return 18; case 'firmas': return this.altoFirmas(p, 1); case 'fotos': return this.altoFotos(p, 1); case 'sub': return 7.4 + (p.sigP && p.sigP.k === 'fotos' ? this.altoFotos(p.sigP, 1) : 8); case 'caja': return 14; case 'mapa': return this.altoMapa(p); case 'tarjetas': return this.altoTarjetas(p, 1); default: return 8; } };
   // P-1f · DEC-273: alto de las filas (datos, fotos y firmas) con la misma medida con que se dibujan, y el alto total de una pieza (para no partir una sección corta).
   LP.altoDatos = function (p, filas) { const n = 3, gap = 6, cw = (this.CW - (n - 1) * gap) / n; let h = 0; for (let i = 0, k = 0; i < p.campos.length && (!filas || k < filas); i += n, k++) { const nl = Math.max.apply(null, p.campos.slice(i, i + n).map((c) => this.lineasTxt(c.v, cw - 1, 8.8).length)); h += 4.6 + nl * 4 + 1.8 + 1.6; } return h ? h - 0.1 : 0; }; /* la última fila no necesita su espacio de abajo (como en datos(): cabe(h + 1,5)) */
@@ -256,7 +257,7 @@
     case 'frase': { const nl = Math.max(this.lineasTxt(p.l, 37, 8.2, true).length, this.lineas(p.runs, this.CW - 40, 8.4, K.ink).length || 0); return 3 + nl * 4.1 + 2.2; }
     case 'hall': return p.items.reduce((a, h) => a + Math.max(5.8, this.lineas(h.runs, this.CW - 18, 8.6, K.ink).length * 4.2 + 1.8) + 0.4, 0) + 0.6;
     case 'parr': { if (p.chico) return this.lineas(p.runs, this.CW, 7.4, p.chico).length * 3.6 + 2; if (p.estado) return this.lineas(p.runs, this.CW, 8.8, p.estado).length * 4.3 + 3.5; return this.lineas(p.runs, this.CW - 10, 8.8, K.ink).length * 4.3 + 8.4; }
-    case 'caja': return 13 + this.lineas(p.runs, this.CW - 10, 8.4, K.ink).length * 4.1; case 'sub': return 7.4; case 'mapa': return this.altoMapa(p); case 'tarjetas': return this.altoTarjetas(p); default: return 8; } };
+    case 'caja': return 13 + this.lineas(p.runs, this.CW - 10, 8.4, K.ink).length * 4.1; case 'sub': return 7.4; case 'largo': return 4.4 + this.lineas(p.runs, this.CW, 8.8, K.ink).length * 4.3 + 2.4; case 'mapa': return this.altoMapa(p); case 'tarjetas': return this.altoTarjetas(p); default: return 8; } };
   LP.cap = function (p, sig) { const arriba = this.y <= this.top + 0.5; if (!arriba) this.y += 2.6; const tot = (p.seg || []).reduce((a, x) => a + this.alto(x), 0); this.cabe(10 + (p.seg && p.seg.length && tot <= 95 ? tot : this.altoMin(sig))); /* P-1f: una sección corta va entera */
     if (this.y > this.top + 0.5 && this.y - 2.6 <= this.top) this.y = this.top; const y = this.y, M = this.M; let x = M;
     if (p.n) { this.t(p.n, x, y + 4.6, { s: 11, b: true, c: this.ca }); x += this.w(p.n, 11, true) + 2.6; this.reg(p.n); }
@@ -273,6 +274,11 @@
     p.items.forEach((h) => { const L = this.lineas(h.runs, this.CW - 18, 8.6, K.ink), hh = Math.max(5.8, L.length * 4.2 + 1.8); this.cabe(hh + 0.4);
       this.doc.setFillColor(h.bg || K.soft); this.doc.roundedRect(M, this.y + 0.9, 14, 4.3, 1.2, 1.2, 'F'); this.t(h.chip, M + 7, this.y + 4, { s: 6.2, b: true, c: h.fg || K.muted, a: 'center', cs: 0.2 });
       this.pintaLineas(L, M + 18, this.y + 4.1, 8.6, 4.2); this.reg(h.chip); this.reg(textoRuns(h.runs)); this.y += hh + 0.4; }); this.y += 0.6; };
+  // FM-5b: «Texto largo»: la etiqueta y el párrafo a todo el ancho con sus saltos de línea; si no cabe, sigue en la página siguiente (línea por línea, sin cortar una línea).
+  LP.largo = function (p) { const M = this.M, L = this.lineas(p.runs, this.CW, 8.8, K.ink); this.cabe(4.4 + Math.min(3, L.length) * 4.3);
+    this.t(p.l, M, this.y + 3, { s: 7.4, c: K.muted }); this.reg(p.l); this.y += 4.4;
+    L.forEach((ln) => { if (this.y + 4.3 > LIM_PIE) this.nueva(); this.pintaLineas([ln], M, this.y + 3.3, 8.8, 4.3); this.y += 4.3; });
+    this.reg(textoRuns(p.runs)); this.lineaPunteada(M, this.y + 1, PAG.W - M); this.y += 2.4; };
   LP.parr = function (p) { const M = this.M;
     if (p.chico) { const L = this.lineas(p.runs, this.CW, 7.4, p.chico); const h = L.length * 3.6 + 1; this.cabe(h); this.pintaLineas(L, M, this.y + 3, 7.4, 3.6); this.reg(textoRuns(p.runs)); this.y += h + 1; return; }
     if (p.estado) { const L = this.lineas(p.runs, this.CW, 8.8, p.estado), h = L.length * 4.3 + 2; this.cabe(h); this.pintaLineas(L, M, this.y + 4, 8.8, 4.3); this.reg(textoRuns(p.runs)); this.y += h + 1.5; return; }
@@ -353,7 +359,7 @@
     L.forEach((t, j) => this.t(t, M + 12, y + 11 + j * 3.5, { s: 7.4, c: K.muted })); this.reg(p.pie); this.y = y + hb + 4; };
   // Recorre las piezas de los bloques; sig: la pieza que sigue (para no dejar un capítulo solo al pie).
   LP.pieza = function (p, sig, o) { switch (p.k) { case 'cap': this.cap(p, sig); break; case 'sub': this.sub(p, sig); break; case 'datos': this.datos(p); break; case 'frase': this.frase(p); break;
-    case 'hall': this.hall(p); break; case 'parr': this.parr(p); break; case 'caja': this.caja(p); break; case 'tabla': this.tabla(p); break; case 'diag': this.diag(p); break; case 'tiempo': this.tiempo(p); break;
+    case 'hall': this.hall(p); break; case 'parr': this.parr(p); break; case 'largo': this.largo(p); break; case 'caja': this.caja(p); break; case 'tabla': this.tabla(p); break; case 'diag': this.diag(p); break; case 'tiempo': this.tiempo(p); break;
     case 'firmas': this.firmas(o && o.firmas ? o.firmas(p) : p); break; case 'fotos': this.fotos(p, 3); break; case 'mapa': this.mapa(p); break; case 'tarjetas': this.tarjetas(p); break; default: break; } };
   LP.piezas = function (L, o) { L.forEach((p, i) => this.pieza(p, L[i + 1], o)); };
   // Salto de página del modelo: se respeta si la página ya tiene más de la mitad ocupada (la portada nueva ocupa más que la anterior).

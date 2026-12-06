@@ -388,7 +388,7 @@ class Component extends DCLogic {
   fieldObj(c, inst, missSet) { const st = this.state, v = this.getV(c.k, inst), o = (v && v.origen) || {}, id = this.fid(c.k, inst), edit = this.canE();
     const req = this.isReq(c), e = this.st(v), pc = e === 'pc', isNA = o.tipo === 'No aplica', autoVac = edit && this.autoVacio(c, v), locked = this.lockedF(c, v) && !autoVac, mirror = c.t === 'Espejo', calc = c.t === 'Cálculo', grid = c.t === 'Grilla';
     const multi = c.t === 'Opción múltiple', sel = !multi && (c.opts || []).length > 0 && ['Opción única', 'Sí/No', 'Catálogo'].includes(c.t);
-    const isArea = c.t === 'Texto' && this.areaKeys().has(c.k), rE = this.redEst(v), out = mirror || calc || locked || isNA, errOn = missSet.has(id), dis = !edit || locked;
+    const isArea = (c.t === 'Texto' && this.areaKeys().has(c.k)) || c.t === 'Texto largo' /* FM-5b */, rE = this.redEst(v), out = mirror || calc || locked || isNA, errOn = missSet.has(id), dis = !edit || locked;
     const lbl = c.l + (c.unidad ? ' (' + c.unidad + ')' : '');
     let outTxt = '', notes = [];
     if (mirror) { const src = this.visV(c.lee, inst); outTxt = src && this.has(src) ? (c.lee === 'rg_gen_ciiu' ? this.ciiuTxt(src.valor) : this.fmt(src.valor)) : '—'; }

@@ -1,4 +1,5 @@
-// SIRIUS · «Mostrar si» con la condición «la grilla tiene filas» en el informe y el PDF con la conexión simulada (v1.0 · provisional · etapa FM-5 · 05/12/2026)
+// SIRIUS · «Mostrar si» con la condición «la grilla tiene filas» en el informe y el PDF con la conexión simulada (v1.1 · provisional · etapa FM-5b · 06/12/2026; v1.0 · etapa FM-5 · 05/12/2026)
+// v1.1 (FM-5b): «Observaciones sobre Extras» es «Texto largo» (texto de varias líneas). ?fobs=2 guarda tres líneas; ?fobs=largo, 90 líneas (para ver que el PDF sigue en otra página).
 // La base (SQL 148) acepta vis = { k: <clave de la grilla>, op: 'conFilas' } (sin v); la app V7f.5 y la autoinspección V26.6 ya la evalúan.
 // Vehículos livianos 16 (simulada) es una copia completa de la vigente con la grilla de extras de la base (SQL 121: Lo tiene, Motivo y Foto) y el campo
 // «Observaciones sobre Extras» (veh_observaciones_extras, Texto, obligatorio en P, V y A) en la sección Extras, con vis = { k: 'veh_extras', op: 'conFilas' }:
@@ -16,7 +17,7 @@
   ESCS.forEach((e) => { A.cxEscenas[e] = ['50007', 'interno', 'ejecutivo']; });
   const clon = (x) => JSON.parse(JSON.stringify(x));
   const VIS = { k: 'veh_extras', op: 'conFilas' };
-  const CAMPO = { key: 'veh_observaciones_extras', label: 'Observaciones sobre Extras', type: 'Texto', req: { P: true, V: true, A: true, D: false }, by: { P: 'Inspector', V: 'Inspector', A: 'Cliente', D: 'Back-office' },
+  const CAMPO = { key: 'veh_observaciones_extras', label: 'Observaciones sobre Extras', type: 'Texto largo', req: { P: true, V: true, A: true, D: false }, by: { P: 'Inspector', V: 'Inspector', A: 'Cliente', D: 'Back-office' },
     locked: false, src: [], opts: [], help: 'Estado y detalle de los extras que tiene el vehículo.', fmt: 'Ninguno', vis: VIS, cols: [], rows: [], formula: '' };
   // La versión 16 es una copia COMPLETA de la vigente (como la v15 de T-2c-2) para que Formularios abra todas sus pestañas.
   const PRIO = ['Servicio de placas', 'Matrícula', 'Decodificación del VIN', 'Reconocimiento visual'];
@@ -56,6 +57,7 @@
     presencial(out); inf.plantillaVersion = 16;
     const F = escena === 'visfilaspres' ? [fila({ nombre: 'Aros de aleación', marca: 'Enkei', cantidad: 4, vu: 250, tiene: 'Sí', origen: 'Solicitud' })] : [];
     inf.respuestas = Object.assign({}, inf.respuestas, { veh_extras: R(F, 'Campo') }); solicitud(c, F);
-    if (qs().get('fobs')) inf.respuestas.veh_observaciones_extras = R(escena === 'visfilassin' ? 'Texto guardado antes de quitar los extras' : 'Aros Enkei en buen estado, sin golpes', 'Campo'); /* ?fobs=1: valor guardado (sin extras, con la condición falsa) */
+    const fo = qs().get('fobs'), TRES = 'Aros Enkei en buen estado, sin golpes.\nLos cuatro con tapa central original.\nEl cliente conserva la factura de compra.', LARGO = Array.from({ length: 90 }, (_, i) => 'Línea ' + (i + 1) + ' de la observación: detalle del extra revisado en la inspección.').join('\n');
+    if (fo) inf.respuestas.veh_observaciones_extras = R(escena === 'visfilassin' ? 'Texto guardado antes de quitar los extras' : fo === '2' ? TRES : fo === 'largo' ? LARGO : 'Aros Enkei en buen estado, sin golpes', 'Campo'); /* ?fobs=1: valor guardado (sin extras, con la condición falsa) */
     out.visFilas = { escena }; return out; };
 })();

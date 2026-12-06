@@ -698,8 +698,8 @@
   // La propiedad «lectura» del paso es { lector, mapa: { dato: campo }, fijos?: { campo: valor } }. La base lee la foto con ese lector y escribe cada dato
   // en su campo (solo si está vacío, con procedencia y «por confirmar» según la confianza). Sin la propiedad, el paso usa la regla anterior (vehículos);
   // con lector vacío o en Borrador, el paso no se lee. Este bloque no toca la propiedad hasta que la persona cambia algo.
-  const LEC_COMPAT = { fecha: ['Fecha'], numero: ['Número', 'Moneda'], moneda: ['Número', 'Moneda'], catalogo: ['Catálogo', 'Opción única'], opcion: ['Catálogo', 'Opción única'], lista: ['Opción múltiple'], codigo: ['Texto', 'Catálogo'], texto: ['Texto', 'Catálogo'], textoLibre: ['Texto', 'Catálogo'], licencia: ['Texto', 'Catálogo'] };
-  const LEC_FIJO = ['Texto', 'Número', 'Moneda', 'Fecha', 'Catálogo', 'Sí/No', 'Opción única', 'Opción múltiple'];
+  const LEC_COMPAT = { fecha: ['Fecha'], numero: ['Número', 'Moneda'], moneda: ['Número', 'Moneda'], catalogo: ['Catálogo', 'Opción única'], opcion: ['Catálogo', 'Opción única'], lista: ['Opción múltiple'], codigo: ['Texto', 'Catálogo'], texto: ['Texto', 'Texto largo', 'Catálogo'], textoLibre: ['Texto', 'Texto largo', 'Catálogo'] /* FM-5b: «Texto largo» es texto */, licencia: ['Texto', 'Catálogo'] };
+  const LEC_FIJO = ['Texto', 'Texto largo', 'Número', 'Moneda', 'Fecha', 'Catálogo', 'Sí/No', 'Opción única', 'Opción múltiple'];
   const lecDe = (id) => (((window.SIRIUS_DATOS_IA || {}).lectores) || []).find((l) => l.id === id) || null;
   const lecMotor = (l) => l && l.ejecutor === 'OCR' ? 'OCR' : 'IA';
   const lecNoSeLee = (l) => !l ? 'no está en Motores de IA › Lectores: no se lee' : l.estado === 'Borrador' ? 'borrador: no se lee' : l.estado === 'Dado de baja' ? 'dado de baja: no se lee' : '';

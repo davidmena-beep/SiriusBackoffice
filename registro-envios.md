@@ -4,6 +4,63 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO FM-5b · Formularios: nuevo tipo de campo «Texto largo» (texto de varias líneas)
+
+Publiqué la versión 544 de SIRIUS. Los archivos subieron en la 543 y esta versión cierra el registro con el tiempo de la etapa.
+
+La app del inspector V7f.6 y la base (SQL 148) ya aceptan type 'Texto largo'; no se tocaron. Tampoco `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`.
+
+### Mapa de impacto
+
+- **`Formularios.dc.html`:**
+  - «Texto largo» en Tipo, después de «Texto» (se guarda type = 'Texto largo'). Debajo de Tipo sale la ayuda «Texto libre de varias líneas, para observaciones o descripciones.».
+  - De Texto a Texto largo y al revés se cambia sin aviso y sin perder nada. Tiene las mismas propiedades que Texto: formato, largo máximo, catálogo, obligatorio, Mostrar si, En campo y ayuda.
+  - La tarjeta del campo y la vista previa lo dibujan como área de texto. El editor de módulos también lo ofrece.
+  - Escena `textolargo` (desde el Back-office, `formtextolargo`).
+- **`sirius-texto-largo.js` (nuevo):** `SiriusTextoLargo`, un área de 3 líneas que crece con el contenido hasta unas 10 y luego muestra barra. Guarda el texto con sus saltos de línea.
+- **`SIRIUS Back-office.dc.html`:** en el modo Completar, la pestaña Informe y «Editar informe», un «Texto largo» usa ese control a todo el ancho de la sección. Con solo espacios no cuenta como lleno.
+- **`sirius-documentos-pdf.js` y `sirius-pdf-vector.js` (v1.4):** el valor sale después de la cuadrícula de su sección, como párrafo a todo el ancho con sus saltos de línea. En el PDF sigue en la página siguiente línea por línea si no cabe.
+- **Listas de tipos:** las lecturas de autoinspección (`sirius-autoinspeccion.js`), el diagnóstico de Motores de IA y los módulos de InformeRG lo tratan como texto. `sirius-en-campo.js` ya lo mostraba bien («Texto largo» en la tabla) y no cambió.
+- **`datos-cx-visfilas.js` (v1.1):** en visfilaspres, «Observaciones sobre Extras» es «Texto largo» con «Mostrar si: Extras tiene filas». `?fobs=2` trae tres líneas y `?fobs=largo`, 90.
+
+### Verificación
+
+- **1 · Formularios (formvisfilas):** la lista Tipo empieza «Texto / Texto largo / Número». Al elegir «Texto largo» sale la ayuda y la tarjeta muestra un área de texto, sin aviso. Al volver a «Texto» vuelve la línea de siempre. En la vista Tabla dice «Texto largo»; en la vista previa es un área de 3 líneas.
+- **2 · Completar › Extras (visfilaspres, extra «Lo tiene»):** área a todo el ancho de la sección (608 px), con 80 px de alto.
+  - Con solo espacios sigue en 28 pendientes.
+  - Con 3 líneas pasa a 27 y Extras queda «Completa».
+  - Con 13 líneas crece hasta 219 px (10 líneas) y aparece la barra.
+  - «Guardar borrador» envía `"Aros Enkei en buen estado.\nLos cuatro con tapa central.\nFactura en poder del cliente."`.
+- **3 · Recargar:**
+  - Recarga real con `?fobs=2`: el área trae las tres líneas.
+  - Recarga emulada como en AV-3 (la base simulada no guarda el borrador: se puso lo enviado en la base y se descartó la sesión): el área vuelve con «Primera línea\nSegunda línea\nTercera línea».
+- **4 · Vista previa y PDF:**
+  - Con `?fobs=2`, las tres líneas salen con `<br>` bajo «Observaciones sobre Extras», en la página 2 del informe.
+  - Con `?fobs=largo`, las 90 líneas se reparten en las páginas 2 (1 a 30) y 3 (31 a 90), sin cortar una línea y sin textos sin posición.
+- **5 · Campos «Texto» existentes:** en visfilaspres siguen siendo `<input>` (29); el único `<textarea>` es el campo nuevo.
+- **Regresión contra la versión 542:**
+  - Texto de pantalla idéntico en visfilaspres, cxinfextras, informeversion, modocompletar, formencampo, form, formmodulos, formrg y buscadorciudad.
+  - Diferencia esperada: en formvisfilas, la opción «Texto largo» en Tipo.
+  - PDF idéntico en cxinfextras, pdffirma, informeversion y visfilasauto con `?fobs=1`.
+  - Sin errores nuevos en la consola.
+
+### Diferencias y pendientes
+
+- **Ubicación en el PDF:** el párrafo sale en el bloque «Extras» que FM-5 agregó para los campos nuevos de la versión, después de su cuadrícula.
+- **Catálogo vinculado:** como en «Texto», si se le vincula un catálogo pasa a ser «Catálogo».
+- **Recarga:** la base simulada no guarda el borrador; la recarga se probó con un valor guardado (`?fobs=2`) y con la emulación de lo que hace la base.
+- **No probado:** lector de pantalla y navegadores distintos de Chromium.
+
+### Escenas
+
+formtextolargo (nueva) y visfilaspres con `?fobs=2` y `?fobs=largo`; como regresión, las listadas en Verificación.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 06/12/2026 00:32 · fin 06/12/2026 00:50 · 19 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO UX-2 · Back-office: buscador en los campos de catálogo u opción con muchas opciones (p. ej. «Ciudad de circulación»)
 
 Publiqué la versión 542 de SIRIUS. Los archivos subieron en la 541 y esta versión cierra el registro con el tiempo de la etapa.

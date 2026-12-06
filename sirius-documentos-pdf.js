@@ -1,4 +1,5 @@
 // SIRIUS · Renderizador de documentos PDF desde el modelo común (etapa DP1 · DEC-125 y DEC-126).
+// FM-5b (06/12/2026): un campo «Texto largo» sale después de la cuadrícula de su sección como párrafo a todo el ancho, con sus saltos de línea (<br>).
 // FM-5 (05/12/2026): un campo con «Mostrar si … tiene filas» (op 'conFilas') sale solo si la grilla tiene filas que cuentan (SiriusCxInforme.valoresVis con las filas del contexto).
 // AV-2 (04/12/2026 · SQL 140): toda fecha y hora del PDF (generado el, fecha y hora de inspección y de carga, firmas, historial y el reloj de la base) se muestra en hora de Ecuador
 //   (America/Guayaquil): horaEc(texto) convierte un texto ISO con su zona («Z» o «-05:00») antes de dar formato (la base guarda en UTC); un texto sin zona es la hora tal cual, como antes.
@@ -354,8 +355,11 @@
     const C0 = s.campos || [], kc = (c) => Array.isArray(c) ? c[0] : c, iC = C0.findIndex(c => kc(c) === 'veh_tipo_carroceria'); /* T-2c · DEC-328: después de «Tipo de Vehículo», el tipo inspeccionado y los campos que dependen de él (de la versión del informe) */
     const XT = iC < 0 ? [] : Object.keys(d.def || {}).filter(k => (k === 'veh_tipo_inspeccion' || ((d.def[k] || {}).vis && d.def[k].vis.k === 'veh_tipo_inspeccion')) && !C0.some(c => kc(c) === k)).map(k => [k, 'conValor']);
     const CS = XT.length ? C0.slice(0, iC + 1).concat(XT, C0.slice(iC + 1)) : C0;
-    const L = CS.map(c => { const x = Array.isArray(c) ? campo(d, c[0], c[1]) : campo(d, c, s.modoPorDefecto); return x && Array.isArray(c) && c[2] ? { l: c[2], v: x.v } : x; }).filter(Boolean); if (!L.length || L.every(x => x.v === RAYA)) return ''; /* P-1f: [campo, modo, etiqueta] */
-    const grid = (cols) => H2(n, s.titulo) + '<div style="display:grid;grid-template-columns:repeat(' + cols + ',minmax(0,1fr));gap:4px 16px">' + L.map(x => campoHtml(x.l, x.v)).join('') + '</div>';
+    const L = CS.map(c => { const x = Array.isArray(c) ? campo(d, c[0], c[1]) : campo(d, c, s.modoPorDefecto); return x ? Object.assign(Array.isArray(c) && c[2] ? { l: c[2], v: x.v } : x, { k: Array.isArray(c) ? c[0] : c }) : x; }).filter(Boolean); if (!L.length || L.every(x => x.v === RAYA)) return ''; /* P-1f: [campo, modo, etiqueta] */
+    /* FM-5b: un «Texto largo» va después de la cuadrícula, como párrafo a todo el ancho con sus saltos de línea (el PDF lo pasa de página si hace falta) */
+    const esLargo = (x) => { const k0 = (/^(veh_\w+|em_\w+)/.exec(String(x.k || '')) || [])[1]; return !!(k0 && d.def && d.def[k0] && d.def[k0].t === 'Texto largo'); };
+    const Lc = L.filter(x => !esLargo(x)), Ll = L.filter(esLargo), largoHtml = (x) => '<div data-texto-largo="1" style="display:flex;flex-direction:column;gap:2px;padding:4px 0;border-bottom:1px dotted ' + C.line + ';min-width:0;break-inside:auto"><span style="color:' + C.muted + ';font-size:7.5pt">' + esc(x.l) + '</span><p style="margin:0;font-size:9pt;line-height:1.45;color:' + C.ink + ';overflow-wrap:anywhere">' + String(x.v).split(/\r?\n/).map(esc).join('<br>') + '</p></div>';
+    const grid = (cols) => H2(n, s.titulo) + (Lc.length ? '<div style="display:grid;grid-template-columns:repeat(' + cols + ',minmax(0,1fr));gap:4px 16px">' + Lc.map(x => campoHtml(x.l, x.v)).join('') + '</div>' : '') + Ll.map(largoHtml).join('');
     return { html: grid(s.columnas || 2), media: grid(2) }; };
   function quitaTitulo(t, tit) { const s = String(t || ''), p = String(tit || '') + ':'; if (tit && s.toLowerCase().indexOf(p.toLowerCase()) === 0) return uc1(s.slice(p.length).trim()); if (tit && s.toLowerCase().indexOf(String(tit).toLowerCase() + ' ') === 0) return uc1(s.slice(String(tit).length + 1)); return s; }
   R.lista = (d, s, n) => { const val = d.val, def = d.def, ok = ';color:' + C.ok + ';font-weight:700', bad = ';color:' + C.bad + ';font-weight:700';
