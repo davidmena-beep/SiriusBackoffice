@@ -15,6 +15,7 @@
 //   como en el paso «Controles»; notaCalif: línea discreta en el pie cuando no hay nada que calificar (el llamador no pasa onContinuar).
 // Etapa CO-3: props completo (el informe del vehículo ya está Completo, Enviado o en solo lectura: sin «Continuar al informe ›» en la barra ni en la franja; la franja
 //   dice «Informe completo») e irOtro { txt, fn } (botón «Ir a <placa> ›» cuando otro vehículo del caso sigue por completar).
+// Etapa CO-4: cada control puede traer origen («Del caso» o la placa del vehículo) y se muestra como chip junto a la severidad.
 // Props: caso · titulo · nota · modo ('calificacion' | 'informe') · puede · soloLecturaTxt · acciones (pie) · contexto { solicitud, modalidad }
 //   controles [{ key, sev, tipo, detalle [texto], foto { url, prueba, paso, alt, evId } | { video: true, evId, grados, umbral, duracion, tamano } | null,
 //   comparacion { leido, solicitud } | null, declarado, estado, comentario, por, hora, todo, extra (evidencia propia del control) }]
@@ -55,6 +56,7 @@
   const NINGUNO = '__ninguno__'; /* ningún control abierto: todas las filas cerradas */
   const esPend = (x) => estDe(x.estado || 'Pendiente') === 'Pendiente';
   const chip = (txt, fg, bg, extra) => h('span', Object.assign({ style: { display: 'inline-block', borderRadius: 999, padding: '2px 10px', fontSize: 12.5, fontWeight: 800, whiteSpace: 'nowrap', color: fg, background: bg } }, extra || {}), txt);
+  const origChip = (x) => x && x.origen ? chip(x.origen, '#334e70', '#e8eef6', { 'data-ctl-origen': x.origen, title: x.origen === 'Del caso' ? 'Control del caso: no es de un solo vehículo' : 'Control del vehículo ' + x.origen }) : null; /* CO-4: «Del caso» o la placa del vehículo */
   const sevChip = (sv) => chip(SEV[sv][0], sv === 'media' ? '#7A4F0E' : sv === 'baja' ? '#334e70' : SEV[sv][1], SEV[sv][2], { title: 'Severidad ' + SEV[sv][0].toLowerCase() });
   const sr = (t) => h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } }, t);
   const kbd = (k, osc) => h('kbd', { 'aria-hidden': 'true', style: { border: '1px solid ' + (osc ? 'rgba(255,255,255,.7)' : T.borde), borderRadius: 4, padding: '0 5px', fontSize: 11, lineHeight: '16px', background: osc ? 'rgba(255,255,255,.18)' : '#FFFFFF', color: osc ? '#FFFFFF' : T.muted, fontFamily: 'var(--font-brand)', fontWeight: 800 } }, k);
@@ -233,7 +235,7 @@
       return h('li', { key: x.key, 'data-ctl-fila': x.key, onClick: () => elegir(x.key), style: { listStyle: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', gap: 16, alignItems: 'center', padding: '14px 20px', border: '1px solid ' + T.borde, borderRadius: 14, background: '#FFFFFF', cursor: 'pointer' } },
         punto(sv),
         h('span', { style: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 } },
-          h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, h('button', { type: 'button', id: pref + '-act-' + x.key, 'aria-label': 'Abrir ' + (x.tipo || 'control'), onClick: (e) => { e.stopPropagation(); elegir(x.key); }, style: { border: 'none', background: 'transparent', padding: 0, fontFamily: 'var(--font-brand)', fontSize: 16, fontWeight: 800, color: T.strong, cursor: 'pointer', textAlign: 'left' } }, x.tipo || 'Control'), sevChip(sv), nuevosV.indexOf(x.key) >= 0 ? chip('Por ver', '#334e70', '#e8eef6', { 'data-ctl-porver': '1' }) : null, ro ? chip(soloVer ? 'Pendiente del calificador' : 'Pendiente', EST.Pendiente[0], EST.Pendiente[1], { 'data-ctl-estado': 'Pendiente' }) : null),
+          h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, h('button', { type: 'button', id: pref + '-act-' + x.key, 'aria-label': 'Abrir ' + (x.tipo || 'control'), onClick: (e) => { e.stopPropagation(); elegir(x.key); }, style: { border: 'none', background: 'transparent', padding: 0, fontFamily: 'var(--font-brand)', fontSize: 16, fontWeight: 800, color: T.strong, cursor: 'pointer', textAlign: 'left' } }, x.tipo || 'Control'), sevChip(sv), origChip(x), nuevosV.indexOf(x.key) >= 0 ? chip('Por ver', '#334e70', '#e8eef6', { 'data-ctl-porver': '1' }) : null, ro ? chip(soloVer ? 'Pendiente del calificador' : 'Pendiente', EST.Pendiente[0], EST.Pendiente[1], { 'data-ctl-estado': 'Pendiente' }) : null),
           h('span', { style: { fontSize: 14, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, D.resumen),
           msgEl(x, lc, 12.5)),
         mini(x, D),
@@ -244,7 +246,7 @@
       return h('li', { key: x.key, 'data-ctl-fila': x.key, 'data-ctl-rev': est, style: { listStyle: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', gap: 16, alignItems: 'center', padding: '14px 20px', border: '1px solid ' + T.borde, borderRadius: 14, background: '#fbfcfe' } },
         h('span', { 'aria-hidden': 'true', style: { color: ok ? T.ok : T.mal, fontWeight: 900, fontSize: 16, opacity: .75 } }, ok ? '✓' : '!'),
         h('span', { style: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, opacity: .72 } },
-          h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, h('b', { style: { fontSize: 16, color: T.strong } }, x.tipo || 'Control'), chip(est, EST[est][0], EST[est][1], { 'data-ctl-estado': est }), sr('Severidad ' + SEV[sv][0].toLowerCase())),
+          h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, h('b', { style: { fontSize: 16, color: T.strong } }, x.tipo || 'Control'), origChip(x), chip(est, EST[est][0], EST[est][1], { 'data-ctl-estado': est }), sr('Severidad ' + SEV[sv][0].toLowerCase())),
           h('span', { style: { fontSize: 14, color: T.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, quien),
           x.comentario ? h('span', { style: { fontSize: 13, color: T.body, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, '«' + x.comentario + '»') : null,
           msgEl(x, lc, 12.5)),
@@ -297,7 +299,7 @@
       return h('li', { key: x.key, 'data-ctl-der': x.key, 'data-ctl-fila': x.key, style: { listStyle: 'none', scrollMarginTop: 80, scrollMarginBottom: barH + 16 } },
         h('section', { id: pref + '-act-' + x.key, tabIndex: -1, 'aria-labelledby': pref + '-d-t', 'data-ctl-activo': x.key, style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(280px,440px)', gap: 24, padding: '18px 22px', border: '2px solid ' + T.sel, borderRadius: 14, background: '#FFFFFF', boxShadow: '0 0 0 4px rgba(0,166,230,.12)', outline: 'none' } },
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 } },
-            h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, punto(sv), h('h3', { id: pref + '-d-t', style: { margin: 0, fontSize: 17, fontWeight: 800, color: T.strong } }, x.tipo || 'Control'), sevChip(sv), chip(est === 'Pendiente' && soloVer ? 'Pendiente del calificador' : est, EST[est][0], EST[est][1], { 'data-ctl-cal-estado': soloVer ? est : undefined }), nuevosV.indexOf(x.key) >= 0 ? chip('Por ver', '#334e70', '#e8eef6', { 'data-ctl-porver': '1' }) : null,
+            h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, punto(sv), h('h3', { id: pref + '-d-t', style: { margin: 0, fontSize: 17, fontWeight: 800, color: T.strong } }, x.tipo || 'Control'), sevChip(sv), origChip(x), chip(est === 'Pendiente' && soloVer ? 'Pendiente del calificador' : est, EST[est][0], EST[est][1], { 'data-ctl-cal-estado': soloVer ? est : undefined }), nuevosV.indexOf(x.key) >= 0 ? chip('Por ver', '#334e70', '#e8eef6', { 'data-ctl-porver': '1' }) : null,
               h('span', { style: { fontSize: 14, color: T.muted, whiteSpace: 'nowrap' } }, (idx + 1) + ' de ' + L.length)),
             datos, dec),
           caja,

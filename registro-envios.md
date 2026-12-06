@@ -4,6 +4,55 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO CO-4 · Casos con varios vehículos: los controles del vehículo que se completa, y revisarlos aunque el otro vehículo siga en coordinación
+
+Publiqué la versión 553 de SIRIUS. Los archivos subieron en la 552 y esta versión cierra el registro con el tiempo de la etapa.
+
+Base en SQL 156 (controles.riesgo_id; la conexión real CX-8 entrega `riesgo` en cada control). No se tocaron las apps, `_ds`, `datos-motores-ia.js`, `sirius-evidencias.js`, `sirius-salida-veh.js` ni `sirius-conexion.js` (70 bytes, no se incluye en la entrega).
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - Permisos: con varios vehículos, ctlInfPuede, ctlVisto y ctlVistoLinea de la pestaña Informe usan la proyección del vehículo elegido (cpCaso → cxVehProy), como el informe. Antes usaban el caso («Agendado») y daban solo lectura.
+  - Helpers ctlRidDe (riesgo del control; sin `riesgo`, el de su foto si es de un solo vehículo; si no, del caso), ctlRidSel, ctlIdxVeh, ctlDelVeh y ctlOrigenes.
+  - cpPasosVals, cpCtlPendN, cpVistoInfo y cpVerControles: solo los controles del vehículo y los del caso («Controles · N pendientes», avance, «Ya los vi»; lo visto se suma por vehículo). Quien solo confirma ve «Ya los vi · continuar al informe ›» (solo con varios vehículos).
+  - Calificación de un vehículo: pendientes, banner y bloqueo (cxAltasPend y cxBloqueo con el vehículo elegido).
+  - Plantillas: SiriusCxControles recibe `cxCtlV`, `indices` y `origenes` en Calificación y en el paso Controles.
+  - Escena cxvariosctl (KNOWN_ESC, R0_ESC, R0T, r0Tab; ?frol=cc).
+- **`sirius-conexion-vistas.js`:** SiriusCxControles con `indices` (revisiones y acciones con la posición del control en el caso) y `origenes`; la foto de un control con `riesgo` es la de su vehículo.
+- **`sirius-controles-lista.js`:** chip de origen («Del caso» o la placa) junto a la severidad.
+- **`datos-cx-fases.js` y `datos-escenas.js`:** escena cxvariosctl; los controles de cxvariosveh llevan `riesgo`.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | cxvariosctl › PR121A › Informe (Administrador), paso Controles: «Conforme» y «Requiere acción», «Marcar pendientes como conformes» y «Continuar al informe ›»; no dice «Solo lectura» | Correcto |
+| 2 | «Controles · 4 pendientes» y «0 de 4 revisados» (3 de PR121A y 1 del caso); en «Todos» no aparece «Placa con otro caso abierto» de PRB1212 | Correcto |
+| 3 | El control del caso lleva el chip «Del caso» | Correcto |
+| 4 | ?frol=cc (Patricia Andrade, Control de calidad): «Controles · Por ver» y «Ya los vi · continuar al informe ›» | Correcto |
+| 5 | Calificación de PR121A: lista de 4, «Calificar está bloqueado: 2 controles de severidad alta sin revisar.» y cxBloqueo «hay 2 controles de severidad alta pendientes» (el caso tiene 3 altos; el de PRB1212 no cuenta) | Correcto |
+| 6 | Un vehículo: modocompletar, infcompletarcx, ctrlindep, controleslista, calctl, ctl, cxlimpio y calctlobs iguales a la v551 | Correcto |
+| 7 | Revisar el control del caso (4.º de la lista filtrada): revisarControl con id «ctl-vc-5» y control 4 (posición en el caso); el conteo baja a 3 | Correcto |
+| 8 | `sirius-conexion.js` 70 bytes, no incluido; node --check de los JS cambiados | Correcto |
+
+Regresión de textos frente a la v551: iguales también cxr0b, cxr0bcompletar, cxr0dadmin, cxr0dcalidad, calctlret, ctlriesgos y r0evidencias. Cambia cxvariosveh (CO-3): PRB1212, completado en la sesión, ve solo su control y en solo lectura, con «Informe completo» e «Ir a PR121A ›». Sin errores nuevos en consola.
+
+### Diferencias y pendientes
+
+- La base solo registra «Ya los vi» por caso (verControles con caso y comentario); la pantalla suma lo visto por vehículo.
+- Con un solo vehículo, quien solo confirma sigue viendo «Continuar al informe ›» (registra «Ya los vi»), como en la v551.
+- La vista general con todos los controles y su placa solo aparece cuando ningún vehículo tiene informe; en cxvariosctl siempre hay uno elegido.
+- En cxvariosctl, PRB1212 sale «Agendado» en Riesgos porque la base lo calcula así para la autoinspección con enlace vigente; su visita está «Por agendar».
+
+### Escenas
+
+- `cxvariosctl` (nueva): 50012 «Agendado», PRB1212 en autoinspección «Por agendar», PR121A «Informe por completar»; 3 controles de PR121A (2 altos con foto y 1 medio; uno sin `riesgo`, vale el de su foto), 1 de PRB1212 («Placa con otro caso abierto», alto) y 1 del caso. ?frol=cc: Control de calidad.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 06/12/2026 17:07 · fin 06/12/2026 17:20 · 13 min
+
 ## 18/10/2026 · 20:50 — ENVÍO CO-3 · Casos con varios vehículos: enlace solo de los vehículos elegidos, informe por vehículo sin fotos ajenas y botones del informe
 
 Publiqué la versión 551 de SIRIUS. Los archivos subieron en la 550 y esta versión cierra el registro con el tiempo de la etapa.
