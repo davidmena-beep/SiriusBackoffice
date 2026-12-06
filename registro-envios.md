@@ -4,6 +4,70 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO FM-6 · Formularios: revisión de la versión antes de publicar (errores bloquean, avisos se confirman, resumen de cambios)
+
+Publiqué la versión 546 de SIRIUS. Los archivos subieron en la 545 y esta versión cierra el registro con el tiempo de la etapa.
+
+La base ya tiene `formulario_validar` (SQL 151) y la conexión real (CX-7) la expone como `SIRIUS_CONEXION.formularioValidar`. No se tocaron las apps, `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`.
+
+### Mapa de impacto
+
+- **`Formularios.dc.html`:**
+  - **`verPub(f, v)`:** la versión tal como la guarda `pubDatos` (`campoCopia(verSinOmision(v))` + estado, vigenteDesde, motivo + `cfgV`). `pubDatos` la usa y guarda lo mismo que antes.
+  - **`pubRevisar()`:** corre al abrir el modal «Publicar» (`kind 'pub'`), lo mismo con «Publicar hoy» que con «Programar». Mientras carga, Publicar queda deshabilitado.
+    - Con `X.activo === true` y `formularioValidar`, llama a `formularioValidar(verPub(f, v), base ? verPub(f, base) : null, f.name)`.
+    - Si la respuesta trae `filas`, se usa con «Revisado en la base».
+    - Si no trae `filas`, falla o tarda más de 20 s, se usa la revisión del navegador con la nota gris «No se pudo revisar en la base (<mensaje>); se revisó en el navegador».
+  - **`revLocal(base, v)`:** revisa solo los campos, con la misma forma y los textos de la base.
+    - Errores: «Clave repetida», «Campo sin clave», «Mostrar si» de un campo que no existe y «tiene al menos una fila» sobre un campo que no es grilla. Los dos últimos son error si el campo está tocado y aviso si ya venía así.
+    - Avisos: obligatorio y sin «Mostrar si» en una sección con grilla (con la sugerencia), condición quitada a un obligatorio, tipo cambiado (salvo Texto ↔ Texto largo) y campo quitado.
+    - Cambios: «Campo nuevo» (obligatorio en, en campo y mostrar si) y «Campo cambiado», una fila por campo con Tipo · Etiqueta · Sección · Obligatorio en · En campo · Lo llena en · Mostrar si.
+  - **Modal «Publicar»:** sección «Revisión de la versión» arriba de «Vigente desde».
+    - Resumen «Revisión de la versión N frente a la vM: X errores · Y avisos · Z cambios» con la etiqueta de dónde se revisó.
+    - Errores en Alert danger con «Corrige los errores en el borrador antes de publicar.».
+    - Avisos en Alert warning con la casilla «Revisé los avisos y quiero publicar igual», que se desmarca al reabrir.
+    - «Sin errores ni avisos» en verde cuando no hay ninguno.
+    - Cambios agrupados en Campos y Pasos (área que empieza por B o C): primero 8 y luego «Ver los N cambios».
+    - INFO plegado en «Más detalle (N)».
+    - Las secciones que el modal ya tenía siguen igual. El modal `pubm` no cambia.
+- **`SIRIUS Back-office.dc.html` y `datos-escenas.js`:** escenas `formpubgrilla` y `formpubcond`.
+
+### Verificación
+
+- **1 · formpubgrilla:** «Revisión de la versión 5 frente a la v4: 0 errores · 1 aviso · 1 cambio», «Revisado en el navegador». El aviso termina con «si solo aplica con filas: Mostrar si «Extras» › «tiene al menos una fila»». Publicar queda deshabilitado y se habilita al marcar la casilla.
+- **2 · Cerrar y reabrir:** la casilla vuelve desmarcada y Publicar deshabilitado.
+- **3 · formpubcond:** «1 error · 0 avisos · 1 cambio» («Nivel de blindaje» · «Blindaje» es Sí/No) y el texto «Corrige los errores…»; Publicar deshabilitado. Con un error y un aviso a la vez, la casilla no se puede marcar y Publicar sigue deshabilitado.
+- **4 · Borrador igual a la vigente:** «Sin errores ni avisos», con Publicar habilitado. Un cambio de ayuda da lo mismo.
+- **5 · Etiqueta y Obligatorio:** una sola fila «Campo cambiado»: «Identificación del vehículo › «Color del vehículo» (veh_color): Etiqueta: «Color» → «Color del vehículo» · Obligatorio en Autoinspección: No → Sí».
+- **6 · Texto → Texto largo:** sale como cambio («Tipo: Texto → Texto largo») y no como aviso. Como control, Texto → Número sí da el aviso «Tipo cambiado».
+- **7 · Programar:** la misma revisión; «Programar versión 5» sigue los mismos bloqueos, también al reabrir.
+- **8 · pubm (escena formpub):** el modal del módulo abre sin revisión; el texto es idéntico a la versión 544.
+- **9 · Entrega:** sin `sirius-conexion.js`; `node --check` pasa en `datos-escenas.js` (único `.js` cambiado).
+- **Revisión en la base (cxformconteos, con `formularioValidar` simulado):**
+  - Con filas: mientras carga, «Publicar versión 4 (deshabilitado)». Luego «Revisado en la base» con sus filas (1 error, 1 aviso, Campos y Pasos, «Más detalle (1)»). La llamada recibió la versión con su configuración y «Vehículos livianos».
+  - `{ ok:false, mensaje }` o un error de red dan la revisión del navegador con su nota.
+- **Publicar con la casilla (formpubgrilla):** la v5 queda Vigente y las demás Retiradas. `pubDatos` da el mismo JSON que la versión 544 en form, cxformconteos y formencampo.
+- **«Ver los N cambios»:** con 11 cambios se ven 8 y el botón despliega los 11.
+- **Regresión contra la versión 544 (texto de pantalla):** formpub, form, formmodulos, versionesplantilla, formvisfilas, formtextolargo, formencampo, formrg, pasoseditar y danosactivar idénticas. Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Borrador v5 del prototipo:** frente a la v4 da 2 avisos «Campo quitado» («Tipo de vehículo inspeccionado» y «¿Presenta contrato de compraventa?»), que de verdad faltan en ese borrador. Por eso las dos escenas parten de los campos de la vigente.
+- **Pasos:** la revisión del navegador no revisa pasos (los revisa la base); solo agrupa los que vengan de la base.
+- **Detalle del aviso de grilla:** si el campo es dato clave en campo, el detalle agrega «dato clave en campo: …».
+- **Sin versión anterior:** «Campo nuevo» dice «obligatorio en: ninguna», «en campo: no» o «mostrar si: siempre» cuando no aplica.
+- **No probado:** la conexión real CX-7 (se simuló `formularioValidar`), el corte de 20 s esperado de verdad, lector de pantalla y navegadores distintos de Chromium.
+
+### Escenas
+
+formpubgrilla y formpubcond (nuevas) y, como regresión, las listadas en Verificación.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 06/12/2026 01:51 · fin 06/12/2026 02:11 · 21 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO FM-5b · Formularios: nuevo tipo de campo «Texto largo» (texto de varias líneas)
 
 Publiqué la versión 544 de SIRIUS. Los archivos subieron en la 543 y esta versión cierra el registro con el tiempo de la etapa.
