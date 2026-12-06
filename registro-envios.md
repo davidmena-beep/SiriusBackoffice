@@ -4,6 +4,81 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO FM-7 · Formularios: simplificación de columnas por modalidad («En el informe» y «Se pide durante la inspección»)
+
+Publiqué la versión 549 de SIRIUS. Los archivos subieron en la 548 y esta versión cierra el registro con el tiempo de la etapa.
+
+La base ya está en SQL 152 (campo = { P, V, A }, sin «criterio»). No cambian req, vis, «Cómo se llena» ni «Mostrar si». No se tocaron las apps, `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`. Base de la maqueta: formularios_columnas_1_campo.png y formularios_columnas_2_tabla.png (aprobadas por David).
+
+### Mapa de impacto
+
+- **`sirius-en-campo.js` (v2.0):**
+  - MODS P, V y A, con subtítulos «app del inspector», «videollamada» y «cliente». Valores Clave · Opcional · No. Un 'criterio' guardado se lee como No.
+  - **`opciones(x, M)`:**
+    - P y V como antes: Grilla y Cálculo en No; Foto solo Clave o No.
+    - A: Opcional · No en una grilla (las de averías, fijas en No) y Clave · Opcional · No en un campo ligado («tiene al menos una fila»).
+    - Los demás campos quedan en No en A, con el motivo «La autoinspección solo le pide al cliente grillas y sus campos ligados.».
+  - **Lectura y datos iniciales:** `completo` devuelve { P, V, A }. `inicial` calcula A desde by.A = 'Cliente' (Clave si es un campo ligado obligatorio en A, si no Opcional). Los antiguos campos de criterio quedan en null.
+  - **Textos:** ayudas por modalidad y el resumen «Presencial: N clave · N opcionales · Autoinspección: N grillas · N campos».
+  - **Componentes:** Segmentos (radiogroup con flechas y foco visible); Tabla «Se pide durante la inspección» con Campo · Presencial · Virtual guiada · Autoinspección (las celdas fijas de A, deshabilitadas con el motivo en el title y «solo grillas y sus campos»); PorModalidad.
+- **`Formularios.dc.html`:**
+  - **Panel del campo:** una sola sección «Por modalidad» (antes de «Cómo se llena», que no cambia). Una fila por modalidad del formulario con «En el informe» (Obligatorio · Opcional · No aplica) y «Se pide durante la inspección» (en Documental, «— no hay captura»). Con «No aplica», la captura queda en No y deshabilitada. Debajo, «Mostrar si: …» y «Quién completa el informe lo deciden las reglas de completado.».
+  - **Lo que se quitó:** la tabla Obligatorio + «Quién lo llena» y el bloque «En campo».
+  - **Cómo se guarda:**
+    - Obligatorio y Opcional cambian req. Si by[m] era «No aplica», vuelve a su valor por defecto (P y V Inspector, A según la captura, D Back-office).
+    - No aplica pone req en false, by[m] en «No aplica» y la captura en null.
+    - La captura de A pone by.A en Cliente (Clave u Opcional) o Back-office (No), salvo con «No aplica». Fuera de esos casos, by no cambia.
+    - Un campo nuevo nace con by.A = 'Back-office'.
+  - **Revisión al publicar (`revLocal`):**
+    - «Se pide en <modalidad>: … → …» y «No aplica en <modalidad>: … → …».
+    - «Lo llena en Autoinspección» solo si cambió by.A sin cambiar la captura.
+    - Aviso nuevo «Se pide al cliente, pero la autoinspección solo pide grillas y sus campos ligados».
+    - «Campo nuevo» dice «se pide en: …».
+  - **Textos y escenas:** «En campo» pasa a «Se pide durante la inspección» (también en el resumen de cambios). El resumen de cambios agrega «No aplica en». Escena nueva `columnas`.
+- **`SIRIUS Back-office.dc.html` y `datos-escenas.js`:** escena `formcolumnas`; `formencampo` con la columna Autoinspección.
+
+### Verificación
+
+- **1 · formcolumnas:** sección «Por modalidad» como la maqueta 1. Presencial y Virtual guiada: Obligatorio + Clave. Autoinspección: Obligatorio + No. Documental: Opcional + «— no hay captura». No aparecen «Quién lo llena» ni «Criterio del app».
+- **2 · Autoinspección › Se pide: Opcional:** el campo queda con campo.A = 'opcional' y by.A = 'Cliente'. La revisión al publicar dice «Se pide en Autoinspección: No → Opcional».
+- **3 · Presencial › En el informe: No aplica:** la captura de Presencial queda en No y deshabilitada; by.P = 'No aplica', req.P = false y campo.P = null. La revisión dice, en una fila: «Obligatorio en Presencial: Sí → No · Se pide en Presencial: Clave → No · Se pide en Autoinspección: No → Opcional · No aplica en Presencial: No → Sí». Al volver a Obligatorio, by.P vuelve a Inspector.
+- **4 · Placa:** Autoinspección «No» fijo con «La autoinspección solo le pide al cliente grillas y sus campos ligados.».
+- **5 · Averías:** Autoinspección «No» fijo con «Las averías las registra quien completa el informe.».
+- **6 · Extras:** Autoinspección Opcional · No.
+- **7 · Vista tabla de Extras:** «Se pide durante la inspección» con Presencial · Virtual guiada · Autoinspección, como la maqueta 2. Cabe en el panel (562 de 564 px). En Identificación del vehículo, las celdas de Autoinspección dicen «No» con «solo grillas y sus campos».
+- **8 · Borrador sin tocar:**
+  - En formcolumnas: «Sin errores ni avisos», 0 cambios.
+  - En el borrador v5 del prototipo, después de «Guardar»: solo sus 2 avisos de siempre («Campo quitado») y «Kit de carretera»; ninguna fila «Lo llena», «Se pide» ni «No aplica».
+- **9 · Campo nuevo:** by = { P: Inspector, V: Inspector, A: Back-office, D: Back-office }; Autoinspección «No» fijo.
+- **10 · Formularios sin captura:**
+  - Equipo y maquinaria (formem), con solo Presencial, abre la sección con su fila.
+  - Ramos Generales (formrg y formmodulos) sigue igual, sin errores.
+- **11 · Entrega:** sin `sirius-conexion.js`; `node --check` pasa en `sirius-en-campo.js` y `datos-escenas.js`.
+- **Aviso de la revisión:** «Placa» con campo.A = clave da «Se pide al cliente, pero…», y by.A cambiado sin captura da «Lo llena en Autoinspección: Cliente → Back-office».
+- **Regresión contra la versión 546 (texto de pantalla):**
+  - Iguales: formpub, formmodulos, formrg, formem, form, formpubcond y versionesplantilla.
+  - Con diferencias esperadas: formencampo y formencampopanel (la tabla nueva); formvisfilas y formtextolargo (el panel nuevo); formpubgrilla (el aviso dice «se pide como clave en: …»).
+  - Sin errores en la consola.
+
+### Diferencias y pendientes
+
+- **Panel angosto:** el panel del campo es angosto, así que cada modalidad va en un bloque (nombre y debajo sus dos controles) en lugar de la tabla de tres columnas de la maqueta 1. Las preguntas, los valores y los textos son los mismos.
+- **Vista tabla:** es por sección, como hoy; por eso no lleva la columna «Sección» de la maqueta 2, y tampoco las columnas Tipo y Obligatorio. El tipo va bajo el nombre del campo.
+- **Volver de «No aplica»:** la captura de esa modalidad queda en No; hay que volver a elegirla.
+- **Resumen de Presencial:** los 4 campos que antes eran «Criterio del app» quedan en No, por eso el resumen ya no los cuenta.
+- **Escena formcolumnas:** la vigente (v4) también trae «Observaciones sobre Extras», como la v25 de David, para que la revisión al publicar muestre solo lo que se cambie.
+- **No probado:** la base real (SQL 152), lector de pantalla y navegadores distintos de Chromium.
+
+### Escenas
+
+formcolumnas (nueva) y formencampo (actualizada); como regresión, las listadas en Verificación.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 06/12/2026 10:53 · fin 06/12/2026 11:12 · 20 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO FM-6 · Formularios: revisión de la versión antes de publicar (errores bloquean, avisos se confirman, resumen de cambios)
 
 Publiqué la versión 546 de SIRIUS. Los archivos subieron en la 545 y esta versión cierra el registro con el tiempo de la etapa.
