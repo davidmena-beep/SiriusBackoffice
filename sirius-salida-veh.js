@@ -1,4 +1,5 @@
 // SIRIUS · Armado de la salida en PDF de Vehículos (etapa SV · DEC-117 y DEC-118, provisionales; P-1f · DEC-273: decisión completa, extras de la app y trazabilidad).
+// FM-5 (05/12/2026): «Mostrar si … tiene filas» (SiriusVis, op 'conFilas') se evalúa con las filas de la grilla del contexto (SiriusCxInforme.valoresVis): sin filas, el campo no sale.
 // PE-2b · DEC-310: Equipo y maquinaria con la conexión (equiposCx y contextoEqCx): el mismo armado que Vehículos con el informe y las evidencias del caso.
 // AV-1b (02/12/2026): con una versión que define veh_averias o em_averias con colsT (SQL 135), las averías se leen por su definición (SiriusCxInforme.averiasDef): ctx.aveN
 //   para el PDF (Pieza o zona, Ubicación, Tipo de daño, Profundidad, Gravedad, Superficie y Preexistente) y las «Descartado» no se imprimen. Las versiones anteriores, como antes.
@@ -355,7 +356,7 @@
     const T = ctx.T || {}, campos = T.campos || {}, def = {}; Object.keys(campos).forEach(s => (campos[s] || []).forEach(f => { def[f.k] = Object.assign({ sec: s }, f); }));
     const esInf = id === 'informe', val = ctx.val, R = ctx.res, POL = S.polaridad || {};
     const lab = (k) => (def[k] || {}).l || k;
-    const visible = (k) => { const f = def[k]; if (!f || !f.vis) return true; return window.SiriusVis.cumple(f.vis, val); /* T-2c · DEC-328 */ };
+    const visible = (k) => { const f = def[k]; if (!f || !f.vis) return true; const MXv = window.SiriusCxInforme; return window.SiriusVis.cumple(f.vis, MXv && MXv.valoresVis ? MXv.valoresVis(ctx, val) : val); /* T-2c · DEC-328 · FM-5: «… tiene filas» con las filas de la grilla del contexto */ };
     const txt = (k) => { const t = fmt(k, val[k]); return t == null ? null : k === 'veh_kilometraje' || k === 'veh_kilometraje_anual' ? t + ' km' : /^veh_valor_/.test(k) && typeof val[k] === 'number' ? usd(val[k]) : t; };
     const polCell = (k, t) => { if (t === 'No aplica') return COL.gris; const F = POL.favorable || {}, D = POL.desfavorable || {}, m = (o) => Object.keys(o).find(p => p === k || (p.endsWith('*') && k.indexOf(p.slice(0, -1)) === 0)); const f = m(F), x = m(D); if (f && F[f] === t) return COL.fav; if (x && D[x] === t) return COL.des; return {}; };
     const origen = (k) => { const m = ctx.meta[k]; return esInf && m && m.doc ? 'Extraído de ' + m.doc + (m.conf != null ? ' · ' + m.conf + ' %' : '') : ''; };

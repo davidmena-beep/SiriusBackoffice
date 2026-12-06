@@ -10,6 +10,7 @@
 // Al guardar o publicar un formulario que use «En campo», todos sus campos llevan campo (null en las modalidades sin valor): si ningún campo la trae,
 // la base conserva la de la versión anterior (SQL 143). Este módulo tiene las reglas, el valor inicial de los datos del prototipo, el resumen por modalidad
 // y los dos controles de Formularios (la tabla de la sección y el selector del panel del campo). Lo usan Formularios.dc.html y sus pruebas.
+// v1.1 · FM-5 (05/12/2026): la tabla muestra bajo el nombre el «Mostrar si» del campo (SiriusVis.corto: «Se muestra si Extras tiene filas») y, si es obligatorio, «si se muestra».
 (function () {
   'use strict';
   const W = window; if (W.SiriusEnCampo && W.SiriusEnCampo.__v) return;
@@ -66,6 +67,9 @@
   const thSt = { padding: '8px', textAlign: 'left', fontWeight: 700, color: 'var(--text-strong)', fontSize: 13, whiteSpace: 'nowrap', verticalAlign: 'bottom' };
   // Tabla de los campos de la sección: Campo · Tipo · Obligatorio · En campo (un selector por modalidad que use el formulario).
   function Tabla(p) { const mods = (p.mods || []).filter((k) => MODS.some((m) => m[0] === k)), L = p.campos || [];
+    /* FM-5: «Se muestra si Extras tiene filas» (o «… es A o B») bajo el nombre; «Obligatorio» y «En campo · Clave» solo valen cuando se muestra */
+    const etq = (k) => { const f = (p.todos || []).concat(L).find((y) => clave(y) === k); return (f && (f.label || f.l)) || k; };
+    const visTxt = (x) => !x || !x.vis || !x.vis.k ? '' : W.SiriusVis && W.SiriusVis.corto ? W.SiriusVis.corto(x.vis, etq(x.vis.k)) : 'Se muestra si ' + etq(x.vis.k) + (x.vis.op === 'conFilas' ? ' tiene filas' : '');
     const req = (x) => { const r = x.req || {}; const s = ['P', 'V', 'A', 'D'].filter((k) => r[k]); return s.length ? s.join('·') : 'No'; };
     const cab = h('tr', { style: { background: 'var(--table-row-hover)' } },
       h('th', { scope: 'col', style: thSt }, 'Campo'), h('th', { scope: 'col', style: Object.assign({}, thSt, { width: 84 }) }, 'Tipo'), h('th', { scope: 'col', style: Object.assign({}, thSt, { width: 88 }) }, 'Obligatorio'),
@@ -74,9 +78,9 @@
     const filas = L.map((x) => { const on = p.sel === clave(x);
       const celdas = mods.map((k) => h('td', { key: k, style: { padding: '6px 8px', verticalAlign: 'top' } }, h(Selector, { campo: x, mod: k, ro: p.ro, roWhy: p.roWhy, onCambio: p.onCambio })));
       const nom = h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, h('span', { style: { fontWeight: 600, color: 'var(--text-strong)' } }, x.label || 'Sin etiqueta'),
-        h('code', { style: { fontFamily: 'ui-monospace,Menlo,Consolas,monospace', fontSize: 12, color: 'var(--text-muted)', overflowWrap: 'anywhere' } }, clave(x)));
+        h('code', { style: { fontFamily: 'ui-monospace,Menlo,Consolas,monospace', fontSize: 12, color: 'var(--text-muted)', overflowWrap: 'anywhere' } }, clave(x)), visTxt(x) ? h('span', { 'data-en-campo-vis': '', style: { fontSize: 12, lineHeight: 1.4, color: 'var(--color-brand)' } }, visTxt(x)) : null); /* FM-5: «Mostrar si» */
       return h('tr', { key: clave(x), 'data-en-campo-fila': clave(x), 'aria-selected': on ? 'true' : 'false', onClick: () => p.onAbrir && p.onAbrir(clave(x)), style: { background: on ? 'var(--color-brand-wash)' : '#FFFFFF', cursor: 'pointer', borderTop: '1px solid var(--border-subtle)' } },
-        h('td', { style: { padding: '8px', verticalAlign: 'top' } }, nom), h('td', { style: { padding: '8px', verticalAlign: 'top' } }, tipo(x)), h('td', { style: { padding: '8px', verticalAlign: 'top', whiteSpace: 'nowrap' } }, req(x)), celdas); });
+        h('td', { style: { padding: '8px', verticalAlign: 'top' } }, nom), h('td', { style: { padding: '8px', verticalAlign: 'top' } }, tipo(x)), h('td', { style: { padding: '8px', verticalAlign: 'top', whiteSpace: 'nowrap' } }, req(x), x.vis && req(x) !== 'No' ? h('span', { style: { display: 'block', fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'normal' } }, 'si se muestra') : null), celdas); });
     const tabla = h('table', { style: { width: '100%', minWidth: 250 + mods.length * 124, borderCollapse: 'collapse', fontSize: 14, color: 'var(--text-body)' } }, h('thead', null, cab), h('tbody', null, filas));
     return h('div', { 'data-en-campo-tabla': '', style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } },
       h(Resumen, { mods, todos: p.todos }),

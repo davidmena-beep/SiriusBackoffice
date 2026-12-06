@@ -1,4 +1,5 @@
 // SIRIUS · Renderizador de documentos PDF desde el modelo común (etapa DP1 · DEC-125 y DEC-126).
+// FM-5 (05/12/2026): un campo con «Mostrar si … tiene filas» (op 'conFilas') sale solo si la grilla tiene filas que cuentan (SiriusCxInforme.valoresVis con las filas del contexto).
 // AV-2 (04/12/2026 · SQL 140): toda fecha y hora del PDF (generado el, fecha y hora de inspección y de carga, firmas, historial y el reloj de la base) se muestra en hora de Ecuador
 //   (America/Guayaquil): horaEc(texto) convierte un texto ISO con su zona («Z» o «-05:00») antes de dar formato (la base guarda en UTC); un texto sin zona es la hora tal cual, como antes.
 //   SiriusDocumentosPdf.fechaHoraEc(texto) la expone para las pantallas que usen la misma regla.
@@ -141,7 +142,7 @@
   function campo(d, spec, modo) {
     const md = String(modo || 'conValor'); if (md === 'nunca') return null;
     const s = String(spec), k = (/^(veh_\w+)/.exec(s) || [])[1], val = d.val; let l = '', v = null;
-    if (k && d.def && d.def[k] && d.def[k].vis && window.SiriusVis && !window.SiriusVis.cumple(d.def[k].vis, val)) return null; /* T-2c · DEC-328: «Mostrar si» (texto o lista), la misma regla del informe */
+    if (k && d.def && d.def[k] && d.def[k].vis && window.SiriusVis && !window.SiriusVis.cumple(d.def[k].vis, window.SiriusCxInforme && window.SiriusCxInforme.valoresVis ? window.SiriusCxInforme.valoresVis(d, val) : val)) return null; /* T-2c · DEC-328: «Mostrar si» (texto o lista), la misma regla del informe · FM-5: «… tiene filas» con las filas de la grilla */
     if (k === 'veh_kilometraje' && /km por año/.test(s)) { l = 'Kilometraje'; const t = txt(d, k); v = t == null ? null : t + (val.veh_kilometraje_anual != null ? ' · ' + miles(val.veh_kilometraje_anual) + ' km/año' : ''); /* P-1c3: sin «— km/año» */ }
     else if (k === 'veh_persona_atiende') { l = 'Atendió'; const t = txt(d, k); v = t == null ? null : t + (val.veh_relacion_asegurado ? ' · ' + lc1(val.veh_relacion_asegurado) : ''); }
     else if (k) { l = LBL[k] || lab(d, k); v = txt(d, k); }

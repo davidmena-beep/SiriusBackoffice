@@ -4,6 +4,62 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO FM-5 · Formularios: «Mostrar si» con la condición «la grilla tiene filas» (campos que dependen de una grilla)
+
+Publiqué la versión 540 de SIRIUS. Los archivos subieron en la 539 y esta versión cierra el registro con el tiempo de la etapa.
+
+La base (SQL 148), la app V7f.5 y la autoinspección V26.6 ya evalúan op 'conFilas'; no se tocaron. Tampoco las apps, `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`.
+
+### Mapa de impacto
+
+- **`sirius-vis.js` (v1.1):**
+  - `cumple` con op 'conFilas' (sin v): se cumple si la grilla tiene al menos una fila que cuenta.
+  - En Extras e Implementos cuentan las filas con «Lo tiene» = Sí y las agregadas (que no vienen de la solicitud) con algún dato. «No lo tiene» no cuenta. En averías y otras grillas cuenta cualquier fila.
+  - `corto(vis, etiqueta)` → «Se muestra si Extras tiene filas». `texto` → «Solo se muestra y es obligatorio si «Extras» tiene al menos una fila.».
+- **`Formularios.dc.html`:**
+  - «Mostrar si» del panel del campo (y del editor de módulos) ofrece las grillas como «Extras (grilla)». Con una grilla se ve «tiene al menos una fila» y se guarda vis = { k, op: 'conFilas' }, sin v.
+  - La tarjeta del campo dice «Se muestra si Extras tiene filas».
+  - La vista previa trae un extra de la solicitud.
+  - Escenas `visfilas` y `visfilastabla`.
+- **`sirius-en-campo.js` (v1.1):** la vista Tabla muestra «Se muestra si Extras tiene filas» bajo el nombre y «si se muestra» bajo el obligatorio.
+- **`SIRIUS Back-office.dc.html`:** en las secciones de grilla (Extras, Averías, Neumáticos, Verificaciones externas), los campos que no son la grilla van debajo de ella y cuentan en el estado de la sección y en los pendientes. Antes esas secciones solo mostraban la grilla.
+- **`sirius-cx-informe.js` (v1.7), `sirius-salida-veh.js` y `sirius-documentos-pdf.js`:** la vista previa y el PDF evalúan «… tiene filas» con las filas de la grilla del contexto (`valoresVis`). Sin filas que cuenten, el campo no sale.
+- **`motor-calificacion.js`:** `campoOculto` con 'conFilas' (sin filas, oculto).
+- **`datos-cx-visfilas.js` (nuevo), `datos-escenas.js` y Back-office:** Vehículos livianos 16 simulada con «Observaciones sobre Extras» (obligatorio P·V·A) y las escenas `formvisfilas`, `formvisfilastabla`, `visfilaspres`, `visfilasauto` y `visfilassin`.
+
+### Verificación
+
+- **1 · Formularios (formvisfilas):** en «Mostrar si», Extras sale como «Extras (grilla)» y al elegirla dice «tiene al menos una fila», sin selector de valor. La ayuda dice «Solo se muestra y es obligatorio si «Extras» tiene al menos una fila.». La tarjeta y la tabla (formvisfilastabla) dicen «Se muestra si Extras tiene filas». Al cambiar a Blindaje vuelve el selector «= Sí»; al volver a Extras, «tiene al menos una fila».
+- **2 · Presencial con extra «Lo tiene» (visfilaspres):** Informe › Extras muestra «Observaciones sobre Extras» con asterisco y «Obligatorio pendiente». La sección dice «Por completar · 1 obligatorio vacío» y la barra pasa a 28 pendientes y 71 campos aplicables.
+- **3 · Marcar el extra «No lo tiene» (apagar «Suma»):** el campo desaparece al instante, Extras queda «Completa» y la barra baja a 27 pendientes y 70 campos.
+- **4 · Sin extras (visfilassin):** el campo no aparece y no cuenta (27 pendientes, 70 campos). Con ?fobs=1 el valor guardado sigue en los valores del informe, pero no se muestra, no cuenta y no se imprime.
+- **5 · Autoinspección con extras declarados (visfilasauto):** con Aros «Lo tengo», Neblineros «No lo tengo» y Barras de techo agregado, el campo aparece y es obligatorio (req A), con 11 pendientes en lugar de 10.
+- **6 · Vista previa y PDF (?fobs=1):** «Observaciones sobre Extras» sale en el informe y en el resumen con extras (visfilaspres, visfilasauto); sin extras (visfilassin) no sale.
+- **Regresión contra la versión 538:**
+  - Texto de pantalla idéntico en cxinfextras, cxextrasfotos, cxinfaverias, modocompletar, mostrarsilista, formencampo, formencampopanel, informeversion, averiasfotos, firmaatiende, infcompletarcaso, form, formmodulos, formrg, formkm, formem, calcxcalif, emcalif y danoscalif.
+  - Diferencia esperada: en formmostrarsilista y formpci, la lista «Mostrar si» ahora incluye las grillas.
+  - PDF idéntico en cxinfextras, cxinfaverias, pdffirma, mostrarsilista (Motocicleta, ejes 2) e informeversion.
+- **Sintaxis:** `node --check` pasa en los `.js` tocados. Sin errores nuevos en la consola.
+
+### Diferencias y pendientes
+
+- **Filas sin responder:** una fila de la solicitud sin «Lo tiene» todavía no cuenta; una agregada en el Back-office cuenta cuando tiene algún dato.
+- **Ubicación en el PDF:** el campo nuevo sale en un bloque «Extras» propio, debajo de la tabla de extras, como los campos nuevos de una versión (IN-2).
+- **Contadores:** la pestaña «Informe · N pendientes» sigue mostrando uno menos que la barra, como antes, porque la barra cuenta también la decisión. Los dos suben o bajan igual con el campo.
+- **En campo · Clave:** la app ya lo aplica solo cuando el campo se muestra. En Formularios el selector «En campo» no cambia.
+- **Resumen de calificación del 50007:** usa su lista fija de campos y no incluye este campo.
+- **No probado:** lector de pantalla y navegadores distintos de Chromium.
+
+### Escenas
+
+formvisfilas, formvisfilastabla, visfilaspres, visfilasauto y visfilassin (nuevas, con ?fobs=1 en las tres del informe) y, como regresión, las listadas en Verificación.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 05/12/2026 20:26 · fin 05/12/2026 20:58 · 33 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO CO-2 · Coordinar visita: fases Contacto y Lugar compactas, el mapa conserva el zoom y Virtual guiada solo con inspectores habilitados
 
 Publiqué la versión 538 de SIRIUS. Los archivos subieron en la 537 y esta versión cierra el registro con el tiempo de la etapa.
