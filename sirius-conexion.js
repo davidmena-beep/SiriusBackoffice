@@ -1,4 +1,5 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 06/12/2026 · CX-7: formularioValidar(version, anterior?, formulario?) → la revisión de la base (SQL 151) para el botón Publicar de Formularios (ENVÍO FM-6).
 // 05/12/2026 · CX-6: eventos[caso][i].enlace = { url, tipo, estado ('Vigente'|'Abierto'|…|'Reemplazado'|'Vencido'|'Completado'), vigente, vence, canales, visita, reenvio, original }
 //   en «Envió el enlace al cliente», «Reenvió el enlace al cliente» y otros eventos de enlace (para copiar el enlace desde el historial).
 // 02/12/2026 · CX-3 (DEC-337): si la base se pasa del tiempo al guardar, el mensaje lo dice claro (antes, el JSON del error 57014).
@@ -485,6 +486,10 @@
     honorariosConfig: function () { return rpc('honorarios_configuracion', {}).then(function (r) { return r || { ok: false, mensaje: 'Sin respuesta de la base' }; }); },
     honorarioProbar: function (caso, riesgo, servicio, borrador) { return rpc('honorario_probar', { p_caso: String(caso || ''), p_riesgo: riesgo || null, p_servicio: servicio || 'inspeccion', p_borrador: borrador || null })
       .then(function (r) { return r || { aplica: false, motivo: 'Sin respuesta de la base' }; }); },
+    // CX-7 · SQL 151 · ENVÍO FM-6: revisión de una versión de Formularios antes de publicarla → { ok, errores, avisos, cambios, version, anterior, filas[{ e, a, c, d }], mensaje }
+    formularioValidar: function (version, anterior, formulario) { return rpc('formulario_validar', { p_version: version || null, p_anterior: anterior || null, p_formulario: formulario || null })
+      .then(function (r) { return r || { ok: false, mensaje: 'Sin respuesta de la base' }; })
+      .catch(function (e) { return { ok: false, mensaje: 'No se pudo revisar en la base: ' + String((e && e.message) || e).slice(0, 200) }; }); },
     honorariosImpacto: function (borrador, desde) { return rpc('honorarios_impacto', { p_borrador: borrador, p_desde: desde || null }).then(function (r) { return r || { ok: false, mensaje: 'Sin respuesta de la base' }; }); },
     honorariosPublicar: function (borrador, motivo, desde) { return rpc('honorarios_publicar', { p_borrador: borrador, p_motivo: motivo || '', p_desde: desde || null }).then(function (r) { return r || { ok: false, mensaje: 'Sin respuesta de la base' }; }); },
     documentoRegistrar: function (datos) { return rpc('documento_registrar', { p_datos: datos || {} }).then(function (r) { return r || { ok: false, mensaje: 'Sin respuesta de la base' }; })   // P-1b · SQL 81
