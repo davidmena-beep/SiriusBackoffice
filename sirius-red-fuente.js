@@ -34,6 +34,8 @@
   R.capacidad = (n) => { const c = op(n).capacidadDia; return c == null || c === '' ? null : Number(c); };
   R.modalidades = (n) => (op(n).modalidades || []).slice();   // vacía = todas
   R.ramos = (n) => (op(n).ramos || []).slice();               // vacía = todos
+  // CO-2: ¿habilitado para una modalidad? Debe estar en la Red y su operación incluirla (vacía = todas). Sin Red cargada, null (quien llama decide).
+  R.habilitado = (n, mod) => { if (!R.inspectores().length) return null; if (!R.inspector(n)) return false; const m = R.modalidades(n); return !m.length || m.indexOf(mod) >= 0; };
   R.recibe = (n) => { const r = op(n).recibeOfertas; return r === 'red' || r === 'coord' || r === 'no' ? r : 'coord'; };
   // ---------- Cobertura (R-5b · DEC-266): las filas de la Red, y solo ellas ----------
   const arr = (x) => (Array.isArray(x) ? x : null), cx = () => { const X = W.SIRIUS_CONEXION; return X && X.activo === true ? X : null; };

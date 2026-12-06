@@ -48,6 +48,8 @@
     coordautoinsp: [true, () => Object.assign({ fase: 'enlace', mod: 'Autoinspección', riesgos: ['PRB1212', 'PR121A'] }, qp('fenviar') === '1' ? { enviar: 'principal' } : {})],
     enlacecanales: [true, () => Object.assign({ fase: 'enlace', mod: 'Autoinspección', riesgos: ['PRB1212', 'PR121A'], canales: ['WhatsApp', 'SMS', 'Correo'] }, qp('fenviar') === '1' ? { enviar: 'principal' } : {})], // S-1b: los tres canales elegidos y la vista previa por canal (?fenviar=1 envía)
     coordvirtual: [true, () => ({ fase: 'horario', mod: 'Virtual guiada', riesgos: ['PRB1212'], diaVista: 3 })],
+    // CO-2: co2virtual — Virtual guiada solo con los inspectores de la Red habilitados para esa modalidad: Diana Cárdenas y Luis Andrade solo hacen Presencial (?fvirt=0: nadie habilitado).
+    co2virtual: [true, () => ({ fase: 'horario', mod: 'Virtual guiada', riesgos: ['PRB1212'], diaVista: 3 }), { virt: true }],
     coordcontacto: [true, () => ({ fase: 'contacto', riesgos: ['PRB1212', 'PR121A'], llamarHace: 95, contacto: { llamar: true, nota: 'Puede el lunes desde las 10:00 en la oficina de la Av. Mariscal Sucre; preguntar por Fernanda en recepción.', resultado: 'Contestó', historial: qp('fhist') === '1' } })],
     coordotronumero: [true, () => (qp('fnum') === '9' ? { fase: 'contacto', riesgos: ['PRB1212', 'PR121A'], dest: CHOFER('099123456'), contacto: { numT: true } }
       : { fase: 'contacto', riesgos: ['PRB1212', 'PR121A'], dest: CHOFER(), llamarHace: 22, contacto: { llamar: true, nota: 'Timbró hasta el final; el chofer maneja la camioneta en las mañanas.', resultado: 'No contestó' } })],
@@ -197,7 +199,8 @@
     const cfg = e[1](); if (cfg.ofertaIns) cfg.ofertaIns = cfg.ofertaIns.slice();
     const X = { usuario: U, casos: casos, detalles: {}, eventos: {}, evidencias: {}, controles: {}, informes: {}, calificaciones: {}, inspectores: JSON.parse(JSON.stringify(INSPECTORES)),
       coordEscena: { inspector: '', motivo: '', rechazar: '', dir: '', hIni: '00:00', hFin: '00:45', lugar: {}, fases: cfg } };
-    if (window.SiriusRedFuente) X.red = window.SiriusRedFuente.conJornadas(DISP); // R-5a · DEC-266: la jornada de estas escenas va en la Red de la escena (antes coordEscena.disponibilidad)
+    if (window.SiriusRedFuente) X.red = window.SiriusRedFuente.conJornadas(DISP);
+    if (e[2] && e[2].virt && X.red) X.red.inspectores.forEach((i) => { if (qp('fvirt') === '0' || ['Diana Cárdenas', 'Luis Andrade'].indexOf(i.nombre) >= 0) i.operacion = Object.assign({}, i.operacion || {}, { modalidades: ['Presencial'] }); }); // CO-2 // R-5a · DEC-266: la jornada de estas escenas va en la Red de la escena (antes coordEscena.disponibilidad)
     casos.forEach((k) => { X.eventos[k.id] = [{ hora: '2026-10-13T09:02', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión', actor: 'BPM de Emisión', rol: 'Sistema' }]; X.evidencias[k.id] = []; X.controles[k.id] = []; X.informes[k.id] = []; X.calificaciones[k.id] = []; });
     // G-2c3: historial del caso 50012 con la asignación, los intentos y la visita V1 (filtros Contacto, Visitas y Estado del cajón «Historial del caso»).
     X.eventos['50012'] = [{ hora: '2026-10-15T16:40', accion: 'Intento de contacto', detalle: 'Llamada · Buzón de voz · a Fernanda Prueba (contacto para la coordinación) · 0990000012 · 0:48 · «Dejé mensaje de voz»', actor: U.nombre, rol: U.rol },

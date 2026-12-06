@@ -4,6 +4,69 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO CO-2 · Coordinar visita: fases Contacto y Lugar compactas, el mapa conserva el zoom y Virtual guiada solo con inspectores habilitados
+
+Publiqué la versión 538 de SIRIUS. Los archivos subieron en la 537 y esta versión cierra el registro con el tiempo de la etapa.
+
+No cambian las acciones de la base. No se tocaron las apps, `_ds`, `sirius-conexion.js` (70 bytes, no se incluye) ni `datos-motores-ia.js`.
+
+**Pendiente (pedido de David):** la selección de inspector se rediseñará al final del proyecto. En esta etapa, Inspector y horario mantiene la pantalla actual.
+
+### Mapa de impacto
+
+- **`sirius-coordinar.js`:**
+  - **Fase Contacto:**
+    - Una sola fila editable con «Llamar a», Nombre, Celular (WhatsApp) y «Llamar · L» (o «Colgar · mm:ss»). Para «Otro número» se agrega la relación; para el contacto de coordinación, el correo y los campos propios. Ya no están la tarjeta del contacto ni «Editar contacto».
+    - El error del celular sale debajo de la fila.
+    - La nota del intento y los 6 resultados van en una fila, con su tecla y nombres cortos.
+    - Columna derecha de 380 px: los últimos 3 intentos, con «Ver todo en el historial ›» (filtro Contacto), y el autoagendamiento compacto (canales con su destinatario, aviso sin canal, «Ver mensaje ▾» y «Enviar enlace»).
+    - Sin «Historial del caso» en la columna derecha.
+  - **Fase Lugar:**
+    - Provincia y Ciudad o cantón arriba. Al cambiarlas, el mapa se centra en esa ciudad y se vuelve a buscar la dirección escrita, solo en esa ciudad y sin el nombre de la anterior.
+    - Debajo de la búsqueda, «Dirección de la solicitud» y «Usar el punto del mapa» (pone el punto en el centro del mapa).
+    - La zona va en una tarjeta con «Cambiar zona». Referencia y Observaciones en una fila.
+    - «Contacto en sitio» siempre a la vista, con «Es el mismo contacto de la coordinación».
+    - El mapa muestra el zoom y conserva la vista al marcar o mover el punto. Se centra solo al buscar, usar la solicitud o cambiar de ciudad, con el mayor entre el zoom actual y 13.
+  - **Virtual guiada:** solo los inspectores habilitados de la Red, con «Inspectores habilitados para Virtual guiada (N)» o el aviso cuando no hay ninguno.
+- **`sirius-lugar.js`:** al centrar, el mapa nunca se aleja.
+- **`sirius-red-fuente.js`:** `habilitado(n, modalidad)`.
+- **`datos-cx-fases.js`, `datos-escenas.js` y `SIRIUS Back-office.dc.html`:** escena `co2virtual`.
+
+### Verificación
+
+- **1 · Contacto (coordfases):** Contacto y Llamar en una fila y los 6 resultados en una sola fila. La columna derecha mide 380 px, sin «Historial del caso»; el historial sigue en la cabecera.
+- **2 · Celular inválido (099123):** debajo de la fila sale «Ingresa un celular de 10 dígitos que empiece con 09. Se guarda en el contacto del caso.» y «Llamar · L» queda deshabilitado.
+- **3 · Cambiar la ciudad:** Provincia y ciudad están arriba.
+  - Quito → Guayas › Guayaquil: el mapa se centra en Guayaquil (-2,19, -79,90).
+  - Quito → Rumiñahui: la dirección escrita se busca en Rumiñahui; como no está, sale «No se pudo ubicar la dirección».
+- **4 · Zoom 17 y clic en el mapa:** el punto se mueve (la zona pasa de 2,1 a 2 km) y el zoom y el centro siguen iguales.
+- **5 · Buscar una dirección:** el mapa se centra en la nueva (-0,1765, -78,4845) y queda en zoom 17, sin alejarse.
+- **6 · Virtual guiada (co2virtual):** «Inspectores habilitados para Virtual guiada (4)», sin Diana Cárdenas ni Luis Andrade; la oferta dice «4 de 4 marcados · Enviar oferta a 4». Con ?fvirt=0 sale el aviso de que no hay habilitados.
+- **7 · Presencial › Inspector y horario:** coordfechahora y coordoferta dan idénticos a la versión 536.
+- **Regresión contra la versión 536 (texto de pantalla):**
+  - Idénticas: lugarbuscar, cxlugar, coordfechahora, coordoferta, coordautoinsp y enlacecanales.
+  - Con diferencias esperadas: en coordfases, coordcontacto, coordotronumero, coordenlaceauto, coordcancelar, coordeditarcontacto, cxcoordcontacto y coordagrupar cambia la disposición de Contacto; en coordfases?ffase=lugar, lugarmapa y coordlugarotraciudad, la de Lugar; en coordvirtual, solo el título.
+- **Sintaxis:** `node --check` pasa en los 5 `.js` tocados. Sin errores nuevos en la consola (en el entorno de prueba no cargan las teselas del mapa).
+
+### Diferencias y pendientes
+
+- **Ciudades sin centro:** `SIRIUS_GEOGRAFIA` trae centro solo para 12 ciudades. Para las demás, el mapa busca la ciudad por su nombre y, si no la encuentra, usa el centro de otra ciudad de la provincia. Con Rumiñahui terminó en el centro de Quito.
+- **«Usar el punto del mapa»:** pone el punto en el centro de lo que se ve en el mapa.
+- **Contacto en sitio:** con «Es el mismo contacto de la coordinación», el nombre y el celular se copian una vez y los campos quedan bloqueados; si después cambia el contacto de la coordinación, no se actualizan solos.
+- **Habilitados para Virtual guiada:** un inspector está habilitado si está en la Red y su operación incluye «Virtual guiada»; si la lista de modalidades está vacía, cuenta como todas (DEC-262). Si no hay Red cargada, no se filtra.
+- **Correo del contacto:** queda en una segunda línea debajo de la fila, porque lo usa el enlace por correo.
+- **No probado:** lector de pantalla, pantalla táctil real y navegadores distintos de Chromium.
+
+### Escenas
+
+co2virtual (nueva) y, como regresión, coordfases (también con ffase=lugar), coordcontacto, coordotronumero, coordenlaceauto, coordcancelar, coordeditarcontacto, cxcoordcontacto, lugarbuscar, lugarmapa, cxlugar, coordlugarotraciudad, coordfechahora, coordoferta, coordvirtual, coordautoinsp, enlacecanales y coordagrupar.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 05/12/2026 17:53 · fin 05/12/2026 18:07 · 15 min
+
+---
+
 ## 18/10/2026 · 20:50 — ENVÍO RC-1 · DEC-353: reglas de completado con «Tipo de inspector» y los destinos «Su agencia» y «El mismo inspector»; quién completa según la base
 
 Publiqué la versión 536 de SIRIUS. Los archivos subieron en la 535 y esta versión cierra el registro con el tiempo de la etapa.
