@@ -63,7 +63,7 @@
     const ordenA = steps.map((s) => s.id), VD = (window.SIRIUS_PRESENCIAL || {}).video360; if (VD && (VD.formularios || []).indexOf('f5') >= 0 && !steps.some((q) => q.id === VD.id)) { const pv = Object.assign({}, VD); delete pv.formularios; steps.push(JSON.parse(JSON.stringify(pv))); } /* VD-1 · SQL 141: el paso «Video 360°» (fuera del recorrido ordenA) */
     return { n: VER, estado: 'Vigente', desde: '2026-11-20', vigenteDesde: '2026-11-20', by: 'Andrea Salazar', motivo: 'Autoinspección de equipos', secs, steps, ordenA }; };
   const baseF = A.formularios;
-  A.formularios = function (E) { const r = baseF(E); if (!r || !ESC[esc0()]) return r; const T = tplEM(); if (!T) return r;
+  A.formularios = function (E) { const r = baseF(E); if (!r || !(ESC[esc0()] || (esc0() === 'valoresreglas' && /[?&]fvista=equipo\b/.test(location.search)) /* VR-1: la vista de equipo de la escena valoresreglas */)) return r; const T = tplEM(); if (!T) return r;
     r.formularios.push({ id: 'f5', name: 'Equipo y maquinaria', tipo: 'Ramos Generales', alcance: 'Equipo y maquinaria', tipoObjeto: 'Equipo móvil', versions: [version(T)] }); r.vigentes.f5 = VER; return r; };
   const svg = (t, c) => 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="' + c + '"/><text x="200" y="158" text-anchor="middle" font-family="Arial" font-size="22" fill="#fff">' + t + '</text></svg>');
   const R = (valor, org, conf) => Object.assign({ valor: valor, org: org }, conf ? { conf: conf } : {});

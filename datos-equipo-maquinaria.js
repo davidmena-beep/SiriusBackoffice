@@ -5,8 +5,10 @@
 // Decisiones: DEC-141 (grupos y composiciones), DEC-142 (VRN), DEC-143 (formulario, hallazgos y niveles).
 // v1.4 (etapa AS-1 · DEC-315 · 28/11/2026): calificacion.limiteDeterminacion (150.000) y determinacionCompletado (DEC-215: quien completa siendo interno con facultad
 // determina como asegurable o no asegurable; el inspector en campo sigue sin determinar, DEC-143). La sección «Asegurabilidad» lleva los campos de la base (SQL 114).
+// v1.5 (etapa VR-1 · DEC-324 · 06/12/2026): calificacion.limiteValor = 'cascoExtras': el límite de determinación compara la suma asegurada con los implementos
+//   (riesgo.datos.valorImplementos; SiriusValorRegla, como riesgo_valor_regla en la base). 'casco' compara solo el equipo. Sin pantalla: queda en este archivo.
 window.SIRIUS_EQUIPOS = {
-  version: '1.4', vigencia: 'Provisional',
+  version: '1.5', vigencia: 'Provisional',
 
   // ---------- Grupos de ramo y composiciones (DEC-141) ----------
   // Van a Catálogos maestros › Grupos de ramo (editable: agregar, editar, inactivar). Un ramo tiene grupo + tipo de objeto
@@ -125,7 +127,7 @@ window.SIRIUS_EQUIPOS = {
     derivacion: ['Manual: el nivel 1 marca «Requerir evaluación de suscripción»', 'Obligatoria: suma asegurada de un equipo mayor a 150.000'],
     determinacionInspector: false, modelo: 'Veredicto directo con reglas de envío',
     // AS-1 · DEC-315 · DEC-215: quien completa (interno con facultad) puede determinar si la suma asegurada no supera este límite; el inspector en campo no (DEC-143).
-    limiteDeterminacion: 150000, determinacionCompletado: true,
+    limiteDeterminacion: 150000, limiteValor: 'cascoExtras' /* VR-1 · DEC-324: 'casco' (solo el equipo) | 'cascoExtras' (equipo más implementos) */, determinacionCompletado: true,
     reglasEnvio: ['Suma asegurada mayor a 150.000 (va además a nivel 2)', 'Infraseguro mayor a 10 %', 'Sin matrícula o en trámite', 'Antigüedad mayor a 15 años', 'Horómetro inconsistente', 'Sin mantenimiento registrado'],
     seguimientosSugeridos: [
       { hallazgo: 'sinMatricula', tipo: 'Documento', texto: 'Matrícula actualizada del equipo' },

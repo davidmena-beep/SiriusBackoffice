@@ -251,7 +251,9 @@
   // Tope de suma asegurada efectivo: el del nivel más específico que lo define (cadena de excepciones de más a menos específica) o el global; sin ninguno, null (sin límite).
   SU.topeDe = function (cadena, Fv) { var def = function (e) { return !!e && e.tope != null && e.tope !== ''; }, src = (cadena || []).find(def);
     var lbl = function (e) { return e.level === 'tipo' ? 'del tipo de inspector ' + e.name.toLowerCase() : e.level === 'agencia' ? 'de la agencia ' + e.name : 'del inspector ' + e.name; };
-    return src ? { tope: Number(src.tope), desde: 'Viene ' + lbl(src) } : def(Fv) ? { tope: Number(Fv.tope), desde: 'Viene del valor global' } : { tope: null, desde: '' }; };
+    var VR = window.SiriusValorRegla, md = function (m) { return m === 'casco' ? 'casco' : 'cascoExtras'; }, val = md(src && src.topeValor ? src.topeValor : Fv && Fv.topeValor ? Fv.topeValor : 'cascoExtras'), vtx = VR ? VR.corto(val, 'Vehículos') : (val === 'casco' ? 'solo casco' : 'casco más extras');
+    /* VR-1 · DEC-324: el nivel que define el tope define qué compara (topeValor); si no lo dice, el valor global; si no, «Casco más extras» (como facultad_efectiva en la base) */
+    return src ? { tope: Number(src.tope), desde: 'Viene ' + lbl(src), valor: val, valorTxt: vtx } : def(Fv) ? { tope: Number(Fv.tope), desde: 'Viene del valor global', valor: val, valorTxt: vtx } : { tope: null, desde: '', valor: val, valorTxt: vtx }; };
   SU.fmtTope = function (n) { var C = window.SIRIUS_COMPANIA; return n == null ? 'Sin tope' : C && C.formatoMonto ? C.formatoMonto(Number(n), { decimales: Number(n) % 1 ? 2 : 0 }) : 'USD ' + n; };
   SU.facultadDe = function (nombre) {
     var E = window.SIRIUS_EJEMPLO; if (!E) return null; var ins = (E.inspectores || []).find(function (i) { return i.n === nombre; }), Fv = SU.facVeh(); if (!ins || !Fv) return null;
@@ -260,7 +262,7 @@
     var lbl = function (e) { return e.level === 'tipo' ? 'Tipo de inspector ' + e.name.toLowerCase() : e.level === 'agencia' ? 'Agencia ' + e.name : 'Inspector ' + e.name; };
     var fac = src ? src.fac : Fv.fac, mueOwn = own && own.mue !== '' && own.mue != null;
     var tp0 = SU.topeDe([own, ag, tp], Fv);
-    return { ambito: 'Vehículos', fac: fac, desde: own ? 'asignada al inspector' : src ? 'heredada de ' + lbl(src) : 'heredada del valor global', mue: fac === 'Sin facultad' ? 'No aplica' : (mueOwn ? own.mue : Fv.mue) + ' %' + (mueOwn ? ' · del inspector' : ' · global'), hasta: src && src.hasta ? src.hasta : '', tope: tp0.tope, topeDesde: tp0.desde };
+    return { ambito: 'Vehículos', fac: fac, desde: own ? 'asignada al inspector' : src ? 'heredada de ' + lbl(src) : 'heredada del valor global', mue: fac === 'Sin facultad' ? 'No aplica' : (mueOwn ? own.mue : Fv.mue) + ' %' + (mueOwn ? ' · del inspector' : ' · global'), hasta: src && src.hasta ? src.hasta : '', tope: tp0.tope, topeDesde: tp0.desde, topeValor: tp0.valor, topeValorTxt: tp0.valorTxt };
   };
   // ---------- Agencias ----------
   SU.agenciaDeInspector = function (nombreAg) { var M0 = window.SiriusMaestros, a0 = M0 ? M0.agencia(nombreAg) : null; if (a0 && SU.agencias().indexOf(a0) >= 0) return a0; /* DEC-214: por RUC, id, razón social o nombre comercial */ nombreAg = String(nombreAg || '').toLowerCase(); return SU.agencias().find(function (a) { var n = a.nombre.toLowerCase(); return n === nombreAg || n.indexOf(nombreAg) === 0; }) || null; };

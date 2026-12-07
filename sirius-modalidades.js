@@ -1,6 +1,7 @@
 // SIRIUS · Modalidades por plantilla, criterios de la autoinspección y catálogo de documentos del cliente (prototipo · etapa P-6e-1).
 // DEC-204 (reemplaza DEC-182): cada versión de plantilla guarda modalidades = { P, V, A, D } con al menos una activa; Coordinación ofrece solo las activas
 //   en la versión vigente del ramo. Apagar una modalidad no borra sus pasos: se puede seguir diseñando.
+// VR-1 · DEC-324: criteriosA.sumaValor ('casco' | 'cascoExtras'; sin valor, 'cascoExtras'): qué compara la suma máxima (SiriusValorRegla; selector «Compara» en «Cuándo se ofrece»).
 // DEC-206: criteriosA = { activo, sumaMax, anioMin, carrocerias, sucursales } en la versión; con «activo», la autoinspección se ofrece solo a los casos que
 //   cumplen todos los criterios definidos (los vacíos no se aplican). Sin activar, se ofrece en todos los casos del ramo.
 // DEC-203: catálogo global SIRIUS_DOCUMENTOS_CLIENTE (Formularios › Portal del cliente › Documentos), publicado con SiriusPublicar como su propia clave;
@@ -19,7 +20,10 @@
   const USOS = [['requerido', 'Requerido'], ['otro', 'Otro documento'], ['no', 'No se usa']];
   const num = (n) => String(Math.round(Number(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-  const sinC = () => ({ activo: false, sumaMax: null, anioMin: null, carrocerias: [], sucursales: [] });
+  const sinC = () => ({ activo: false, sumaMax: null, sumaValor: 'cascoExtras', anioMin: null, carrocerias: [], sucursales: [] }); // VR-1 · DEC-324: sumaValor 'casco' | 'cascoExtras' (sin valor, «Casco más extras»)
+  // VR-1 · DEC-324 y DEC-252: el valor que compara la suma máxima sale de SiriusValorRegla (la misma regla que riesgo_valor_regla en la base).
+  const VR = () => W.SiriusValorRegla || { valor: (s0, d, m) => (s0 == null ? null : Number(s0)), adicionales: () => 0, modo: (m) => (m === 'casco' ? 'casco' : 'cascoExtras'), opciones: () => [['casco', 'Solo casco'], ['cascoExtras', 'Casco más extras']], etiqueta: (m) => (m === 'casco' ? 'Solo casco' : 'Casco más extras'), corto: (m) => (m === 'casco' ? 'solo casco' : 'casco más extras'), motivo: () => 'La suma asegurada', AYUDA: 'Qué valor se compara con este monto' };
+  const exEj = (v) => { const L = Array.isArray(v && v.extras) ? v.extras : []; const t = L.reduce((a, x) => a + (x && typeof x === 'object' && !Array.isArray(x) && isFinite(Number(x.valor)) ? Number(x.valor) : 0), 0) + (v && isFinite(Number(v.valorExtras)) ? Number(v.valorExtras) : 0); return t; };
   const local = {}, subs = [];
   const avisar = () => subs.slice().forEach((f) => { try { f(); } catch (e) { /* nada */ } });
   const suscribir = (f) => { subs.push(f); return () => { const i = subs.indexOf(f); if (i >= 0) subs.splice(i, 1); }; };
@@ -42,7 +46,7 @@
     const S = W.__sirModSim && W.__sirModSim.vigentes && W.__sirModSim.vigentes[nombre];
     if (S) { if (S.modalidades) base.modalidades = Object.assign({}, base.modalidades, S.modalidades); if (S.criteriosA) base.criteriosA = Object.assign(sinC(), base.criteriosA, S.criteriosA); origen = 'escena'; }
     return Object.assign(base, { nombre, n, origen }); }
-  function publicarLocal(nombre, n, cfg) { local[nombre] = { n, cfg: clone(cfg) }; avisar(); }
+  function publicarLocal(nombre, n, cfg) { local[nombre] = { n, cfg: clone(cfg) }; const MS = W.__sirModSim; if (MS && MS.sigueFormularios && MS.vigentes && MS.vigentes[nombre] && cfg && cfg.criteriosA) MS.vigentes[nombre].criteriosA = clone(cfg.criteriosA); /* VR-1: en la escena valoresreglas, lo publicado en Formularios cambia la vigente simulada */ avisar(); }
   // Etapa P-6e-1b · DEC-204 y DEC-206: con la conexión (o la simulación de una escena) la plantilla y los criterios salen de los datos del caso
   // (formularios[], carrocerias[], anios[], sumaAsegurada y sucursal); sin conexión, igual que en P-6e-1.
   const conCx = () => { const X = W.SIRIUS_CONEXION; return !!((X && X.activo === true) || (W.__sirModSim && W.__sirModSim.conexion)); };
@@ -60,13 +64,14 @@
   function riesgosCx(c) { const sa = c.sumaAsegurada, F = lista(c.formularios), C = lista(c.carrocerias), A = lista(c.anios), PL = lista(c.placas), RS = Array.isArray(c.riesgos) ? c.riesgos : [], SAL = Array.isArray(sa) ? sa : null;
     const n = Math.max(F.length, C.length, A.length, PL.length, SAL ? SAL.length : 0, 1), ok = (x) => x != null && x !== '' && isFinite(Number(x)), out = [];
     for (let i = 0; i < n; i++) { const r = RS[i] || {}, suma = SAL ? SAL[i] : (n === 1 ? sa : null);
-      out.push({ suma: ok(suma) ? Number(suma) : null, anio: ok(A[i]) ? Number(A[i]) : null, carroceria: C[i] || '', etiqueta: PL[i] || r.label || r.detalle || (i === 0 && n === 1 ? c.placa || '' : ''), deCaso: true }); }
+      const rb = (Array.isArray(c.riesgosBase) ? c.riesgosBase[i] : null) || {}; /* VR-1: los adicionales del bien (datos.valorExtras o datos.valorImplementos) */
+      out.push({ suma: ok(suma) ? Number(suma) : null, anio: ok(A[i]) ? Number(A[i]) : null, carroceria: C[i] || '', etiqueta: PL[i] || r.label || r.detalle || (i === 0 && n === 1 ? c.placa || '' : ''), deCaso: true, datos: rb.datos || null, composicion: rb.composicion || 'Vehículo' }); }
     if (!SAL && n > 1 && ok(sa)) out.push({ suma: Number(sa), anio: null, carroceria: '', etiqueta: '', deCaso: true });
     return out; }
   function datosCaso(c) { const E = W.SIRIUS_EJEMPLO || {};
     if (conCx() && (c.sumaAsegurada != null || lista(c.anios).length || lista(c.carrocerias).length)) return { vehiculos: riesgosCx(c), sucursal: c.sucursal || '' }; // con la conexión: los datos del caso
     const vs = (E.vehiculos || []).filter((v) => v.caso === c.id);
-    const L = vs.length ? vs.map((v) => ({ suma: v.aseg != null ? Number(v.aseg) : null, anio: v.anio != null ? Number(v.anio) : null, carroceria: v.carroceria || '', etiqueta: v.placa || v.riesgo || '' }))
+    const L = vs.length ? vs.map((v) => ({ suma: v.aseg != null ? Number(v.aseg) : null, anio: v.anio != null ? Number(v.anio) : null, carroceria: v.carroceria || '', etiqueta: v.placa || v.riesgo || '', datos: exEj(v) ? { valorExtras: exEj(v) } : null, composicion: v.tipo === 'equipo' ? 'Equipo' : 'Vehículo' })) /* VR-1: los extras del vehículo de ejemplo */
       : [{ suma: c.suma != null ? Number(c.suma) : null, anio: (/,\s*(\d{4})\b/.exec(String(c.bien || '')) || [])[1] ? Number(/,\s*(\d{4})\b/.exec(String(c.bien))[1]) : null, carroceria: c.carroceria || '', etiqueta: c.placa || '' }];
     return { vehiculos: L, sucursal: c.sucursal || '' }; }
   // La carrocería que llega de la base es el id de la silueta («moto», «sedan»); los criterios usan nombres («Sedán», «Camioneta doble cabina»).
@@ -74,9 +79,11 @@
     if (!cat) return { nombre: String(raw), cand: [k], id: k };
     return { nombre: cat.nombre, id: norm(cat.id), cand: [norm(cat.id), norm(cat.nombre)].concat((cat.incluye || []).map((i) => norm(String(i).replace(/\s*\(.*\)\s*$/, '')))) }; }
   const carrOk = (crit, raw, deCaso) => { if (!deCaso) return norm(crit) === norm(raw); const i = carrInfo(raw), z = norm(crit); return i.cand.indexOf(z) >= 0 || z.indexOf(i.id + ' ') === 0; };
+  // VR-1 · DEC-324: valor que compara la suma máxima (sumaValor de los criterios; sin valor, «Casco más extras») y su texto («La suma asegurada con extras»).
+  const valR = (cr, v) => VR().valor(v.suma, v.datos, cr.sumaValor), motR = (cr, v) => VR().motivo(cr.sumaValor, v.composicion || 'Vehículo', VR().adicionales(v.datos) > 0);
   // DEC-206: primer criterio que el caso no cumple ('' si los cumple o si los criterios no están activos). Un dato que no llegó no bloquea.
   function motivoA(cr, d) { if (!cr || !cr.activo) return ''; const L = d.vehiculos || [], varios = L.length > 1, de = (v) => varios && v.etiqueta ? ' (' + v.etiqueta + ')' : '';
-    for (const v of L) { if (cr.sumaMax != null && cr.sumaMax !== '' && v.suma != null && v.suma > Number(cr.sumaMax)) return 'La suma asegurada supera USD ' + num(cr.sumaMax) + de(v);
+    for (const v of L) { const sv = valR(cr, v); if (cr.sumaMax != null && cr.sumaMax !== '' && sv != null && sv > Number(cr.sumaMax)) return motR(cr, v) + ' supera USD ' + num(cr.sumaMax) + de(v);
       if (cr.anioMin != null && cr.anioMin !== '' && v.anio != null && v.anio < Number(cr.anioMin)) return 'El vehículo es anterior a ' + cr.anioMin + de(v);
       if ((cr.carrocerias || []).length && v.carroceria && !cr.carrocerias.some((x) => carrOk(x, v.carroceria, v.deCaso))) return 'La carrocería ' + (v.deCaso ? carrInfo(v.carroceria).nombre : v.carroceria) + ' no está en los criterios' + de(v); }
     if ((cr.sucursales || []).length && d.sucursal && !cr.sucursales.some((x) => norm(x) === norm(d.sucursal))) return 'La sucursal ' + d.sucursal + ' no está en los criterios';
@@ -90,7 +97,7 @@
   // (criteriosA de la plantilla vigente: suma asegurada máxima, año mínimo, carrocerías y sucursales); las demás modalidades solo se activan o no en la plantilla.
   function motivoAVeh(cr, d, plantilla) { if (!cr || !cr.activo) return ''; const L = d.vehiculos || [], de = plantilla ? ' de la plantilla ' + plantilla : '';
     for (const v of L) { const et = v.etiqueta || 'El vehículo';
-      if (cr.sumaMax != null && cr.sumaMax !== '' && v.suma != null && v.suma > Number(cr.sumaMax)) return et + ': suma asegurada USD ' + num(v.suma) + ' supera USD ' + num(cr.sumaMax) + ' (regla «Autoinspección hasta USD ' + num(cr.sumaMax) + '»' + de + ')';
+      const sv = valR(cr, v); if (cr.sumaMax != null && cr.sumaMax !== '' && sv != null && sv > Number(cr.sumaMax)) return et + ': ' + motR(cr, v).replace(/^La /, '') + ' USD ' + num(sv) + ' supera USD ' + num(cr.sumaMax) + ' (regla «Autoinspección hasta USD ' + num(cr.sumaMax) + '»' + de + ')';
       if (cr.anioMin != null && cr.anioMin !== '' && v.anio != null && v.anio < Number(cr.anioMin)) return et + ': año ' + v.anio + ', anterior a ' + cr.anioMin + ' (regla «Autoinspección desde el año ' + cr.anioMin + '»' + de + ')';
       if ((cr.carrocerias || []).length && v.carroceria && !cr.carrocerias.some((x) => carrOk(x, v.carroceria, v.deCaso))) return et + ': la carrocería ' + (v.deCaso ? carrInfo(v.carroceria).nombre : v.carroceria) + ' no está en la regla «Carrocerías de la autoinspección»' + de; }
     if ((cr.sucursales || []).length && d.sucursal && !cr.sucursales.some((x) => norm(x) === norm(d.sucursal))) return 'La sucursal ' + d.sucursal + ' no está en la regla «Sucursales de la autoinspección»' + de;
@@ -145,7 +152,8 @@
 
   // ---------- Plantilla › Autoinspección: «Cuándo se ofrece» (DEC-206) ----------
   // p: { criterios, aActiva, ro, roWhy, onCambio(nuevo, que) }
-  function SiriusCuandoSeOfrece(p) { const c = Object.assign(sinC(), p.criterios || {}), why = p.ro ? (p.roWhy || 'Solo lectura') : '', D = DM();
+  function SiriusCuandoSeOfrece(p) { const c = Object.assign(sinC(), p.criterios || {}), why = p.ro ? (p.roWhy || 'Solo lectura') : '', D = DM(), gr = p.grupo || 'Vehículos', sinSuma = c.sumaMax == null || c.sumaMax === '';
+    if (!c.sumaValor) c.sumaValor = 'cascoExtras'; /* VR-1: una versión sin la propiedad se muestra con «Casco más extras» */
     const set = (patch, que) => { if (why) return; p.onCambio(Object.assign({}, c, patch), que); };
     const numIn = (id, val, k, ph, que) => h('input', Object.assign({ id, type: 'number', inputMode: 'numeric', min: 0, value: val == null ? '' : val, placeholder: ph, readOnly: !!why, onChange: (e) => { const t = e.target.value; set({ [k]: t === '' ? null : Math.max(0, Number(t)) }, que); }, style: Object.assign({}, inS, { width: '100%', background: why ? 'var(--surface-subtle)' : '#FFFFFF' }) }, dis(why)));
     const chk = (lista, k, opts, legend) => h('fieldset', { style: { margin: 0, padding: 0, border: 'none', minWidth: 0 } }, h('legend', { style: { padding: 0, marginBottom: 6, fontSize: 13, fontWeight: 700, color: T.strong } }, legend),
@@ -159,12 +167,16 @@
         h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 10, fontSize: 14, fontWeight: 700, color: T.strong } }, sw(c.activo, (v) => set({ activo: v }, v ? 'Activó los criterios adicionales de la autoinspección' : 'Desactivó los criterios adicionales de la autoinspección'), 'Aplicar criterios adicionales', why, { id: 'cs-activo' }), h('span', { 'aria-hidden': 'true' }, 'Aplicar criterios adicionales'))),
       p.aActiva === false ? h('p', { role: 'note', 'data-cs-apagada': '1', style: { margin: 0, padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--alert-warning-bg, #fdf3dc)', fontSize: 13, color: T.strong } }, 'La autoinspección no está activa en esta versión: los criterios se guardan, pero Coordinación no la ofrece hasta activarla en «Modalidades por plantilla».') : null,
       c.activo ? h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 16, alignItems: 'start' } },
-        lab('Suma asegurada máxima (USD)', 'cs-suma', numIn('cs-suma', c.sumaMax, 'sumaMax', 'Sin límite', 'Cambió la suma asegurada máxima de la autoinspección')),
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 12, minWidth: 0 } }, lab('Suma asegurada máxima (USD)', 'cs-suma', numIn('cs-suma', c.sumaMax, 'sumaMax', 'Sin límite', 'Cambió la suma asegurada máxima de la autoinspección')),
+          lab('Compara', 'cs-suma-valor', h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 } }, h('select', Object.assign({ id: 'cs-suma-valor', value: VR().modo(c.sumaValor), disabled: !!why || sinSuma, 'aria-describedby': 'cs-suma-valor-ayuda', 'data-cs-suma-valor': VR().modo(c.sumaValor),
+            onChange: (e) => { const nv = e.target.value; if (nv === VR().modo(c.sumaValor)) return; set({ sumaValor: nv }, 'Cambió qué compara la suma asegurada máxima: ' + VR().etiqueta(c.sumaValor, gr) + ' → ' + VR().etiqueta(nv, gr)); },
+            style: Object.assign({}, inS, { width: '100%', background: why || sinSuma ? 'var(--surface-subtle)' : '#FFFFFF', color: sinSuma ? T.muted : T.strong }) }, sinSuma ? { title: 'Elige primero una suma máxima' } : {}), VR().opciones(gr).map((o) => h('option', { key: o[0], value: o[0] }, o[1]))),
+            h('span', { id: 'cs-suma-valor-ayuda', style: { fontSize: 12, color: T.muted } }, sinSuma ? 'Elige primero una suma máxima' : VR().AYUDA)))), /* VR-1 · DEC-324 */
         lab('Año mínimo del vehículo', 'cs-anio', numIn('cs-anio', c.anioMin, 'anioMin', 'Sin límite', 'Cambió el año mínimo del vehículo de la autoinspección')),
         h('div', { style: { gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))', gap: 16 } }, chk(c.carrocerias || [], 'carrocerias', D.carrocerias || [], 'Carrocerías'), chk(c.sucursales || [], 'sucursales', D.sucursales || [], 'Sucursales')),
-        h('p', { 'data-cs-resumen': '1', style: { gridColumn: '1 / -1', margin: 0, fontSize: 13, color: T.body } }, resumenC(c)))
+        h('p', { 'data-cs-resumen': '1', style: { gridColumn: '1 / -1', margin: 0, fontSize: 13, color: T.body } }, resumenC(c, gr)))
         : h('p', { 'data-cs-resumen': '1', style: { margin: 0, fontSize: 13, color: T.body } }, 'Sin criterios adicionales: la autoinspección se ofrece en todos los casos del ramo.')); }
-  function resumenC(c) { const p = []; if (c.sumaMax != null && c.sumaMax !== '') p.push('suma asegurada hasta USD ' + num(c.sumaMax)); if (c.anioMin != null && c.anioMin !== '') p.push('vehículos desde ' + c.anioMin);
+  function resumenC(c, gr) { const p = []; if (c.sumaMax != null && c.sumaMax !== '') p.push('suma asegurada (' + VR().corto(c.sumaValor, gr || 'Vehículos') + ') hasta USD ' + num(c.sumaMax)); /* VR-1 */ if (c.anioMin != null && c.anioMin !== '') p.push('vehículos desde ' + c.anioMin);
     if ((c.carrocerias || []).length) p.push('carrocerías: ' + c.carrocerias.join(', ')); if ((c.sucursales || []).length) p.push('sucursales: ' + c.sucursales.join(', '));
     return p.length ? 'Se ofrece a los casos con ' + p.join('; ') + '.' : 'Criterios activos sin ningún valor: la autoinspección se sigue ofreciendo en todos los casos del ramo.'; }
 

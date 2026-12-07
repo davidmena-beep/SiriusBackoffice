@@ -4,6 +4,54 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO VR-1 · Valores que usan las reglas: cada regla elige «Solo casco» o «Casco más extras» (DEC-324)
+
+Publiqué la versión 555 de SIRIUS. Los archivos subieron en la 554 y esta versión cierra el registro con el tiempo de la etapa.
+
+Base en SQL 158 (riesgo_valor_regla; criteriosA.sumaValor, topeValor, facultad.sumaValor en la decisión y sumaValor en el completado). No cambia la suma asegurada de la solicitud ni cómo se guarda. No se tocaron las apps, `_ds`, `datos-motores-ia.js` ni `sirius-conexion.js` (70 bytes, no se incluye en la entrega).
+
+### Mapa de impacto
+
+- **`sirius-valor-regla.js` (nuevo · DEC-252):** window.SiriusValorRegla con valor(suma, datos, modo) (la misma regla que riesgo_valor_regla), adicionales, modo, grupo, opciones (Vehículos, Equipo o «Cualquier ramo»), etiqueta, corto y motivo («La suma asegurada», «… con extras», «… con implementos»). Lo cargan SIRIUS Back-office y Formularios.
+- **`sirius-modalidades.js`:** criteriosA.sumaValor (sin valor, 'cascoExtras'); selector «Compara» (cs-suma-valor) debajo de la suma máxima, deshabilitado con «Elige primero una suma máxima» si no hay suma, y su línea en el historial de la versión; riesgosCx y datosCaso con los adicionales (riesgosBase[i].datos o los extras del vehículo de ejemplo); motivoA y motivoAVeh comparan el valor de la regla; resumenC «(casco más extras)» o «(solo casco)».
+- **`Niveles.dc.html`, `sirius-usuarios.js` y `sirius-completar.js`:** «El tope compara» en el valor global (veh.topeValor) y en cada excepción («Igual que el valor global» o una opción; solo si la excepción define tope); el nivel que define el tope define qué compara (SU.topeDe devuelve valor y valorTxt); resumen, consulta del inspector y columna «Tope» con «· casco más extras» o «· solo casco»; SC.sumaCaso(c, modo) y conTope; topeTxt y sumaTxt dicen qué se comparó. Se publica en SIRIUS_FACULTADES como antes.
+- **`SIRIUS Back-office.dc.html`:** la decisión de la base con facultad.sumaValor muestra «Suma comparada: USD … (casco más extras) · tope …»; la asegurabilidad de Equipo recibe los datos del bien (datosBien); escena valoresreglas con su panel.
+- **`sirius-completado.js`:** «Compara» en cada regla con suma (reglas[i].sumaValor, opciones según el ramo de la regla; sin suma, deshabilitado «Sin tope»); SCo.llave arma suma y sumaExtras; el motivo dice «la suma asegurada con extras USD 19.150,00 supera USD 19.000,00»; condTxt y reglaTxt con «(casco más extras)» o «(solo casco)»; probador con «Extras o implementos (USD)»; reglas nuevas con 'cascoExtras'; la versión publicada queda por encima de la de la base.
+- **`datos-equipo-maquinaria.js` (v1.5) y `sirius-equipos.js`:** calificacion.limiteValor = 'cascoExtras'; el límite de determinación y la regla de 150.000 comparan con los implementos; «Suma asegurada con implementos mayor a USD 150.000: derivación obligatoria a calificación».
+- **Escena:** `datos-cx-valoresreglas.js` (nuevo), `datos-cx-fases.js`, `datos-cx-equipo.js` (formulario de Equipo también para ?fvista=equipo), `Formularios.dc.html` y `datos-escenas.js`.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | valoresreglas › Coordinar visita: Autoinspección bloqueada con «PRB1212: suma asegurada con extras USD 30.150 supera USD 30.000 (regla «Autoinspección hasta USD 30.000» de la plantilla Vehículos livianos)»; el motivo del caso (ofrecer) dice «La suma asegurada con extras supera USD 30.000» | Correcto |
+| 2 | Formularios › Vehículos livianos v5 › Cuándo se ofrece: «Compara» = «Solo casco», resumen «suma asegurada (solo casco) hasta USD 30.000»; publicada la versión 5 y de vuelta en Coordinar, la autoinspección queda disponible. Historial: «Cambió qué compara la suma asegurada máxima: Casco más extras → Solo casco» | Correcto |
+| 3 | Formularios › Equipo y maquinaria (borrador de la escena) › «Compara»: «Solo el equipo» y «Equipo más implementos»; resumen «(equipo más implementos)» | Correcto |
+| 4 | Niveles › Facultad › Editar valor global: «El tope compara» con «Casco más extras» por defecto (alto 44 px y la ayuda en gris); se guarda y queda en el historial | Correcto |
+| 5 | Excepción Eurosurvey: «Igual que el valor global» → columna «USD 40.000 · casco más extras»; con «Solo casco» → «USD 40.000 · solo casco» | Correcto |
+| 6 | Completar el informe (50009, Control de calidad de Eurosurvey, 39.500 + 1.000), Asegurable: con «Casco más extras» pasa a calificación («USD 40.500,00 (casco más extras)» supera el tope); con «Solo casco» queda Inspeccionado. Después de completar se ve «Suma comparada: USD 40.500 (casco más extras) · tope USD 40.000» | Correcto |
+| 7 | Completado › regla «hasta 19.000 → Eurosurvey»: con «Casco más extras» 18.500 + 650 no entra («la suma asegurada con extras USD 19.150,00 supera USD 19.000,00») y lo completa el Ejecutivo de inspecciones; con «Solo casco» gana la regla | Correcto |
+| 8 | Probar con un caso: suma 18.500 y «Extras o implementos (USD)» 650; el resultado cambia con el «Compara» de la regla | Correcto |
+| 9 | Equipo (50081, 149.000 + 2.000): «Suma asegurada con implementos mayor a USD 150.000: derivación obligatoria a calificación» y solo «Enviar a calificación»; con «Solo el equipo» no aparece | Correcto |
+| 10 | Prueba cruzada con la base | Los textos y valores siguen lo que pide el envío; no se pudo correr modalidades_caso desde aquí |
+| 11 | Regresión sin extras: coordmodalidades, coordautoinsp, aseequipo, aseequipolimite, infequipoimpl, cxr0bcompletar, modocompletar e infcompletarcx iguales a la v553; facultadtope, facultadtopefuera, nivelestope, complprobar, complreglas y formcriteriosA con el mismo resultado y solo los textos nuevos («· casco más extras», «(casco más extras)», los selectores «Compara») | Correcto |
+| 12 | `sirius-conexion.js` 70 bytes, no incluido; node --check de los JS cambiados; SIRIUS_FACULTADES con SiriusPublicar.versionDe y SIRIUS_COMPLETADO con el máximo entre la versión siguiente y versionDe | Correcto |
+
+### Diferencias y pendientes
+
+- SCo.llave conserva la fuente actual de la suma (respuesta del casco del informe o la del caso) y suma los adicionales de todos los bienes; la base usa la suma de todos los bienes. En un caso con varios bienes puede no coincidir.
+- Con la regla sin valor, todo funciona como «Casco más extras»: en los casos de ejemplo con extras (p. ej. 20196-V1, 29.700 + 1.200) la suma comparada sube.
+- La escena valoresreglas reúne dos bases simuladas: Coordinar, Formularios, Niveles y Completado comparten la de Coordinación (se cambia de pantalla sin recargar); «Completar el informe» y «Equipo» recargan la página con su propia base y la regla elegida (?fvr=casco).
+- El panel de la escena va fijo abajo a la derecha y se puede ocultar.
+
+### Escenas
+
+- `valoresreglas` (nueva): ?fvista=coordinar (por defecto), formularios, niveles, completado, completar o equipo; ?fvr=casco arranca con «Solo casco». El panel alterna las cuatro reglas a la vez.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 06/12/2026 21:21 · fin 06/12/2026 21:57 · 36 min
+
 ## 18/10/2026 · 20:50 — ENVÍO CO-4 · Casos con varios vehículos: los controles del vehículo que se completa, y revisarlos aunque el otro vehículo siga en coordinación
 
 Publiqué la versión 553 de SIRIUS. Los archivos subieron en la 552 y esta versión cierra el registro con el tiempo de la etapa.

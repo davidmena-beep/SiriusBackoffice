@@ -61,7 +61,7 @@
     if (val.alerta && val.alerta.id === 'sobreseguro') add('sobreseguro', { pct: Math.round(val.rel - 100) });
     return out; };
   SE.reglas = function (eq, val) { var out = [], doc = eq.documentacion || {};
-    if (val.sa > 150000) out.push({ regla: 'Suma asegurada mayor a 150.000', pct: window.SIRIUS_COMPANIA ? window.SIRIUS_COMPANIA.formatoMonto(val.sa, { decimales: 0 }) : String(val.sa), nivel2: true });
+    var saL = SE.valorLimite ? SE.valorLimite(val.sa, val.datos) : val.sa; /* VR-1 */ if (saL > 150000) out.push({ regla: SE.sumaLimiteTxt(val.datos).replace(/^La s/, 'S') + ' mayor a 150.000', pct: window.SIRIUS_COMPANIA ? window.SIRIUS_COMPANIA.formatoMonto(saL, { decimales: 0 }) : String(saL), nivel2: true });
     if (val.alerta && val.alerta.id === 'infraseguro') out.push({ regla: 'Infraseguro mayor a 10 %', pct: val.relR + ' % del VRN' });
     if (doc.matricula === 'No' || doc.matricula === 'En trámite') out.push({ regla: 'Sin matrícula o en trámite', pct: doc.matricula });
     if (val.anios > 15) out.push({ regla: 'Antigüedad mayor a 15 años', pct: val.anios + ' años' });
@@ -90,6 +90,10 @@
   SE.COND_HALLAZGO = { sinGps: 'Instalar dispositivo de rastreo GPS', extintor: 'Recargar o instalar extintor vigente', sinMatricula: 'Matrícula actualizada del equipo', infraseguro: 'Actualizar la suma asegurada al VRN', averias: 'Reparar las averías registradas' };
   var cal = function () { return D().calificacion || {}; };
   SE.limiteDeterminacion = function () { var l = cal().limiteDeterminacion; return l == null ? 150000 : Number(l); };
+  // VR-1 · DEC-324: qué compara el límite (calificacion.limiteValor; sin valor, «Equipo más implementos») y el valor comparado (SiriusValorRegla).
+  SE.limiteValor = function () { return cal().limiteValor === 'casco' ? 'casco' : 'cascoExtras'; };
+  SE.valorLimite = function (suma, datos) { var V = window.SiriusValorRegla; return V ? V.valor(suma, datos, SE.limiteValor()) : (suma == null ? null : Number(suma)); };
+  SE.sumaLimiteTxt = function (datos) { var V = window.SiriusValorRegla; return V ? V.motivo(SE.limiteValor(), 'Equipo', V.adicionales(datos) > 0) : 'La suma asegurada'; };
   // Texto con que se muestra cada regla en «Puntos a considerar».
   var REGLA = { suma: 'Suma asegurada mayor a 150.000', infraseguro: 'Infraseguro mayor a 10 %', matricula: 'Sin matrícula o en trámite', antiguedad: 'Antigüedad mayor a 15 años', horometro: 'Horómetro inconsistente', mantenimiento: 'Sin mantenimiento registrado' };
   // Id de la regla a partir del texto de SE.reglas / calificacion.reglasEnvio (por su inicio) y opción de motivo que le toca.
@@ -104,9 +108,10 @@
   SE.asegurabilidad = function (ctx) {
     ctx = ctx || {}; var v = ctx.val || {}, q = ctx.quien || {}, lim = SE.limiteDeterminacion(), anio = ctx.anio || SE.anioActual();
     var suma = ctx.suma != null ? Number(ctx.suma) : N(v.em_suma_asegurada), vrn = N(v.em_vrn), reglas = [], puntos = [];
+    var sumaL = suma != null ? SE.valorLimite(suma, ctx.datos) : null, sTx = SE.sumaLimiteTxt(ctx.datos), conImp = sTx !== 'La suma asegurada'; /* VR-1 · DEC-324: el límite compara el valor de calificacion.limiteValor (con implementos, si el equipo los tiene) */
     var OP = ctx.opts || {}, enOpc = function (L, t) { return !!t && (!L || L.indexOf(t) >= 0); } /* AS-1b: si el campo publicado ya no trae la opción, se omite */;
     var regla = function (id, det, origen) { reglas.push({ id: id, texto: SE.MOTIVO_REGLA[id], detalle: det }); puntos.push({ id: id, texto: REGLA[id] + ': ' + det, origen: 'Regla de envío · ' + origen, tono: 'warning' }); };
-    if (suma != null && suma > lim) regla('suma', monto(suma) + ' (límite ' + monto(lim) + ')', 'Solicitud');
+    if (sumaL != null && sumaL > lim) { regla('suma', (conImp ? 'con implementos ' : '') + monto(sumaL) + ' (límite ' + monto(lim) + ')', 'Solicitud'); if (conImp) puntos[puntos.length - 1].texto = sTx.replace(/^La s/, 'S') + ' mayor a ' + String(lim).replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ': ' + monto(sumaL) + ' (límite ' + monto(lim) + ')'; }
     var rel = suma != null && vrn ? suma / vrn * 100 : null; if (rel != null && rel < 90) regla('infraseguro', 'asegurado al ' + Math.round(rel) + ' % del VRN (' + monto(suma) + ' de ' + monto(vrn) + ')', 'Valores');
     if (v.em_matricula === 'No' || v.em_matricula === 'En trámite') regla('matricula', 'matrícula «' + v.em_matricula + '»', 'Documentación');
     var fab = N(v.em_anio_fabricacion), serv = N(v.em_anio_servicio), base = serv || fab, edad = fab ? anio - fab : null;
@@ -126,7 +131,7 @@
     if (q.tipo === 'inspector') motivos.push(q.externo ? 'Inspector externo en ' + (q.modalidad || 'Presencial') + ': el inspector en campo no determina; solo envía a calificación' : 'El inspector en campo no determina en Equipo y maquinaria: solo envía a calificación');
     else if (q.tipo === 'tercero') motivos.push('Lo completa ' + (q.nombre || 'un tercero') + ' (externo): solo puede enviar a calificación');
     else if (!q.interno || !q.facultad || !cal().determinacionCompletado) motivos.push('Sin facultad para determinar este caso: solo puedes enviar a calificación');
-    if (suma != null && suma > lim) motivos.unshift('Suma asegurada mayor a ' + monto(lim) + ': derivación obligatoria a calificación');
+    if (sumaL != null && sumaL > lim) motivos.unshift(sTx.replace(/^La s/, 'S') + ' mayor a ' + monto(lim) + ': derivación obligatoria a calificación'); /* VR-1 */
     var puede = !motivos.length, opciones = (puede ? SE.DECISIONES.slice() : ['Enviar a calificación']).filter(function (x) { return enOpc(OP.decision, x); });
     // Sugerencias: motivos de las reglas que se cumplen (PE-2c · DEC-320: sin condiciones; los hallazgos siguen en «Puntos a considerar»).
     var sugMotivos = reglas.map(function (r) { return r.texto; }), H = {};
