@@ -1,4 +1,6 @@
 // SIRIUS · Datos de Motores de IA (BO-24) · v1.18
+// IA-5a (07/12/26 · SQL 160 · DEC-355 a 358): cada lector con caras ('cadaPaso' | 'conjunto' | 'varios') y mapa [{ dato, campo, forma, uso, prioridad }] como en la base
+//   y el lector LEC-TEXTO; la versión del archivo NO sube (la base está en 1.22 y manda).
 // v1.18 (28/11/26, etapa LP-3 · F-19 · DEC-304 · DEC-313): copia de lo publicado en la base (SQL 106 a 111): `version`, `lectores` (14: los documentos
 //   o fotos que lee SIRIUS, con sus datos, motor, función, instrucción, análisis, controles y umbrales), `reglasLectores`, `tiposDeDato`, CNX-01
 //   actualizada (Google Gemini, modo Pruebas) y CNX-10 nueva (OCR en el navegador). `pasosConLectura` es la copia de los pasos que hoy usan cada
@@ -1155,6 +1157,8 @@ window.SIRIUS_DATOS_IA = {
   lectores: [
     {
       "id": "LEC-VEH-MATRICULA",
+      "caras": "conjunto", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [{"dato": "placa", "campo": "veh_placa", "forma": "codigo", "uso": "llena", "prioridad": 1}, {"dato": "vin", "campo": "veh_vin", "forma": "codigo", "uso": "llena", "prioridad": 1}, {"dato": "motor", "campo": "veh_numero_motor", "forma": "codigo", "uso": "llena", "prioridad": 1}, {"dato": "marca", "campo": "veh_marca", "forma": "catalogo", "uso": "llena", "prioridad": 1}, {"dato": "modelo", "campo": "veh_modelo", "forma": "catalogo", "uso": "llena", "prioridad": 1}, {"dato": "color1", "campo": "veh_color", "forma": "catalogo", "uso": "llena", "prioridad": 1}, {"dato": "clase", "campo": "veh_clase", "forma": "catalogo", "uso": "llena", "prioridad": 1}, {"dato": "tipo", "campo": "veh_tipo_carroceria", "forma": "catalogo", "uso": "llena", "prioridad": 1}, {"dato": "pais", "campo": "veh_pais_origen", "forma": "catalogo", "uso": "llena", "prioridad": 1}, {"dato": "combustible", "campo": "veh_combustible", "forma": "catalogo", "uso": "llena", "prioridad": 1}, {"dato": "canton", "campo": "veh_gad_matriculacion", "forma": "catalogo", "uso": "llena", "prioridad": 1}, {"dato": "uso", "campo": "veh_uso", "forma": "catalogo", "uso": "llena", "prioridad": 1}, {"dato": "anio_modelo", "campo": "veh_anio_modelo", "forma": "numero", "uso": "llena", "prioridad": 1}, {"dato": "cilindraje", "campo": "veh_cilindraje", "forma": "numero", "uso": "llena", "prioridad": 1}, {"dato": "pasajeros", "campo": "veh_pasajeros", "forma": "numero", "uso": "llena", "prioridad": 1}, {"dato": "anio_matricula", "campo": "veh_anio_matricula", "forma": "numero", "uso": "llena", "prioridad": 1}, {"dato": "ramv", "campo": "veh_camv_cpn", "forma": "codigo", "uso": "llena", "prioridad": 1}, {"dato": "propietario", "campo": "veh_nombre_matricula", "forma": "texto", "uso": "llena", "prioridad": 1}, {"dato": "identificacion", "campo": "veh_identificacion_propietario", "forma": "codigo", "uso": "llena", "prioridad": 1}, {"dato": "fecha_caduca", "campo": "veh_vigencia_matricula", "forma": "fecha", "uso": "llena", "prioridad": 1}, {"dato": "provincia", "campo": null, "forma": "texto", "uso": "controles", "prioridad": 1}, {"dato": "fecha_emision", "campo": null, "forma": "fecha", "uso": "controles", "prioridad": 1}],
       "uso": "Datos",
       "nota": "Reglas validadas en la v16 (DEC-286 a DEC-294): mayúsculas sin tildes, catálogos con equivalencias y recomendaciones, «por confirmar» por posición, controles de año, placa, VIN, marca y caducidad.",
       "datos": [
@@ -1290,9 +1294,16 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-LICENCIA",
+      "caras": "conjunto", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [{"dato": "fecha_nacimiento", "campo": "veh_fecha_nac_conductor", "forma": "fecha", "uso": "llena", "prioridad": 1}, {"dato": "titular", "campo": "veh_nombre_conductor", "forma": "texto", "uso": "llena", "prioridad": 1}, {"dato": "identificacion", "campo": "veh_cedula_conductor", "forma": "codigo", "uso": "llena", "prioridad": 1}, {"dato": "categoria", "campo": "veh_tipo_licencia", "forma": "licencia", "uso": "llena", "prioridad": 1}, {"dato": "vigencia", "campo": "veh_caducidad_licencia", "forma": "fecha", "uso": "llena", "prioridad": 1}, {"dato": "categorias", "campo": null, "forma": "lista", "uso": "controles", "prioridad": 1}],
       "uso": "Datos",
       "nota": "DEC-289: titular, identificación (cédula validada), categoría y vigencia; alerta de licencia vencida.",
       "datos": [
+        {
+          "id": "fecha_nacimiento",
+          "tipo": "fecha",
+          "nombre": "Fecha de nacimiento"
+        },
         {
           "id": "titular",
           "tipo": "texto",
@@ -1312,6 +1323,11 @@ window.SIRIUS_DATOS_IA = {
           "id": "vigencia",
           "tipo": "fecha",
           "nombre": "Vigencia"
+        },
+        {
+          "id": "categorias",
+          "tipo": "lista",
+          "nombre": "Categorías habilitadas"
         }
       ],
       "motor": "IA-03-VL",
@@ -1335,6 +1351,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-PLACA",
+      "caras": "cadaPaso", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [{"dato": "placa", "campo": "veh_placa", "forma": "codigo", "uso": "llena", "prioridad": 2}],
       "uso": "Datos",
       "datos": [
         {
@@ -1364,6 +1382,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-KM",
+      "caras": "cadaPaso", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [{"dato": "km", "campo": "veh_kilometraje", "forma": "numero", "uso": "llena", "prioridad": 1}],
       "uso": "Datos",
       "datos": [
         {
@@ -1393,6 +1413,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-VIN",
+      "caras": "cadaPaso", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [{"dato": "vin", "campo": "veh_vin", "forma": "codigo", "uso": "llena", "prioridad": 2}],
       "uso": "Datos",
       "nota": "Se contrasta con la matrícula (control «el VIN de la foto no coincide»); no precarga.",
       "datos": [
@@ -1423,6 +1445,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-TABLERO",
+      "caras": "cadaPaso", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [{"dato": "check_engine", "campo": "veh_testigo_check_engine", "forma": "opcion", "uso": "llena", "prioridad": 1}, {"dato": "abs", "campo": "veh_testigo_abs", "forma": "opcion", "uso": "llena", "prioridad": 1}, {"dato": "airbag", "campo": "veh_testigo_airbag", "forma": "opcion", "uso": "llena", "prioridad": 1}, {"dato": "presion_aceite", "campo": "veh_testigo_presion_aceite", "forma": "opcion", "uso": "llena", "prioridad": 1}, {"dato": "bateria", "campo": "veh_testigo_bateria", "forma": "opcion", "uso": "llena", "prioridad": 1}, {"dato": "temperatura", "campo": "veh_testigo_temperatura", "forma": "opcion", "uso": "llena", "prioridad": 1}, {"dato": "frenos", "campo": "veh_testigo_frenos", "forma": "opcion", "uso": "llena", "prioridad": 1}, {"dato": "otros", "campo": "veh_testigos_otros", "forma": "lista", "uso": "llena", "prioridad": 1}, {"dato": "tablero_encendido", "campo": null, "forma": "opcion", "uso": "controles", "prioridad": 1}],
       "uso": "Datos",
       "nota": "DEC-300: función lectura-tablero v5 (Gemini Flash-Lite y Flash).",
       "datos": [
@@ -1494,6 +1518,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-EQ-PLACA-FAB",
+      "caras": "cadaPaso", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [],
       "uso": "Datos",
       "nota": "Se activa en LP-2 (función lectura-ia y cola v103).",
       "datos": [
@@ -1565,6 +1591,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-EQ-MATRICULA",
+      "caras": "conjunto", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [],
       "uso": "Datos",
       "nota": "Documento formal: los textos en MAYÚSCULAS y sin tildes (DEC-292). Prioridad 2: si la placa del fabricante da otro valor, manda la matrícula. Se activa en LP-2.",
       "datos": [
@@ -1713,6 +1741,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-PREDIAL",
+      "caras": "cadaPaso", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [],
       "uso": "Datos",
       "nota": "Destino en Ramos Generales cuando la fase R cree los campos; mientras tanto, la lectura queda en el visor.",
       "datos": [
@@ -1795,6 +1825,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-FACTURA",
+      "caras": "cadaPaso", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [],
       "uso": "Datos",
       "datos": [
         {
@@ -1871,6 +1903,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-BOMBEROS",
+      "caras": "cadaPaso", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [],
       "uso": "Datos y análisis",
       "datos": [
         {
@@ -1944,6 +1978,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "ANA-PLANO",
+      "caras": "varios", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [],
       "uso": "Análisis",
       "datos": [],
       "motor": "IA-03",
@@ -1979,6 +2015,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "ANA-RIESGO",
+      "caras": "varios", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [],
       "uso": "Análisis",
       "datos": [],
       "motor": "IA-02",
@@ -2013,6 +2051,8 @@ window.SIRIUS_DATOS_IA = {
     },
     {
       "id": "LEC-EQ-HOROMETRO",
+      "caras": "cadaPaso", /* IA-5a · SQL 160 · DEC-355 */
+      "mapa": [],
       "uso": "Datos y análisis",
       "nota": "F-19: horas de trabajo de la máquina (horómetro). Las luces de advertencia encendidas se reportan como hallazgos.",
       "datos": [
@@ -2051,6 +2091,52 @@ window.SIRIUS_DATOS_IA = {
       "tipoLectura": "ia",
       "instrucciones": "Es el tablero de una máquina (equipo pesado, agrícola, de izaje o montacargas) con el horómetro: el contador de horas de trabajo, que puede figurar como HOURS, HRS, H, Hour meter, un ícono de reloj de arena o un contador mecánico de rodillos. Lee las horas acumuladas: solo la parte entera, sin décimas (en un contador de rodillos, el último dígito de otro color son décimas: no lo incluyas). No lo confundas con revoluciones (RPM), velocidad, combustible, temperatura ni la hora del reloj.",
       "controlesHeredados": false
+    },
+    /* IA-5a · SQL 160: lector universal LEC-TEXTO (Borrador) */
+    {
+      "id": "LEC-TEXTO",
+      "uso": "Análisis",
+      "nota": "Lector universal de Ramos Generales (fase R, DEC-306): extrae el texto de cada documento para que lo analicen los motores (DEC-303 b).",
+      "datos": [],
+      "motor": "IA-03",
+      "acepta": [
+        "foto",
+        "pdf"
+      ],
+      "estado": "Borrador",
+      "nombre": "Texto del documento",
+      "version": "1",
+      "conexion": "CNX-01",
+      "ejecutor": "IA",
+      "funcion": "lectura-ia",
+      "umbrales": {
+        "asignar": 90,
+        "porConfirmar": 60
+      },
+      "controles": [],
+      "documento": "Cualquier documento: cada foto o PDF puede ser un papel distinto",
+      "prioridad": 1,
+      "tipoLectura": "ia",
+      "controlesHeredados": false,
+      "caras": "varios",
+      "mapa": [],
+      "maxPaginas": 30,
+      "salidas": [
+        "texto",
+        "tipoDocumento",
+        "resumen"
+      ],
+      "resumenCampo": null,
+      "instrucciones": "Transcribe el texto completo de cada documento, página por página, sin resumir ni corregir. Indica el tipo de documento. Luego un resumen de 3 a 5 líneas con fechas, montos, nombres y vencimientos.",
+      "analisis": {
+        "instruccion": "",
+        "severidades": [
+          "Alta",
+          "Media",
+          "Baja",
+          "Informativa"
+        ]
+      }
     }
   ],
   reglasLectores: [

@@ -4,6 +4,56 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO IA-5a · Motores de IA › Lectores: «Caras del documento» y «Mapa por defecto» de cada lector (DEC-355 a 358)
+
+Publiqué la versión 557 de SIRIUS. Los archivos subieron en la 556 y esta versión cierra el registro con el tiempo de la etapa.
+
+Base en SQL 160 (lector.caras y lector.mapa; LEC-TEXTO). No cambia cómo se lee ni cómo se guarda la lectura; Formularios › Pasos de foto y los avisos de la revisión al publicar quedan para IA-5b. No se tocaron las apps, `_ds` ni `sirius-conexion.js` (70 bytes, no se incluye en la entrega); `sirius-lectura.js` y `sirius-lectura-worker.js` no existen en el artifact.
+
+### Mapa de impacto
+
+- **`datos-motores-ia.js` (sigue en la 1.18):** cada lector con `caras` y `mapa` según SQL 160 (Matrícula del vehículo: 22 datos, Provincia y Fecha de emisión sin campo; Placa y VIN también en LEC-PLACA y LEC-VIN con prioridad 2); LEC-LICENCIA suma «Fecha de nacimiento» y «Categorías habilitadas»; LEC-TEXTO nuevo bajo IA-03 en Borrador.
+- **`sirius-lectores.js`:**
+  - Editor: «Caras del documento» después de «Identidad» (tres tarjetas; editable también en los lectores validados, donde solo quedan fijos nombre, identificador y tipo de los datos). «Varios documentos» con uso «Datos» muestra un aviso, no un error.
+  - «Datos y mapa por defecto»: # · Dato del documento · Tipo · Campo del formulario (buscador con los campos vigentes del grupo; «(no está en ningún formulario vigente)») · Uso · Si otro lector lo lee («Manda (1 de N)» / «Llena si falta (k de N)», fila ámbar; «Solo este lector»; «—»). Elegir «Manda» baja a los otros lectores y viaja en onGuardar.otros. En los lectores de IA no validados, los datos se siguen agregando, moviendo y quitando arriba del mapa.
+  - Lector de análisis con «Varios documentos»: «Qué entrega» (texto por página, tipo de documento, resumen → «Campo de texto largo (opcional)»), «Acepta» (Foto · PDF · Los dos) y «Máximo de páginas por documento».
+  - Columna derecha: «Quién llena estos campos» (DEC-304), «Límites» y «Usado en (N)» con las caras por formulario.
+  - Errores: dos datos al mismo campo y la misma prioridad con otro lector («Corrige N datos para guardar»). Historial con «Caras: … → …» y «Mapa: Placa → manda (1 de 2)».
+  - Lista: columna «Caras» (Cada paso, En conjunto, Varios) y sin desplazamiento horizontal a 1280 px.
+- **`MotoresIA.dc.html`:** lecGuardar guarda también los otros lectores que cambian de lugar (cada uno sube su versión y queda en el historial) en la misma publicación de SIRIUS_DATOS_IA, por encima de la versión de la base; escena lectoresmapa.
+- **`SIRIUS Back-office.dc.html` y `datos-escenas.js`:** escena lectoresmapa (KNOWN_ESC, IA_VL y publicación simulada).
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | lectoresmapa › Matrícula del vehículo (validado): «Un documento en varias caras» elegida y editable; se puede cambiar a otra tarjeta y guardar | Correcto |
+| 2 | 22 filas; Placa y VIN «Manda (1 de 2)» en ámbar; Provincia y Fecha de emisión «Sin campo» con «Solo controles y visor» deshabilitado | Correcto |
+| 3 | «Quién llena estos campos»: Placa «1 · Matrícula del vehículo · llena», «2 · Placa en la foto · llena si falta y compara»; VIN igual con «VIN en la foto» | Correcto |
+| 4 | ?flec=LEC-PLACA › «Manda (1 de 2)»: Matrícula baja a 2 de 2; «Guardar · v2»; se publica SIRIUS_DATOS_IA 1.23 (base 1.22); las dos versiones suben a la 2 y el historial tiene «Mapa: Placa → manda (1 de 2)» y «Mapa: Placa → llena si falta (2 de 2)» | Correcto |
+| 5 | Identificación del propietario al campo de Propietario: «“Identificación del propietario” y “Propietario” van al mismo campo “Nombre en la matrícula”: elige uno.» y «Corrige 1 dato para guardar» | Correcto |
+| 6 | ?flec=LEC-TEXTO: Borrador, «Varios documentos», «Qué entrega» con sus tres salidas, «Acepta» en «Los dos» y 30 páginas | Correcto |
+| 7 | Lista: Caras «En conjunto» en Matrícula del vehículo, Licencia y Matrícula de maquinaria; «Varios» en ANA-RIESGO, ANA-PLANO y LEC-TEXTO; «Cada paso» en los demás; LEC-TEXTO bajo IA-03 en Borrador; sin desplazamiento horizontal | Correcto |
+| 8 | Matrícula del vehículo con «Varios documentos»: aviso «Varios documentos es para lectores de análisis…» y se guarda sin error («Caras: En conjunto → Varios documentos») | Correcto |
+| 9 | Regresión: formularios, valoresreglas, inicio, ia03 y motores iguales a la v555; ialecmatricula, ialecplaca, ialechorometro e ialecnuevo solo suman las secciones nuevas (mapa vacío; Matrícula de maquinaria abre con «Sin cambios todavía»); el lector nuevo se crea con caras «cadaPaso» y mapa vacío | Correcto |
+| 10 | `sirius-conexion.js` 70 bytes, no incluido; `datos-motores-ia.js` sigue en la 1.18; node --check de los JS cambiados | Correcto |
+
+### Diferencias y pendientes
+
+- Los campos salen de los formularios vigentes. Sin conexión, el prototipo solo tiene vigentes Vehículos livianos y Motos: los lectores de Equipo muestran solo «Sin campo» y no hay campos «Texto largo» para el resumen de LEC-TEXTO. Con la base se usan sus formularios.
+- «Usado en» sigue leyendo los pasos con `lectura`: los lectores de vehículos salen con «Usado en (0)» hasta que IA-5b asigne los pasos.
+- «llena si falta y compara»: el lector que no manda valida contra el valor del campo (DEC-304); sus controles heredados del motor no se nombran.
+- La lista ya no dice «Validado · solo lectura» sino «Validado · se editan caras y mapa».
+- La escena simula la base en la 1.22 para mostrar que la versión publicada queda por encima.
+
+### Escenas
+
+- `lectoresmapa` (nueva): Matrícula del vehículo; ?flec=LEC-PLACA y ?flec=LEC-TEXTO.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 07/12/2026 11:15 · fin 07/12/2026 11:57 · 42 min
+
 ## 18/10/2026 · 20:50 — ENVÍO VR-1 · Valores que usan las reglas: cada regla elige «Solo casco» o «Casco más extras» (DEC-324)
 
 Publiqué la versión 555 de SIRIUS. Los archivos subieron en la 554 y esta versión cierra el registro con el tiempo de la etapa.
