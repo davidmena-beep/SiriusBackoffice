@@ -1,5 +1,6 @@
 /* =====================================================================================================
    SIRIUS · sirius-lectura.js · Lectura automática de datos (PP-OCRv4) · 25/11/2026 · DEC-285 a DEC-289
+   07/12/2026 · SQL 162 · DEC-362: en un error temporal de la IA, la cola guarda el motivo en la foto (lectura_espera).
    Motor y reglas validados en la maqueta (50 pruebas, 8 probadores): placa, kilometraje, VIN, matrícula (formatos ANT, ATT y ATM;
    frente y reverso) y licencia de conducir (formato nuevo y anterior). Endereza fotos giradas y amplía documentos lejanos.
    · SiriusLectura.leer(imagen | canvas | blob | url, tipo?) → { tipo, lado, campos: { campo: { valor, conf, nota, dudoso?, iso? } }, ms }
@@ -315,10 +316,12 @@ function cola(CX, op) {
             : await leerUna(urls[p.ruta], p.tipo); }
         catch (e) { const msg = String(e && e.message || e).slice(0, 200);
           // 26/11/2026 · error temporal del servicio de IA (alta demanda, límite, caída): no se registra; la reserva vence en 2 minutos y se
-          // vuelve a intentar (la base corta a los 3 intentos). Los demás errores sí se registran.
+          // vuelve a intentar (la base corta en lectura_config.max_intentos, inicial 5 · SQL 162). Los demás errores sí se registran.
           if ((p.tipo === 'tablero' || p.tipo === 'ia') && /(temporal|\b50[03]\b|\b429\b|\b546\b|demand|compute resources|WORKER_LIMIT|tardó|Failed to fetch|NetworkError)/i.test(msg)) {
             // 27/11/2026 · el motivo queda visible (indicador, consola y SIRIUS_CONEXION.lecturas.ultimoError); la foto se reintenta en 2 minutos
             estado.reintentos = (estado.reintentos || 0) + 1; estado.ultimoError = { foto: p.paso, motivo: msg, hora: new Date().toISOString() };
+            // 07/12/2026 · SQL 162 · DEC-362: el motivo queda también en la foto (lecturas.ocr_espera); una base sin el SQL 162 no corta la vuelta
+            try { await CX.rpc('lectura_espera', { p_evidencia: p.id, p_motivo: msg, p_motor: p.lector || p.tipo }); } catch (e2) { console.warn('[SIRIUS lectura] no se pudo guardar el motivo de la espera:', e2 && e2.message || e2); }
             console.warn('[SIRIUS lectura] la lectura con IA (' + (p.lector || p.tipo) + ') se reintentará en 2 minutos:', msg); avisar((p.tipo === 'ia' ? 'Lectura con IA' : 'Tablero') + ' en espera: ' + msg.slice(0, 80)); enEspera = true; continue; }
           lectura = { tipo: p.tipo, motor: p.tipo === 'tablero' || p.tipo === 'ia' ? 'IA (Gemini)' : 'PP-OCRv4', campos: {}, error: msg }; if (p.lector) { lectura.lector = p.lector; lectura.version = p.version; }
           estado.errores++; estado.ultimoError = { foto: p.paso, motivo: msg, hora: new Date().toISOString() }; console.warn('[SIRIUS lectura] no se pudo leer', p.paso, ':', msg); }

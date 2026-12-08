@@ -74,7 +74,7 @@
     return h('span', { style: { position: 'relative', display: 'block', width: '100%', height: '100%', overflow: 'hidden', background: T.dk } }, img,
       !f.url && f.prueba && !p.mini ? h('span', { style: { position: 'absolute', right: 6, bottom: 6, background: 'rgba(255,255,255,.88)', color: '#334e70', fontSize: 11, fontWeight: 800, borderRadius: 6, padding: '1px 6px' } }, 'Imagen de prueba') : null); }
   // Caracteres que difieren entre lo leído y la solicitud («O / 0»).
-  function dudosos(a, b) { a = String(a || ''); b = String(b || ''); const out = []; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i] && a[i] && b[i]) out.push(a[i] + ' / ' + b[i]); return out.slice(0, 3).join(' · '); }
+  function dudosos(a, b) { a = String(a || ''); b = String(b || ''); if (/\s/.test(a.trim()) || /\s/.test(b.trim())) return ''; /* IA-5d: solo códigos (placa, VIN, serie); en nombres no hay «carácter dudoso» */ const out = []; for (let i = 0; i < Math.max(a.length, b.length); i++) if (a[i] !== b[i] && a[i] && b[i]) out.push(a[i] + ' / ' + b[i]); return out.slice(0, 3).join(' · '); }
   // Datos del control en líneas cortas de etiqueta y valor, tomados del detalle (las partes que arma quien llama); lo que no tiene etiqueta conocida va en «Detalle».
   const ORD = ['En la foto', 'En el informe', 'En la matrícula', 'En la solicitud', 'Solicitud', 'Carácter dudoso', 'Año en el informe', 'Año en la solicitud', 'Qué revisar', 'Validación', 'Ubicación', 'GPS', 'Motivo del inspector', 'Detalle', 'Fuente'];
   const CLAVE = { matricula: 'En la matrícula', 'matrícula': 'En la matrícula', revisar: 'Qué revisar', querevisar: 'Qué revisar', fuente: 'Fuente', origen: 'Fuente' };

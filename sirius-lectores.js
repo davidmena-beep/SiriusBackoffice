@@ -5,7 +5,8 @@
 // · window.SiriusLectoresLista({ lectores, motores, usos, fuente, puede, onAbrir(id), onNuevo() }): lista agrupada por motor.
 // · window.SiriusLectorEditor({ lector, nuevo, inicial, lectores, motores, usos, tipos, puede, onGuardar({ lector, motivo, resumen }), onVolver() }).
 // · window.SiriusLectores = { CARAS…, carasDe, filaDe, llenadores, camposVigentes, validado, motorLectura, grupo, errores, usosDe, VALIDADO }: reglas que usan las dos piezas y las pruebas.
-// Reglas (DEC-313): los documentos nuevos se leen con IA; los lectores de vehículos (OCR validado y el tablero) se muestran en solo lectura.
+// Reglas (DEC-313): los documentos nuevos se leen con IA. IA-5d (DEC-362 a 365): solo un lector del OCR del navegador queda en solo lectura; los 6 del vehículo
+// son de IA y se editan (instrucción, umbrales, prioridad, estado, controles y mapa), con sus datos fijos (los normaliza la base).
 // Un lector nuevo siempre es de IA (función lectura-ia, conexión CNX-01). Al guardar un cambio sube la versión.
 (function () {
   'use strict';
@@ -22,7 +23,9 @@
   const VALIDADO = 'Lector validado; sus datos los define el motor';
 
   // ---------- Reglas ----------
-  const validado = (l) => !!l && !!l.tipoLectura && l.tipoLectura !== 'ia'; // los 5 OCR de vehículos y el tablero (lectura-tablero)
+  const validado = (l) => !!l && l.ejecutor === 'OCR'; // IA-5d · DEC-362: solo lectura únicamente para el OCR del navegador (hoy ningún lector vigente)
+  const datosFijos = (l) => !!l && !validado(l) && !!l.tipoLectura && l.tipoLectura !== 'ia'; // IA-5d: lectores de IA del vehículo: sus datos los normaliza la base (id, nombre y tipo fijos)
+  const AYUDA_FIJOS = 'Estos datos los normaliza la base (placa, VIN, fechas, testigos): no se cambian aquí.';
   const motorLectura = (l) => l.ejecutor === 'OCR' ? 'OCR del navegador' : 'IA · ' + (l.funcion || 'lectura-ia');
   const base = (cod) => String(cod || '').replace(/-[A-Z]+$/, '');
   const grupo = (cod, motores) => { const b = base(cod), m = (motores || []).find((x) => x.codigo === b); return b + (m ? ' · ' + m.nombre : ''); };
@@ -205,20 +208,22 @@
           err('lc-acepta-foto') ? h('span', { style: { fontSize: 13, color: 'var(--color-danger)' } }, err('lc-acepta-foto')) : null),
         lab('Quién lo lee', 'lc-ejec', inp('lc-ejec', d.ejecutor === 'OCR' ? 'OCR del navegador (' + (d.conexion || 'CNX-10') + ')' : 'IA · función ' + (d.funcion || 'lectura-ia') + ' (' + (d.conexion || 'CNX-01') + ')', () => {}, true, { ayuda: d.ejecutor === 'OCR' ? 'OCR validado de vehículos; no se cambia aquí.' : 'Un lector nuevo siempre es de IA (DEC-313).' }), { ayuda: d.ejecutor === 'OCR' ? 'OCR validado de vehículos; no se cambia aquí.' : 'Un lector nuevo siempre es de IA (DEC-313).' })));
     // --- datos
+    const roD = ro || datosFijos(orig || d); /* IA-5d: datos fijos en los lectores de IA del vehículo */
     const datosEd = [ /* IA-5a: los datos del lector (solo en lectores de IA no validados) quedan dentro de «Datos y mapa por defecto» */
-      datos.length ? h('div', { style: { width: '100%', maxWidth: 1100, overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)' } }, h('table', { 'aria-label': 'Datos del lector', style: { borderCollapse: 'collapse', width: '100%', minWidth: 720 } },
-        h('thead', null, h('tr', null, ['N.°', 'Id', 'Nombre legible', 'Tipo', ro ? null : 'Acciones'].filter(Boolean).map((c) => h('th', { key: c, scope: 'col', style: thS }, c)))),
+      roD && !ro ? h('p', { 'data-lc-datos-fijos': '1', style: { margin: 0, fontSize: 13, color: 'var(--text-muted)' } }, AYUDA_FIJOS) : null,
+      datos.length ? h('div', { 'aria-disabled': roD && !ro ? 'true' : undefined, style: { width: '100%', maxWidth: 1100, overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: roD && !ro ? 'var(--surface-subtle, #F4F6F8)' : undefined /* IA-5d: como un campo deshabilitado */ } }, h('table', { 'aria-label': 'Datos del lector', style: { borderCollapse: 'collapse', width: '100%', minWidth: 720 } },
+        h('thead', null, h('tr', null, ['N.°', 'Id', 'Nombre legible', 'Tipo', roD ? null : 'Acciones'].filter(Boolean).map((c) => h('th', { key: c, scope: 'col', style: thS }, c)))),
         h('tbody', null, datos.map((x, i) => h('tr', { key: i, 'data-dato': x.id },
           h('td', { style: Object.assign({}, tdS, { width: 56 }) }, String(i + 1)),
-          ro ? h('td', { style: Object.assign({}, tdS, { width: 220 }) }, h('code', { style: { fontFamily: 'ui-monospace,Menlo,Consolas,monospace', fontSize: 13, color: 'var(--text-strong)' } }, x.id)) : h('td', { style: Object.assign({}, tdS, { width: 220 }) }, inp('lc-d-id-' + i, x.id, (v) => upd((n) => { n.datos[i].id = v.toLowerCase(); }), ro, { aria: 'Id del dato ' + (i + 1), err: err('lc-d-id-' + i), style: { fontFamily: 'ui-monospace,Menlo,Consolas,monospace' } }), err('lc-d-id-' + i) ? h('span', { id: 'lc-d-id-' + i + '-e', style: { fontSize: 13, color: 'var(--color-danger)' } }, err('lc-d-id-' + i)) : null),
-          ro ? h('td', { style: tdS }, x.nombre) : h('td', { style: tdS }, inp('lc-d-nom-' + i, x.nombre, (v) => upd((n) => { n.datos[i].nombre = v; }), ro, { aria: 'Nombre del dato ' + (i + 1), err: err('lc-d-nom-' + i) }), err('lc-d-nom-' + i) ? h('span', { id: 'lc-d-nom-' + i + '-e', style: { fontSize: 13, color: 'var(--color-danger)' } }, err('lc-d-nom-' + i)) : null),
-          ro ? h('td', { style: Object.assign({}, tdS, { width: 200 }) }, x.tipo + ' · ' + (TIPO_TXT[x.tipo] || x.tipo)) : h('td', { style: Object.assign({}, tdS, { width: 200 }) }, sel('lc-d-tipo-' + i, x.tipo, (tipos.indexOf(x.tipo) >= 0 || !x.tipo ? [] : [[x.tipo, x.tipo]]).concat(x.tipo ? [] : [['', 'Elige']]).concat(tipos.map((t) => [t, t + ' · ' + (TIPO_TXT[t] || t)])), (v) => upd((n) => { n.datos[i].tipo = v; }), ro, { aria: 'Tipo del dato ' + (i + 1), err: err('lc-d-tipo-' + i) })),
-          ro ? null : h('td', { style: Object.assign({}, tdS, { whiteSpace: 'nowrap' }) }, h('div', { style: { display: 'flex', gap: 6 } },
+          roD ? h('td', { style: Object.assign({}, tdS, { width: 220 }) }, h('code', { style: { fontFamily: 'ui-monospace,Menlo,Consolas,monospace', fontSize: 13, color: 'var(--text-strong)' } }, x.id)) : h('td', { style: Object.assign({}, tdS, { width: 220 }) }, inp('lc-d-id-' + i, x.id, (v) => upd((n) => { n.datos[i].id = v.toLowerCase(); }), roD, { aria: 'Id del dato ' + (i + 1), err: err('lc-d-id-' + i), style: { fontFamily: 'ui-monospace,Menlo,Consolas,monospace' } }), err('lc-d-id-' + i) ? h('span', { id: 'lc-d-id-' + i + '-e', style: { fontSize: 13, color: 'var(--color-danger)' } }, err('lc-d-id-' + i)) : null),
+          roD ? h('td', { style: tdS }, x.nombre) : h('td', { style: tdS }, inp('lc-d-nom-' + i, x.nombre, (v) => upd((n) => { n.datos[i].nombre = v; }), roD, { aria: 'Nombre del dato ' + (i + 1), err: err('lc-d-nom-' + i) }), err('lc-d-nom-' + i) ? h('span', { id: 'lc-d-nom-' + i + '-e', style: { fontSize: 13, color: 'var(--color-danger)' } }, err('lc-d-nom-' + i)) : null),
+          roD ? h('td', { style: Object.assign({}, tdS, { width: 200 }) }, x.tipo + ' · ' + (TIPO_TXT[x.tipo] || x.tipo)) : h('td', { style: Object.assign({}, tdS, { width: 200 }) }, sel('lc-d-tipo-' + i, x.tipo, (tipos.indexOf(x.tipo) >= 0 || !x.tipo ? [] : [[x.tipo, x.tipo]]).concat(x.tipo ? [] : [['', 'Elige']]).concat(tipos.map((t) => [t, t + ' · ' + (TIPO_TXT[t] || t)])), (v) => upd((n) => { n.datos[i].tipo = v; }), roD, { aria: 'Tipo del dato ' + (i + 1), err: err('lc-d-tipo-' + i) })),
+          roD ? null : h('td', { style: Object.assign({}, tdS, { whiteSpace: 'nowrap' }) }, h('div', { style: { display: 'flex', gap: 6 } },
             btn('Subir', () => movDato(i, -1), { sm: true, aria: 'Subir ' + (x.nombre || 'dato ' + (i + 1)), motivo: i === 0 ? 'Ya es el primero' : '' }),
             btn('Bajar', () => movDato(i, 1), { sm: true, aria: 'Bajar ' + (x.nombre || 'dato ' + (i + 1)), motivo: i === datos.length - 1 ? 'Ya es el último' : '' }),
             btn('Quitar', () => { const usado = controles.some((c) => c.dato === x.id); upd((n) => { n.datos.splice(i, 1); }); setLive('Se quitó el dato «' + (x.nombre || x.id) + '»' + (usado ? '; revisa los controles que lo usaban' : '')); }, { sm: true, aria: 'Quitar ' + (x.nombre || 'dato ' + (i + 1)) }))))))))
         : h('p', { style: { margin: 0, fontSize: 14, color: 'var(--text-muted)' } }, 'Sin datos. ' + (conAnalisis(d.uso) ? 'Este lector solo analiza.' : 'Agrega al menos uno para publicarlo.')),
-      ro ? null : h('div', null, btn('Agregar dato', () => { upd((n) => { n.datos = (n.datos || []).concat([{ id: '', nombre: '', tipo: 'texto' }]); }); setTimeout(() => { const el = document.getElementById('lc-d-id-' + datos.length); if (el) el.focus(); }, 30); }, { id: 'lc-d-add' })),
+      roD ? null : h('div', null, btn('Agregar dato', () => { upd((n) => { n.datos = (n.datos || []).concat([{ id: '', nombre: '', tipo: 'texto' }]); }); setTimeout(() => { const el = document.getElementById('lc-d-id-' + datos.length); if (el) el.focus(); }, 30); }, { id: 'lc-d-add' })),
       err('lc-d-add') ? h('span', { style: { fontSize: 13, color: 'var(--color-danger)' } }, err('lc-d-add')) : null];
     // --- IA-5a · caras del documento (editables también en los lectores validados; DEC-355)
     const caras = carasDe(d), selS = { height: 30, padding: '0 4px', border: '1.5px solid var(--input-outlined-border, #8a99ab)', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-brand)', fontSize: 13, color: 'var(--text-strong)', background: '#FFFFFF', boxSizing: 'border-box', width: '100%', minWidth: 0, cursor: 'pointer' };
@@ -291,7 +296,7 @@
         : h('p', { style: { margin: 0, fontSize: 13, color: 'var(--text-muted)' } }, 'Ningún paso lo usa todavía.'),
         d.estado === 'Borrador' && usos.length ? aviso('warning', 'En Borrador no se lee: ' + listaTxt(usos) + (usos.length === 1 ? ' tiene' : ' tienen') + ' este lector y sigue' + (usos.length === 1 ? '' : 'n') + ' con la regla anterior hasta que esté Vigente.') : null));
     // --- instrucción
-    const tIns = sec('lc-s-ins', 'Instrucción para la IA', d.ejecutor === 'OCR' ? 'Este lector usa el OCR del navegador: no lleva instrucción.' : 'Qué es el documento y cómo leer cada dato. Se envía a la función ' + (d.funcion || 'lectura-ia') + ' con la foto.',
+    const tIns = sec('lc-s-ins', 'Instrucción para la IA', d.ejecutor === 'OCR' ? 'Este lector usa el OCR del navegador: no lleva instrucción.' : 'Qué es el documento y cómo leer cada dato. Se envía a la función ' + (d.funcion || 'lectura-ia') + ' con la foto.' /* IA-5d: nombra la función del lector */,
       d.ejecutor === 'OCR' ? null : h('div', { style: { maxWidth: 1100 } }, lab('Instrucción', 'lc-ins', area('lc-ins', d.instrucciones || '', (v) => upd((n) => { n.instrucciones = v; }), ro, { rows: 7 }), {})));
     // --- análisis
     const tAna = conAnalisis(d.uso) ? sec('lc-s-ana', 'Análisis', 'Hallazgos sobre el documento. Los de severidad Alta o Media se registran como controles del caso.',
@@ -336,5 +341,5 @@
 
   window.SiriusLectoresLista = SiriusLectoresLista;
   window.SiriusLectorEditor = SiriusLectorEditor;
-  window.SiriusLectores = { CARAS, CARAS_TXT, CARAS_CORTO, carasDe, filaDe, llenadores, camposVigentes, validado, motorLectura, grupo, errores, limpiar, cambios, usosDe, sugerirId, nuevoLector, VALIDADO };
+  window.SiriusLectores = { datosFijos, CARAS, CARAS_TXT, CARAS_CORTO, carasDe, filaDe, llenadores, camposVigentes, validado, motorLectura, grupo, errores, limpiar, cambios, usosDe, sugerirId, nuevoLector, VALIDADO };
 })();

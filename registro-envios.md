@@ -4,6 +4,104 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO IA-5d · Motores de IA › Lectores: los lectores del vehículo se editan (instrucción, umbrales, prioridad) y la cola guarda el motivo de cada espera
+
+Publiqué la versión 565 de SIRIUS. Los archivos subieron en la 564 y esta versión cierra el registro con el tiempo de la etapa.
+
+Base en SQL 162 (DEC-362 a 365): los 6 lectores del vehículo son de IA con su instrucción en la base, el tablero usa lectura-ia, lectura_espera guarda el motivo de cada espera y hay un control nuevo de lectura. No se tocaron las apps, `_ds` ni `sirius-conexion.js` (70 bytes, no se incluye en la entrega). `sirius-lectura.js` no está en el proyecto: el punto 3 (la cola llama a lectura_espera) no se hizo aquí.
+
+### Mapa de impacto
+
+- **`sirius-lectores.js` (DEC-362):**
+  - validado(l) pasa a ser «ejecutor OCR»: hoy ningún lector vigente queda en solo lectura.
+  - Los lectores de IA del vehículo se editan como cualquier lector de IA: instrucción, umbrales, prioridad, estado, controles y mapa.
+  - Sus «Datos que lee» quedan en solo lectura, con fondo de campo deshabilitado y la ayuda «Estos datos los normaliza la base (placa, VIN, fechas, testigos): no se cambian aquí.».
+  - La ayuda de la instrucción nombra la función del lector («Se envía a la función lectura-ia con la foto.»). Al guardar, la versión sube como siempre.
+- **`datos-motores-ia.js` (DEC-363 y 364; sigue en la versión 1.18):** LEC-PLACA, LEC-VIN, LEC-KM, LEC-TABLERO, LEC-VEH-MATRICULA y LEC-LICENCIA iguales al JSON de la base: ejecutor IA, función lectura-ia, CNX-01, instrucción, umbrales 90 · 60, versión y nota. Caras y mapa ya coincidían.
+- **`sirius-evidencias.js` y `SIRIUS Back-office.dc.html` (DEC-365):**
+  - La foto sin lectura muestra en «Lectura» «En espera · intento N de M · motivo» (lecturas.ocr_espera) o el error final tal cual (lecturas.ocr_error).
+  - evCx entrega lecturaEspera y lecturaError, fuera de la lista de lecturas.
+  - Escenas nuevas.
+- **`sirius-controles-lista.js`:** «Carácter dudoso» solo al comparar códigos (sin espacios). El control nuevo compara nombres y no lo muestra.
+- **`MotoresIA.dc.html`, `datos-cx-extras.js` y `datos-escenas.js`:** escenas lectoresvehiculo y lecturaespera.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | lectoresvehiculo › Testigos del tablero: instrucción visible y editable; «Se envía a la función lectura-ia con la foto.»; umbrales 90 y 60 editables; «IA · función lectura-ia (CNX-01)»; sin aviso de solo lectura | Correcto |
+| 2 | «Por confirmar» 65 y «Guardar»: versión 2 → 3, umbrales 90 · 65, SIRIUS_DATOS_IA publicado en la 1.23 (base simulada 1.22); los datos siguen en solo lectura con su ayuda | Correcto |
+| 3 | Kilometraje, Placa, VIN, Matrícula y Licencia: instrucción de la base editable, «IA · función lectura-ia (CNX-01)», umbrales 90 · 60, datos fijos | Correcto |
+| 4 | Lista de lectores sin conexión: los 6 del vehículo con «IA · lectura-ia»; ninguno dice «OCR» ni «Validado» | Correcto |
+| 5 | lecturaespera › Evidencias › Tablero de instrumentos: «Lectura: En espera · intento 2 de 5 · 503 · El modelo tiene alta demanda…» | Correcto |
+| 6 | lecturaespera › Controles: «Lectura: propietario de la matrícula distinto al asegurado», Media, con «En la foto» y «Solicitud» (sin «Carácter dudoso») | Correcto |
+| 7 | Regresión frente a la v563: ialecmatricula, ialecnuevo, ialecplaca, autocomprobacion, controleslista y cxvariosctl iguales; pasoscuatro y formlecveh solo cambian en el tablero (90 % · 60 %) y en «Lee: … (IA)»; ialectores, en el motor de lectura y las versiones | Correcto |
+| 8 | `sirius-conexion.js` 70 bytes, no incluido; `datos-motores-ia.js` en la 1.18; node --check de los JS cambiados | Correcto |
+
+### Diferencias y pendientes
+
+- Punto 3 (la cola guarda el motivo con CX.rpc('lectura_espera', …)): `sirius-lectura.js` no está en el proyecto (lo entrega la asesoría en GitHub). La pantalla ya muestra la espera cuando la base la trae.
+- La forma de lecturas.ocr_espera se lee de forma flexible: intento (o intentos), max (o max_intentos) y motivo. El error final se lee de lecturas.ocr_error.
+- No hay un catálogo de tipos de control de lectura con etiqueta o ícono: estos controles llegan de la base con su tipo y se agrupan por el prefijo «Lectura». El control nuevo se ve con el mismo estilo.
+- Con los lectores del vehículo editables también se pueden cambiar su nombre, documento, uso y motor, como en cualquier lector de IA.
+
+### Escenas
+
+- `lectoresvehiculo` (nueva): Motores de IA › Lectores › Testigos del tablero; ?flec=LEC-KM, LEC-PLACA, LEC-VIN, LEC-VEH-MATRICULA o LEC-LICENCIA.
+- `lecturaespera` (nueva): caso 50007 con el control nuevo y la foto del tablero en espera.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 07/12/2026 23:23 · fin 07/12/2026 23:32 · 9 min
+
+## 18/10/2026 · 20:50 — ENVÍO WS-5 · Panel Evidencias del informe: «Todas» muestra todas las fotos y el visor recorre todas las secciones
+
+Publiqué la versión 563 de SIRIUS. Los archivos subieron en la 562 y esta versión cierra el registro con el tiempo de la etapa.
+
+Prueba de David con el caso 50117: el panel decía 18 y «Todas» no mostraba las fotos de los pasos sin «Es evidencia de», y la pantalla completa solo recorría el grupo de la foto. No cambia cómo se asigna una foto a su sección (cpFotosIds). No se tocaron las apps, `_ds` ni `sirius-conexion.js` (70 bytes, no se incluye en la entrega).
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - cpFotosOtras: las fotos del caso que no están en ninguna sección, con la misma regla de la lista (vehículo elegido por CO-3; las excluidas siguen como hoy).
+  - wsEv lleva `otras`, `seccion` (título de la sección actual) y `vista`.
+  - Escena evtodas: en la plantilla del caso, dos pasos quedan sin «Es evidencia de».
+- **`sirius-modo-completar.js` (SiriusWsEvidencias):**
+  - «Todas» = secciones en el orden del informe, «Otras fotos» (mismo título con contador y grilla de 3) y «Video de 360°».
+  - La cabecera cuenta las fotos distintas.
+  - Toda foto del panel (la grande, «⤢ Pantalla completa», las miniaturas de «Esta sección» y de «Todas», la tecla F) abre el visor con la lista completa y la sección donde se abrió.
+- **`sirius-evidencias.js`:**
+  - abrir(caso, id, ids, op) acepta op.grupos = [{ titulo, ids }] y op.seccion: recorre todas las fotos, cada una una sola vez (donde aparece primero), con «k de N · Sección» en una línea (se corta con «…»). La tira acompaña a la foto actual.
+  - Sin op.grupos, como antes.
+- **Escena evtodas:** `datos-cx-extras.js` y `datos-escenas.js`.
+- El panel «Evidencias de campo» de `sirius-completar.js` no cambia: agrupa por la sección de cada evidencia (SiriusEvidenciasSecciones) y ya mostraba todas.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | evtodas › Evidencias en «Todas»: 7 secciones, «Otras fotos 3» (Lateral izquierdo de adelante hacia atrás, Delantera derecha y Parlantes) y «Video de 360° 1»; 18 fotos distintas y la cabecera dice 18 | Correcto |
+| 2 | «Esta sección» (Identificación del vehículo) › Frontal y «→»: «1 de 18 · Identificación del vehículo» … «9 de 18 · Matrícula y propietario» … «15 de 18 · Otras fotos» … «18 de 18 · Video de 360°» y vuelve a «1 de 18» | Correcto |
+| 3 | «Todas» › una foto de «Otras fotos»: «15 de 18 · Otras fotos» y «→» sigue con las demás | Correcto |
+| 4 | Frontal (Identificación y Averías): en una vuelta completa aparece una sola vez; Averías no repite las fotos de Identificación | Correcto |
+| 5 | Pestaña Evidencias: el visor abre con «1 de 18» sin sección, como antes; «Ver foto» de los controles y el Informe › Fotos no pasan grupos | Correcto |
+| 6 | cxvariosveh › PR121A (50012-V2) en «Todas»: solo fotos de ese vehículo, también en «Otras fotos» (Lateral izquierdo y Tablero); cabecera 6 | Correcto |
+| 7 | Regresión frente a la v561 (vista «Esta sección»): modocompletar, modocompletarvex, controleslista, averiasfotos, videoinspector, cxextrasfotos, visfilasauto, cxvariosveh e infcompletarcx iguales; en «Todas», averiasfotos y visfilasauto solo suman «Otras fotos» (visfilasauto: Parlantes, que antes no se veía) | Correcto |
+| 8 | `sirius-conexion.js` 70 bytes, no incluido; node --check de los JS cambiados | Correcto |
+
+### Diferencias y pendientes
+
+- La escena usa el caso 50007 de la base simulada: el «Lateral izquierdo» es «Lateral izquierdo de adelante hacia atrás» y el neumático es «Delantera derecha». Parlantes (extras_parlantes) ya estaba sin sección en ese caso.
+- La sección del contador es la del grupo donde se abrió la foto; al moverse (o tocar la tira), la primera sección de cada foto.
+
+### Escenas
+
+- `evtodas` (nueva): caso 50007 en el modo completar, Identificación del vehículo, panel Evidencias en «Todas».
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 07/12/2026 22:57 · fin 07/12/2026 23:09 · 12 min
+
 ## 18/10/2026 · 20:50 — ENVÍO IA-5c · Autoinspección: la comprobación de la foto se lee y se edita en un solo lugar (paso.comprobacion)
 
 Publiqué la versión 561 de SIRIUS. Los archivos subieron en la 560 y esta versión cierra el registro con el tiempo de la etapa.

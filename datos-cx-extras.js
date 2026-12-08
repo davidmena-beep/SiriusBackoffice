@@ -16,7 +16,7 @@
 (function () {
   const A = window.SIRIUS_CX_AUTO; if (!A || !A.cxSim || !A.cxEscenas) return;
   const esc0 = () => { try { return new URLSearchParams(location.search).get('escena') || ''; } catch (e) { return ''; } };
-  A.cxEscenas.cxinfextras = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.modocompletar = ['50087', 'interno', 'ejecutivo']; /* WS-1 */ A.cxEscenas.cxextrasfotos = ['50007', 'interno', 'ejecutivo']; /* EX-3a */ /* cxinfimpl se registra en datos-cx-equipo.js (arma el caso de Equipo) */
+  A.cxEscenas.cxinfextras = ['50007', 'interno', 'ejecutivo']; A.cxEscenas.modocompletar = ['50087', 'interno', 'ejecutivo']; /* WS-1 */ A.cxEscenas.cxextrasfotos = ['50007', 'interno', 'ejecutivo']; /* EX-3a */ A.cxEscenas.evtodas = ['50007', 'interno', 'ejecutivo']; /* WS-5 */ A.cxEscenas.lecturaespera = ['50007', 'interno', 'ejecutivo']; /* IA-5d */ /* cxinfimpl se registra en datos-cx-equipo.js (arma el caso de Equipo) */
   const DEF = (k) => { const SG = window.SiriusGrilla, d = SG && SG.DEF_SOLICITUD && SG.DEF_SOLICITUD[k]; return d ? JSON.parse(JSON.stringify(d)) : null; };
   // La versión nueva publicada en Formularios: la anterior queda Retirada (los informes tomados con ella se ven como antes).
   const NUEVA = { cxinfextras: { nom: 'Vehículos livianos', clave: 'veh_extras', suma: 'veh_valor_sugerido_extras', n: 14 }, cxextrasfotos: { nom: 'Vehículos livianos', clave: 'veh_extras', suma: 'veh_valor_sugerido_extras', n: 14 }, cxinfimpl: { nom: 'Equipo y maquinaria', clave: 'em_implementos', suma: 'em_valor_implementos', n: 4 } }; NUEVA.modocompletar = NUEVA.cxinfimpl; /* WS-1 */
@@ -38,6 +38,13 @@
       return Promise.resolve({ ok: true, codigo: cod, mostrar: pre + '-' + d.caso + '-V1-' + cod, generadoEn: '2026-11-30T10:30', por: ((X && X.usuario) || {}).nombre || '', estado: 'Informe por completar', veredicto: null }); }; }
   const simX = A.cxSim;
   A.cxSim = function (escena) {
+    // IA-5d · SQL 162: lecturaespera parte del caso 50007: la foto del tablero sigue en la cola con su espera (lecturas.ocr_espera, como la guarda lectura_espera)
+    // y el caso trae el control nuevo «Lectura: propietario de la matrícula distinto al asegurado» (Media). Datos de demostración.
+    if (escena === 'lecturaespera') { const out = simX(escena); if (!out || !out.casos || !out.casos[0]) return out; const c = out.casos[0], ID = c.id, L = (out.evidencias[ID] || []).map((e) => Object.assign({}, e));
+      const tb = L.find((e) => e.paso === 'interiores_tablero_de_instrumento'); if (tb) tb.lecturas = { ocr_espera: { intento: 2, max: 5, motivo: '503 · El modelo tiene alta demanda en este momento; se reintenta en 2 minutos', at: '2026-10-17T10:33' } };
+      out.evidencias[ID] = L;
+      out.controles[ID] = (out.controles[ID] || []).concat([{ id: 'ctl-le-prop', tipo: 'Lectura: propietario de la matrícula distinto al asegurado', severidad: 'Media', detalle: { paso: 'documentos_matricula_frontal', leido: 'MORALES VEGA CARLOS ANDRES', solicitud: String(c.asegurado || '').toUpperCase(), revisar: 'El propietario de la matrícula no es el asegurado: confirma el interés asegurable (compraventa, leasing o familiar).', fuente: 'Lectura automática' }, estado: 'Pendiente', comentario: '', hora: '2026-10-17T10:34' }]);
+      out.lecturaEspera = { escena }; return out; }
     // WS-1: modocompletar parte de cxinfimpl y suma una foto por implemento (paso «impl_<nombre>», sección Implementos y accesorios) unida a su fila (_paso, _evidencia).
     if (escena === 'modocompletar') { const out = A.cxSim('cxinfimpl'); if (!out || !out.casos || !out.casos[0]) return out; const c = out.casos[0], ID = c.id, inf = (out.informes[ID] || [])[0]; if (!inf) return out;
       const L = out.evidencias[ID] || [], b0 = L.find((e) => e.tipo !== 'video') || {}, foto = (id, paso, nom, hora) => Object.assign(JSON.parse(JSON.stringify(b0)), { id: id, paso: paso, pasoNombre: nom, hora: hora, fecha: hora, url: '', lecturas: null, estado: 'Asignada', seccion: 'eqx', riesgo: ID + '-E1' });
