@@ -5,7 +5,7 @@
 //   paso.lectura = { lector, ajustes: { dato: campo | '' } }   ('' = «No usar»; sin la clave, el dato sigue el mapa por defecto del lector)
 //   paso.lectura = { lector, mapa: { dato: campo }, fijos? }     (mapa propio, anterior al mapa por defecto: los pasos de Equipo)
 //   paso.comprobacion = { tipo: 'vehiculo'|'vin'|'km'|'ninguna', vista, cobertura, lateralMin, frenteMax, usarIgual, accion: 'avisa' }
-// window.SiriusPasoLectura = { efectivo, comprobDe, comprobTxt, sql161, revisar, nAjustes, lectorDe, lecId, mapaPropio, COMPROB_BASE }
+// window.SiriusPasoLectura = { efectivo, llenados, llenados /* FM-9 */, comprobDe, comprobTxt, sql161, revisar, nAjustes, lectorDe, lecId, mapaPropio, COMPROB_BASE }
 // Componentes: SiriusPasoBloque (tarjeta de un bloque), SiriusLecturaForm (tarjeta de arriba, solo lectura), SiriusComprobacionPaso, SiriusLecturaBloque.
 (function () {
   if (window.SiriusPasoLectura) return;
@@ -32,6 +32,12 @@
     return (l.datos || []).map((d) => { const m = (l.mapa || []).find((x) => x && x.dato === d.id) || null, def = { campo: (m && m.campo) || null, uso: llena(m) ? 'llena' : 'controles', prio: prioDe(m) };
       const tiene = Object.prototype.hasOwnProperty.call(aj, d.id), a = tiene ? aj[d.id] : undefined, estado = !tiene ? 'Heredado' : !a ? 'No usar' : 'Ajustado';
       return { dato: d.id, nombre: d.nombre || d.id, tipo: d.tipo, def, aj: a, estado, campo: estado === 'Heredado' ? def.campo : estado === 'No usar' ? null : a, uso: estado === 'Heredado' ? def.uso : estado === 'No usar' ? 'no' : 'llena' }; }); }
+  // FM-9: los datos que el paso manda a un campo con uso «llena»: su mapa efectivo (el del lector con los ajustes del paso) o, en los pasos de Equipo, su mapa propio.
+  // Prioridad: la del mapa del lector para ese dato y ese campo (1 si no la trae). Formularios muestra la precarga con esto: una sola fuente.
+  function llenados(s, l) { l = l || lectorDe(lecId(s)); if (!l) return [];
+    const prio = (d, k) => { const m = (l.mapa || []).find((x) => x && x.dato === d && x.campo === k); return +(m && m.prioridad) || 1; }, nom = (d) => { const x = (l.datos || []).find((y) => y && y.id === d); return (x && x.nombre) || d; };
+    if (mapaPropio(s)) { const M = s.lectura.mapa; return Object.keys(M).map((d) => { const k = M[d] && typeof M[d] === 'object' ? M[d].campo : M[d]; return k ? { dato: d, nombre: nom(d), campo: String(k), prioridad: prio(d, String(k)) } : null; }).filter(Boolean); }
+    return efectivo(s, l).filter((r) => r.uso === 'llena' && r.campo).map((r) => ({ dato: r.dato, nombre: r.nombre, campo: r.campo, prioridad: prio(r.dato, r.campo) })); }
   // Comprobación: la del paso; sin ella, la misma regla con que el SQL 161 la dejó en la base (silueta → vehículo con su vista; VIN; kilometraje; lo demás, ninguna).
   const COMPROB_BASE = { cobertura: 35, lateralMin: 1.45, frenteMax: 2.1, usarIgual: true, accion: 'avisa' };
   const guiaDe = (s) => { if (s && s.guia && s.guia.tipo) return s.guia; const t = String((s && s.guide) || '').toLowerCase(); if (!/^silueta/.test(t)) return null; return { tipo: 'silueta', vista: /izquierd|derech|lateral/.test(t) ? 'lateral' : /posterior/.test(t) ? 'posterior' : 'frente' }; };
@@ -188,6 +194,6 @@
         h('span', { style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, 'Mapa propio del paso'),
         window.SiriusLecturaPaso ? h(window.SiriusLecturaPaso, { paso: s, campos, ro, roWhy: p.roWhy, soloMapa: true, onCambio: (lec, txt) => cambiar((ss) => { const x = ss.find((y) => y.id === s.id); if (x) x.lectura = lec ? clone(lec) : { lector: '', ajustes: {} }; }, txt) }) : null) : null); }
 
-  window.SiriusPasoLectura = { efectivo, comprobDe, comprobTxt, sql161, revisar, nAjustes, lectorDe, lecId, mapaPropio, ajustesDe, COMPROB_BASE, COMP_TIPOS };
+  window.SiriusPasoLectura = { efectivo, llenados /* FM-9 */, comprobDe, comprobTxt, sql161, revisar, nAjustes, lectorDe, lecId, mapaPropio, ajustesDe, COMPROB_BASE, COMP_TIPOS };
   window.SiriusPasoBloque = SiriusPasoBloque; window.SiriusLecturaForm = SiriusLecturaForm; window.SiriusComprobacionPaso = SiriusComprobacionPaso; window.SiriusLecturaBloque = SiriusLecturaBloque;
 })();

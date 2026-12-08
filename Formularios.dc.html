@@ -370,6 +370,7 @@
 <h4 id="fp-src" style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Fuente de precarga · por prioridad</h4>
 <sc-if value="{{ fp.noSrc }}" hint-placeholder-val="{{ false }}"><span style="font-size:14px;color:var(--text-body)">Sin precarga</span></sc-if>
 <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px">
+<sc-for list="{{ fp.lecSrcs }}" as="r" hint-placeholder-count="1"><li data-fp-src-lectura="1" style="display:flex;align-items:flex-start;gap:8px;min-height:36px;padding:8px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);font-size:14px;color:var(--text-body)"><span style="width:20px;height:20px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--surface-subtle);font-size:12px;font-weight:700;color:var(--text-strong)">{{ r.n }}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px"><span style="overflow-wrap:anywhere">{{ r.l }}</span><span style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="brand" hint-size="110px,22px"><span style="white-space:nowrap">Desde el lector</span></x-import><sc-if value="{{ r.hasRol }}" hint-placeholder-val="{{ false }}"><span data-fp-src-rol="1" style="font-size:12px;font-weight:700;color:var(--text-muted)">{{ r.rol }}</span></sc-if><button type="button" data-fp-src-ver="1" aria-label="{{ r.verAria }}" title="{{ r.verTit }}" onClick="{{ r.onVer }}" style="padding:0;border:none;background:transparent;font-family:var(--font-brand);font-size:13px;font-weight:700;color:var(--text-link);cursor:pointer" style-hover="text-decoration:underline" style-focus="outline:2px solid var(--color-brand);outline-offset:2px">Ver en Pasos de foto</button></span></span></li></sc-for>
 <sc-for list="{{ fp.srcs }}" as="s" hint-placeholder-count="2"><li style="display:flex;align-items:center;gap:8px;min-height:36px;padding:0 4px 0 8px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);font-size:14px;color:var(--text-body)"><span style="width:20px;height:20px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--surface-subtle);font-size:12px;font-weight:700;color:var(--text-strong)">{{ s.n }}</span><span style="flex:1;min-width:0">{{ s.l }}</span>
 <button type="button" aria-label="{{ s.upAria }}" data-motivo="{{ s.upWhy }}" onClick="{{ s.up }}" style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:none;border-radius:var(--radius-sm);background:transparent;color:var(--neutral-600);cursor:pointer" style-hover="background:var(--color-brand-wash)" style-focus="outline:2px solid var(--color-brand)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg></button>
 <button type="button" aria-label="{{ s.downAria }}" data-motivo="{{ s.downWhy }}" onClick="{{ s.down }}" style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;border:none;border-radius:var(--radius-sm);background:transparent;color:var(--neutral-600);cursor:pointer" style-hover="background:var(--color-brand-wash)" style-focus="outline:2px solid var(--color-brand)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button>
@@ -673,7 +674,8 @@
 class Component extends DCLogic {
   MODS = [['P', 'Presencial'], ['V', 'Virtual guiada'], ['A', 'Autoinspección'], ['D', 'Documental']];
   TYPES = ['Texto', 'Texto largo' /* FM-5b: texto de varias líneas */, 'Número', 'Moneda', 'Fecha', 'Ubicación', 'Catálogo', 'Sí/No', 'Opción única', 'Opción múltiple', 'Grilla', 'Cálculo', 'Foto']; /* UB-1 · DEC-319: «Ubicación» (mapa, dirección, cantón y provincia) */
-  SRC = ['Solicitud', 'Servicio de placas', 'Cliente 360', 'Extracción automática'];
+  SRC = ['Solicitud', 'Servicio de placas', 'Cliente 360']; /* FM-9: las fuentes que no son lectura; la lectura sale del mapa de los lectores */
+  SRC_LEC = 'Extracción automática'; /* FM-9: valor anterior de field.src; queda en los datos y no se muestra */
   EXTR = ['Placa', 'VIN', 'Motor', 'Color', 'Kilometraje', 'Marca y modelo', 'Daños', 'Testigos del tablero', 'Profundidad del labrado', 'Datos de la matrícula', 'Datos de la cédula', 'Datos de la licencia'];
   BY = ['Cliente', 'Inspector', 'Back-office', 'No aplica']; // etapa P-6e-4 · DEC-211: «No aplica» en una modalidad (p. ej. Autoinspección sin inspector en sitio)
   FMT = ['Ninguno', 'Placa', 'VIN', 'Cédula'];
@@ -1048,6 +1050,9 @@ class Component extends DCLogic {
     if (e === 'lechorometro') Object.assign(out, { view: 'editor', fid: 'f5', vn: 2, sec: null, tab: 1, step: 'eq_tablero' });
     if (e === 'lecpublicar') { const f5 = s.forms.find(x => x.id === 'f5'), v2 = f5 && f5.versions.find(x => x.n === 2), st2 = v2 && v2.steps.find(x => x.id === 'eq_placa_fabricante'); if (st2 && st2.lectura) st2.lectura.mapa = Object.assign({}, st2.lectura.mapa, { capacidad: 'em_capacidad_nominal' });
       Object.assign(out, { view: 'editor', fid: 'f5', vn: 2, sec: null, tab: 1, step: 'eq_placa_fabricante' }); }
+    // FM-9 · fmprecarga: borrador v5 de Vehículos livianos › Campos › «Luces de advertencia» con «Observaciones del tablero de instrumentos» seleccionado: su precarga sale del mapa del lector del tablero.
+    if (e === 'fmprecarga') { const f1 = s.forms.find(x => x.id === 'f1'), v5 = f1 && f1.versions.find(x => x.n === 5), sc = v5 && (v5.secs || []).find(x => (x.fields || []).some(y => y && y.key === 'veh_obs_tablero'));
+      if (sc) Object.assign(out, { view: 'editor', fid: 'f1', vn: 5, tab: 0, sec: sc.id, fld: 'veh_obs_tablero', open: { [sc.id]: true } }); }
     // FM-8 · fmclave: borrador v5 de Vehículos livianos › Campos › sección de los testigos con un campo nuevo («Agregar campo») seleccionado. Como en la base antes de crearlo,
     // la escena quita veh_obs_tablero de las versiones del prototipo (el campo lo crea quien configura con esta pantalla).
     if (e === 'fmclave') { const f1 = s.forms.find(x => x.id === 'f1'), v5 = f1 && f1.versions.find(x => x.n === 5);
@@ -1948,8 +1953,9 @@ class Component extends DCLogic {
     if (x.vis) notes.push(x.vis.op === 'conFilas' && window.SiriusVis && window.SiriusVis.corto ? window.SiriusVis.corto(x.vis, visF ? visF.f.label : x.vis.k) /* FM-5: «Se muestra si Extras tiene filas» */ : 'Visible si ' + (visF ? visF.f.label : x.vis.k) + (Array.isArray(x.vis.v) ? ' es uno de ' + x.vis.v.join(', ') : ' = ' + x.vis.v)); /* T-2c */
     if (x.locked) notes.push('Bloqueado para el inspector');
     if (x.ui === 'switch') notes.push('Presentación: switch de tres estados');
-    if (x.src.length && !x.vis) notes.push('Precarga: ' + x.src.join(' › '));
-    if (x.nuevo && !x.src.length) notes.push('Sin precarga');
+    const plL = this.precargaDe(v, x.key), plM = this.srcManual(x).map(o => o.s), plP = (plL.length ? ['Lectura automática (' + Array.from(new Set(plL.map(o => o.lector))).join(', ') + ')'] : []).concat(plM); /* FM-9: la lectura sale del mapa de los lectores */
+    if (plP.length && !x.vis) notes.push('Precarga: ' + plP.join(' › '));
+    if (x.nuevo && !plP.length) notes.push('Sin precarga');
     const catX = x.catalogo || (x.llenado && x.llenado.catalogo) || '', CVp = window.SiriusCatalogoValores, opts = x.type === 'Sí/No' ? ['Sí', 'No'] : catX && CVp ? CVp.opcionesDe(catX, x.opts || []) : (x.opts || []); // P-6f-0b: un campo publicado sin opciones no rompe el editor · CAT-1b: vista previa con las opciones del catálogo vinculado
     return { key: x.key, label: x.label || 'Sin etiqueta', req: !!x.req.P, core: x.core, help: x.help, hasHelp: !!x.help,
       isInput: ['Texto', 'Número', 'Moneda'].includes(x.type), isFecha: x.type === 'Fecha', isStub: ['Texto', 'Número', 'Moneda', 'Fecha', 'Ubicación'].includes(x.type), isArea: x.type === 'Texto largo' /* FM-5b: área de texto */, fModo: /hora/i.test(x.key + ' ' + x.label) ? 'fechaHora' : 'fecha', isSelect: x.type === 'Catálogo', isChoice: choice, isGrid: x.type === 'Grilla', isCalc: x.type === 'Cálculo', isPhoto: x.type === 'Foto',
@@ -2091,6 +2097,19 @@ class Component extends DCLogic {
       onKey: (e) => { const val = e.target.value; this.setState({ fkDraft: { key: x.key, val, err: '' } }); }, onKeyBlur: commit, onKeyKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } if (e.key === 'Escape') this.setState({ fkDraft: null }); },
       onKeySug: () => { if (x.key === sug) { this.setState({ fkDraft: null }); return; } this.cambiarClave(x.key, sug); },
       keyAyuda: edit ? '' : ro && !(x.key in this.clavesPub(f)) ? 'La clave se generó al crear el campo. Se usa en reportes, reglas, lecturas e integración.' : 'La clave no se cambia: el campo ya está en una versión publicada.' }; }
+  // FM-9 · una sola fuente: quién precarga un campo con la lectura lo dice el mapa de los lectores de los pasos de la versión (SiriusPasoLectura.llenados), no field.src.
+  // Devuelve, por campo, las fuentes en orden de prioridad: { lector, lid, dato, prioridad, pasos: [{ id, name }], txt, rol }.
+  precargaIdx(v) { const PL = window.SiriusPasoLectura; if (!v || !PL || !PL.llenados) return {};
+    if (this._plC && this._plC.s === v.steps) return this._plC.m;
+    const G = {}; (v.steps || []).forEach(s => { const id = s && PL.lecId(s), l = id ? PL.lectorDe(id) : null; if (!l || l.estado !== 'Vigente') return;
+      PL.llenados(s, l).forEach(r => { const g = (G[r.campo] = G[r.campo] || {}), k = l.id + '|' + r.dato; (g[k] = g[k] || { lector: l.nombre || l.id, lid: l.id, dato: r.dato, prioridad: r.prioridad, pasos: [] }).pasos.push({ id: s.id, name: s.name || s.id }); }); });
+    const lst = (L) => L.length <= 1 ? (L[0] || '') : L.slice(0, -1).join(', ') + ' y ' + L[L.length - 1], m = {};
+    Object.keys(G).forEach(c => { const L = Object.values(G[c]).sort((a, b) => a.prioridad - b.prioridad), varios = new Set(L.map(x => x.lid)).size > 1;
+      m[c] = L.map((x, i) => Object.assign(x, { txt: 'Lectura automática · ' + x.lector + ' · ' + x.dato + ' (' + lst(x.pasos.map(p => p.name)) + ')', rol: varios ? (i === 0 ? 'manda' : 'si no hay') : '' })); });
+    this._plC = { s: v.steps, m }; setTimeout(() => { this._plC = null; }, 0); /* solo dentro de un render: los lectores pueden cambiar en Motores de IA */
+    return m; }
+  precargaDe(v, key) { return this.precargaIdx(v)[key] || []; }
+  srcManual(x) { return (x.src || []).map((s, i) => ({ s, i })).filter(o => o.s !== this.SRC_LEC); }
   fpVals(v, ro, key) {
     const st = this.state, r = this.findF(v, key), x = r.f, u = this.usesOf(x, v);
     const numeric = ['Número', 'Moneda'].includes(x.type), textual = x.type === 'Texto' || x.type === 'Texto largo'; /* FM-5b: «Texto largo» tiene las mismas propiedades que «Texto» */
@@ -2130,7 +2149,8 @@ class Component extends DCLogic {
           llCatInfo: sinCat ? (esTxt ? 'Campo de texto libre. Elige un catálogo para convertirlo en Catálogo con esa lista.' : 'Lista propia: usa las ' + x.opts.length + ' opciones definidas en el campo.') : 'Lista del catálogo ' + (SL ? SL.nombreCatalogo(cat) : cat) + ' (' + nOp + ' opciones)' + (pad ? '; solo ofrece las del valor elegido en «' + pad.label + '» y se limpia al cambiarlo.' : '.') + ' Un valor fuera del catálogo queda «Por confirmar».' }; })(),
       llDonde: ll ? ll.donde : '', llDondes: opt(SLo.donde || [], ll && ll.donde), onLlDonde: (e) => llSet({ donde: e.target.value }),
       llObl: ll ? ll.obligatorio : '', llObls: opt(SLo.obligatorio || [], ll && ll.obligatorio), onLlObl: (e) => llSet({ obligatorio: e.target.value }) };
-    const mvSrc = (i, d) => set(ff => { const a = ff.src.slice(); const t = a[i]; a[i] = a[i + d]; a[i + d] = t; return { src: a }; });
+    const plL = this.precargaDe(v, x.key), plM = this.srcManual(x), plN = plL.length; /* FM-9: arriba la lectura (calculada, solo lectura); debajo las fuentes manuales */
+    const mvSrc = (j, d) => set(ff => { const M = this.srcManual(ff), a = ff.src.slice(), i = M[j] && M[j].i, k = M[j + d] && M[j + d].i; if (i == null || k == null) return {}; const t = a[i]; a[i] = a[k]; a[k] = t; return { src: a }; });
     const ecP = this.ecVals(v, ro); /* FM-3 · DEC-349 */
     return Object.assign(llVals, {
       ecCampo: x, ecMods: ecP.mods, ecCambio: ecP.cambio, pmMods: ecP.todas, pmInforme: ecP.informe, /* FM-7: «Por modalidad» */
@@ -2151,8 +2171,9 @@ class Component extends DCLogic {
       isCalc: x.type === 'Cálculo', formula: x.formula, onFormula: (e) => set({ formula: e.target.value }), fErrs: this.fmlErrs(v, x), fErrShow: this.fmlErrs(v, x).length > 0, fnAyuda: this.fnAyuda(),
       mods: this.MODS.map(([k, l]) => ({ label: l, req: !!x.req[k], onReq: (val) => set(ff => ({ req: Object.assign({}, ff.req, { [k]: val }) })), by: x.by[k], onBy: (e) => { const val = e.target.value; set(ff => ({ by: Object.assign({}, ff.by, { [k]: val }) })); }, byAria: 'Quién lo llena en ' + l })),
       byOpts: this.BY,
-      srcs: x.src.map((s, i) => ({ n: String(i + 1), l: s, upDis: ro || i === 0, downDis: ro || i === x.src.length - 1, upWhy: ro ? this.roWhyOf(v) : i === 0 ? 'Ya es el primero de la lista' : undefined, downWhy: ro ? this.roWhyOf(v) : i === x.src.length - 1 ? 'Ya es el último de la lista' : undefined, up: () => mvSrc(i, -1), down: () => mvSrc(i, 1), remove: () => set(ff => ({ src: ff.src.filter((_, j) => j !== i) })), upAria: 'Subir prioridad de ' + s, downAria: 'Bajar prioridad de ' + s, rmAria: 'Quitar ' + s })),
-      noSrc: !x.src.length, srcAvail: this.SRC.filter(s => !x.src.includes(s)), canAddSrc: !ro && this.SRC.some(s => !x.src.includes(s)),
+      lecSrcs: plL.map((o, i) => ({ n: String(i + 1), l: o.txt, rol: o.rol, hasRol: !!o.rol, onVer: () => this.setState({ tab: 1, step: o.pasos[0].id, irA: 'st-title' }), verAria: 'Ver «' + o.pasos[0].name + '» en Pasos de foto', verTit: 'Abre el paso «' + o.pasos[0].name + '»: su lector y sus ajustes deciden esta precarga' })),
+      srcs: plM.map((o, j) => { const s = o.s, last = j === plM.length - 1; return { n: String(plN + j + 1), l: s, upDis: ro || j === 0, downDis: ro || last, upWhy: ro ? this.roWhyOf(v) : j === 0 ? 'Ya es el primero de la lista' : undefined, downWhy: ro ? this.roWhyOf(v) : last ? 'Ya es el último de la lista' : undefined, up: () => mvSrc(j, -1), down: () => mvSrc(j, 1), remove: () => set(ff => ({ src: ff.src.filter((_, k) => k !== o.i) })), upAria: 'Subir prioridad de ' + s, downAria: 'Bajar prioridad de ' + s, rmAria: 'Quitar ' + s }; }),
+      noSrc: !plN && !plM.length, srcAvail: this.SRC.filter(s => !x.src.includes(s)), canAddSrc: !ro && this.SRC.some(s => !x.src.includes(s)),
       onAddSrc: (e) => { const s = e.target.value; if (s) set(ff => ({ src: ff.src.concat(s) })); },
       def: x.def, onDef: (e) => set({ def: e.target.value }),
       numeric, min: String(x.min), max: String(x.max), onMin: (e) => set({ min: e.target.value }), onMax: (e) => set({ max: e.target.value }),

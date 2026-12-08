@@ -4,6 +4,51 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO FM-9 · Formularios › Campos: la precarga de un campo se ve desde los lectores (una sola fuente)
+
+Publiqué la versión 571 de SIRIUS. Los archivos subieron en la 570 y esta versión cierra el registro con el tiempo de la etapa.
+
+### Mapa de impacto
+
+- **`sirius-paso-lectura.js`:** nuevo `llenados(paso, lector)`: los datos que el paso manda a un campo con uso «llena», con el mismo mapa efectivo de «Qué lee» (mapa del lector + ajustes del paso) o con el mapa propio de los pasos de Equipo, y la prioridad del mapa del lector (1 si no la trae).
+- **`Formularios.dc.html`:**
+  - `precargaIdx`/`precargaDe`: recorren los pasos de la versión con lector vigente y arman, por campo, las fuentes de lectura en orden de prioridad (un mismo lector en varios pasos va en una sola fila con sus pasos).
+  - Panel «Fuente de precarga · por prioridad»: arriba, en solo lectura y con el mismo estilo de fila, «Lectura automática · <Lector> · <dato> (<pasos>)» con el chip «Desde el lector», «manda» / «si no hay» cuando hay más de un lector y el enlace «Ver en Pasos de foto», que abre el paso. Debajo, editables como antes, Solicitud, Servicio de placas y Cliente 360.
+  - «Extracción automática» sale de las opciones para agregar y no se muestra si el campo la tenía; queda en field.src. Subir, bajar y quitar mueven solo las fuentes visibles y no tocan el valor oculto.
+  - Tarjeta: «Precarga: Lectura automática (<lectores separados por coma>)» y después las fuentes manuales; «Sin precarga» en un campo nuevo sin ninguna.
+  - Escena `fmprecarga`.
+- **`SIRIUS Back-office.dc.html`:** `fmprecarga` en las listas de escenas de Formularios y en KNOWN_ESC.
+- **`datos-escenas.js`:** escena `fmprecarga`.
+- **`inventario-proyecto.md`:** filas, escena y sección «Precarga de un campo desde los lectores (etapa FM-9)».
+- No se borró field.src de los datos. No se incluyó ni editó `sirius-conexion.js`.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | fmprecarga › Observaciones del tablero de instrumentos | ✅ Tarjeta «Precarga: Lectura automática (Testigos del tablero)»; panel «Lectura automática · Testigos del tablero · observacion (Tablero de instrumentos)» con «Desde el lector»; «Ver en Pasos de foto» abre el paso del tablero |
+| 2 | Check engine | ✅ «Lectura automática · Testigos del tablero · check_engine (Tablero de instrumentos)»; ya no dice «Extracción automática» |
+| 3 | VIN | ✅ 1 «Matrícula del vehículo · vin (Matrícula frontal y Matrícula posterior)» manda; 2 «VIN en la foto · vin (VIN grabado)» si no hay; 3 Servicio de placas |
+| 4 | Campo sin lector | ✅ Año de compra: «Sin precarga»; Ciudad de circulación: Solicitud y Cliente 360 |
+| 5 | Matrícula frontal › Cilindraje «No usar» | ✅ El ajuste queda en los dos pasos de la matrícula (en conjunto) y Cilindraje solo muestra Servicio de placas |
+| 6 | Agregar fuente | ✅ Solicitud, Servicio de placas y Cliente 360, sin «Extracción automática». En Placa, bajar, quitar y agregar conservan el valor oculto |
+| 7 | Regresión Formularios (FM-3 a FM-8, pasoscuatro, autocomprobacion, formlecveh, mapacaptura, lectoresmapa) | ✅ 14 escenas; solo cambian, como se esperaba, la nota «Precarga: Extracción automática» y esa opción en «Agregar fuente» |
+| 8 | Entrega | ✅ sirius-conexion.js sin cambios (70 bytes); node --check correcto |
+
+### Diferencias y pendientes
+
+- Solo cuentan los pasos con lector (SQL 161: en la demo, los de Vehículos livianos). En los formularios f2 y f3 ningún paso tiene lector, así que sus campos con «Extracción automática» ya no muestran precarga. En Vehículos livianos pasa lo mismo con Neumáticos, Averías y Fecha y hora de la inspección. Es la realidad del mapa: si deben precargarse, hay que darles lector o mapa.
+- Solo se cuentan lectores vigentes (un lector en borrador o dado de baja no se lee).
+- El «Ver en Pasos de foto» abre el primer paso del lector cuando lee en varios (p. ej., Matrícula frontal).
+
+### Escenas
+
+- `fmprecarga`
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 01:29 · fin 01:39 · 10 min
+
 ## 18/10/2026 · 20:50 — ENVÍO FM-8 · Formularios › Campos: la clave de un campo nuevo se sugiere desde la etiqueta y se puede editar
 
 Publiqué la versión 569 de SIRIUS. Los archivos subieron en la 568 y esta versión cierra el registro con el tiempo de la etapa.
