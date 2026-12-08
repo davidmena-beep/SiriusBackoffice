@@ -4,6 +4,51 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO IA-5c · Autoinspección: la comprobación de la foto se lee y se edita en un solo lugar (paso.comprobacion)
+
+Publiqué la versión 561 de SIRIUS. Los archivos subieron en la 560 y esta versión cierra el registro con el tiempo de la etapa.
+
+La autoinspección V26.7 lee paso.comprobacion y el SQL 161 lo dejó en todos los pasos: auto.valida ya no lo usa nadie. No se borró de los datos; solo deja de mostrarse y de editarse. auto.ocr y «Si no se lee» siguen igual. No se tocaron las apps, `_ds` ni `sirius-conexion.js` (70 bytes, no se incluye en la entrega).
+
+### Mapa de impacto
+
+- **`sirius-autoinspeccion.js`:**
+  - Panel del paso: la pestaña «Validación» pasa a «Comprobación». Arriba, window.SiriusComprobacionPaso sobre paso.comprobacion (el mismo componente y el mismo dato que Pasos de foto). Debajo, «Mensajes al cliente» con las vistas previas del primer y segundo rechazo y «Ver en el simulador». Ya no están «Tipo de validación», «Vista», «Cobertura mínima del ancho», «Lateral» ni «Frente». Los documentos siguen con su texto.
+  - Las vistas previas y el simulador toman la comprobación de paso.comprobacion (valDe). «Mi foto es correcta: usarla igual» solo aparece si usarIgual es sí.
+  - Taller › Validación: «Comprobación de la foto por tipo», de solo lectura (Paso · Qué comprueba · Vista · Cobertura · Lateral > · Frente < · Usar igual), con «Editar en Pasos de foto» en cada fila y «Ver en el simulador» por tipo. Debajo, «Comprobaciones en el celular» (Lectura y «Si no se lee» de VIN y kilometraje) y la lectura OCR v1.8.
+  - Tabla «Pasos de foto con su columna Autoinspección»: sin la columna «Validación».
+- **`datos-motores-ia.js`** (sigue en la versión 1.18): umbrales 90 · 60 en LEC-VEH-MATRICULA, LEC-LICENCIA, LEC-PLACA, LEC-KM y LEC-VIN, como la base; LEC-TABLERO sigue en 0 · 0.
+- **`Formularios.dc.html`:** «Editar en Pasos de foto» (onPasoFoto) abre Pasos de foto con el paso; la escena autotallerpaso abre «Comprobación».
+- **Escena autocomprobacion:** `Formularios.dc.html` (abre el borrador v5), `SIRIUS Back-office.dc.html` y `datos-escenas.js`.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | autocomprobacion: panel de Frontal con General · Guía · Comprobación · OCR; «Comprobación» con el bloque de Pasos de foto y debajo «Mensajes al cliente» (primer y segundo rechazo, sin lectura) y «Ver en el simulador» | Correcto |
+| 2 | Cobertura 50 y «Guardar»: en Pasos de foto › Frontal › «Comprobación de la foto» también dice 50 | Correcto |
+| 3 | En Pasos de foto se apaga «Mi foto es correcta: usarla igual»: en Autoinspección › Frontal › Comprobación, el segundo rechazo ya no muestra ese botón | Correcto |
+| 4 | Taller › Validación: «Comprobación de la foto por tipo», sin controles editables, 10 filas con «Editar en Pasos de foto»; el botón abre Pasos de foto › Frontal | Correcto |
+| 5 | Tabla de pasos con la columna Autoinspección: sin «Validación»; «Comprobación» sigue (revisado en el código: hoy ninguna pantalla muestra esa tabla) | Correcto |
+| 6 | Pasos de foto sin conexión: Placa, VIN, Kilometraje, Matrícula y Licencia con «90 % · 60 %»; Tablero «0 % · 0 %» | Correcto |
+| 7 | OCR del panel (autotallerpaso) igual a la v559 salvo el nombre de la pestaña; «Comprobaciones en el celular» con Lectura y «Si no se lee» de VIN grabado y Kilometraje, como antes | Correcto |
+| 8 | Regresión frente a la v559: autotaller, formularios y motores iguales; pasoscuatro solo cambia en los umbrales; autotallerpaso y autotallervalida solo en lo de este envío | Correcto |
+| 9 | `sirius-conexion.js` 70 bytes, no incluido; `datos-motores-ia.js` en la 1.18; node --check de los JS cambiados | Correcto |
+
+### Diferencias y pendientes
+
+- En la tabla del taller, la vista se muestra como Frente, Posterior o Lateral (antes «Frente o posterior»), igual que en Pasos de foto.
+- «Si no se lee» sigue saliendo de auto.valida.ocrSoloAvisa (lo edita la pestaña OCR); es lo único de auto.valida que queda en uso.
+- La tabla «Pasos de foto con su columna Autoinspección» (SiriusAutoPasos) no se muestra hoy en ninguna pantalla; el cambio quedó en el código.
+
+### Escenas
+
+- `autocomprobacion` (nueva): Vehículos livianos v5 (borrador) › Autoinspección › Recorrido › Frontal › «Comprobación».
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 07/12/2026 19:23 · fin 07/12/2026 19:30 · 7 min
+
 ## 18/10/2026 · 20:50 — ENVÍO IA-5b · Formularios › Pasos de foto: el paso en cuatro bloques con un solo dueño cada uno (DEC-355 a 360)
 
 Publiqué la versión 559 de SIRIUS. Los archivos subieron en la 558 y esta versión cierra el registro con el tiempo de la etapa.

@@ -1,6 +1,7 @@
 // SIRIUS · Datos de Motores de IA (BO-24) · v1.18
 // IA-5a (07/12/26 · SQL 160 · DEC-355 a 358): cada lector con caras ('cadaPaso' | 'conjunto' | 'varios') y mapa [{ dato, campo, forma, uso, prioridad }] como en la base
 //   y el lector LEC-TEXTO; la versión del archivo NO sube (la base está en 1.22 y manda).
+// IA-5c (07/12/26): umbrales { asignar: 90, porConfirmar: 60 } en LEC-VEH-MATRICULA, LEC-LICENCIA, LEC-PLACA, LEC-KM y LEC-VIN, como la base; LEC-TABLERO sigue en 0 · 0. La versión no sube.
 // v1.18 (28/11/26, etapa LP-3 · F-19 · DEC-304 · DEC-313): copia de lo publicado en la base (SQL 106 a 111): `version`, `lectores` (14: los documentos
 //   o fotos que lee SIRIUS, con sus datos, motor, función, instrucción, análisis, controles y umbrales), `reglasLectores`, `tiposDeDato`, CNX-01
 //   actualizada (Google Gemini, modo Pruebas) y CNX-10 nueva (OCR en el navegador). `pasosConLectura` es la copia de los pasos que hoy usan cada
@@ -1283,8 +1284,8 @@ window.SIRIUS_DATOS_IA = {
       "conexion": "CNX-10",
       "ejecutor": "OCR",
       "umbrales": {
-        "asignar": 0,
-        "porConfirmar": 0
+        "asignar": 90,
+        "porConfirmar": 60
       },
       "controles": [],
       "documento": "Matrícula vehicular (ANT, ATT, ATM), frente y reverso",
@@ -1340,8 +1341,8 @@ window.SIRIUS_DATOS_IA = {
       "conexion": "CNX-10",
       "ejecutor": "OCR",
       "umbrales": {
-        "asignar": 0,
-        "porConfirmar": 0
+        "asignar": 90,
+        "porConfirmar": 60
       },
       "controles": [],
       "documento": "Licencia ANT (formato nuevo y anterior), frente y reverso",
@@ -1371,8 +1372,8 @@ window.SIRIUS_DATOS_IA = {
       "conexion": "CNX-10",
       "ejecutor": "OCR",
       "umbrales": {
-        "asignar": 0,
-        "porConfirmar": 0
+        "asignar": 90,
+        "porConfirmar": 60
       },
       "controles": [],
       "documento": "Foto del frente o de la parte trasera",
@@ -1402,8 +1403,8 @@ window.SIRIUS_DATOS_IA = {
       "conexion": "CNX-10",
       "ejecutor": "OCR",
       "umbrales": {
-        "asignar": 0,
-        "porConfirmar": 0
+        "asignar": 90,
+        "porConfirmar": 60
       },
       "controles": [],
       "documento": "Foto del odómetro",
@@ -1434,8 +1435,8 @@ window.SIRIUS_DATOS_IA = {
       "conexion": "CNX-10",
       "ejecutor": "OCR",
       "umbrales": {
-        "asignar": 0,
-        "porConfirmar": 0
+        "asignar": 90,
+        "porConfirmar": 60
       },
       "controles": [],
       "documento": "VIN grabado, plaqueta o sticker",
