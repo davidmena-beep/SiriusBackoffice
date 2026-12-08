@@ -737,7 +737,8 @@
           {k: 'veh_testigo_bateria', l: 'Batería', t: 'Opción única', req: 'PV', src: ['Extracción automática'], ui: 'switch', opts: ['Encendido', 'Apagado'], preex: true},
           {k: 'veh_testigo_temperatura', l: 'Temperatura', t: 'Opción única', req: 'PV', src: ['Extracción automática'], ui: 'switch', opts: ['Encendido', 'Apagado'], preex: true},
           {k: 'veh_testigo_frenos', l: 'Frenos', t: 'Opción única', req: 'PV', src: ['Extracción automática'], ui: 'switch', opts: ['Encendido', 'Apagado'], preex: true},
-          {k: 'veh_testigos_otros', l: 'Otros testigos encendidos', t: 'Opción múltiple', src: ['Extracción automática'], opts: ['Presión de neumáticos', 'Control de estabilidad', 'Control de tracción', 'Cinturón de seguridad', 'Combustible bajo', 'Bujías de precalentamiento', 'Filtro de partículas', 'Líquido limpiaparabrisas'], help: 'Otros testigos del tablero que la lectura vio encendidos; no son los siete de arriba.', preex: true}
+          {k: 'veh_testigos_otros', l: 'Otros testigos encendidos', t: 'Opción múltiple', src: ['Extracción automática'], opts: ['Presión de neumáticos', 'Control de estabilidad', 'Control de tracción', 'Cinturón de seguridad', 'Combustible bajo', 'Bujías de precalentamiento', 'Filtro de partículas', 'Líquido limpiaparabrisas'], help: 'Otros testigos del tablero que la lectura vio encendidos; no son los siete de arriba.', preex: true},
+          {k: 'veh_obs_tablero', l: 'Observaciones del tablero de instrumentos', t: 'Texto largo', req: 'PVAD', src: ['Extracción automática'], help: 'Estado del motor según el tablero y su efecto en los testigos. Lo propone la lectura automática; revísalo.'} /* IA-5e · DEC-366 (SQL 163): lo llena la lectura del tablero (observacion, forma «parrafo») */
         ],
         ext: [
           {k: 'veh_extras', l: 'Extras', t: 'Grilla', cols: ['Descripción', 'Marca', 'Valor (USD)', 'Foto'], help: 'Descripción desde el catálogo de extras.'}

@@ -42,6 +42,7 @@
     // y el caso trae el control nuevo «Lectura: propietario de la matrícula distinto al asegurado» (Media). Datos de demostración.
     if (escena === 'lecturaespera') { const out = simX(escena); if (!out || !out.casos || !out.casos[0]) return out; const c = out.casos[0], ID = c.id, L = (out.evidencias[ID] || []).map((e) => Object.assign({}, e));
       const tb = L.find((e) => e.paso === 'interiores_tablero_de_instrumento'); if (tb) tb.lecturas = { ocr_espera: { intento: 2, max: 5, motivo: '503 · El modelo tiene alta demanda en este momento; se reintenta en 2 minutos', at: '2026-10-17T10:33' } };
+      const km = L.find((e) => e.paso === 'interiores_kilometraje'); if (km) km.lecturas = { ocr: { estado: 'error', intentos: 5, error: 'No se pudo leer después de 5 intentos: 429 · Se superó el límite de solicitudes del modelo' } }; /* IA-5e: la base guarda el error final en lecturas.ocr.error */
       out.evidencias[ID] = L;
       out.controles[ID] = (out.controles[ID] || []).concat([{ id: 'ctl-le-prop', tipo: 'Lectura: propietario de la matrícula distinto al asegurado', severidad: 'Media', detalle: { paso: 'documentos_matricula_frontal', leido: 'MORALES VEGA CARLOS ANDRES', solicitud: String(c.asegurado || '').toUpperCase(), revisar: 'El propietario de la matrícula no es el asegurado: confirma el interés asegurable (compraventa, leasing o familiar).', fuente: 'Lectura automática' }, estado: 'Pendiente', comentario: '', hora: '2026-10-17T10:34' }]);
       out.lecturaEspera = { escena }; return out; }

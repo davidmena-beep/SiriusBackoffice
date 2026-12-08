@@ -1,4 +1,5 @@
 // SIRIUS · Evidencias unificadas y visor único (prototipo · etapa C2-6 · DEC-184)
+// IA-5e (08/12/2026): el error final llega en lecturas.ocr.error (o lecturas.ocr_error) y se muestra «No se pudo leer · <error>».
 // IA-5d (07/12/2026): metadato «Lectura» con la espera de la cola («En espera · intento N de M · motivo») o el error final, si la foto aún no tiene lectura.
 // WS-5 (07/12/2026): abrir(caso, id, ids, { grupos: [{ titulo, ids }], seccion }) recorre todas las fotos de los grupos (cada una una vez) con el contador «k de N · Sección»; sin grupos, como antes.
 // CO-3 (06/12/2026): con varios vehículos, el filtro de un vehículo muestra solo sus fotos; las que llegaron sin vehículo llevan el chip «Sin vehículo» y van en el grupo final «Sin vehículo asignado» (no entran en ningún informe).
@@ -30,7 +31,7 @@ function videoTxt(e) { return [e.grados != null ? e.grados + '° de ' + (e.umbra
 function playIco(sz) { return h('span', { 'aria-hidden': 'true', 'data-ev-play': '', style: { position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: sz, height: sz, borderRadius: '50%', background: 'rgba(0,0,0,.58)', display: 'grid', placeItems: 'center' } }, h('svg', { viewBox: '0 0 24 24', width: sz * .5, height: sz * .5 }, h('path', { d: 'M8 5v14l11-7z', fill: '#fff' }))); }
 function fmtDist(m) { if (m == null || isNaN(m)) return '—'; return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'; }
   // IA-5d · SQL 162: la cola de lectura guarda el motivo de cada espera (lecturas.ocr_espera) y el error final (lecturas.ocr_error, que ya cita el último motivo).
-  function esperaTxt(e) { const er = e && e.lecturaError, es = e && e.lecturaEspera; if (er) return typeof er === 'string' ? er : String(er.mensaje || er.error || er.motivo || '');
+  function esperaTxt(e) { const er = e && e.lecturaError, es = e && e.lecturaEspera; if (er) return 'No se pudo leer · ' + (typeof er === 'string' ? er : String(er.mensaje || er.error || er.motivo || '')); /* IA-5e: «No se pudo leer · <error>» (el error ya cita el último motivo) */
     if (!es) return ''; if (typeof es === 'string') return 'En espera · ' + es; const n = es.intento != null ? es.intento : es.intentos, m = es.max != null ? es.max : es.max_intentos != null ? es.max_intentos : es.maximo;
     return ['En espera', n != null ? 'intento ' + n + (m != null ? ' de ' + m : '') : null, es.motivo || es.mensaje || null].filter(Boolean).join(' · '); }
   function lista(caso) { try { return (ctx.lista(caso) || []).filter(Boolean); } catch (e) { return []; } }

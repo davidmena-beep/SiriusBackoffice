@@ -25,6 +25,7 @@
   // ---------- Reglas ----------
   const validado = (l) => !!l && l.ejecutor === 'OCR'; // IA-5d · DEC-362: solo lectura únicamente para el OCR del navegador (hoy ningún lector vigente)
   const datosFijos = (l) => !!l && !validado(l) && !!l.tipoLectura && l.tipoLectura !== 'ia'; // IA-5d: lectores de IA del vehículo: sus datos los normaliza la base (id, nombre y tipo fijos)
+  const AYUDA_MOTOR_FIJO = 'La base usa este lector por su tipo de foto: la función y el motor no se cambian aquí.'; // IA-5e
   const AYUDA_FIJOS = 'Estos datos los normaliza la base (placa, VIN, fechas, testigos): no se cambian aquí.';
   const motorLectura = (l) => l.ejecutor === 'OCR' ? 'OCR del navegador' : 'IA · ' + (l.funcion || 'lectura-ia');
   const base = (cod) => String(cod || '').replace(/-[A-Z]+$/, '');
@@ -43,7 +44,8 @@
   const FORMA = { codigo: 'codigo', catalogo: 'catalogo', numero: 'numero', moneda: 'numero', fecha: 'fecha', texto: 'texto', textoLibre: 'texto', opcion: 'opcion', lista: 'lista', licencia: 'licencia' };
   const carasDe = (l) => (l && CARAS_TXT[l.caras] ? l.caras : 'cadaPaso');
   const formaDe = (tipo) => FORMA[tipo] || 'texto';
-  const filaDe = (l, d) => { const m = ((l && l.mapa) || []).find((x) => x && x.dato === d.id); return m ? { dato: d.id, campo: m.campo || null, forma: formaDe(d.tipo), uso: m.uso === 'llena' && m.campo ? 'llena' : 'controles', prioridad: +m.prioridad || 1, existe: true } : { dato: d.id, campo: null, forma: formaDe(d.tipo), uso: 'controles', prioridad: 1, existe: false }; };
+  const FORMA_TXT = { parrafo: 'Texto largo (tal cual)' }; // IA-5e · DEC-366: la forma «parrafo» escribe el texto tal cual en un campo Texto largo
+  const filaDe = (l, d) => { const m = ((l && l.mapa) || []).find((x) => x && x.dato === d.id); return m ? { dato: d.id, campo: m.campo || null, forma: m.forma || formaDe(d.tipo) /* IA-5e: se conserva la forma de la base (p. ej. «parrafo») */, uso: m.uso === 'llena' && m.campo ? 'llena' : 'controles', prioridad: +m.prioridad || 1, existe: true } : { dato: d.id, campo: null, forma: formaDe(d.tipo), uso: 'controles', prioridad: 1, existe: false }; };
   const llena = (m) => !!m && m.uso === 'llena' && !!m.campo;
   const conTexto = (l) => conAnalisis(l && l.uso) && carasDe(l) === 'varios' && Array.isArray(l && l.salidas); // «Qué entrega» (LEC-TEXTO)
   // Grupo del lector: vehículos (motores -VL y documentos del vehículo), Equipo y maquinaria (LEC-EQ-…) o los demás (todos los formularios).
@@ -196,17 +198,19 @@
       h('strong', { style: { fontSize: 14, color: 'var(--text-strong)' } }, E2.length === 1 ? 'Corrige 1 dato para guardar' : 'Corrige ' + E2.length + ' datos para guardar'),
       h('ul', { style: { margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 } }, E2.map((e, i) => h('li', { key: i }, h('a', { href: '#' + e.k, onClick: (ev) => { ev.preventDefault(); ir(e.k); }, style: { fontSize: 14, color: 'var(--text-link)', textDecoration: 'underline' } }, e.m))))) : null;
     // --- identidad
+    const fijoV = datosFijos(orig || d); /* IA-5e: lector del vehículo: ejecutor, función, conexión, motor y tipo de lectura fijos */
     const ident = sec('lc-s-id', 'Identidad', 'Qué documento o foto lee, para qué y con qué motor.',
       h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: 16, maxWidth: 1100 } },
         lab('Identificador', 'lc-id', inp('lc-id', d.id, (v) => { setIdT(true); upd((n) => { n.id = v.toUpperCase().replace(/\s+/g, '-'); }); }, ro || !nuevo, { err: err('lc-id'), ayuda: nuevo ? 'Único. Se propone a partir del nombre.' : 'No cambia después de crearlo.' }), { req: nuevo, err: err('lc-id'), ayuda: nuevo ? 'Único. Se propone a partir del nombre.' : 'No cambia después de crearlo.' }),
         lab('Nombre', 'lc-nom', inp('lc-nom', d.nombre, (v) => upd((n) => { n.nombre = v; if (nuevo && !idTocado) n.id = sugerirId(v); }), ro, { err: err('lc-nom') }), { req: true, err: err('lc-nom') }),
         lab('Documento esperado', 'lc-doc', inp('lc-doc', d.documento, (v) => upd((n) => { n.documento = v; }), ro, { err: err('lc-doc'), ayuda: 'Lo que la persona fotografía o sube; la IA lo usa para saber qué lee.' }), { req: d.ejecutor !== 'OCR', err: err('lc-doc'), ayuda: 'Lo que la persona fotografía o sube; la IA lo usa para saber qué lee.', style: { gridColumn: '1 / -1' } }),
         lab('Uso', 'lc-uso', sel('lc-uso', d.uso, USOS.map((u) => [u, u]), (v) => upd((n) => { n.uso = v; if (conAnalisis(v) && !n.analisis) n.analisis = { instruccion: '', severidades: SEVS.slice() }; }), ro), {}),
-        lab('Motor al que pertenece', 'lc-motor', sel('lc-motor', d.motor, motOpts, (v) => upd((n) => { n.motor = v; }), ro), {}),
+        lab('Motor al que pertenece', 'lc-motor', sel('lc-motor', d.motor, motOpts, (v) => upd((n) => { n.motor = v; }), ro || fijoV, fijoV ? { ayuda: AYUDA_MOTOR_FIJO } : undefined), fijoV ? { ayuda: AYUDA_MOTOR_FIJO } : {}),
         conTexto(d) ? null : h('fieldset', { style: { margin: 0, padding: 0, border: 'none', display: 'flex', flexDirection: 'column', gap: 6 } }, h('legend', { style: { padding: 0, marginBottom: 6, fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, 'Acepta', ro ? null : h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, ' *')),
           h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '0 20px' } }, [['foto', 'Foto'], ['pdf', 'PDF']].map(([k, l]) => h(R().Fragment, { key: k }, caja('lc-acepta-' + k, (d.acepta || []).indexOf(k) >= 0, l, (on) => upd((n) => { const s = new Set(n.acepta || []); if (on) s.add(k); else s.delete(k); n.acepta = ['foto', 'pdf'].filter((x) => s.has(x)); }), ro)))),
           err('lc-acepta-foto') ? h('span', { style: { fontSize: 13, color: 'var(--color-danger)' } }, err('lc-acepta-foto')) : null),
-        lab('Quién lo lee', 'lc-ejec', inp('lc-ejec', d.ejecutor === 'OCR' ? 'OCR del navegador (' + (d.conexion || 'CNX-10') + ')' : 'IA · función ' + (d.funcion || 'lectura-ia') + ' (' + (d.conexion || 'CNX-01') + ')', () => {}, true, { ayuda: d.ejecutor === 'OCR' ? 'OCR validado de vehículos; no se cambia aquí.' : 'Un lector nuevo siempre es de IA (DEC-313).' }), { ayuda: d.ejecutor === 'OCR' ? 'OCR validado de vehículos; no se cambia aquí.' : 'Un lector nuevo siempre es de IA (DEC-313).' })));
+        lab('Quién lo lee', 'lc-ejec', inp('lc-ejec', d.ejecutor === 'OCR' ? 'OCR del navegador (' + (d.conexion || 'CNX-10') + ')' : 'IA · función ' + (d.funcion || 'lectura-ia') + ' (' + (d.conexion || 'CNX-01') + ')', () => {}, true, { ayuda: d.ejecutor === 'OCR' ? 'OCR validado de vehículos; no se cambia aquí.' : fijoV ? AYUDA_MOTOR_FIJO : 'Un lector nuevo siempre es de IA (DEC-313).' }), { ayuda: d.ejecutor === 'OCR' ? 'OCR validado de vehículos; no se cambia aquí.' : fijoV ? AYUDA_MOTOR_FIJO : 'Un lector nuevo siempre es de IA (DEC-313).' }),
+        fijoV ? lab('Tipo de lectura', 'lc-tipolec', inp('lc-tipolec', d.tipoLectura, () => {}, true, { ayuda: 'Ejecutor ' + (d.ejecutor || 'IA') + ' · función ' + (d.funcion || 'lectura-ia') + ' · conexión ' + (d.conexion || 'CNX-01') + '. ' + AYUDA_MOTOR_FIJO }), { ayuda: 'Ejecutor ' + (d.ejecutor || 'IA') + ' · función ' + (d.funcion || 'lectura-ia') + ' · conexión ' + (d.conexion || 'CNX-01') + '. ' + AYUDA_MOTOR_FIJO }) : null /* IA-5e · tipoLectura visible y fijo */));
     // --- datos
     const roD = ro || datosFijos(orig || d); /* IA-5d: datos fijos en los lectores de IA del vehículo */
     const datosEd = [ /* IA-5a: los datos del lector (solo en lectores de IA no validados) quedan dentro de «Datos y mapa por defecto» */
@@ -236,7 +240,7 @@
       caras === 'varios' && d.uso === 'Datos' ? h('div', { 'data-lc-aviso-varios': '1' }, aviso('warning', 'Varios documentos es para lectores de análisis: no llenan campos uno por uno.')) : null);
     // --- IA-5a · datos y mapa por defecto (DEC-356 y 357)
     const filas = datos.map((x) => filaDe(d, x)), campoOps = (k) => { const L = campos.map((c) => ({ v: c.k, l: c.l + ' · ' + c.k })); if (k && !campos.some((c) => c.k === k)) L.unshift({ v: k, l: k + ' (no está en ningún formulario vigente)' }); return L; };
-    const ponFila = (i, patch) => upd((n) => { const dd = n.datos[i], f = Object.assign({}, filaDe(n, dd), patch); if (!f.campo) f.uso = 'controles'; const nueva = { dato: dd.id, campo: f.campo || null, forma: formaDe(dd.tipo), uso: f.uso, prioridad: f.uso === 'llena' ? (+f.prioridad || 1) : 1 };
+    const ponFila = (i, patch) => upd((n) => { const dd = n.datos[i], f = Object.assign({}, filaDe(n, dd), patch); if (!f.campo) f.uso = 'controles'; const nueva = { dato: dd.id, campo: f.campo || null, forma: f.forma || formaDe(dd.tipo), uso: f.uso, prioridad: f.uso === 'llena' ? (+f.prioridad || 1) : 1 };
       n.mapa = n.datos.map((x) => (x.id === dd.id ? nueva : (n.mapa || []).find((m) => m && m.dato === x.id))).filter(Boolean); });
     const otrosDe = (campo) => llenadores(efect, campo, d.id).sort((a, b) => (+a.m.prioridad || 1) - (+b.m.prioridad || 1));
     const ponCampo = (i, v) => { const ot = v ? otrosDe(v) : []; ponFila(i, { campo: v || null, uso: v ? 'llena' : 'controles', prioridad: ot.length + 1 }); };
@@ -253,7 +257,7 @@
         return h('tr', { key: i, 'data-mapa-dato': x.id, 'data-dos-lectores': dos ? '1' : undefined, style: { background: dos ? 'var(--warning-050, #FFF8E6)' : undefined } },
           h('td', { style: Object.assign({}, tdM, { color: 'var(--text-muted)' }) }, String(i + 1)),
           h('td', { style: tdM }, h('div', { style: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 } }, h('span', { style: { fontWeight: 700, color: 'var(--text-strong)' } }, x.nombre || x.id || '(sin nombre)'), x.id ? h('code', { style: { fontFamily: 'ui-monospace,Menlo,Consolas,monospace', fontSize: 11.5, color: 'var(--text-muted)', overflowWrap: 'anywhere' } }, x.id) : null)),
-          h('td', { style: tdM }, TIPO_TXT[x.tipo] || x.tipo || '—'),
+          h('td', { style: tdM, 'data-forma': f.forma }, FORMA_TXT[f.forma] || TIPO_TXT[x.tipo] || x.tipo || '—'),
           h('td', { style: tdM }, (() => { const B = window.SiriusCampoBuscador; const ctl = B && !roM ? h(B, { id: 'lc-m-campo-' + i, valor: f.campo || '', opciones: campoOps(f.campo), onElegir: (v) => ponCampo(i, v), placeholder: 'Sin campo', ariaLabel: 'Campo del formulario de ' + (x.nombre || x.id), height: 30, fontSize: 13, invalid: eC ? 'true' : undefined, ariaDescribedby: eC ? 'lc-m-campo-' + i + '-e' : undefined })
               : selT('lc-m-campo-' + i, f.campo || '', [['', 'Sin campo']].concat(campoOps(f.campo).map((o) => [o.v, o.l])), (v) => ponCampo(i, v), { aria: 'Campo del formulario de ' + (x.nombre || x.id), err: eC });
             return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 } }, ctl, eC ? h('span', { id: 'lc-m-campo-' + i + '-e', style: { fontSize: 12.5, color: 'var(--color-danger)' } }, eC) : null); })()),

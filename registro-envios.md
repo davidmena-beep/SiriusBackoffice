@@ -4,6 +4,99 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO FM-8 · Formularios › Campos: la clave de un campo nuevo se sugiere desde la etiqueta y se puede editar
+
+Publiqué la versión 569 de SIRIUS. Los archivos subieron en la 568 y esta versión cierra el registro con el tiempo de la etapa.
+
+### Mapa de impacto
+
+- **`Formularios.dc.html`:**
+  - Campo nuevo = su clave no está en ninguna versión publicada (no borrador) del formulario; se calcula con las versiones, sin marca «nuevo».
+  - Mientras la clave sea la sugerida (prefijo + etiqueta, con _2, _3… si se repite), cambia sola al escribir la etiqueta; una clave escrita a mano ya no sigue a la etiqueta.
+  - «Clave del campo» en el borrador: caja monoespaciada de 40 px, «Usar la sugerida» y la ayuda gris «Prefijo veh_ · minúsculas, números y guion bajo · única. Se puede cambiar hasta publicar.» (el prefijo sale del formulario).
+  - Validación al salir o con Enter (Escape descarta): prefijo; solo a-z, 0-9 y _, de 3 a 60 caracteres; única en la versión; no usada por otro campo en una versión publicada («Esta clave fue de otro campo en la versión N»). Con error: borde rojo (también con el foco), mensaje debajo y no se guarda.
+  - Al confirmar se actualizan las referencias del borrador («Mostrar si», fórmulas, «Depende de», feeds/feedsX/vínculo/vis.k de los pasos, valores de lectura.ajustes y el campo elegido) y aparece el toast «Clave cambiada a …».
+  - Campo publicado, y toda versión vigente o anterior: la clave es texto fijo con «La clave no se cambia: el campo ya está en una versión publicada.».
+  - Escena `fmclave`.
+- **`SIRIUS Back-office.dc.html`:** `fmclave` en las listas de escenas de Formularios y en KNOWN_ESC.
+- **`datos-escenas.js`:** escena `fmclave`.
+- **`inventario-proyecto.md`:** filas, escena y sección «Clave de un campo nuevo (etapa FM-8)».
+- La revisión de FM-6 no cambia. No se incluyó ni editó `sirius-conexion.js`.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Etiqueta «Observaciones del tablero de instrumentos» | ✅ La clave pasa sola a veh_observaciones_tablero_instrumentos (también escribiendo letra por letra, sin perder el foco) |
+| 2 | Escribir veh_obs_tablero + Enter | ✅ Toast «Clave cambiada a veh_obs_tablero»; al cambiar otra vez la etiqueta la clave no cambia |
+| 3 | «Usar la sugerida» | ✅ Vuelve a la sugerida (veh_observaciones_tablero) y otra vez sigue a la etiqueta |
+| 4 | «Obs Tablero», veh_kilometraje, sin prefijo | ✅ Error con borde rojo y mensaje («Debe empezar con el prefijo…», «Ya existe en esta versión: «Kilometraje»…»); no se guarda. Extra: clave de un campo quitado del borrador → «Esta clave fue de otro campo en la versión 4» |
+| 5 | Kilometraje (publicado) | ✅ Texto fijo con la ayuda; en la vigente y en la v1, igual en solo lectura |
+| 6 | Referencias | ✅ «Mostrar si» de «Otros testigos encendidos», feeds del paso exteriores_frontal y la fórmula de Kilometraje por año pasan a veh_obs_tablero; no queda veh_nuevo_campo |
+| 7 | Guardar borrador, salir y volver | ✅ «Guardado a las …»; al reabrir la clave sigue editable y no sigue a la etiqueta |
+| 8 | Regresión Formularios (FM-1 a FM-7, pasoscuatro, autocomprobacion, formlecveh, mapacaptura) | ✅ 16 escenas iguales; formcolumnas, formtextolargo y formvisfilas solo cambian el texto de la clave (esperado) |
+| 9 | sirius-conexion.js y sintaxis | ✅ 70 bytes sin cambios; node --check correcto |
+
+### Diferencias y pendientes
+
+- En los datos de ejemplo veh_obs_tablero ya existe (etapa IA-5e); la escena `fmclave` lo quita de las versiones del formulario para poder probar la clave veh_obs_tablero.
+- En formtextolargo y formvisfilas, «Observaciones extras» (veh_observaciones_extras) es un campo nuevo del borrador, así que ahora muestra la clave editable en lugar del texto anterior.
+- Las pruebas 6 y 7 se armaron desde el código (referencias puestas en el borrador y reapertura del editor), porque la demo no conserva el borrador al recargar la página.
+
+### Escenas
+
+- `fmclave`
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 00:55 · fin 01:10 · 15 min
+
+## 18/10/2026 · 20:50 — ENVÍO IA-5e · Tablero: motor en marcha y observación; lectores del vehículo con su motor fijo; error final en el visor
+
+Publiqué la versión 567 de SIRIUS. Los archivos subieron en la 566 y esta versión cierra el registro con el tiempo de la etapa.
+
+Base en SQL 163 (DEC-366 y 367): la lectura del tablero dice si el motor estaba en marcha y da una observación para veh_obs_tablero; con el motor apagado los testigos van «por confirmar» y hay un control nuevo. No se tocaron las apps, `_ds` ni `sirius-conexion.js` (70 bytes, no se incluye en la entrega).
+
+### Mapa de impacto
+
+- **`datos-motores-ia.js`** (sigue en la versión 1.18): LEC-TABLERO igual al JSON de la base: 12 datos (con «Motor en marcha», «RPM del tacómetro» y «Observación del tablero»), mapa con observacion → veh_obs_tablero en forma «parrafo», instrucción con las señales (tacómetro, READY, EV, Start-Stop, aceite y batería), instruccionAnterior, versión 3 y nota.
+- **`sirius-lectores.js`:**
+  - En un lector del vehículo, el motor queda en solo lectura con su valor. «Quién lo lee» (ejecutor, función y conexión) y el nuevo «Tipo de lectura» también quedan fijos, con la ayuda «La base usa este lector por su tipo de foto: la función y el motor no se cambian aquí.».
+  - La instrucción, los umbrales, la prioridad, el estado, los controles y el mapa siguen editables. Los lectores de IA de documentos nuevos no cambian.
+  - Se conserva la forma del mapa que trae la base («parrafo»), que se muestra como «Texto largo (tal cual)».
+- **`sirius-evidencias.js` y `SIRIUS Back-office.dc.html`:** el error final se lee de lecturas.ocr.error (y de lecturas.ocr_error) y se muestra «No se pudo leer · <error>»; la espera sigue como en IA-5d. Escena tableromotor.
+- **`datos-ejemplo.js`:** veh_obs_tablero «Observaciones del tablero de instrumentos» (Texto largo, obligatorio en P, V, A y D) después de «Otros testigos encendidos», con su ayuda.
+- **`datos-cx-testigos.js`, `datos-cx-extras.js` y `datos-escenas.js`:** escena tableromotor; lecturaespera con una foto con error final.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | lectoresvehiculo › Testigos del tablero: versión 3, 12 datos (10 «Motor en marcha», 11 «RPM del tacómetro», 12 «Observación del tablero»), instrucción con READY y las señales; observacion → «Observaciones del tablero…» con «Texto largo (tal cual)» y «Llena el campo» | Correcto |
+| 2 | Motor, «Quién lo lee» y «Tipo de lectura» (tablero) en solo lectura con la ayuda; instrucción y umbrales editables | Correcto |
+| 3 | ialecnuevo: «Motor al que pertenece» sigue siendo un selector editable y no aparece «Tipo de lectura» | Correcto |
+| 4 | tableromotor (50068, modo completar): «Observaciones del tablero de instrumentos» con «Motor apagado (solo contacto): RPM en 0, aceite y batería encendidos…» y «Lectura (IA) · 95 %»; 7 testigos «Por confirmar» | Correcto |
+| 5 | tableromotor › Controles: «Lectura: aparentemente el vehículo no estaba encendido», Media (Motor en marcha: No · RPM del tacómetro: 0), y el control de testigos (aceite y batería) | Correcto |
+| 6 | lecturaespera › Evidencias › Kilometraje: «No se pudo leer · No se pudo leer después de 5 intentos: 429 · Se superó el límite de solicitudes del modelo» | Correcto |
+| 7 | Regresión frente a la v565: ialecnuevo igual; lectoresvehiculo solo cambia en lo de este envío; lecturaespera, evtodas y testigoscaso suman el obligatorio nuevo (un pendiente más, 68 campos aplicables); pasoscuatro muestra el campo nuevo en «+ Campo» | Correcto |
+| 8 | `sirius-conexion.js` 70 bytes, no incluido; `datos-motores-ia.js` en la 1.18; node --check de los JS cambiados | Correcto |
+
+### Diferencias y pendientes
+
+- veh_obs_tablero está en la plantilla de ejemplo de Vehículos livianos, así que aparece en todas sus versiones del prototipo (en la base solo está en el borrador). Por eso los casos de ejemplo de Vehículos livianos tienen un obligatorio más.
+- La sección de los testigos del prototipo se llama «Testigos del tablero» (en la base, «Luces de advertencia»).
+- La procedencia sale con el texto de siempre: «Lectura (IA) · 95 %».
+- En tableromotor, la foto del tablero usa la imagen de ejemplo: el archivo de testigoscaso (assets/grz3277/f07.jpg) no está en el proyecto.
+
+### Escenas
+
+- `tableromotor` (nueva): caso 50068 en el modo completar con el tablero leído con el motor apagado.
+- `lecturaespera`: además, la foto del kilometraje con el error final.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 08/12/2026 00:35 · fin 08/12/2026 00:44 · 9 min
+
 ## 18/10/2026 · 20:50 — ENVÍO IA-5d · Motores de IA › Lectores: los lectores del vehículo se editan (instrucción, umbrales, prioridad) y la cola guarda el motivo de cada espera
 
 Publiqué la versión 565 de SIRIUS. Los archivos subieron en la 564 y esta versión cierra el registro con el tiempo de la etapa.

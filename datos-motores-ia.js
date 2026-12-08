@@ -1,6 +1,8 @@
 // SIRIUS · Datos de Motores de IA (BO-24) · v1.18
 // IA-5a (07/12/26 · SQL 160 · DEC-355 a 358): cada lector con caras ('cadaPaso' | 'conjunto' | 'varios') y mapa [{ dato, campo, forma, uso, prioridad }] como en la base
 //   y el lector LEC-TEXTO; la versión del archivo NO sube (la base está en 1.22 y manda).
+// IA-5e (08/12/26 · SQL 163 · DEC-366 y 367): LEC-TABLERO igual a la base: motor_en_marcha, rpm y observacion (→ veh_obs_tablero, forma «parrafo»), instrucción con
+//   las señales de motor en marcha (combustión, híbridos y eléctricos), instruccionAnterior y versión 3. La versión del archivo no sube.
 // IA-5d (07/12/26 · SQL 162 · DEC-362 a 365): los 6 lectores del vehículo (LEC-PLACA, LEC-VIN, LEC-KM, LEC-TABLERO, LEC-VEH-MATRICULA y LEC-LICENCIA) son de IA
 //   (función lectura-ia, CNX-01) con la instrucción, los umbrales 90 · 60, la versión y la nota de la base. La versión del archivo no sube.
 // IA-5c (07/12/26): umbrales { asignar: 90, porConfirmar: 60 } en LEC-VEH-MATRICULA, LEC-LICENCIA, LEC-PLACA, LEC-KM y LEC-VIN, como la base; LEC-TABLERO quedó en 0 · 0 (en IA-5d pasa a 90 · 60, como la base). La versión no sube.
@@ -1686,76 +1688,97 @@ window.SIRIUS_DATOS_IA = {
       "instrucciones": "Es la foto del VIN o número de chasis: grabado en el metal, en la plaqueta de la base del parabrisas o en un adhesivo. Lee los 17 caracteres, sin espacios ni guiones; el VIN no usa I, O ni Q (en su lugar son 1 y 0). Si no ves los 17 caracteres completos, devuelve lo que se lee con claridad y baja la confianza."
     },
     {
-      /* IA-5d · SQL 162 · DEC-362 a 365: igual a la base (ejecutor, función, conexión, instrucción, umbrales, versión y nota) */
+      /* IA-5e · SQL 163 · DEC-366: igual a la base (datos, mapa, instrucción con motor en marcha y observación, instrucción anterior, versión 3 y nota) */
       "id": "LEC-TABLERO",
       "caras": "cadaPaso",
       "mapa": [
         {
+          "uso": "llena",
           "dato": "check_engine",
           "campo": "veh_testigo_check_engine",
           "forma": "opcion",
-          "uso": "llena",
           "prioridad": 1
         },
         {
+          "uso": "llena",
           "dato": "abs",
           "campo": "veh_testigo_abs",
           "forma": "opcion",
-          "uso": "llena",
           "prioridad": 1
         },
         {
+          "uso": "llena",
           "dato": "airbag",
           "campo": "veh_testigo_airbag",
           "forma": "opcion",
-          "uso": "llena",
           "prioridad": 1
         },
         {
+          "uso": "llena",
           "dato": "presion_aceite",
           "campo": "veh_testigo_presion_aceite",
           "forma": "opcion",
-          "uso": "llena",
           "prioridad": 1
         },
         {
+          "uso": "llena",
           "dato": "bateria",
           "campo": "veh_testigo_bateria",
           "forma": "opcion",
-          "uso": "llena",
           "prioridad": 1
         },
         {
+          "uso": "llena",
           "dato": "temperatura",
           "campo": "veh_testigo_temperatura",
           "forma": "opcion",
-          "uso": "llena",
           "prioridad": 1
         },
         {
+          "uso": "llena",
           "dato": "frenos",
           "campo": "veh_testigo_frenos",
           "forma": "opcion",
-          "uso": "llena",
           "prioridad": 1
         },
         {
+          "uso": "llena",
           "dato": "otros",
           "campo": "veh_testigos_otros",
           "forma": "lista",
-          "uso": "llena",
           "prioridad": 1
         },
         {
+          "uso": "controles",
           "dato": "tablero_encendido",
           "campo": null,
           "forma": "opcion",
+          "prioridad": 1
+        },
+        {
           "uso": "controles",
+          "dato": "motor_en_marcha",
+          "campo": null,
+          "forma": "opcion",
+          "prioridad": 1
+        },
+        {
+          "uso": "controles",
+          "dato": "rpm",
+          "campo": null,
+          "forma": "numero",
+          "prioridad": 1
+        },
+        {
+          "uso": "llena",
+          "dato": "observacion",
+          "campo": "veh_obs_tablero",
+          "forma": "parrafo",
           "prioridad": 1
         }
       ],
       "uso": "Datos",
-      "nota": "Desde el SQL 162 lo lee la función lectura-ia con esta instrucción (DEC-364); antes, lectura-tablero con su instrucción escrita en la función.",
+      "nota": "Desde el SQL 163 también dice si el motor estaba en marcha y da la observación del tablero (DEC-366).",
       "datos": [
         {
           "id": "tablero_encendido",
@@ -1801,6 +1824,21 @@ window.SIRIUS_DATOS_IA = {
           "id": "otros",
           "tipo": "lista",
           "nombre": "Otros testigos encendidos"
+        },
+        {
+          "id": "motor_en_marcha",
+          "tipo": "opcion",
+          "nombre": "Motor en marcha"
+        },
+        {
+          "id": "rpm",
+          "tipo": "numero",
+          "nombre": "RPM del tacómetro"
+        },
+        {
+          "id": "observacion",
+          "tipo": "texto",
+          "nombre": "Observación del tablero"
         }
       ],
       "motor": "IA-02-VL",
@@ -1810,7 +1848,7 @@ window.SIRIUS_DATOS_IA = {
       "estado": "Vigente",
       "nombre": "Testigos del tablero",
       "funcion": "lectura-ia",
-      "version": "2",
+      "version": "3",
       "conexion": "CNX-01",
       "ejecutor": "IA",
       "umbrales": {
@@ -1822,7 +1860,9 @@ window.SIRIUS_DATOS_IA = {
       "prioridad": 1,
       "tipoLectura": "tablero",
       "controlesHeredados": true,
-      "instrucciones": "Es la foto del tablero de instrumentos de un vehículo. Primero indica si el tablero está encendido (luces, agujas o pantalla activas): tablero_encendido = «Sí» o «No». Si está apagado, responde «No» y deja vacíos los demás datos. Con el tablero encendido, indica para cada testigo «Encendido» si su luz está prendida en la foto o «Apagado» si no se ve prendida: check_engine (motor o «check engine», ámbar), abs (ABS), airbag (bolsa de aire), presion_aceite (aceitera), bateria (batería), temperatura (termómetro del refrigerante) y frenos (círculo con «!» o «P», incluido el freno de mano). En otros, la lista de los demás testigos de advertencia encendidos, con su nombre en español (por ejemplo «Presión de llantas (TPMS)», «Nivel bajo de combustible», «Puertas abiertas», «Cinturón de seguridad»); lista vacía si no hay. No cuentes indicadores informativos (luces altas, direccionales, control crucero, modo ECO). Da una confianza de 0 a 100 por dato y bájala si el testigo no se ve con claridad (reflejos, desenfoque, parte del tablero fuera de la foto)."
+      "instrucciones": "Es la foto del tablero de instrumentos de un vehículo (a combustión, híbrido o eléctrico). 1) tablero_encendido: «Sí» si hay luces, agujas o pantallas activas; «No» si está apagado. Si es «No», deja vacíos los demás datos salvo observacion. 2) motor_en_marcha: «Sí», «No» o «No se puede determinar». Es «Sí» con cualquiera de estas señales: el tacómetro marca más de 0 (en ralentí suele estar entre 600 y 1.100 RPM); el indicador verde READY (la palabra o el ícono de un auto con flechas debajo); el indicador verde EV; el indicador verde de Start-Stop (una A con una flecha circular), aunque las RPM estén en 0. Es «No» si las RPM están en 0 sin READY, EV ni Start-Stop, sobre todo si aceite y batería están encendidos en rojo a la vez (llave en contacto, motor apagado). El check engine solo no indica que el motor esté apagado. Usa «No se puede determinar» si no hay tacómetro ni esos indicadores a la vista. 3) rpm: el valor del tacómetro en revoluciones por minuto (la escala suele estar en ×1000); vacío si no hay tacómetro. 4) Testigos: para cada uno, «Encendido» si su luz está prendida o «Apagado» si no: check_engine (motor o «check engine», ámbar), abs (ABS), airbag (bolsa de aire), presion_aceite (aceitera), bateria (batería), temperatura (termómetro del refrigerante) y frenos (círculo con «!» o «P», incluido el freno de mano). En otros, la lista de los demás testigos de advertencia encendidos, con su nombre en español (por ejemplo «Presión de llantas (TPMS)», «Nivel bajo de combustible», «Puertas abiertas», «Cinturón de seguridad»); lista vacía si no hay. No cuentes indicadores informativos (luces, direccionales, control crucero, ECO, READY, EV). 5) observacion: una o dos frases cortas y objetivas con este formato: «<Estado del motor>: <señal que lo indica>. <Efecto en los testigos>.» Ejemplos: «Motor en marcha: tacómetro en 850 RPM. Testigos leídos con el motor encendido.» · «Motor en marcha: indicador READY encendido (híbrido). Testigos leídos con el sistema activo.» · «Motor apagado (solo contacto): RPM en 0, aceite y batería encendidos. Los testigos pueden estar encendidos por la prueba de encendido; su lectura no es concluyente.» · «No se puede determinar si el motor está en marcha: no hay tacómetro ni indicador READY visible. La lectura de los testigos no es concluyente.» · «Tablero apagado: no se pueden leer los testigos.» Da una confianza de 0 a 100 por dato y bájala si algo no se ve con claridad (reflejos, desenfoque, parte del tablero fuera de la foto).",
+      "instruccionAnterior": "Es la foto del tablero de instrumentos de un vehículo. Primero indica si el tablero está encendido (luces, agujas o pantalla activas): tablero_encendido = «Sí» o «No». Si está apagado, responde «No» y deja vacíos los demás datos. Con el tablero encendido, indica para cada testigo «Encendido» si su luz está prendida en la foto o «Apagado» si no se ve prendida: check_engine (motor o «check engine», ámbar), abs (ABS), airbag (bolsa de aire), presion_aceite (aceitera), bateria (batería), temperatura (termómetro del refrigerante) y frenos (círculo con «!» o «P», incluido el freno de mano). En otros, la lista de los demás testigos de advertencia encendidos, con su nombre en español (por ejemplo «Presión de llantas (TPMS)», «Nivel bajo de combustible», «Puertas abiertas», «Cinturón de seguridad»); lista vacía si no hay. No cuentes indicadores informativos (luces altas, direccionales, control crucero, modo ECO). Da una confianza de 0 a 100 por dato y bájala si el testigo no se ve con claridad (reflejos, desenfoque, parte del tablero fuera de la foto).",
+      "funcionAnterior": "lectura-tablero"
     },
     {
       "id": "LEC-EQ-PLACA-FAB",
