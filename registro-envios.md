@@ -4,6 +4,69 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO IR-1 · El inspector y el Control de calidad ven el resultado de sus casos (solo lectura)
+
+Publiqué la versión 573 de SIRIUS. Los archivos subieron en la 572 y esta versión cierra el registro con el tiempo de la etapa. Decisión: DEC-372.
+
+### Mapa de impacto
+
+- **`datos-usuarios.js`** (v2.3 · `version` 1.7 → 1.8, para que el archivo mande sobre la base): fila «Informe · Ver el resultado de sus casos (controles, calificación y PDF)» con Administrador «Ver» e Inspector y Control de calidad (agencia) «Lo propio», y su texto en accionesInfo.
+- **`SIRIUS Back-office.dc.html`:**
+  - Regla única `resultadoConsulta(c, role)`. Es verdadera si el rol tiene la acción (SU.permiso), no califica (ni nivel 1 ni nivel 2) y el caso es suyo: `assignedTo(c, me)` o la regla de su agencia (`SiriusCompletar.puede` con `cpAgUsuario`, también por vehículo con la conexión). Por ahora, solo casos de Vehículos. No agrega ningún nombre de rol nuevo.
+  - `assignedTo` con la conexión también cuenta `visitasBase[].inspector` y `riesgos[].visita.inspector` (sin canceladas ni reagendadas), como `puede_ver_caso`. Sin esto, el inspector no tenía en su bandeja los casos ya completados ni calificados.
+  - Controles: `aiAcceso` devuelve 'consulta' (no 'ver', que sigue siendo «Ya los vi»), con la lista en solo lectura y sin botones. `cxBloqueo`, como `aiBloqueo`, solo actúa con 'revisa'.
+  - tabOrder: la pestaña Calificación aparece para el Inspector y el Control de calidad con resultadoConsulta. La Coordinación sigue oculta para el Control de calidad.
+  - Calificación por vehículo, en solo lectura:
+    - nota «Solo lectura: el resultado de tu inspección»;
+    - «Calificado por» con nombre, rol, cuándo y nivel, y el dictamen de nivel 2 si lo hay;
+    - observación de la base;
+    - sin calificación: «Este vehículo aún no tiene calificación».
+    - `canCalificar` sigue en false.
+  - PDF (`svVals` y `pdfMot`): el inspector ve el mismo bloque del back-office, solo con los vehículos con el informe completo. Los demás llevan «El PDF estará disponible cuando el informe de este vehículo esté completo». El modo completar sigue como hoy.
+  - Escenas `insresultado` y `ccresultado`; carga `datos-cx-resultado.js`.
+- **`sirius-conexion-vistas.js`:** la hora de la revisión de un control también sale de `revisadoEn` (la de la sesión manda).
+- **`datos-cx-resultado.js`** (nuevo): base simulada con dos casos.
+  - 50096, de Mauricio Endara (Eurosurvey), con dos vehículos completados por Patricia Andrade y calificados en nivel 1 por Daniela Ruiz: PLA9610 Asegurable y PLA9611 No asegurable con su observación. Controles: Conforme y Requiere acción con comentario, y uno Pendiente.
+  - 50097, de otro inspector.
+  - Parámetros: `?frol=eje`, `?fpend=1` y `?fcaso=50097`.
+- **`datos-escenas.js`** e **`inventario-proyecto.md`**. No se incluyó ni editó `sirius-conexion.js`.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | insresultado › Calificación | ✅ Por vehículo: veredicto, cobertura o motivo, «Daniela Ruiz (Ejecutivo de inspecciones) · 05/12/26 · 09:40 · Calificación del Ejecutivo (nivel 1)» y observación; sin formulario, «Cambiar veredicto» ni «Aplicar a otros vehículos» |
+| 2 | insresultado › controles | ✅ Estado, severidad, foto y comentario con nombre y hora; sin «Conforme», «Requiere acción», «Marcar pendientes como conformes» ni «Ya los vi» |
+| 3 | insresultado › PDF | ✅ «Generar informe» › «Ver vista previa» abre el mismo Informe de inspección (PLA9611, No asegurable) con «Descargar PDF». Con ?fpend=1, PLA9611 lleva el aviso y «Este vehículo aún no tiene calificación» |
+| 4 | insresultado › pestañas | ✅ Aparece Calificación; el Historial sigue sin el detalle de las reglas |
+| 5 | ccresultado | ✅ Igual que el inspector; sin pestaña Coordinación |
+| 6 | Sin la acción en la matriz | ✅ Vuelve lo de antes: sin Calificación ni PDF (la pestaña abierta vuelve a Resumen) |
+| 7 | Inspector en el modo completar | ✅ ctrlvistos, ctrlindep, modocompletar e infcompletarcaso iguales («Ya los vi»; nada bloquea por 'consulta') |
+| 8 | Ejecutivo de inspecciones en el mismo caso (?frol=eje) | ✅ Igual que antes del cambio; calctrlbloqueo, ctrllista, calcxcalif, cxvariosctl y calcola iguales |
+| 9 | Caso de otro inspector (?fcaso=50097) | ✅ Sin Calificación ni PDF; la bandeja lista 50096 en «Enviados» y no lista 50097 |
+| 10 | Registro | ✅ Esta entrada, con el mapa, los archivos, las escenas y el tiempo real |
+
+Regresión: 35 escenas en total. Solo cambian, como se esperaba, Roles y permisos (fila nueva), rolescomparar, monitorpermiso (conteo «sin acceso»), honorpropuesta (el inspector ve la pestaña Calificación de su caso) y evidencias (el Control de calidad ve la pestaña Calificación).
+
+### Diferencias y pendientes
+
+- Por ahora, la regla solo aplica a casos de Vehículos, el alcance de la prueba con usuarios. En Ramos Generales y Equipo y maquinaria, la calificación es un formulario editable (CalificacionRG y la de equipos), así que esos casos siguen como antes.
+- `assignedTo` con la conexión ahora cuenta las visitas del caso. Sin ese cambio, el inspector no veía en su bandeja los casos completados o calificados que la base sí le deja leer.
+- «Este vehículo aún no tiene calificación» y el aviso del PDF solo se ven en Calificación. En Informe, el inspector solo ve el bloque del PDF si hay vehículos con el informe completo.
+- Abrir por la URL un caso de otro inspector sigue abriendo la ficha (no hay guarda de la ficha, y no se agregó), pero sin Calificación, controles ni PDF; la base no lo entrega con la conexión real.
+- Hora de la revisión de un control: la base real debe mandar `revisadoEn` en el control; si no lo manda, solo se ve el nombre.
+- La acción no se puede quitar desde la pantalla de Roles a un rol del sistema (es de solo lectura). La prueba 6 se hizo cambiando la matriz en memoria.
+- El veredicto de la base es «No asegurable»; «con observaciones» es su observación, que se muestra.
+
+### Escenas
+
+- `insresultado`
+- `ccresultado`
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10:38 · fin 11:07 · 29 min
+
 ## 18/10/2026 · 20:50 — ENVÍO FM-9 · Formularios › Campos: la precarga de un campo se ve desde los lectores (una sola fuente)
 
 Publiqué la versión 571 de SIRIUS. Los archivos subieron en la 570 y esta versión cierra el registro con el tiempo de la etapa.

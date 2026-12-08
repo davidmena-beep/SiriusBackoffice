@@ -1,4 +1,7 @@
-// SIRIUS · Usuarios, roles, permisos, agencias e invitaciones (v2.2 · provisional · etapa R-4 · 20/11/2026)
+// SIRIUS · Usuarios, roles, permisos, agencias e invitaciones (v2.3 · version 1.8 · provisional · etapa IR-1 · 08/12/2026)
+// v2.3 · version 1.8 (etapa IR-1 · DEC-372): acción «Ver el resultado de sus casos (controles, calificación y PDF)» (grupo «Informe»: Administrador ve; Inspector y Control de calidad (agencia), lo propio):
+//       solo lectura de los casos de sus visitas (inspector) o de los inspectores de su agencia (Control de calidad). La propiedad `version` pasa de 1.7 a 1.8, por encima
+//       de la publicada en la base, para que la base no pise el cambio (regla de los archivos de configuración vigilados).
 // v2.2 (etapa R-4 · DEC-262): `fichaInspector` (textos de la ficha del inspector: «Operación (solo lectura)», «Vínculo: tipo y agencia» y el alcance de trabajo de quien solo es Inspector).
 //       La propiedad `version` pasa de 1.5 a 1.7: por encima de la publicada en la base, para que la base no pise el cambio (regla de los archivos de configuración vigilados).
 // v2.1 (etapa R-3a · DEC-262): acción «Gestionar la red de inspectores» (grupo «Red de inspectores»: Administrador y Coordinador de inspecciones, Editar);
@@ -26,7 +29,7 @@
 // Las facultades del inspector siguen en Niveles de calificación (BO-21); aquí solo se enlazan. Decisiones: DEC-113 (actualizada), DEC-128 a DEC-130.
 (function () {
   const U = {
-    version: '1.7', vigencia: 'Provisional', compania: 'Aseguradora del Sur', dominio: 'asur.ec',
+    version: '1.8', vigencia: 'Provisional', compania: 'Aseguradora del Sur', dominio: 'asur.ec',
     // ---------- Ficha del inspector (etapa R-4 · DEC-262): la cobertura y la operación son de Red de inspectores; aquí solo se ven ----------
     fichaInspector: {
       operacion: { titulo: 'Operación (solo lectura)', boton: 'Abrir en Red de inspectores', nota: 'La gestiona el negocio (permiso «Gestionar la red de inspectores»). Desde aquí no se edita.',
@@ -88,6 +91,7 @@
       ['Informe', 'Devolver el informe al inspector', 'E', '', '', '', '', '', '', '', 'P'],
       ['Informe', 'Ver evidencias de campo', 'V', 'V', 'V', 'P', 'V', 'V', '', '', 'P'],
       ['Informe', 'Ver los controles y confirmar que se vieron', 'E', '', '', 'P', '', '', '', '', 'P'], // etapa C2-19 · DEC-198: «Ya los vi»; no cambia el estado de los controles
+      ['Informe', 'Ver el resultado de sus casos (controles, calificación y PDF)', 'V', '', '', 'P', '', '', '', '', 'P'], // etapa IR-1 · DEC-372: solo lectura; quien califica no la usa
       ['Calificación', 'Calificar nivel 1', 'A', '', '', '', 'A', '', '', '', ''],
       ['Calificación', 'Calificar nivel 2 (dictamen final)', 'A', '', '', '', '', 'A', '', '', ''],
       ['Calificación', 'Marcar revisión de control como revisada', 'A', '', '', '', 'A', '', '', '', ''],
@@ -127,6 +131,7 @@
       'Devolver el informe al inspector': ['PE', 'Lo propio: los informes de los inspectores de su agencia · con motivo'],
       'Ver evidencias de campo': ['VP', 'Lo propio: las de sus casos o las de los inspectores de su agencia'],
       'Ver los controles y confirmar que se vieron': ['PE', 'Quien completa el informe ve los controles con su evidencia y confirma «Ya los vi»; no los marca Conforme ni Requiere acción'],
+      'Ver el resultado de sus casos (controles, calificación y PDF)': ['VP', 'Lo propio: solo lectura de los casos de sus visitas (inspector) o de los inspectores de su agencia (Control de calidad)'],
       'Calificar nivel 1': ['A', 'Incluye revisar los controles del caso (Conforme o Requiere acción, uno por uno o «Marcar todos como conformes»): solo el calificador · DEC-198'],
       'Calificar nivel 2 (dictamen final)': ['A', 'Dictamen del Suscriptor'],
       'Marcar revisión de control como revisada': ['A', 'Revisión de control por muestreo'],
