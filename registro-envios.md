@@ -4,6 +4,66 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO IA-5b · Formularios › Pasos de foto: el paso en cuatro bloques con un solo dueño cada uno (DEC-355 a 360)
+
+Publiqué la versión 559 de SIRIUS. Los archivos subieron en la 558 y esta versión cierra el registro con el tiempo de la etapa.
+
+Base en SQL 161 (paso.lectura = { lector, ajustes }, paso.comprobacion y el grupo «D · Lectura» de la revisión al publicar). No cambia cómo se lee ni qué se valida. No se borraron de los datos versión.ext, paso.ex, auto.ocr ni auto.valida: solo dejan de mostrarse y de editarse en Pasos de foto. No se tocaron las apps, `_ds`, `datos-motores-ia.js` ni `sirius-conexion.js` (70 bytes, no se incluye en la entrega).
+
+### Mapa de impacto
+
+- **`sirius-paso-lectura.js` (nuevo):**
+  - SiriusPasoBloque: la tarjeta de cada bloque, con título numerado, chip gris con la pregunta que responde y ayuda en gris.
+  - SiriusLecturaForm: la tarjeta «Lectura automática de este formulario».
+  - SiriusComprobacionPaso: guarda paso.comprobacion.
+  - SiriusLecturaBloque: lector, caras, «Se lee junto con», aviso verde, «Qué lee» y «Mapa de este formulario» (Heredado, Ajustado o No usar; filtros; «Volver todo a lo heredado»; con un lector en conjunto escribe en todos sus pasos). Los pasos con mapa propio lo muestran como «Mapa propio del paso».
+  - window.SiriusPasoLectura: efectivo, comprobDe, sql161 y revisar («D · Lectura»).
+- **`Formularios.dc.html`:**
+  - Arriba, «Lectura automática de este formulario» reemplaza a «Extracción automática».
+  - El editor del paso queda en cuatro bloques: Captura, Comprobación de la foto, Lectura automática y Es evidencia de (paso.feeds, con «+ Campo»). Van en dos columnas a 1280 px y en una bajo 1100 px; con el mapa abierto, la lectura usa el ancho de las dos.
+  - Sin «Qué extrae el motor automático»; la lista de pasos solo dice «Lee: …».
+  - Un paso nuevo nace con «Sin lectura» y comprobación «Ninguna».
+  - Al guardar el borrador se quita la validación «Lectura».
+  - La revisión del navegador suma el grupo «D · Lectura»; la escena es pasoscuatro.
+- **`sirius-autoinspeccion.js`:** sin «Validación en el celular» ni «Validación de contenido» en el bloque Autoinspección del paso; SiriusLecturaPaso sin «Regla anterior (vehículos)» y con soloMapa; la columna de la tabla de pasos pasa a «Comprobación».
+- **`sirius-siluetas-ui.js`:** la guía de la cámara dentro del bloque «1 · Captura» (enBloque) sin la opción «Lectura»; el catálogo `datos-captura-danos.js` no cambia.
+- **`datos-ejemplo.js`:** SIRIUS_EJEMPLO.lecturaPasos con la tabla del SQL 161 de Vehículos livianos (con la conexión manda la base).
+- **`MotoresIA.dc.html` y `SIRIUS Back-office.dc.html`:** «Usado en» también con esa tabla; «Ver lectores en Motores de IA» y «Ver el lector en Motores de IA» abren Lectores; escena pasoscuatro y `datos-escenas.js`.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | pasoscuatro › Pasos de foto: «Lectura automática de este formulario» con 6 filas (Placa en la foto: Frontal · Posterior; VIN en la foto; Matrícula del vehículo y Licencia de conducir en conjunto; Testigos del tablero; Kilometraje) y «43 pasos sin lector»; sin «Umbrales de confianza» ni «Prioridad de fuentes» | Correcto |
+| 2 | Frontal: cuatro bloques (Captura, Comprobación de la foto, Lectura automática, Es evidencia de); no aparecen «Qué extrae…», «Validación en el celular», «Validación de contenido» ni «Regla anterior (vehículos)» | Correcto |
+| 3 | Comprobación › Vista «Lateral»: aparece «Lateral: ancho ÷ alto mayor que» 1,45 y se oculta el del frente | Correcto |
+| 4 | Captura › Validaciones activas: encuadre, orientación, luz, nitidez y reflejo; sin «Lectura» | Correcto |
+| 5 | Matrícula frontal › «Cilindraje» en «No usar»: aviso verde «… Un ajuste aquí vale para los 2 pasos»; en Matrícula posterior también «No usar»; la tarjeta de arriba dice «1 ajuste» | Correcto |
+| 6 | «Volver todo a lo heredado»: los dos pasos sin ajustes y la tarjeta en «Heredado» | Correcto |
+| 7 | Daños › lector «Texto del documento» (Borrador): aviso en el paso; al publicar, «D · Lectura · El lector del paso no está vigente — «Daños» lee con «Texto del documento» (LEC-TEXTO, Borrador)…»; con «Revisé los avisos y quiero publicar igual» se publica | Correcto |
+| 8 | Equipo y maquinaria v2 › Licencia del operador (frente): aviso gris y «Mapa propio del paso» con sus campos de Equipo (em_tipo_licencia, em_vigencia_licencia), editable | Correcto |
+| 9 | Agregar paso: «Nuevo paso» con «Sin lectura» y comprobación «Ninguna» | Correcto |
+| 10 | Regresión frente a la v557: Campos, Autoinspección, Vista previa y Documento PDF de Vehículos livianos v5 iguales; formcolumnas, autotaller, autotallerpaso, autotallervalida, formpubgrilla, formtextolargo, formvisfilas, dpeditor, inicio y motores iguales; mapacaptura y formemmatricula solo cambian en la tarjeta de arriba y los bloques del paso | Correcto |
+| 11 | Motores de IA › Lectores › Placa en la foto: «Usado en (2)» con Vehículos livianos › Frontal · Posterior (antes «Usado en (0)») | Correcto |
+| 12 | `sirius-conexion.js` 70 bytes, no incluido; node --check de los JS cambiados | Correcto |
+
+### Diferencias y pendientes
+
+- Sin conexión, el grupo «D · Lectura» lo calcula el navegador con los tres avisos del envío; con la base se muestran los que ella devuelve.
+- «Precarga · por confirmar» muestra los umbrales de cada lector: los OCR de vehículos los tienen en 0 % · 0 % en `datos-motores-ia.js`; Equipo, 90 % · 60 %.
+- La pestaña Autoinspección (panel del paso, «Validación» y «OCR») no cambia: sigue mostrando auto.valida y auto.ocr, como pide la regresión.
+- Un paso sin comprobacion guardada (Motos, Equipo) muestra la que le da la regla del SQL 161 por su guía; se guarda al cambiarla.
+- La «Columna Presencial» sigue diciendo «lee Placa» según paso.ex.
+- Al elegir un lector sin mapa por defecto (de IA), el paso recibe un mapa propio propuesto por lecSugerir.
+
+### Escenas
+
+- `pasoscuatro` (nueva): Vehículos livianos v5 › Pasos de foto › Frontal; ?fpaso=documentos_matricula_frontal abre la matrícula con 2 ajustes (Cantón → Ciudad de circulación; Cilindraje → No usar) y el mapa abierto.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 07/12/2026 15:00 · fin 07/12/2026 15:24 · 24 min
+
 ## 18/10/2026 · 20:50 — ENVÍO IA-5a · Motores de IA › Lectores: «Caras del documento» y «Mapa por defecto» de cada lector (DEC-355 a 358)
 
 Publiqué la versión 557 de SIRIUS. Los archivos subieron en la 556 y esta versión cierra el registro con el tiempo de la etapa.

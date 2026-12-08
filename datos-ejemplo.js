@@ -1297,3 +1297,16 @@
     rotulos: ['Av. Amazonas', 'Av. 6 de Diciembre', 'Av. 10 de Agosto', 'Av. Naciones Unidas', 'Av. Eloy Alfaro', 'Av. El Inca', 'Av. América', 'Av. Orellana']
   };
 })();
+// Etapa IA-5b · SQL 161 · DEC-355 a 360: cada paso de Vehículos livianos con su lector explícito (paso.lectura = { lector, ajustes: {} }) y su comprobación
+// (paso.comprobacion). Copia de la base para la demostración sin conexión: con la conexión manda la base (DEC-187). Los pasos que no están aquí no tienen lectura.
+// Comprobación: pasos con guía de silueta → vehiculo con su vista (frente, posterior o lateral; las demás siluetas, frente); VIN → vin; kilometraje → km;
+// documentos y el resto → ninguna; todos con cobertura 35, lateralMin 1,45, frenteMax 2,1, usarIgual sí y accion avisa (SiriusPasoLectura.sql161).
+(function () {
+  const E = window.SIRIUS_EJEMPLO; if (!E) return;
+  E.lecturaPasos = Object.assign({}, E.lecturaPasos, { 'Vehículos livianos': {
+    lectores: { exteriores_frontal: 'LEC-PLACA', exteriores_posterior: 'LEC-PLACA', identificacion_vin: 'LEC-VIN', interiores_kilometraje: 'LEC-KM', interiores_tablero_de_instrumento: 'LEC-TABLERO',
+      documentos_matricula_frontal: 'LEC-VEH-MATRICULA', documentos_matricula_posterior: 'LEC-VEH-MATRICULA', documentos_licencia_frontal: 'LEC-LICENCIA', documentos_licencia_posterior: 'LEC-LICENCIA' },
+    nombres: { exteriores_frontal: 'Frontal', exteriores_posterior: 'Posterior', identificacion_vin: 'VIN grabado', interiores_kilometraje: 'Kilometraje', interiores_tablero_de_instrumento: 'Tablero de instrumentos',
+      documentos_matricula_frontal: 'Matrícula frontal', documentos_matricula_posterior: 'Matrícula posterior', documentos_licencia_frontal: 'Licencia frontal', documentos_licencia_posterior: 'Licencia posterior' },
+    comprobacion: { cobertura: 35, lateralMin: 1.45, frenteMax: 2.1, usarIgual: true, accion: 'avisa' } } });
+})();
