@@ -145,6 +145,8 @@
     var semana = ctx.habiles(hoy, 5); if (semana[0] !== hoy) semana = [hoy].concat(semana.slice(0, 4));
     var sg = siguiente(asig.map(function (c) { return venceSla(c); }).filter(Boolean).concat(mis.filter(abierta).map(function (v) { return { fecha: visFecha(v), texto: 'Visita del caso ' + v.caso + (v.dir ? ' en ' + v.dir : '') }; })), ctx);
     return { ind: ind, filas: filas, sig: sg, bloques: {
+      // V-3 · Fase V: las visitas del día ordenadas por hora; en las «Virtual guiada», la entrada a la sala (visita: la de la base).
+      'Mis visitas de hoy': { tipo: 'hoyvis', titulo: 'Mis visitas de hoy', items: hoyV.slice().sort(function (a, b) { return (a.hIni || '') < (b.hIni || '') ? -1 : 1; }).map(function (v) { var vir = v.mod === 'Virtual guiada'; return { hora: v.hIni ? v.hIni + (v.hFin ? '–' + v.hFin : '') : 'Sin hora', caso: v.caso, mod: v.mod || '', lugar: vir ? 'Virtual guiada' : (v.lugarTxt || v.dir || '—'), estado: v.estado, ir: irCaso(v.caso, 1), visita: vir ? (v.vb || v) : null }; }), vacio: 'Hoy no tienes visitas' },
       'Mi agenda de la semana': { tipo: 'semana', titulo: 'Mi agenda de la semana', dias: semana.map(function (d) { return { dia: diaLargo(d), hoy: d === hoy, items: mis.filter(function (v) { return v.fecha === d; }).sort(function (a, b) { return (a.hIni || '') < (b.hIni || '') ? -1 : 1; }).map(function (v) { return { franja: v.hIni ? v.hIni + (v.hFin ? '–' + v.hFin : '') : 'Sin hora', caso: v.caso, dir: v.dir || '—', mod: v.mod || '', estado: v.estado, ir: irCaso(v.caso, 0) }; }) }; }), vacio: 'Sin visitas' },
     } };
   };

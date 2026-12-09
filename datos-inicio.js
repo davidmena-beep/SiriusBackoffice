@@ -55,7 +55,7 @@ window.SIRIUS_INICIO = {
         ['Próximas visitas', 'Visitas del usuario en los próximos 5 días hábiles', 'Agenda', null],
       ],
       paraHoy: ['Devueltos (Corregir), con los campos señalados', 'Informes en borrador (Continuar)', 'Retroalimentación de revisiones de control con observación (Ver el caso)', 'Visitas de hoy y mañana con dirección y contacto'],
-      bloques: [['Mi agenda de la semana', 'Lista por día con franja, dirección y modalidad']],
+      bloques: [['Mis visitas de hoy', 'Las visitas del día por hora: hora, caso, modalidad y lugar (o «Virtual guiada»); en una visita virtual, la entrada a la sala con la regla de SiriusSalaVirtual.entrada (V-3)'], ['Mi agenda de la semana', 'Lista por día con franja, dirección y modalidad']],
       accesos: ['Agenda', 'Bandeja'],
     },
     'Ejecutivo de inspecciones': {

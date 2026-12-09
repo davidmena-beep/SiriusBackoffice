@@ -92,7 +92,7 @@
       h('div', { className: 'cc-cab' }, h('span', { className: 'cc-n' }, c.id), h('span', { className: 'cc-mod' }, c.mod), Estado(est, (pr && pr.tone) || c.tone), c.origen ? h('span', { className: 'cc-ori' }, c.origen) : null),
       c.grande ? h('p', { className: 'cc-grande' }, c.grande) : null,
       Filas(filas),
-      c.enlace && ET ? h(ET, c.enlace) : null,
+      c.virtual && window.SiriusVisitaVirtual ? h(window.SiriusVisitaVirtual, c.virtual) : c.enlace && ET ? h(ET, c.enlace) : null, // V-3: visita «Virtual guiada» (entrada a la sala y ciclo del enlace)
       c.nota ? h('span', { className: 'cc-nota' }, c.nota) : null,
       (c.acciones || []).length && !p.ro ? h('div', { className: 'cc-acc' }, c.acciones.map(Boton), why.length ? h('span', { className: 'cc-why' }, why.join(' · ')) : null) : null);
   }

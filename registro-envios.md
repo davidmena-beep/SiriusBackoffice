@@ -4,6 +4,205 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO V-3 · Fase V · Ajustes a la Sala virtual y entradas a la sala (ficha del caso, Agenda e Inicio del inspector)
+
+Publiqué la versión 581 de SIRIUS. Los archivos subieron en la 580 y esta versión cierra el registro con el tiempo de la etapa. Decisión: DEC-181 (maqueta V1-D).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v1.1):
+  - **Miniaturas:** las capturas nuevas se firman en una sola llamada, `CX.firmar(rutas)` → `{ ruta: url }`. También acepta una lista en el mismo orden o `{ data }`.
+  - **Texto de la guía** (`textoGuia`):
+    - primero `paso.auto.texto`;
+    - si no, `config.textosGuia` según `paso.guia`: con tipo «silueta», la vista («lateral…» usa `lateral`); con otro tipo, el tipo;
+    - si no, `textosGuia.libre` y, al final, el nombre del paso;
+    - una guía de texto (los pasos de antes) se usa tal cual.
+    - Nunca se muestra ni se envía un objeto.
+  - **El cliente entra:** con `participant-joined` o el mensaje `{ t: 'listo' }`, se reenvían `{ t: 'paso', … }` y `{ t: 'guia', visible }`. `'listo'` está en `SiriusSalaVirtualMensajes.delCliente` y en el protocolo.
+  - **Estado vigente:** los manejadores de la llamada se registran una vez y leen de refs que se renuevan en cada pintada: omitidos, riesgos, paso elegido y la guía. `avanzar` recibe además los datos recién leídos de `virtual_sala`.
+  - **«Volver»** (`onVolver`, `volverTxt`): regresa a la ficha, la Agenda o el Inicio; sin origen, a la Agenda.
+  - **Regla única** `SiriusSalaVirtual.entrada(visita, { ahora, permiso, yo })`:
+    - solo visitas «Virtual guiada» en Agendada o En curso;
+    - la sala abre desde `minutosAntes` antes del inicio y cierra en el fin más `minutosDespues`, o en `sala.ampliadoHasta` si es más tarde;
+    - antes de abrir, el botón sale deshabilitado con «La sala abre a las HH:MM»; después de cerrar, con «La ventana de la sala terminó»;
+    - con la sala Cerrada: «Inspección cerrada» y, si hay informe, «Ver el caso»;
+    - permiso P y ser el inspector de la visita → «Entrar a la sala»; V → «Entrar como observador»; sin permiso, nada.
+    - Los minutos vienen de `window.SIRIUS_VIRTUAL_CFG` y, si no está, de `SIRIUS_VIRTUAL.config`.
+  - **Componentes nuevos:**
+    - `SiriusSalaBoton`: el botón de las tres entradas.
+    - `SiriusVisitaVirtual`: el bloque de la carta, con el botón, «Copiar enlace del cliente» (toast «Enlace copiado») y el texto «El inspector y el cliente entran con su propio acceso. Si se corta, vuelven a entrar a la misma sala hasta las HH:MM.».
+    - El ciclo «Enlace del cliente · Virtual guiada»: Generado → Enviado → Abierto → En la sala → Completado, con una línea gris si el enlace venció o se invalidó.
+- **`datos-cx-virtual.js`** (v1.1):
+  - `config` con `minutosAntes` 10, `minutosDespues` 0, `duracionMinutos` 30 y `textosGuia` (frente, atras, lateral, documento, codigo, detalle y libre).
+  - Pasos con la guía como la publica el formulario: Frontal `{ tipo: 'silueta', vista: 'frente' }` → «Ponte de frente, a unos 3 pasos.». Kilometraje lleva `auto.texto`.
+  - La conexión simulada de las escenas nuevas tiene su hora fija en `SIRIUS_VIRTUAL.relojes`. Incluye:
+    - el caso 50124 con la visita «Virtual guiada» de las 10:00 (`id` uuid, `sala { estado, consentimiento, ampliadoHasta, cierre }` y su enlace);
+    - los casos 50131 y 50132, presenciales de Carlos Mena del mismo día.
+- **`SIRIUS Back-office.dc.html`:**
+  - carga `sirius-sala-virtual.js` en el head;
+  - `salaCtx` (pone `SiriusSalaVirtual.ctx`: reloj, permiso, usuario, entrar, «Ver el caso», toast);
+  - `salaEntrar` guarda de dónde se entró (`salaDesde`) y pone `?sala=`; `salaVolver` regresa;
+  - `cxVisitasBase.vBase` y `agendaCx.vb`: la visita de la base en las «Virtual guiada»;
+  - reloj fijo de escena con `relojEsc`, `relojFijo` y `relojCx`; la Agenda conectada usa `relojCx`;
+  - con la conexión, el Inicio usa las visitas de la base (`inicioVisitasCx`), las mismas de la Agenda;
+  - Historial: ícono de video en los eventos «Inspección virtual: …», con su texto tal cual;
+  - las 6 escenas nuevas.
+- **`Coordinacion.dc.html` y `sirius-coordcartas.js`:** la carta «Virtual guiada»:
+  - dibuja `SiriusVisitaVirtual` en lugar de la tarjeta del enlace;
+  - dice «Contacto» en lugar de «Recibe»;
+  - no tiene la fila «Enlace» ni acciones de enlace o WhatsApp.
+- **`Agenda.dc.html`:** el bloque de una visita virtual dice «Virtual guiada» junto al ícono de video, y su detalle trae el botón de la sala.
+- **`sirius-inicio.js`, `datos-inicio.js` e `Inicio.dc.html`:** bloque nuevo «Mis visitas de hoy» del Inspector, con hora, caso, modalidad · estado, lugar o «Virtual guiada» y el botón en las virtuales.
+- **`sirius-enlace-enviado.js`:** el Historial del caso de Coordinación muestra el mismo ícono de video.
+- **`datos-escenas.js`:** las 6 escenas nuevas.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | Texto de Frontal | ✅ «Dile al cliente: «Ponte de frente, a unos 3 pasos.»» en la sala, y el mismo texto en el mensaje `paso` (nunca un objeto) |
+| 2 | firmar recibe una lista | ✅ Con una conexión simulada: 1 llamada con la lista de las 7 rutas; las 7 miniaturas firmadas (antes: 7 llamadas de una ruta) |
+| 3 | listo y participant-joined | ✅ Los dos reenvían `paso` (Lateral derecho) y `guia`; tras apagar la guía, `listo` manda `visible: false` (antes no se reenviaba nada) |
+| 4 | Omitir Parabrisas y capturar el paso anterior | ✅ Tras la captura de Lateral derecho sigue Techo, no Parabrisas (en la versión 579 volvía a Parabrisas) |
+| 5 | coordvirtualespera | ✅ «Entrar a la sala» deshabilitado con «La sala abre a las 09:50», «Copiar enlace del cliente», «…hasta las 10:30.» y el enlace en «Enviado»; sin «Reenviar por WhatsApp» |
+| 6 | coordvirtualabierta | ✅ «Entrar a la sala» abre la sala (`?sala=<uuid>`, ruta «Agenda › Sala virtual · Caso 50124»); «Volver» regresa a la ficha › Coordinación |
+| 7 | Copiar enlace | ✅ «Enlace copiado» |
+| 8 | coordvirtualcerrada | ✅ «Inspección cerrada» y «Ver el caso»; el ciclo completo hasta «Completado» |
+| 9 | agendavirtual | ✅ Semana del 07/12: 08:30 y 11:30 presenciales y 10:00 «Virtual guiada» con ícono; su detalle trae «Entrar a la sala»; «Volver» regresa a la Agenda |
+| 10 | iniciovirtual | ✅ «Mis visitas de hoy»: 08:30–09:15 (50131), 10:00–10:30 (50124) y 11:30–12:15 (50132), con el botón solo en la virtual; «Volver» regresa al Inicio. Historial: 5 eventos «Inspección virtual: …» con ícono |
+| 11 | Observador | ✅ coordvirtualobservador: «Entrar como observador»; en la sala, sin «Capturar», «Omitir», «Pedir de nuevo», «Cerrar» ni «Ampliar» |
+| 12 | minutosAntes 20 | ✅ Con `SIRIUS_VIRTUAL_CFG = { minutosAntes: 20 }`: «La sala abre a las 09:40» |
+| 13 | Registro | ✅ Esta entrada |
+
+**Regresión contra la versión 579** (texto de pantalla):
+
+- **Iguales:** coordvirtual, co2virtual, coordcartascx, coordcartas, cxvisitaenlace, cxagendamover, agendamover, inicio, inicioproveedorcx, inicioprovdevuelta, inicioprovprep, inicioprovnada, insresultado, historialreloj, enlaceciclo, coordagendada, colacalconsistente, cxestadoparcial, inicioeje e iniciocoo.
+- **Con diferencias esperadas:**
+  - salavirtual*: «Volver» y el texto nuevo de la guía;
+  - inicioins y calctlret: el bloque «Mis visitas de hoy»;
+  - cxagenda: solo la hora real.
+
+### Diferencias y pendientes
+
+- **Nombre de escena:** `coordvirtual` ya existía (etapa G-2c2, Coordinar visita en «Virtual guiada»). Para no cambiarla, la escena nueva de las 09:35 se llama `coordvirtualespera`, y la del observador, `coordvirtualobservador`.
+- **Día de la Agenda:** el 09/12/2026 es miércoles, no martes. La Agenda abre en la vista Semana, porque en la vista Día las tres visitas cortas se encimaban.
+- **`minutosDespues`:** queda en 0, porque la ventana de la sala de la V-2 cierra en el fin de la cita.
+- **Inspector que no es el de la visita:** con el permiso P, no ve el botón. Solo V entra como observador.
+- **«Ver el caso»:** se muestra si la sala trae `cierre` con su informe o resultado, o si la visita trae `informe`. Abre la ficha del caso en Resumen.
+- **Sin la conexión:** la sala que se abre desde las entradas es la de ejemplo antes de la llamada (`salavirtualespera`).
+- **Inicio con la conexión:** ahora lee las visitas de la base, como la Agenda conectada. Antes no tenía visitas.
+
+### Escenas
+
+- `coordvirtualespera`
+- `coordvirtualabierta`
+- `coordvirtualcerrada`
+- `coordvirtualobservador`
+- `agendavirtual`
+- `iniciovirtual`
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 00:24 · fin 09/12 01:00 · 36 min
+
+## 18/10/2026 · 20:50 — ENVÍO V-2 · Fase V · Sala del inspector para la inspección virtual guiada (con su cierre)
+
+Publiqué la versión 579 de SIRIUS. Los archivos subieron en la 578 y esta versión cierra el registro con el tiempo de la etapa. Decisión: DEC-181 (maquetas V1-A y V1-C aprobadas el 08/12).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (nuevo): `SiriusSalaVirtual`, la pantalla «Sala virtual». Es un componente de React en su propio archivo, cargado como la Red de inspectores.
+  - **Datos:** `CX.rpc('virtual_sala', { p_visita })` al abrir, cada `config.refrescoSeg` (5 s) con la pantalla visible y al llegar una captura. Usa `virtual_evento` (entro, salio, repetir, omitio, nota con `p_id_cliente` uuid), `virtual_ampliar`, `virtual_interrumpir` y `virtual_cerrar`.
+  - **Cabecera:**
+    - fuera de la ventana: «La sala abre a las HH:MM», sin video;
+    - con la sala abierta: «Entrar a la llamada»;
+    - en llamada: «En llamada · mm:ss», con «Cliente conectado» o «Esperando al cliente» y la calidad de la conexión;
+    - cerrada: «Inspección cerrada», en solo lectura.
+    - Botones: «Copiar enlace del cliente», «Ampliar N min» (faltando `config.avisoAmpliarMin` = 10 min o menos; N = `config.ampliarMinutos`) y «Cerrar la inspección».
+  - **Video con Daily**, solo con la conexión:
+    - carga daily-js 0.95.0 una sola vez y pide el acceso a `sirius-video` (accion 'inspector');
+    - `createCallObject` y `join({ url, token })`; el cliente va grande y el inspector en miniatura;
+    - micrófono y cámara propios; «Colgar» sale sin cerrar la inspección;
+    - registra 'entro' y 'salio'; si Daily corta, muestra «Reconectando…» y reintenta hasta 5 veces.
+  - **Protocolo con el celular del cliente**, tal cual:
+    - inspector → cliente: `{ t: 'paso', riesgo, paso, titulo, texto }` al elegir un paso, `{ t: 'capturar', riesgo, paso, id }` (id uuid), `{ t: 'guia', visible }`, `{ t: 'linterna' }`, `{ t: 'camara' }` y `{ t: 'fin' }`;
+    - cliente → inspector: `{ t: 'capturada', id, riesgo, paso, evidencia, hora }` y `{ t: 'error', id, mensaje }`;
+    - «Capturar foto» queda deshabilitado hasta la respuesta o 20 s («El celular no respondió: vuelve a intentar.»).
+  - **Paso actual:**
+    - «Paso N de M · Grupo», el nombre y «Dile al cliente: «guía»» (la guía del paso; sin guía, el nombre);
+    - «Capturar foto» (barra espaciadora);
+    - «Pedir de nuevo» ('repetir' y un nuevo 'capturar');
+    - «Omitir con motivo» (motivos de `config.motivosOmision`; «Otro» pide texto; 'omitio' con «paso: motivo»).
+  - **Panel derecho:**
+    - pestañas «Pasos X/Y», «Bitácora» y «Notas»;
+    - los pasos por grupo, con su estado (capturado con la hora y la lectura, actual, pendiente u omitido) y si son obligatorios u opcionales;
+    - con varios vehículos, un selector de vehículo con el avance de cada uno;
+    - abajo, «Obligatorios X de Y» con su barra y el aviso de que no se graba el video, con la hora del consentimiento.
+  - **Capturas:** la tira de miniaturas firmadas (`CX.firmar`) con el nombre del paso y «Leyendo…» o «Leído» en los documentos. Un clic abre el visor de evidencias que ya existe.
+  - **Cierre (V1-C):**
+    - Pasos sin foto: los obligatorios con motivo obligatorio (precargado si se omitió en la llamada); los opcionales, plegados y con motivo opcional. Solo se envían los que tienen motivo.
+    - Información clave: los campos del formulario de la visita con «Se pide durante la inspección» Clave u Opcional en V, por vehículo, con la precarga de las lecturas.
+    - Criterio: «Asegurable» o «No asegurable», con la observación obligatoria si no es asegurable.
+    - Resumen de la bitácora.
+    - «Reagendar lo que falta»: 10 caracteres como mínimo y `virtual_interrumpir`.
+    - «Cerrar la inspección»: `virtual_cerrar`. Si todo sale bien, envía `{ t: 'fin' }`, sale de la llamada, llama a `sirius-video` 'terminar', avisa «Inspección cerrada · …» y abre la ficha del caso. Si la base responde un error, se muestra en el panel.
+  - **Permisos:** «Capturar», «Omitir», «Ampliar» y «Cerrar», y elegir un paso, solo con el nivel P de la matriz y `visita.esInspector`. Con V, se ve y se escucha.
+- **`datos-cx-virtual.js`** (nuevo):
+  - `SIRIUS_VIRTUAL.config`: motivos de omisión e interrupción, consentimiento, minutos para ampliar, espera de la captura, refresco, daily-js y textos.
+  - `SIRIUS_VIRTUAL.sala(escena)`, con la forma de `virtual_sala`: caso 50124 con 19 pasos de la columna V (15 obligatorios), capturas con lecturas, bitácora e información clave de ejemplo.
+- **`SIRIUS Back-office.dc.html`:**
+  - `?sala=<visita>` abre la Sala virtual con el menú Agenda activo y la ruta «Agenda › Sala virtual · Caso N»; salir por el menú la cierra y limpia la URL.
+  - La información clave sale de la versión del formulario de la visita (`cxForm`).
+  - Al cerrar, abre la ficha del caso; sin la conexión, con el caso del ejemplo.
+  - Escenas `salavirtual*` y carga de `datos-cx-virtual.js`.
+- **`datos-usuarios.js`** (v2.4 · `version` 1.8 → 1.9): acción «Conducir la inspección virtual» (Administrador V, Coordinador V, Inspector P, Ejecutivo de inspecciones V, Suscriptor V) con su texto en accionesInfo.
+- **`datos-escenas.js`** e **`inventario-proyecto.md`**. No se incluyó ni editó `sirius-conexion.js`; sin SQL. La sala de la app del inspector no se tocó.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | salavirtual › «Capturar foto» | ✅ A los 1,5 s llega la miniatura de «Lateral derecho» (Capturas 8), el paso queda capturado con su hora y avanza a «Parabrisas»; «Obligatorios 7 de 15». La barra espaciadora hace lo mismo |
+| 2 | «Omitir con motivo» en «Parabrisas» | ✅ Sin motivo, «Elige el motivo.»; con «Otro» pide texto; el paso queda «Omitido» y la bitácora suma «Paso omitido · Parabrisas: …» |
+| 3 | Bitácora y Notas | ✅ La bitácora con horas, la más reciente arriba; una nota nueva queda en la lista y en la bitácora |
+| 4 | salavirtualespera | ✅ «Esperando al cliente» y «Entrar a la llamada»; al entrar, «En llamada · 00:00» y «Esperando al cliente» en el video |
+| 5 | salavirtualfuera | ✅ «La sala abre a las 09:50», sin video ni «Capturar» ni botones de la sala |
+| 6 | salavirtualcierre › cerrar sin motivo | ✅ «Cada paso sin foto necesita su motivo.» (y lo que falta de la información clave y el criterio) |
+| 7 | Motivo, «Asegurable», observación y cerrar | ✅ «Inspección cerrada · Carlos Mena completa el informe (inspector interno)» y abre la ficha del caso 50124. Lo enviado: `omitidos` con Parabrisas, `respuestas` con veh_kilometraje (foto:interiores_kilometraje, 100 %) y veh_estado_general, `__plantilla`, criterio y comentario |
+| 8 | «Reagendar lo que falta» con «Lluvia» | ✅ «Escribe el motivo: 10 caracteres como mínimo.» |
+| 9 | salavirtualvarios | ✅ Selector V1 · PCX-4512 (7 de 19 · 6 de 15) y V2 · PDV-6801 (2 de 19 · 2 de 15); cada uno con sus pasos, capturas y avance |
+| 10 | salavirtualobservador (Coordinador) | ✅ Video, pasos y bitácora; sin «Capturar», «Pedir de nuevo», «Omitir», «Cerrar» ni «Ampliar»; los pasos no se eligen |
+| 11 | Protocolo de mensajes | ✅ paso, capturar, guia, linterna, camara y fin hacia el cliente; capturada y error desde el cliente (campo t). Probado con una conexión y un Daily simulados: entrar llama a `sirius-video` y a `virtual_evento` 'entro', envía 'paso'; «Capturar» envía 'capturar' con su id y queda deshabilitado; al recibir 'capturada' se habilita y avanza; un error de `virtual_cerrar` se muestra en el panel |
+| 12 | Registro | ✅ Esta entrada |
+
+Regresión: agendamover, agendaok, cxagenda, inicio, bandejaexp, coordvis, insresultado, cxinvitarespera, cxagencianueva, formlecveh y honorpropuesta iguales. Roles y permisos cambia solo por la fila nueva de la matriz.
+
+### Diferencias y pendientes
+
+- **Archivo:** la pantalla es un componente de React en su propio archivo (`sirius-sala-virtual.js`), como la Red de inspectores, y no un `.dc.html`.
+- **Forma de las llamadas a la base:** `CX.rpc`, `CX.funcion` y `CX.firmar` no están en este proyecto (`sirius-conexion.js` no se toca). La sala acepta la respuesta directa o `{ data, error }`, y de `firmar`, un texto o `{ url | signedUrl }`. Hay que confirmarlo con la conexión real.
+- **Datos que supuse de la base:**
+  - el texto de guía de cada paso: `guia`, `guide`, `texto` o `instruccion`;
+  - las lecturas de una captura: `lectura.estado` y `lectura.campos { campo: { valor, conf } }`;
+  - quién completa: `quienCompleta` en la respuesta de `virtual_cerrar`.
+  - La información clave sale del formulario de la visita (`SIRIUS_FORMULARIOS`), porque `virtual_sala` no trae campos.
+- **Observadores:** entran con la misma `sirius-video` 'inspector'. La función decide su rol por el token (`anfitrion`).
+- **Sin Daily real en el prototipo:** sin la conexión, el video y las capturas son simulados; con la conexión, Daily se probó simulado.
+- **«Con observaciones» de la maqueta:** es «Asegurable» con su observación, como pide la base.
+
+### Escenas
+
+- `salavirtual`
+- `salavirtualespera`
+- `salavirtualfuera`
+- `salavirtualcierre`
+- `salavirtualvarios`
+- `salavirtualobservador`
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 08/12 23:41 · fin 09/12 00:02 · 21 min
+
 ## 18/10/2026 · 20:50 — ENVÍO AG-1 · Usuarios y roles › Agencias: botón «Nueva agencia» y textos para el usuario
 
 Publiqué la versión 577 de SIRIUS. Los archivos subieron en la 576 y esta versión cierra el registro con el tiempo de la etapa.
