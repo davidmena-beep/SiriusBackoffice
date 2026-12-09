@@ -4,6 +4,54 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO AG-1 · Usuarios y roles › Agencias: botón «Nueva agencia» y textos para el usuario
+
+Publiqué la versión 577 de SIRIUS. Los archivos subieron en la 576 y esta versión cierra el registro con el tiempo de la etapa.
+
+### Causa
+
+Con la conexión, `headBtns` de Usuarios.dc.html solo ponía «Invitar usuario» en la pestaña Usuarios. La pestaña Agencias no tenía cómo abrir el panel en modo nuevo, aunque `cxAbrirAgencia(null)`, `guardarAgencia` y `bo_accion_agencia` ya existían y el texto de la pestaña hablaba de «Nueva agencia». Ese texto, además, nombraba piezas técnicas (SIRIUS_CONEXION, DEC-214, guardarAgencia). En la tabla, la lista de nombres de la columna Inspectores no se cortaba y, en pantallas angostas, se montaba sobre la columna Usuarios.
+
+### Mapa de impacto
+
+- **`Usuarios.dc.html`:**
+  - Botón primario «Nueva agencia» con el ícono «más», en la pestaña Agencias, junto a «Historial de cambios». Abre `cxAbrirAgencia(null)`.
+  - El botón sale solo si el rol tiene «Gestionar usuarios, roles e invitaciones» con nivel E en la matriz (`gestionaE`, con SU.permiso). No hay nombres de rol en el código.
+  - El panel en modo nuevo se titula «Nueva agencia». La ayuda del RUC queda «13 dígitos que terminan en 001. Identifica a la agencia.».
+  - Texto de la pestaña: «N agencias de inspección, identificadas por su RUC.», en singular con una. Si el rol puede editar, sigue «Con «Nueva agencia» o «Editar» guardas la razón social, el nombre comercial y el estado.».
+  - Columna Inspectores con `ellipsis`: la lista de nombres se corta con «…» dentro de su columna y sale completa al pasar el mouse (title).
+- **`datos-cx-usuarios.js`:** escena `cxagencianueva`.
+- **`SIRIUS Back-office.dc.html`:** `cxagencianueva` en `usuScenes` y KNOWN_ESC.
+- **`datos-escenas.js`** e **`inventario-proyecto.md`**. No se incluyó ni editó `sirius-conexion.js`; sin SQL.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | cxagencianueva › «Guardar agencia» | ✅ Se cierra el panel, sale «Agencia Quito Norte guardada en la base (RUC 1793012345001).» y la tabla suma «Quito Norte · Inspecciones Quito Norte S.A. · 1793012345001 · Sin inspectores · 0 · Activa»; el texto pasa a «4 agencias…» |
+| 2 | Agencias como Administrador | ✅ «Nueva agencia» junto a «Historial de cambios» |
+| 3 | Agencias como Coordinador de inspecciones | ✅ Sin «Nueva agencia» (ve la vista de solo lectura de siempre) |
+| 4 | RUC 1791456320001 (ya existe) | ✅ «Ese RUC ya es de otra agencia de la base. El RUC es único.» en rojo; no guarda (la tabla sigue con 4) |
+| 5 | RUC 1791456320002 | ✅ «El RUC debe terminar en 001.»; no guarda |
+| 6 | Usuarios › «Invitar usuario» › tipo Agencia | ✅ El selector trae Eurosurvey, Inspecciones Andinas y Quito Norte, sin recargar |
+| 7 | Texto y columna Inspectores (usrlista a 1000 px) | ✅ Sin nombres técnicos; «Mauricio Endara, Valeria Cevallos, Camil…» dentro de su columna. Antes, el «5» de Usuarios quedaba encima de «Camila Reyes» |
+| 8 | Registro | ✅ Esta entrada, con la causa, los archivos, la escena y el tiempo real |
+
+Regresión: 12 escenas de Usuarios. Solo cambian, como se esperaba, cxmaestros&fvista=agencia (título «Nueva agencia» y texto de la pestaña) y cxagenciasinspectores (botón y texto).
+
+### Diferencias y pendientes
+
+- **Agencia sin inspectores:** la tabla dice «Sin inspectores», el texto de siempre de esa columna, en lugar de «0 inspectores». Usuarios muestra 0.
+- **Segunda frase del texto:** solo la ve quien puede crear o editar agencias, para no ofrecer un botón que el rol no tiene.
+
+### Escenas
+
+- `cxagencianueva`
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 21:00 · fin 21:09 · 9 min
+
 ## 18/10/2026 · 20:50 — ENVÍO US-1 · Usuario nuevo: la cédula y el correo no se marcan como repetidos mientras se invita
 
 Publiqué la versión 575 de SIRIUS. Los archivos subieron en la 574 y esta versión cierra el registro con el tiempo de la etapa.
