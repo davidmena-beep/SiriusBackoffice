@@ -4,6 +4,55 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO V-3b · Fase V · La Sala virtual usa el texto de guía que calcula la base
+
+Publiqué la versión 584 de SIRIUS. Los archivos subieron en la 583 y esta versión cierra el registro con el tiempo de la etapa. La 582 no es de este envío: es el paso del artifact a la versión nueva de su tipo.
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v1.2): `textoGuia(q, C)` ahora sigue este orden:
+  1. `q.textoGuia`, si es un texto no vacío. La base lo resuelve (SQL 170) y es el mismo texto que recibe el celular.
+  2. Si no lo trae, queda el respaldo de la V-3, para las escenas y para una base sin el SQL 170: `auto.texto`, una guía de texto y `config.textosGuia` según la guía. Este envío le hace dos arreglos:
+     - con el tipo «marco», la clave es `guia.marco`, sin tildes («círculo» → `circulo`);
+     - sin `guia`, lee `q.guide`: «Silueta · <vista>» da frente, posterior o lateral; «Placa», «Franja», «Documento», «Tablero» o «Círculo» dan esa clave.
+  3. Al final, `textosGuia.libre` y el nombre del paso.
+  - El comentario del protocolo dice que el celular manda `{ t: 'listo' }` al entrar y cada vez que el inspector vuelve a la llamada.
+- **`datos-cx-virtual.js`** (v1.2):
+  - `textosGuia` usa las claves de la base: frente, posterior, lateral, placa, franja, documento, circulo, tablero y libre.
+  - Los pasos de ejemplo traen `guia` (`{ tipo: 'silueta', vista }` o `{ tipo: 'marco', marco }`) y `textoGuia` como lo trae la base: el texto propio del paso o el de `textosGuia` según su guía.
+  - «Chasis/VIN grabado» llega con `{ tipo: 'marco', marco: 'franja' }` y sin `textoGuia`, para probar el respaldo.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | salavirtual › «Chasis/VIN grabado» | ✅ «Dile al cliente: «El número completo dentro de la franja.»» (sale del respaldo: marco franja, sin textoGuia) |
+| 2 | salavirtual › «Frontal» | ✅ «Dile al cliente: «Ponte de frente, a unos 3 pasos.»» (sale de paso.textoGuia) |
+| 3 | Código de textoGuia | ✅ Primero q.textoGuia; con marco, guia.marco; sin guía, «guide». Prueba directa de 11 casos: textoGuia manda sobre la guía, franja, «círculo», lateral_derecho, «Silueta · posterior», «Silueta · lateral izquierdo», «Placa», «Círculo», «Tablero», «Documento» y libre. Ningún paso da un objeto. |
+| 4 | Registro | ✅ Esta entrada |
+
+Con la conexión y Daily simulados, el mensaje `paso` lleva el mismo texto. `listo`, `participant-joined` y el arreglo de Omitir de la V-3 siguen bien.
+
+**Regresión contra la versión 581:**
+
+- **Iguales:** coordvirtualabierta e iniciovirtual.
+- **Cambio esperado:** en salavirtual, salavirtualespera, salavirtualcierre, salavirtualvarios y salavirtualobservador, el paso ahora se llama «Chasis/VIN grabado».
+
+### Diferencias y pendientes
+
+- **Nombre del paso:** cambié «Chasis / VIN» por «Chasis/VIN grabado», como en la escena pedida. También cambia la línea de la bitácora de ejemplo.
+- **Claves de `textosGuia`:** en la V-3 eran «atras», «codigo» y «detalle». Ahora son las de la base («posterior» y las de marco).
+- **Texto de `libre`:** es «Centra lo que se pide en la pantalla.».
+- **Escenas sin textoGuia:** el único paso de ejemplo sin textoGuia es el VIN. Los demás ya traen el texto, como lo enviaría la base.
+
+### Escenas
+
+Sin escenas nuevas. Se revisa en `salavirtual`.
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 06:25 · fin 09/12 06:30 · 5 min
+
 ## 18/10/2026 · 20:50 — ENVÍO V-3 · Fase V · Ajustes a la Sala virtual y entradas a la sala (ficha del caso, Agenda e Inicio del inspector)
 
 Publiqué la versión 581 de SIRIUS. Los archivos subieron en la 580 y esta versión cierra el registro con el tiempo de la etapa. Decisión: DEC-181 (maqueta V1-D).

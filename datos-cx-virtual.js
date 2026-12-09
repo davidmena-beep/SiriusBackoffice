@@ -1,4 +1,6 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.1 · provisional · etapa V-3 · Fase V · DEC-181 · 09/12/2026)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.2 · provisional · etapa V-3b · Fase V · DEC-181 · 09/12/2026)
+// V-3b: cada paso trae textoGuia como lo resuelve la base (SQL 170: el texto propio del paso en Formularios o, si no tiene, textosGuia según su guía: silueta → vista,
+//   marco → guia.marco); «Chasis/VIN grabado» llega sin textoGuia ({ tipo: 'marco', marco: 'franja' }) para probar el respaldo de la sala.
 // V-3: minutosAntes, minutosDespues y duracionMinutos (ventana de la sala), textosGuia (el texto de cada guía: silueta por vista, tipo o libre) y pasos con su guía
 //   como la publica el formulario ({ tipo, vista } o auto.texto). Con la conexión manda window.SIRIUS_VIRTUAL_CFG; estos valores son el respaldo.
 //   Escenas de las entradas a la sala (conexión simulada, caso 50124): coordvirtualespera, coordvirtualabierta, coordvirtualcerrada, coordvirtualobservador, agendavirtual
@@ -21,34 +23,38 @@
     consentimiento: 'Antes de empezar, el cliente acepta que se tomen fotos de su vehículo desde su celular durante la videollamada. No se graba el video.',
     ampliarMinutos: 15, avisoAmpliarMin: 10, capturaSeg: 20, refrescoSeg: 5,
     minutosAntes: 10, minutosDespues: 0, duracionMinutos: 30, // ventana de la sala: desde 10 min antes del inicio hasta el fin de la cita (o «Ampliar»)
-    textosGuia: { // el texto que el inspector lee y el celular muestra: silueta → su vista («lateral_…» → lateral); otro tipo → el tipo; si no, libre
-      frente: 'Ponte de frente, a unos 3 pasos.', atras: 'Ponte detrás del vehículo, a unos 3 pasos.', lateral: 'Ponte de costado, a unos 3 pasos, con el vehículo completo en la silueta.',
-      documento: 'Pon el documento sobre una superficie plana, completo y sin dedos encima.', codigo: 'Acerca la cámara al número grabado hasta que se lea.', detalle: 'Acércate a esa parte y tómala de frente, con buena luz.',
-      libre: 'Muestra esa parte del vehículo con buena luz.' },
+    textosGuia: { // el texto de cada guía (silueta → su vista, «lateral…» → lateral; marco → guia.marco; si no, libre); el de la base manda (paso.textoGuia)
+      frente: 'Ponte de frente, a unos 3 pasos.', posterior: 'Ponte detrás del vehículo, a unos 3 pasos.', lateral: 'Ponte de costado, a unos 3 pasos, con el vehículo completo en la silueta.',
+      placa: 'La placa completa y legible dentro del marco.', franja: 'El número completo dentro de la franja.', documento: 'El documento completo dentro del marco, sin reflejos.',
+      circulo: 'La llanta completa dentro del círculo.', tablero: 'El tablero completo, con los números a la vista.', libre: 'Centra lo que se pide en la pantalla.' },
     dailyJs: 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js',
     textos: { sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ' }
   };
-  const G = (id, name, group, req, guia, auto) => Object.assign({ id, name, group, req: { V: !!req }, opt: { V: !req }, guia: guia || '' }, auto ? { auto } : {}); // guia: { tipo, vista } (formulario) o texto (antes)
+  // Pasos como los trae virtual_sala: guia del formulario ({ tipo: 'silueta', vista } o { tipo: 'marco', marco }) y textoGuia resuelto por la base: el texto propio
+  // del paso (propio) o el de config.textosGuia según la guía. sinTexto: el paso llega sin textoGuia (una base sin el SQL 170) y la sala usa su respaldo.
+  const claveGuia = (g) => (g.tipo === 'silueta' ? (/^lateral/.test(g.vista) ? 'lateral' : g.vista) : g.marco || 'libre');
+  const G = (id, name, group, req, guia, propio, sinTexto) => Object.assign({ id, name, group, req: { V: !!req }, opt: { V: !req }, guia }, sinTexto ? {} : { textoGuia: propio || config.textosGuia[claveGuia(guia)] || config.textosGuia.libre });
+  const S = (vista) => ({ tipo: 'silueta', vista }), M = (marco) => ({ tipo: 'marco', marco });
   const PASOS = [
-    G('exteriores_frontal', 'Frontal', 'Exteriores', 1, { tipo: 'silueta', vista: 'frente' }),
-    G('exteriores_posterior', 'Posterior', 'Exteriores', 1, { tipo: 'silueta', vista: 'atras' }),
-    G('exteriores_lateral_izquierdo', 'Lateral izquierdo', 'Exteriores', 1, { tipo: 'silueta', vista: 'lateral_izquierdo' }),
-    G('exteriores_lateral_derecho', 'Lateral derecho', 'Exteriores', 1, { tipo: 'silueta', vista: 'lateral_derecho' }),
-    G('exteriores_parabrisas', 'Parabrisas', 'Exteriores', 1, 'Acércate al parabrisas y tómalo completo, de lado a lado, sin reflejos fuertes.'),
-    G('exteriores_techo', 'Techo', 'Exteriores', 1, 'Levanta el celular por encima del vehículo para que se vea el techo completo.'),
-    G('identificacion_chasis_vin', 'Chasis / VIN', 'Identificación', 1, { tipo: 'codigo' }),
-    G('interiores_kilometraje', 'Kilometraje', 'Identificación', 1, { tipo: 'detalle' }, { texto: 'Enciende el vehículo y enfoca el tablero hasta que se lean los números del odómetro.' }),
-    G('documentos_matricula_frontal', 'Matrícula frontal', 'Documentos', 1, { tipo: 'documento' }),
-    G('documentos_matricula_posterior', 'Matrícula posterior', 'Documentos', 0, 'Dale la vuelta a la matrícula y tómala completa.'),
-    G('documentos_licencia_frontal', 'Licencia frontal', 'Documentos', 1, 'Ahora la licencia del conductor, por el frente, completa y legible.'),
-    G('documentos_licencia_posterior', 'Licencia posterior', 'Documentos', 1, 'Dale la vuelta a la licencia y tómala completa.'),
-    G('interiores_tablero', 'Tablero de instrumentos', 'Interiores', 1, 'Con el vehículo encendido, toma el tablero completo desde el asiento del conductor.'),
-    G('interiores_asientos_delanteros', 'Asientos delanteros', 'Interiores', 1, 'Abre la puerta del conductor y toma los dos asientos delanteros.'),
-    G('interiores_asientos_posteriores', 'Asientos posteriores', 'Interiores', 0, 'Abre una puerta de atrás y toma los asientos posteriores.'),
-    G('motor_habitaculo', 'Habitáculo del motor', 'Motor', 0, 'Abre el capó y toma el motor completo desde el frente.'),
-    G('llantas_delantera_izquierda', 'Llanta delantera izquierda', 'Llantas', 1, 'Agáchate junto a la llanta delantera izquierda y tómala de frente.'),
-    G('llantas_trasera_izquierda', 'Llanta trasera izquierda', 'Llantas', 1, 'Ahora la llanta trasera izquierda, de frente.'),
-    G('llantas_emergencia', 'Llanta de emergencia', 'Llantas', 0, { tipo: 'libre' })];
+    G('exteriores_frontal', 'Frontal', 'Exteriores', 1, S('frente')),
+    G('exteriores_posterior', 'Posterior', 'Exteriores', 1, S('posterior')),
+    G('exteriores_lateral_izquierdo', 'Lateral izquierdo', 'Exteriores', 1, S('lateral_izquierdo')),
+    G('exteriores_lateral_derecho', 'Lateral derecho', 'Exteriores', 1, S('lateral_derecho')),
+    G('exteriores_parabrisas', 'Parabrisas', 'Exteriores', 1, M('libre'), 'Acércate al parabrisas y tómalo completo, de lado a lado, sin reflejos fuertes.'),
+    G('exteriores_techo', 'Techo', 'Exteriores', 1, M('libre'), 'Levanta el celular por encima del vehículo para que se vea el techo completo.'),
+    G('identificacion_chasis_vin', 'Chasis/VIN grabado', 'Identificación', 1, M('franja'), '', true),
+    G('interiores_kilometraje', 'Kilometraje', 'Identificación', 1, M('tablero'), 'Enciende el vehículo y enfoca el tablero hasta que se lean los números del odómetro.'),
+    G('documentos_matricula_frontal', 'Matrícula frontal', 'Documentos', 1, M('documento')),
+    G('documentos_matricula_posterior', 'Matrícula posterior', 'Documentos', 0, M('documento'), 'Dale la vuelta a la matrícula y tómala completa.'),
+    G('documentos_licencia_frontal', 'Licencia frontal', 'Documentos', 1, M('documento')),
+    G('documentos_licencia_posterior', 'Licencia posterior', 'Documentos', 1, M('documento'), 'Dale la vuelta a la licencia y tómala completa.'),
+    G('interiores_tablero', 'Tablero de instrumentos', 'Interiores', 1, M('tablero')),
+    G('interiores_asientos_delanteros', 'Asientos delanteros', 'Interiores', 1, M('libre'), 'Abre la puerta del conductor y toma los dos asientos delanteros.'),
+    G('interiores_asientos_posteriores', 'Asientos posteriores', 'Interiores', 0, M('libre'), 'Abre una puerta de atrás y toma los asientos posteriores.'),
+    G('motor_habitaculo', 'Habitáculo del motor', 'Motor', 0, M('libre'), 'Abre el capó y toma el motor completo desde el frente.'),
+    G('llantas_delantera_izquierda', 'Llanta delantera izquierda', 'Llantas', 1, M('circulo')),
+    G('llantas_trasera_izquierda', 'Llanta trasera izquierda', 'Llantas', 1, M('circulo')),
+    G('llantas_emergencia', 'Llanta de emergencia', 'Llantas', 0, M('circulo'))];
   const CAMPOS = [ // del formulario vigente: campo.V = 'clave' | 'opcional'
     { key: 'veh_kilometraje', label: 'Kilometraje', type: 'Número', campo: { V: 'clave' }, fmt: 'miles' },
     { key: 'veh_estado_general', label: 'Estado general del vehículo', type: 'Opción única', opts: ['Bueno', 'Regular', 'Malo'], campo: { V: 'clave' } },
@@ -61,7 +67,7 @@
   const bit = (hm, accion, detalle, quien) => ({ hora: T(hm), accion, detalle: detalle || '', quien: quien || '' });
   const BIT1 = [bit('09:58', 'Inspector en la sala', '', 'Carlos Mena'), bit('10:01', 'Cliente en la sala', 'Celular · Chrome', 'María José Andrade'), bit('10:01', 'Consentimiento aceptado', 'Sin grabación de video', 'María José Andrade'),
     bit('10:02', 'Foto capturada', 'Matrícula frontal', 'Carlos Mena'), bit('10:03', 'Foto capturada', 'Matrícula posterior', 'Carlos Mena'), bit('10:04', 'Foto capturada', 'Frontal', 'Carlos Mena'), bit('10:05', 'Foto capturada', 'Posterior', 'Carlos Mena'),
-    bit('10:06', 'Foto capturada', 'Lateral izquierdo', 'Carlos Mena'), bit('10:07', 'Foto capturada', 'Chasis / VIN · leído', 'Carlos Mena'), bit('10:08', 'Foto capturada', 'Kilometraje · 45.210 km', 'Carlos Mena'),
+    bit('10:06', 'Foto capturada', 'Lateral izquierdo', 'Carlos Mena'), bit('10:07', 'Foto capturada', 'Chasis/VIN grabado · leído', 'Carlos Mena'), bit('10:08', 'Foto capturada', 'Kilometraje · 45.210 km', 'Carlos Mena'),
     bit('10:09', 'Reconexión del cliente', '35 s sin señal', 'Sistema')];
   const base = () => ({
     ok: true,

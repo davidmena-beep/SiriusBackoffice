@@ -1,4 +1,5 @@
-// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v1.1 · etapa V-3 · Fase V · DEC-181 · maquetas V1-A, V1-C y V1-D · 09/12/2026).
+// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v1.2 · etapas V-3 y V-3b · Fase V · DEC-181 · maquetas V1-A, V1-C y V1-D · 09/12/2026).
+// V-3b: textoGuia usa primero paso.textoGuia (lo calcula la base, SQL 170); lo demás queda de respaldo (marco → guia.marco; sin guía, paso.guide).
 // V-3: miniaturas firmadas en lote (CX.firmar(rutas) → { ruta: url }), texto de la guía desde paso.auto.texto o config.textosGuia (nunca un objeto), al entrar el cliente
 //   (participant-joined o { t: 'listo' }) se le reenvía el paso y la guía, los mensajes leen el estado vigente (refs) y «Volver» lleva al lugar desde donde se entró.
 //   Entradas a la sala: SiriusSalaVirtual.entrada(visita, opciones) es la regla única (ficha › Coordinación, Agenda e Inicio del inspector); SiriusSalaBoton y SiriusVisitaVirtual la dibujan.
@@ -10,7 +11,7 @@
 // Sin la conexión (escenas): SIRIUS_VIRTUAL.sala(escena) con la misma forma, video y capturas simulados (la miniatura llega a los 1,5 s).
 // Protocolo con el celular del cliente (call.sendAppMessage; es el contrato de la autoinspección V27.0, campo t):
 //   inspector → cliente: { t: 'paso', riesgo, paso, titulo, texto } · { t: 'capturar', riesgo, paso, id } · { t: 'guia', visible } · { t: 'linterna' } · { t: 'camara' } · { t: 'fin' }
-//   cliente → inspector: { t: 'capturada', id, riesgo, paso, evidencia, hora } · { t: 'error', id, mensaje } · { t: 'listo' } (el celular está listo: se le reenvía el paso y la guía)
+//   cliente → inspector: { t: 'capturada', id, riesgo, paso, evidencia, hora } · { t: 'error', id, mensaje } · { t: 'listo' } (el celular lo manda al entrar y cada vez que el inspector vuelve a la llamada: se le reenvían el paso y la guía)
 // Permisos (matriz): «Conducir la inspección virtual» · P (lo propio, con visita.esInspector) captura, omite, amplía y cierra; V entra como observador (ve y escucha).
 // Props: visita, escena, permiso ('P' | 'V' | ''), usuario, formulario(nombre, version) → versión del formulario (información clave, columna V),
 //   onCaso(numero) (ruta «Agenda › Sala virtual · Caso N»), onAbrirCaso(numero), toast(mensaje), onVolver() y volverTxt (V-3: el botón «Volver» regresa a la ficha, la Agenda o el Inicio).
@@ -69,10 +70,18 @@
   const esDoc = (p) => /^documentos?/i.test(String((p && (p.group || p.id)) || ''));
 
   // ---------- Texto de la guía (V-3) ----------
-  function textoGuia(q, C) { if (!q) return ''; const TG = (C || cfgV()).textosGuia || {}, txt = (x) => (typeof x === 'string' ? x : '');
+  // V-3b: primero paso.textoGuia (la base lo resuelve —SQL 170— y es el mismo que recibe el celular). Respaldo (escenas o base sin el SQL 170): paso.auto.texto,
+  // una guía de texto (pasos de antes), config.textosGuia según la guía (silueta → vista, «lateral…» → lateral; marco → guia.marco) o, sin guía, según paso.guide
+  // («Silueta · <vista>» → la vista; «Placa», «Franja», «Documento», «Tablero» o «Círculo» → esa clave); si no, textosGuia.libre y el nombre del paso.
+  const claveN = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const claveVista = (vi) => { vi = claveN(vi); return /^lateral/.test(vi) ? 'lateral' : vi; };
+  function textoGuia(q, C) { if (!q) return ''; const txt = (x) => (typeof x === 'string' && x.trim() ? x : ''), TG = (C || cfgV()).textosGuia || {};
+    const b = txt(q.textoGuia); if (b) return b;
     const a = q.auto && typeof q.auto === 'object' ? txt(q.auto.texto) : ''; if (a) return a;
-    const g = q.guia; if (typeof g === 'string' && g.trim()) return g;
-    let k = ''; if (g && typeof g === 'object') { const t = String(g.tipo || ''), vi = String(g.vista || ''); k = t === 'silueta' ? (/^lateral/i.test(vi) ? 'lateral' : vi) : t; }
+    const g = q.guia; if (txt(g)) return g;
+    let k = '';
+    if (g && typeof g === 'object') { const t = claveN(g.tipo); k = t === 'silueta' ? claveVista(g.vista) : t === 'marco' ? claveN(g.marco) : t; }
+    else if (txt(q.guide)) { const m = /^silueta\s*·\s*(.+)$/i.exec(q.guide.trim()); k = m ? claveVista(m[1]) : claveN(q.guide.split('·')[0]); }
     return txt(k && TG[k]) || txt(TG.libre) || txt(q.name) || ''; }
   // ---------- Entrada a la sala (V-3): una sola regla para la ficha › Coordinación, la Agenda y el Inicio ----------
   // visita: la de la base (visitasBase) o de la Agenda { id, modalidad | mod, estado, inicio, fin | fecha, hIni, hFin, inspector, sala { estado, ampliadoHasta, cierre }, informe }.
