@@ -1,4 +1,7 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.2 · provisional · etapa V-3b · Fase V · DEC-181 · 09/12/2026)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.4 · provisional · etapa V-3e · Fase V · DEC-181 · 09/12/2026)
+// V-3e: config.textosErrorVideo (el error de Daily en palabras, por ev.error.type), textos.camaraError y las escenas salavirtualerror (not-allowed) y salavirtualutc
+//   (horas en UTC, «…T17:00:00+00:00», que se ven como 12:00 en Ecuador).
+// V-3d: config.esperaConexionSeg y esperaConexionIntervaloSeg (la sala con la conexión activa sin CX.rpc) y la escena salavirtualconectando.
 // V-3b: cada paso trae textoGuia como lo resuelve la base (SQL 170: el texto propio del paso en Formularios o, si no tiene, textosGuia según su guía: silueta → vista,
 //   marco → guia.marco); «Chasis/VIN grabado» llega sin textoGuia ({ tipo: 'marco', marco: 'franja' }) para probar el respaldo de la sala.
 // V-3: minutosAntes, minutosDespues y duracionMinutos (ventana de la sala), textosGuia (el texto de cada guía: silueta por vista, tipo o libre) y pasos con su guía
@@ -22,13 +25,18 @@
     motivosInterrupcion: ['El cliente tuvo que retirarse antes de terminar', 'Se perdió la conexión y no se pudo retomar', 'El vehículo no está completo en el lugar', 'El cliente pidió continuar otro día'],
     consentimiento: 'Antes de empezar, el cliente acepta que se tomen fotos de su vehículo desde su celular durante la videollamada. No se graba el video.',
     ampliarMinutos: 15, avisoAmpliarMin: 10, capturaSeg: 20, refrescoSeg: 5,
+    esperaConexionSeg: 20, esperaConexionIntervaloSeg: 1, // V-3d: con la conexión activa sin CX.rpc, «Conectando con la base…» hasta 20 s (revisa cada 1 s)
     minutosAntes: 10, minutosDespues: 0, duracionMinutos: 30, // ventana de la sala: desde 10 min antes del inicio hasta el fin de la cita (o «Ampliar»)
     textosGuia: { // el texto de cada guía (silueta → su vista, «lateral…» → lateral; marco → guia.marco; si no, libre); el de la base manda (paso.textoGuia)
       frente: 'Ponte de frente, a unos 3 pasos.', posterior: 'Ponte detrás del vehículo, a unos 3 pasos.', lateral: 'Ponte de costado, a unos 3 pasos, con el vehículo completo en la silueta.',
       placa: 'La placa completa y legible dentro del marco.', franja: 'El número completo dentro de la franja.', documento: 'El documento completo dentro del marco, sin reflejos.',
       circulo: 'La llanta completa dentro del círculo.', tablero: 'El tablero completo, con los números a la vista.', libre: 'Centra lo que se pide en la pantalla.' },
     dailyJs: 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js',
-    textos: { sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ' }
+    textos: { sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ', camaraError: 'No se pudo usar tu cámara o micrófono' },
+    textosErrorVideo: { // V-3e: por ev.error.type de Daily; la sala agrega el detalle entre paréntesis y «· código: <tipo>». Solo connection-error reintenta.
+      'exp-room': 'La sala de video ya cerró.', 'exp-token': 'Tu acceso a la sala venció: vuelve a entrar.', 'nbf-room': 'La sala de video todavía no abre.', 'nbf-token': 'Tu acceso a la sala todavía no es válido.',
+      'no-room': 'La sala de video no existe: vuelve a entrar.', 'meeting-full': 'La sala de video está llena.', 'not-allowed': 'El servicio de video no dio acceso a la sala.', ejected: 'Saliste de la sala de video.',
+      'end-of-life': 'El servicio de video pide actualizar la página.', 'connection-error': 'No se pudo conectar con el servicio de video.', otro: 'No se pudo entrar a la sala de video.' }
   };
   // Pasos como los trae virtual_sala: guia del formulario ({ tipo: 'silueta', vista } o { tipo: 'marco', marco }) y textoGuia resuelto por la base: el texto propio
   // del paso (propio) o el de config.textosGuia según la guía. sinTexto: el paso llega sin textoGuia (una base sin el SQL 170) y la sala usa su respaldo.
@@ -90,7 +98,14 @@
       Object.assign(s.demo, { ahora: T('10:20'), abrirCierre: true }); return s; },
     salavirtualvarios: (s) => { s.riesgos.push({ id: '50124-V2', ref: 'V2', descripcion: 'Kia Sportage 2021', placa: 'PDV-6801', estado: 'En inspección' }); s.caso.asegurado = 'María José Andrade';
       s.capturas = s.capturas.concat([cap('exteriores_frontal', '50124-V2', '10:09'), cap('exteriores_posterior', '50124-V2', '10:09')]); return s; },
-    salavirtualobservador: (s) => { s.visita.esInspector = false; return s; } };
+    salavirtualobservador: (s) => { s.visita.esInspector = false; return s; },
+    // V-3e: la sala antes de la llamada con el error de Daily al entrar (not-allowed, sin reintentos).
+    salavirtualerror: (s) => { s.sala.estado = 'Abierta'; s.sala.consentimiento = null; s.capturas = []; s.bitacora = [bit('09:58', 'Inspector en la sala', '', 'Carlos Mena')];
+      Object.assign(s.demo, { ahora: T('10:00:20'), enLlamada: false, clienteConectado: false, errorVideo: { action: 'error', errorMsg: 'account-missing-payment-method', error: { type: 'not-allowed', msg: 'account-missing-payment-method' } } }); return s; },
+    // V-3e: las horas como las envía la base, en UTC: la cita de las 12:00–12:45 de Ecuador llega como 17:00–17:45 +00:00 (todo corrido 2 h y pasado a UTC).
+    salavirtualutc: (s) => { s.visita.fin = T('10:45'); s.ventana.cierra = T('10:45'); s.enlace.vence = T('10:45');
+      const utc = (x) => { const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(x); if (!m) return x; const t = new Date(Date.UTC(+m[1].slice(0, 4), +m[1].slice(5, 7) - 1, +m[1].slice(8, 10), +m[2] + 2 + 5, +m[3], +(m[4] || 0))); return t.toISOString().replace(/\.\d{3}Z$/, '+00:00'); };
+      const rec = (o) => { Object.keys(o).forEach((k) => { const v = o[k]; if (typeof v === 'string') o[k] = utc(v); else if (v && typeof v === 'object') rec(v); }); }; rec(s); return s; } };
   function sala(escena) { const f = ESC[escena]; if (!f) return null; return f(JSON.parse(JSON.stringify(base()))); }
   // El caso del ejemplo, para abrir su ficha al cerrar la inspección (solo sin la conexión).
   const casoDemo = (n) => ({ id: n || '50124', orden: 'EMI-2026-150124', ramo: 'Vehículos', broker: 'Andes Brokers', asegurado: 'María José Andrade', ident: '1717283940', placa: 'PCX4512', bien: 'Toyota RAV4 2022 · PCX-4512', fecha: '2026-12-08', sucursal: 'Quito', backoffice: 'Daniela Ruiz', estado: 'Informe por completar', responsable: 'Carlos Mena', comercial: 'Santiago Ortiz' });

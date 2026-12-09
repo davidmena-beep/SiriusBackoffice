@@ -4,6 +4,124 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO V-3e · Fase V · La Sala virtual dice por qué no entra a la llamada y muestra la hora local
+
+Publiqué la versión 588 de SIRIUS. Los archivos subieron en la 587 y esta versión cierra el registro con el tiempo de la etapa.
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`:**
+  - **`textoErrorVideo(ev)`:**
+    - toma el texto de `config.textosErrorVideo` según `ev.error.type`: exp-room, exp-token, nbf-room, nbf-token, no-room, meeting-full, not-allowed, ejected, end-of-life y connection-error; si el tipo no está en la lista, usa «otro»;
+    - agrega entre paréntesis el detalle de Daily (`errorMsg` si es texto, `errorMsg.errorMsg`, `error.msg` o el mensaje de un Error) y «· código: <tipo>»;
+    - sin tipo, muestra el detalle;
+    - nunca muestra un objeto.
+  - **`c.on('error', ev)`** (`errorVideo`):
+    - escribe `console.error('[SIRIUS sala] Daily', ev)` y pone el texto en el aviso rojo;
+    - solo connection-error reintenta, hasta 5 veces. Si el reintento sale bien, el aviso se borra. Si se agotan, sale el texto y «Se perdió la llamada: vuelve a entrar.»;
+    - con los demás tipos no reintenta: cierra la llamada (`leave` y `destroy`) y deja la sala «lista», con el aviso y «Entrar a la llamada».
+  - **El catch del join** usa el mismo texto, ya no «No se pudo entrar a la llamada.».
+  - **`c.on('camera-error', ev)`:** aviso amarillo «No se pudo usar tu cámara o micrófono: <detalle>» (`textos.camaraError`). La llamada sigue.
+  - **El error del video tiene su propio aviso** (`errV`). Antes compartía aviso con los errores de datos, y el refresco de `virtual_sala` cada 5 s lo borraba.
+  - **`hm()` y `dm()`:** cuando el texto trae zona (Z o ±hh:mm), leen la hora local con Date. Sin zona (escenas), quedan como antes. Pasan por ellas la cabecera, «La sala abre a las», la bitácora, las capturas y el cierre.
+- **`datos-cx-virtual.js`** (v1.4):
+  - `config.textosErrorVideo` (los 10 tipos y «otro») y `textos.camaraError`;
+  - escena `salavirtualerror` (`demo.errorVideo` not-allowed con account-missing-payment-method);
+  - escena `salavirtualutc`: las horas de la sala corridas 2 h y en UTC (`2026-12-09T17:00:00+00:00`).
+- **`SIRIUS Back-office.dc.html` y `datos-escenas.js`:** las dos escenas.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | salavirtualerror | ✅ «El servicio de video no dio acceso a la sala. (account-missing-payment-method) · código: not-allowed», sin «Reconectando…» ni «Se perdió la llamada»; «Entrar a la llamada» disponible; al pulsarlo, el mismo aviso; `[SIRIUS sala] Daily` en la consola |
+| 2 | salavirtualutc | ✅ Cabecera «… · V1 · 09/12 · 12:00–12:45»; capturas «Matrícula frontal · 12:02…» y bitácora desde las 12:09 |
+| 3 | c.on('error') | ✅ Con la conexión y Daily simulados: not-allowed cierra la llamada (1 `destroy`), no vuelve a unirse a los 3 s y muestra el texto; connection-error pasa a «Reconectando…», se une otra vez y vuelve a «En llamada» sin aviso |
+| 4 | catch del join | ✅ Join rechazado con exp-room: «La sala de video ya cerró. (Meeting has ended) · código: exp-room»; rechazado con un objeto sin tipo: «No se pudo entrar a la sala de video.», nunca «[object Object]» |
+| 5 | salavirtual | ✅ Igual que antes |
+| 6 | Registro | ✅ Esta entrada |
+
+Más pruebas:
+
+- **camera-error:** el aviso amarillo «No se pudo usar tu cámara o micrófono: Permission denied», con la llamada en curso.
+- **Horas en UTC con la conexión:** la cabecera muestra la hora local.
+- **Lo de la V-3 y la V-3d** sigue bien: «Conectando…» → real, la firma en lote, `listo` y el arreglo de Omitir.
+
+**Regresión contra la versión 586:**
+
+- **Iguales:** salavirtual, salavirtualespera, salavirtualobservador, salavirtualconectando y coordvirtualabierta.
+- **Solo cambia el segundero de la llamada:** salavirtualcierre.
+
+### Diferencias y pendientes
+
+- **El error de video va en su propio aviso rojo**, encima del de datos. Así el refresco de la sala no lo borra.
+- **connection-error mientras reintenta:** el aviso rojo se ve junto a «Reconectando…» y se borra cuando vuelve a entrar.
+- **Sin probar con el Daily real:** el `errorMsg` de account-missing-payment-method es el que describe la vista del cliente V27.2.
+
+### Escenas
+
+- `salavirtualerror` (nueva)
+- `salavirtualutc` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 14:28 · fin 09/12 14:38 · 10 min
+
+## 18/10/2026 · 20:50 — ENVÍO V-3d · Fase V · La Sala virtual nunca muestra datos de ejemplo en una sesión real
+
+Publiqué la versión 586 de SIRIUS. Los archivos subieron en la 585 y esta versión cierra el registro con el tiempo de la etapa.
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`:**
+  - **Tres casos** (`modoCx`), en lugar de un solo chequeo al montarse:
+    - **escena:** sin conexión (`SIRIUS_CONEXION` ausente, `activo === false` o simulada). Usa los datos de ejemplo, como antes.
+    - **real:** conexión activa con `CX.rpc`.
+    - **conectando:** conexión activa sin `CX.rpc`. Muestra «Conectando con la base…» en el lugar del video, con el estilo de «Esperando al cliente», y nunca llama a `SIRIUS_VIRTUAL.sala(escena)`.
+  - **La espera:**
+    - se avisa con `SIRIUS_CONEXION.suscribir` (si existe) y revisa cada `config.esperaConexionIntervaloSeg` (1 s), hasta `config.esperaConexionSeg` (20 s);
+    - si llega `CX.rpc`, pasa a real;
+    - si no llega, muestra «No hay conexión con la base: recarga la página» con el botón «Recargar».
+  - **El modo se recalcula cada segundo.** Si la conexión se activa después de abrir la sala, la sala suelta los datos de ejemplo.
+  - **La carga** (`cargar`, `virtual_sala`) y el refresco dependen de que la sala sea real (`[visita, real]`), no solo del montaje. Al salir, la llamada se cierra con la función vigente.
+  - **«Entrar a la llamada»** no simula con la conexión activa. Si falta `CX.funcion`, muestra «No se pudo abrir la sala de video: recarga la página».
+- **`datos-cx-virtual.js`** (v1.3): `config.esperaConexionSeg` 20 y `esperaConexionIntervaloSeg` 1.
+- **`SIRIUS Back-office.dc.html`:**
+  - escena `salavirtualconectando`;
+  - con la sala abierta ya no se dibujan debajo el Inicio ni el aviso «Datos de demostración». Al activarse la conexión, el menú pasaba al Inicio y salía bajo la sala.
+- **`datos-escenas.js`:** escena `salavirtualconectando`.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | salavirtualconectando › abrir | ✅ «Conectando con la base…» en el lugar del video. Sin el caso 50124 en la sala ni en la ruta («Agenda › Sala virtual»), sin la llamada simulada, sin pasos ni «Capturar». |
+| 2 | salavirtualconectando › esperar 20 s | ✅ A los 23 s: «No hay conexión con la base: recarga la página» y «Recargar» |
+| 3 | salavirtual | ✅ Igual que antes: sin conexión, con los datos de ejemplo. La regresión solo cambia el segundero de «En llamada · mm:ss». |
+| 4 | real y cargar | ✅ Se recalculan. Probado en una página aparte: con `{ activo: true }` dice «Conectando…»; al aparecer `CX.rpc` (aviso por `suscribir`) pasa a real y llama a `virtual_sala` una vez (caso 77001 de la base, no el de ejemplo). «Entrar a la llamada» sin `CX.funcion` muestra «No se pudo abrir la sala de video: recarga la página» y no entra. |
+| 5 | Registro | ✅ Esta entrada |
+
+Lo de la V-3 sigue bien con la conexión simulada desde el inicio: la firma en lote, `listo`, la entrada del cliente y el arreglo de Omitir.
+
+**Regresión contra la versión 584:**
+
+- **Iguales:** salavirtualespera, salavirtualobservador, coordvirtualabierta, iniciovirtual e inicio.
+- **Solo cambia el segundero de la llamada:** salavirtual y salavirtualcierre.
+
+### Diferencias y pendientes
+
+- **`sirius-conexion.js`:** en este proyecto sigue igual (70 bytes). La corrección V-3c es de la asesoría y no la toqué.
+- **Escena:** `salavirtualconectando` pone `SIRIUS_CONEXION = { activo: true }`. El Back-office la toma como una conexión sin usuario: el avatar dice «Usuario» y el menú solo tiene Inicio.
+- **Conexión simulada:** `simulada` cuenta como «sin conexión», así que las escenas cx* siguen con los datos de ejemplo de la sala.
+
+### Escenas
+
+- `salavirtualconectando` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 12:40 · fin 09/12 12:47 · 7 min
+
 ## 18/10/2026 · 20:50 — ENVÍO V-3b · Fase V · La Sala virtual usa el texto de guía que calcula la base
 
 Publiqué la versión 584 de SIRIUS. Los archivos subieron en la 583 y esta versión cierra el registro con el tiempo de la etapa. La 582 no es de este envío: es el paso del artifact a la versión nueva de su tipo.

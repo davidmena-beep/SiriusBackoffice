@@ -1,4 +1,9 @@
 // SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v1.2 · etapas V-3 y V-3b · Fase V · DEC-181 · maquetas V1-A, V1-C y V1-D · 09/12/2026).
+// V-3e: textoErrorVideo(ev) dice en palabras el error de Daily (config.textosErrorVideo por ev.error.type, el detalle entre paréntesis y «· código: <tipo>»); solo
+//   connection-error reintenta (hasta 5 veces); 'camera-error' deja un aviso amarillo sin cortar la llamada. hm() y dm() muestran la hora local cuando el texto trae zona.
+// V-3d: la sala decide su modo en cada pintada (modoCx): sin conexión (SIRIUS_CONEXION ausente, activo === false o simulada) → escenas; activa con CX.rpc → real;
+//   activa sin CX.rpc → «Conectando con la base…» (nunca los datos de ejemplo): espera con SIRIUS_CONEXION.suscribir o revisa cada config.esperaConexionIntervaloSeg
+//   hasta config.esperaConexionSeg y, si no llega, «No hay conexión con la base: recarga la página». La carga (virtual_sala) corre al pasar a real.
 // V-3b: textoGuia usa primero paso.textoGuia (lo calcula la base, SQL 170); lo demás queda de respaldo (marco → guia.marco; sin guía, paso.guide).
 // V-3: miniaturas firmadas en lote (CX.firmar(rutas) → { ruta: url }), texto de la guía desde paso.auto.texto o config.textosGuia (nunca un objeto), al entrar el cliente
 //   (participant-joined o { t: 'listo' }) se le reenvía el paso y la guía, los mensajes leen el estado vigente (refs) y «Volver» lleva al lugar desde donde se entró.
@@ -22,8 +27,11 @@
   const V0 = () => W.SIRIUS_VIRTUAL || {};
   const T = { strong: 'var(--text-strong)', body: 'var(--text-body)', muted: 'var(--text-muted)', borde: 'var(--border-subtle, #e2e8ef)', borde2: 'var(--border-default, #C9D2DC)', brand: 'var(--color-brand, #00A6E6)', link: 'var(--text-link, #0B5CAD)', ok: 'var(--color-success, #1f7a5c)', okBg: 'var(--alert-success-bg, #e7f4ee)', mal: 'var(--color-danger, #b42318)', malBg: 'var(--alert-danger-bg, #fdecea)', warn: '#B4570B', warnBg: 'var(--alert-warning-bg, #fdf3dc)', soft: 'var(--surface-subtle, #f6f8fb)', sel: 'var(--color-brand-wash, #E3F4FC)' };
   const uuid = () => (W.crypto && W.crypto.randomUUID ? W.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
-  const hm = (iso) => { const m = /T(\d{2}):(\d{2})/.exec(String(iso || '')); return m ? m[1] + ':' + m[2] : ''; };
-  const dm = (iso) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] : ''; };
+  // V-3e: con zona (Z o ±hh:mm, como la envía la base en UTC) se lee la hora local con Date; sin zona (escenas), tal como viene.
+  const conZona = (s) => /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})$/i.test(s);
+  const local = (iso) => { const s = String(iso || '').trim(); if (!conZona(s)) return null; const t = Date.parse(s); return isNaN(t) ? null : new Date(t); };
+  const hm = (iso) => { const L = local(iso); if (L) return String(L.getHours()).padStart(2, '0') + ':' + String(L.getMinutes()).padStart(2, '0'); const m = /T(\d{2}):(\d{2})/.exec(String(iso || '')); return m ? m[1] + ':' + m[2] : ''; };
+  const dm = (iso) => { const L = local(iso); if (L) return String(L.getDate()).padStart(2, '0') + '/' + String(L.getMonth() + 1).padStart(2, '0'); const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] : ''; };
   const ms = (iso) => { const t = Date.parse(String(iso || '')); return isNaN(t) ? null : t; };
   const isoDe = (t) => { const d = new Date(t), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()); };
   const mmss = (s) => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
@@ -31,6 +39,8 @@
   const miles = (v) => { const s = String(v == null ? '' : v).replace(/\D/g, ''); return s ? s.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : String(v || ''); };
   // ---------- Conexión ----------
   const CXr = () => { const c = W.SIRIUS_CONEXION; return c && c.activo !== false && !c.simulada && typeof c.rpc === 'function' ? c : null; };
+  // V-3d: 'escena' (sin conexión: SIRIUS_CONEXION ausente, activo === false o simulada) · 'real' (activa con rpc) · 'conectando' (activa, sus herramientas aún no están).
+  const modoCx = () => { const c = W.SIRIUS_CONEXION; if (!c || c.activo === false || c.simulada) return 'escena'; return typeof c.rpc === 'function' ? 'real' : 'conectando'; };
   const datos = (r) => (r && typeof r === 'object' && ('data' in r || 'error' in r) && !('ok' in r) ? (r.error ? { ok: false, mensaje: r.error.message || String(r.error) } : r.data) : r);
   const falla = (e) => ({ ok: false, mensaje: (e && e.message) || 'La base no respondió.' });
   const rpc = (n, p) => { const c = CXr(); if (!c) return Promise.resolve({ ok: false, mensaje: 'Sin conexión con la base.' }); return Promise.resolve().then(() => c.rpc(n, p)).then(datos, falla); };
@@ -43,6 +53,13 @@
   const cfgV = () => { const a = V0().config || {}, b = W.SIRIUS_VIRTUAL_CFG && typeof W.SIRIUS_VIRTUAL_CFG === 'object' ? W.SIRIUS_VIRTUAL_CFG : {}; return Object.assign({}, a, b, { textosGuia: Object.assign({}, a.textosGuia || {}, b.textosGuia || {}), textos: Object.assign({}, a.textos || {}, b.textos || {}) }); };
   let dailyP = null;
   const cargarDaily = (url) => { if (W.Daily) return Promise.resolve(W.Daily); if (dailyP) return dailyP; dailyP = new Promise((res, rej) => { const s = document.createElement('script'); s.src = url; s.async = true; s.onload = () => (W.Daily ? res(W.Daily) : rej(new Error('No se pudo cargar el video.'))); s.onerror = () => { dailyP = null; rej(new Error('No se pudo cargar el video.')); }; document.head.appendChild(s); }); return dailyP; };
+  // V-3e: el error de Daily en palabras. Tipo: ev.error.type (o ev.type); detalle: ev.errorMsg (texto), ev.errorMsg.errorMsg, ev.error.msg o el mensaje de un Error.
+  const txtE = (x) => (typeof x === 'string' && x.trim() ? x.trim() : '');
+  const tipoErrorVideo = (ev) => (ev && typeof ev === 'object' ? txtE(ev.error && typeof ev.error === 'object' ? ev.error.type : '') || txtE(ev.type && ev.type !== 'error' ? ev.type : '') : '');
+  const detalleErrorVideo = (ev) => { if (!ev) return ''; if (typeof ev === 'string') return txtE(ev); const em = ev.errorMsg; return txtE(em) || txtE(em && typeof em === 'object' ? em.errorMsg : '') || txtE(ev.error && typeof ev.error === 'object' ? ev.error.msg : '') || txtE(ev.message) || txtE(ev.mensaje); };
+  function textoErrorVideo(ev, C) { const TE = ((C || cfgV()).textosErrorVideo) || {}, tipo = tipoErrorVideo(ev), det = detalleErrorVideo(ev);
+    if (!tipo) return det || txtE(TE.otro) || 'No se pudo entrar a la sala de video.';
+    const base = txtE(TE[tipo]) || txtE(TE.otro) || 'No se pudo entrar a la sala de video.'; return base + (det && det !== base ? ' (' + det + ')' : '') + ' · código: ' + tipo; }
   // ---------- Piezas ----------
   const btn = (txt, on, o) => { o = o || {}; const v = o.v || 'sec', dis = !!o.dis; return h('button', { type: 'button', key: o.key, id: o.id, 'data-sv': o.sv, disabled: dis, title: o.title, 'aria-label': o.aria, onClick: dis ? undefined : on,
     style: Object.assign({ minHeight: o.alto || 40, padding: '0 16px', borderRadius: 'var(--radius-sm, 8px)', fontFamily: 'var(--font-brand)', fontSize: 15, fontWeight: 700, cursor: dis ? 'not-allowed' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, whiteSpace: 'nowrap' },
@@ -139,11 +156,11 @@
 
   function SiriusSalaVirtual(p) {
     const React = R(), useS = React.useState, useE = React.useEffect, useRf = React.useRef;
-    const real = !!CXr(), V = V0();
-    const [d, setD] = useS(() => (real ? null : (V.sala ? V.sala(p.escena) || V.sala('salavirtual') : null)));
-    const [err, setErr] = useS(''), [tick, setTick] = useS(0);
-    const t0 = useRf(Date.now()), demo = (d && d.demo) || {}, ahora = () => (real ? Date.now() : (ms(demo.ahora) || Date.now()) + (Date.now() - t0.current));
-    const [ll, setLl] = useS(() => ({ estado: !real && demo.enLlamada ? 'en' : 'lista', desde: !real && demo.enLlamada ? ms(demo.llamadaDesde) : null, cliente: !real && !!demo.clienteConectado, mic: true, cam: true, guia: true, red: 'buena' }));
+    const V = V0(), [modo, setModo] = useS(modoCx), real = modo === 'real', escena = modo === 'escena';
+    const [d, setD] = useS(() => (escena && V.sala ? V.sala(p.escena) || V.sala('salavirtual') : null)); // con la conexión activa, nunca los datos de ejemplo
+    const [err, setErr] = useS(''), [tick, setTick] = useS(0), [sinBase, setSinBase] = useS(false), [avisoCam, setAvisoCam] = useS(''), [errV, setErrV] = useS(''); // V-3e: errV = el error del video (no lo borra el refresco de la sala)
+    const t0 = useRf(Date.now()), demo = (d && d.demo) || {}, ahora = () => (!escena ? Date.now() : (ms(demo.ahora) || Date.now()) + (Date.now() - t0.current));
+    const [ll, setLl] = useS(() => ({ estado: escena && demo.enLlamada ? 'en' : 'lista', desde: escena && demo.enLlamada ? ms(demo.llamadaDesde) : null, cliente: escena && !!demo.clienteConectado, mic: true, cam: true, guia: true, red: 'buena' }));
     const [rid, setRid] = useS(null), [selP, setSelP] = useS({}), [omit, setOmit] = useS({}), [capt, setCapt] = useS(null), [aviso, setAviso] = useS(''), [tab, setTab] = useS('pasos'), [nota, setNota] = useS(''), [dlg, setDlg] = useS(null), [thumbs, setThumbs] = useS({});
     const [cie, setCie] = useS(null), call = useRf(null), vidCli = useRf(null), vidYo = useRf(null), audCli = useRf(null), reint = useRf(0), timer = useRf(null), dref = useRf(d), capRef = useRf(null), cur = useRf({}), fx = useRf({});
     dref.current = d;
@@ -151,7 +168,18 @@
     const conduce = p.permiso === 'P' && !!(d && d.visita && d.visita.esInspector), visita = p.visita || (d && d.visita && d.visita.id) || '';
     // ----- Datos -----
     const cargar = () => { if (!real) return Promise.resolve(); return rpc('virtual_sala', { p_visita: visita }).then((r) => { if (r && r.ok !== false && r.visita) { dref.current = r; setD(r); setErr(''); return r; } setErr((r && r.mensaje) || 'No se pudo leer la sala.'); return null; }); };
-    useE(() => { cargar(); const iv = setInterval(() => { if (real && (typeof document === 'undefined' || document.visibilityState === 'visible')) cargar(); }, (cfg.refrescoSeg || 5) * 1000); const tk = setInterval(() => setTick((x) => x + 1), 1000); return () => { clearInterval(iv); clearInterval(tk); salirLlamada(true); }; }, [visita]);
+    // V-3d: la carga y el refresco corren cuando la sala es real (al montarse o al pasar de «Conectando…» a real), no solo al montarse.
+    useE(() => { if (!real) return undefined; cargar(); const iv = setInterval(() => { if (typeof document === 'undefined' || document.visibilityState === 'visible') cargar(); }, (cfg.refrescoSeg || 5) * 1000); return () => clearInterval(iv); }, [visita, real]);
+    useE(() => { const tk = setInterval(() => setTick((x) => x + 1), 1000); return () => { clearInterval(tk); const f = fx.current; if (f.salir) f.salir(true); }; }, []);
+    // V-3e · escena salavirtualerror: al abrir, el error de Daily de la escena (demo.errorVideo) con el mismo manejo que la conexión.
+    useE(() => { const dd = dref.current; if (escena && dd && dd.demo && dd.demo.errorVideo) { const f = fx.current; if (f.errorVideo) f.errorVideo(dd.demo.errorVideo, null); } }, []);
+    // V-3d: el modo se recalcula (cada segundo): si la conexión se activa después de abrir la sala, deja los datos de ejemplo y pasa a «Conectando…» o a real.
+    useE(() => { const m = modoCx(); if (m === modo || m === 'escena') return; if (modo === 'escena') { dref.current = null; setD(null); } setSinBase(false); setModo(m); }, [tick]);
+    // V-3d: conexión activa sin CX.rpc: espera a que llegue (SIRIUS_CONEXION.suscribir y un repaso cada esperaConexionIntervaloSeg) hasta esperaConexionSeg.
+    useE(() => { if (modo !== 'conectando') return undefined; const C = cfgV(), cada = Math.max(0.2, Number(C.esperaConexionIntervaloSeg) || 1) * 1000, tope = Math.max(1, Number(C.esperaConexionSeg) || 20) * 1000, t1 = Date.now(); let fin = false, des = null;
+      const ver = () => { if (fin) return; const m = modoCx(); if (m === 'real') { fin = true; setSinBase(false); setModo('real'); } else if (Date.now() - t1 >= tope) { fin = true; setSinBase(true); } };
+      const X = W.SIRIUS_CONEXION; try { if (X && typeof X.suscribir === 'function') { const u = X.suscribir(ver); if (typeof u === 'function') des = u; } } catch (e) { /* sin suscripción: queda el repaso */ }
+      const iv = setInterval(() => { ver(); if (fin) clearInterval(iv); }, cada); ver(); return () => { fin = true; clearInterval(iv); if (des) try { des(); } catch (e) { /* nada */ } }; }, [modo]);
     useE(() => { if (d && d.caso && p.onCaso) p.onCaso(d.caso.numero); if (d && d.demo && d.demo.abrirCierre && !cie && p.permiso) abrirCierre(); }, [d && d.caso && d.caso.numero]);
     // Atajo: barra espaciadora = «Capturar foto» (no mientras se escribe ni con un panel abierto).
     useE(() => { const k = (e) => { if (e.code !== 'Space' && e.key !== ' ') return; const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(a.tagName) || a.isContentEditable)) return; e.preventDefault(); if (capRef.current) capRef.current(); }; document.addEventListener('keydown', k); return () => document.removeEventListener('keydown', k); }, []);
@@ -175,18 +203,27 @@
       if (m.t === 'listo') { const f = fx.current; if (f.reenviar) f.reenviar(); } }
     // El cliente entró (o volvió a entrar): recibe el paso vigente y si se ve la guía.
     function alUnirse() { pistas(); const f = fx.current; if (f.reenviar) setTimeout(() => fx.current.reenviar(), 0); }
-    const entrar = () => { if (!real) { setLl((x) => Object.assign({}, x, { estado: 'en', desde: ahora() })); evento('entro'); return; }
-      setLl((x) => Object.assign({}, x, { estado: 'conectando' })); setErr('');
-      cargarDaily(cfg.dailyJs || 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js').then(() => funcion('sirius-video', { accion: 'inspector', visita })).then((a) => { if (!a || a.ok === false || !a.url) throw new Error((a && a.mensaje) || 'No se pudo abrir la sala de video.');
+    // V-3e: un error de Daily. connection-error reintenta (hasta 5 veces); los demás no: la sala queda «lista», con el texto y «Entrar a la llamada».
+    function errorVideo(ev, a) { try { console.error('[SIRIUS sala] Daily', ev); } catch (e) { /* sin consola */ } const txt = textoErrorVideo(ev, cfg);
+      if (tipoErrorVideo(ev) === 'connection-error' && a) { setErrV(txt); reintentar(a, txt); return; }
+      const c = call.current; call.current = null; if (c) Promise.resolve().then(() => c.leave()).catch(() => {}).then(() => { try { c.destroy(); } catch (e) { /* ya salió */ } });
+      setLl((x) => Object.assign({}, x, { estado: 'lista', cliente: false })); setErrV(txt); }
+    function errorCamara(ev) { try { console.error('[SIRIUS sala] Daily cámara', ev); } catch (e) { /* sin consola */ } const det = detalleErrorVideo(ev) || tipoErrorVideo(ev); setAvisoCam(String(TX.camaraError || 'No se pudo usar tu cámara o micrófono') + (det ? ': ' + det : '.')); }
+    const entrar = () => { if (escena) { if (demo.errorVideo) { errorVideo(demo.errorVideo, null); return; } /* salavirtualerror: el error de Daily, sin reintentos */ setLl((x) => Object.assign({}, x, { estado: 'en', desde: ahora() })); evento('entro'); return; }
+      { const c = CXr(); if (!c || typeof c.funcion !== 'function') { setErrV('No se pudo abrir la sala de video: recarga la página'); return; } } // V-3d: con la conexión activa nunca se simula
+      setLl((x) => Object.assign({}, x, { estado: 'conectando' })); setErrV(''); setAvisoCam(''); reint.current = 0; let aV = null;
+      cargarDaily(cfg.dailyJs || 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js').then(() => funcion('sirius-video', { accion: 'inspector', visita })).then((a) => { if (!a || a.ok === false || !a.url) throw new Error((a && a.mensaje) || 'No se pudo abrir la sala de video.'); aV = a;
         const c = call.current || W.Daily.createCallObject({ subscribeToTracksAutomatically: true }); call.current = c;
         if (!c.__sv) { c.__sv = true; ['participant-updated', 'participant-left', 'track-started', 'track-stopped'].forEach((ev) => c.on(ev, pistas)); c.on('participant-joined', alUnirse); c.on('app-message', (e) => alMensaje(e));
           c.on('network-quality-change', (e) => setLl((x) => Object.assign({}, x, { red: e && e.threshold === 'good' ? 'buena' : e && e.threshold === 'low' ? 'débil' : 'muy débil' })));
           c.on('network-connection', (e) => { if (e && e.event === 'interrupted') setLl((x) => Object.assign({}, x, { estado: 'reconectando' })); if (e && e.event === 'connected') setLl((x) => Object.assign({}, x, { estado: 'en' })); });
-          c.on('error', () => reintentar(a)); c.on('left-meeting', () => setLl((x) => (x.estado === 'saliendo' ? Object.assign({}, x, { estado: 'lista', cliente: false }) : x))); }
+          c.on('error', (ev) => { const f = fx.current; if (f.errorVideo) f.errorVideo(ev, a); }); c.on('camera-error', (ev) => { const f = fx.current; if (f.errorCamara) f.errorCamara(ev); }); c.on('left-meeting', () => setLl((x) => (x.estado === 'saliendo' ? Object.assign({}, x, { estado: 'lista', cliente: false }) : x))); }
         return c.join({ url: a.url, token: a.token }).then(() => { reint.current = 0; setLl((x) => Object.assign({}, x, { estado: 'en', desde: Date.now() })); pistas(); evento('entro'); const s = selActual(); if (s) enviarPaso(s.rid, s.paso); }); })
-        .catch((e) => { setLl((x) => Object.assign({}, x, { estado: 'lista' })); setErr((e && e.message) || 'No se pudo entrar a la llamada.'); }); };
-    function reintentar(a) { if (reint.current >= 5) { setLl((x) => Object.assign({}, x, { estado: 'lista' })); setErr('Se perdió la llamada: vuelve a entrar.'); return; } reint.current += 1; setLl((x) => Object.assign({}, x, { estado: 'reconectando' }));
-      setTimeout(() => { const c = call.current; if (!c) return; Promise.resolve(c.leave()).catch(() => {}).then(() => c.join({ url: a.url, token: a.token })).then(() => { setLl((x) => Object.assign({}, x, { estado: 'en' })); pistas(); }, () => reintentar(a)); }, 2000 * reint.current); }
+        .catch((e) => { if (tipoErrorVideo(e) === 'connection-error' && aV && reint.current > 0) return; /* ya reintenta */ try { console.error('[SIRIUS sala] Daily join', e); } catch (er) { /* sin consola */ }
+          const c = call.current; if (c && tipoErrorVideo(e)) { call.current = null; Promise.resolve().then(() => c.leave()).catch(() => {}).then(() => { try { c.destroy(); } catch (er) { /* ya salió */ } }); }
+          setLl((x) => Object.assign({}, x, { estado: 'lista' })); setErrV(textoErrorVideo(e, cfg)); }); };
+    function reintentar(a, txt) { if (reint.current >= 5) { setLl((x) => Object.assign({}, x, { estado: 'lista' })); setErrV((txt ? txt + ' ' : '') + 'Se perdió la llamada: vuelve a entrar.'); return; } reint.current += 1; setLl((x) => Object.assign({}, x, { estado: 'reconectando' }));
+      setTimeout(() => { const c = call.current; if (!c) return; Promise.resolve(c.leave()).catch(() => {}).then(() => c.join({ url: a.url, token: a.token })).then(() => { reint.current = 0; setErrV(''); setLl((x) => Object.assign({}, x, { estado: 'en' })); pistas(); }, (e) => reintentar(a, txt || textoErrorVideo(e, cfg))); }, 2000 * reint.current); }
     function salirLlamada(silencio) { const c = call.current; if (!real) { if (!silencio) { setLl((x) => Object.assign({}, x, { estado: 'lista', cliente: x.cliente })); evento('salio'); } return Promise.resolve(); }
       if (!c) return Promise.resolve(); setLl((x) => Object.assign({}, x, { estado: 'saliendo' })); return Promise.resolve(c.leave()).catch(() => {}).then(() => { try { c.destroy(); } catch (e) { /* ya salió */ } call.current = null; if (!silencio) { setLl((x) => Object.assign({}, x, { estado: 'lista', cliente: false })); evento('salio'); } }); }
     const togMic = () => { const on = !ll.mic; if (call.current) call.current.setLocalAudio(on); setLl((x) => Object.assign({}, x, { mic: on })); };
@@ -196,6 +233,12 @@
     const volver = p.onVolver ? h('button', { key: 'vol', type: 'button', 'data-sv-volver': '1', onClick: () => { salirLlamada(true); p.onVolver(); }, 'aria-label': p.volverTxt || 'Volver', title: p.volverTxt || undefined, style: { alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 0', border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: 'var(--font-brand)', fontSize: 15, fontWeight: 700, color: T.link } },
       ico('M15 18l-6-6 6-6', 18), 'Volver') : null;
     // ----- Pasos -----
+    // V-3d: conexión activa sin sus herramientas: el aviso en el lugar del video (como «Esperando al cliente»); nunca el caso de ejemplo.
+    if (modo === 'conectando') return h('div', { 'data-sala-virtual': sinBase ? 'sin-base' : 'conectando', style: { display: 'flex', flexDirection: 'column', gap: 18 } }, volver,
+      h('h1', { style: { margin: 0, fontWeight: 300, fontSize: 32, lineHeight: 1.15, color: T.strong } }, 'Inspección virtual guiada'),
+      h('div', { 'data-sv-video': sinBase ? 'sin-base' : 'conectando', role: 'status', 'aria-live': 'polite', style: { position: 'relative', borderRadius: 'var(--radius-md, 12px)', overflow: 'hidden', background: '#33445A', aspectRatio: '16 / 7', minHeight: 260, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#FFFFFF', textAlign: 'center', padding: 24 } },
+        ico(sinBase ? I.wifi : I.reloj, 34, '#FFFFFF'), h('strong', { 'data-sv-conexion': sinBase ? 'sin-base' : 'conectando', style: { fontSize: 20 } }, sinBase ? 'No hay conexión con la base: recarga la página' : 'Conectando con la base…'),
+        sinBase ? btn('Recargar', () => { try { W.location.reload(); } catch (e) { /* nada */ } }, { sv: 'recargar', v: 'pri', style: { marginTop: 8 } }) : h('span', { style: { fontSize: 15, opacity: .85 } }, 'La sala se abre en cuanto la base responda.')));
     if (!d) return h('div', { 'data-sala-virtual': 'cargando', style: { display: 'flex', flexDirection: 'column', gap: 12, padding: 32, fontSize: 15, color: err ? T.mal : T.muted } }, volver, err || 'Abriendo la sala…');
     if (!p.permiso) return h('div', { 'data-sala-virtual': 'sin-permiso', style: { display: 'flex', flexDirection: 'column', gap: 12, padding: 32, fontSize: 15, color: T.body } }, volver, 'Tu rol no tiene «Conducir la inspección virtual» en la matriz de permisos.');
     const riesgos = d.riesgos || [], rSel = riesgos.find((r) => r.id === rid) || riesgos[0] || {}, pasosDe = (r) => (r && Array.isArray(r.pasos) ? r.pasos : d.pasos || []);
@@ -212,7 +255,7 @@
       const sig = L.slice(i + 1).concat(L.slice(0, Math.max(0, i))).find((x) => x.id !== pasoId && !cap(x.id) && !OM[r + '|' + x.id]); if (sig) { setSelP((x) => Object.assign({}, x, { [r]: sig.id })); enviarPaso(r, sig.id); } }
     function reenviar() { const K = cur.current, s0 = K.sel; if (s0) enviarPaso(s0.rid, s0.paso); enviar({ t: 'guia', visible: K.guia !== false }); }
     const sel = selActual();
-    cur.current = { riesgos, pasosDe, omit, sel, guia: ll.guia }; fx.current = { avanzar, reenviar };
+    cur.current = { riesgos, pasosDe, omit, sel, guia: ll.guia }; fx.current = { avanzar, reenviar, salir: salirLlamada, errorVideo, errorCamara };
     const capturar = () => { if (!conduce || !sel || capt || ll.estado !== 'en') return; const id = uuid(), s = sel; setAviso(''); setCapt({ id, paso: s.paso });
       enviar({ t: 'capturar', riesgo: s.rid, paso: s.paso, id });
       if (!real) { setTimeout(() => { mutar((y) => { y.capturas = (y.capturas || []).concat([{ id, paso: s.paso, riesgo: s.rid, ruta: '', hora: isoDe(ahora()), lectura: esDoc(s.p) ? { estado: 'Leyendo' } : null }]); y.bitacora = (y.bitacora || []).concat([{ hora: isoDe(ahora()), accion: 'Foto capturada', detalle: s.p.name, quien: p.usuario || '' }]); });
@@ -375,10 +418,10 @@
             h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 10 } }, btn(RG ? 'Reagendar' : 'Reagendar lo que falta', reagendar, { sv: 'reagendar', dis: C.busy }), btn(C.busy ? 'Cerrando…' : 'Cerrar la inspección', cerrar, { sv: 'cerrar-ok', v: 'pri', dis: C.busy }))))); })() : null;
     void tick;
     return h('div', { 'data-sala-virtual': visita, 'data-sv-modo': real ? 'conexion' : 'escena', style: { display: 'flex', flexDirection: 'column', gap: 18 } },
-      volver, cabecera, err ? h('div', { role: 'alert', 'data-sv-error': '1', style: { padding: '10px 14px', borderRadius: 8, background: T.malBg, color: T.mal, fontSize: 14, fontWeight: 700 } }, err) : null,
+      volver, cabecera, avisoCam ? h('div', { role: 'status', 'data-sv-aviso-camara': '1', style: { padding: '10px 14px', borderRadius: 8, background: T.warnBg, color: T.warn, fontSize: 14, fontWeight: 700 } }, avisoCam) : null, errV ? h('div', { role: 'alert', 'data-sv-error': 'video', style: { padding: '10px 14px', borderRadius: 8, background: T.malBg, color: T.mal, fontSize: 14, fontWeight: 700 } }, errV) : null, err ? h('div', { role: 'alert', 'data-sv-error': '1', style: { padding: '10px 14px', borderRadius: 8, background: T.malBg, color: T.mal, fontSize: 14, fontWeight: 700 } }, err) : null,
       h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'flex-start' } }, h('div', { style: { flex: '3 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 } }, video, tarjeta, tira), panel),
       dlgNode, cierreNode); }
-  W.SiriusSalaVirtual = SiriusSalaVirtual; SiriusSalaVirtual.__v = 1.1; SiriusSalaVirtual.entrada = entrada; SiriusSalaVirtual.textoGuia = textoGuia; SiriusSalaVirtual.ctx = SiriusSalaVirtual.ctx || null;
+  W.SiriusSalaVirtual = SiriusSalaVirtual; SiriusSalaVirtual.__v = 1.1; SiriusSalaVirtual.entrada = entrada; SiriusSalaVirtual.textoGuia = textoGuia; SiriusSalaVirtual.textoErrorVideo = textoErrorVideo; SiriusSalaVirtual.hm = hm; SiriusSalaVirtual.ctx = SiriusSalaVirtual.ctx || null;
   W.SiriusSalaBoton = SiriusSalaBoton; W.SiriusVisitaVirtual = SiriusVisitaVirtual;
   W.SiriusSalaVirtualMensajes = { aCliente: ['paso', 'capturar', 'guia', 'linterna', 'camara', 'fin'], delCliente: ['capturada', 'error', 'listo'] };
 })();
