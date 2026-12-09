@@ -116,6 +116,10 @@ const aviso=t=>{a.hidden=false;a.textContent=t;};
 if(q.get('motivo'))aviso(q.get('motivo'));
 // P-6f-0g · DEC-233: activación de cuenta con el enlace del Administrador (?activar=<código>&correo=<correo>)
 const COD=q.get('activar')||'',ACT=!!COD;
+// AC-1 · 08/12/2026: «For security purposes, you can only request this after N seconds» (Supabase deja un correo por minuto a la misma dirección) se muestra en español;
+// el regreso del correo vuelve a esta misma página de activación (con ?activar=…&correo=…) para no perder el código.
+const espera=(m)=>{const x=/after (\d+) seconds?/i.exec(String(m||''));return x?'Por seguridad, espera '+x[1]+' segundos y vuelve a intentarlo.':(/rate limit/i.test(String(m||''))?'Se alcanzó el límite de correos por hora. Intenta en unos minutos.':'');};
+const AQUI=location.href.split('#')[0];
 const REC=/type=recovery/.test(location.hash)||q.get('recuperar')==='1';   // U-2: enlace de «¿Olvidaste tu contraseña?»
 const verRec=(s)=>{$('ingreso').hidden=true;$('act').hidden=true;$('rec').hidden=false;$('re').textContent=(s&&s.user&&s.user.email)||'tu cuenta';};
 if(!ACT){SB.auth.onAuthStateChange((ev,s)=>{if(ev==='PASSWORD_RECOVERY'){verRec(s);return;}if(ev==='SIGNED_IN'&&s&&!REC)location.replace(BO);});
@@ -135,14 +139,21 @@ else{const aa=document.getElementById('aa'),av=t=>{aa.hidden=false;aa.textConten
  $('aok').onclick=async()=>{const k=$('ak').value,k2=$('ak2').value;
   if(INV){if(k.length<8)return av('La contraseña debe tener al menos 8 caracteres.');if(k!==k2)return av('Las dos contraseñas no coinciden.');
    $('aok').disabled=true;av('Activando…');const {error}=await SB.auth.updateUser({password:k});$('aok').disabled=false;
-   if(error)return av('No se pudo guardar la contraseña: '+error.message);return activar();}
+   if(error)return av(espera(error.message)||('No se pudo guardar la contraseña: '+error.message));return activar();}
   if(!em)return av('El enlace no trae el correo. Pide uno nuevo al Administrador.');
   if(k.length<8)return av('La contraseña debe tener al menos 8 caracteres.');if(k!==k2)return av('Las dos contraseñas no coinciden.');
   $('aok').disabled=true;av('Activando…');
-  const {data,error}=await SB.auth.signUp({email:em,password:k,options:{data:{activacion:COD},emailRedirectTo:location.origin+location.pathname.replace(/index\.html$/,'')}});
+  // AC-1: la invitación por correo (sirius-invitar) ya crea la cuenta en Supabase. Con este enlace abierto sin la sesión del correo (copiado desde el Back-office,
+  // o en un navegador con otra sesión), signUp no puede activarla: Supabase solo reenvía su correo y no guarda la contraseña. Si la cuenta ya existe, se envía
+  // un enlace de acceso que vuelve a esta página con la sesión; ahí se crea la contraseña. Si no existe (enlace sin invitación por correo), sigue signUp como antes.
+  const otp=await SB.auth.signInWithOtp({email:em,options:{shouldCreateUser:false,emailRedirectTo:AQUI}});
+  if(!otp.error){$('aok').disabled=false;return av('Tu cuenta se creó con la invitación por correo. Te enviamos un enlace a '+em+': ábrelo en este navegador y crea ahí tu contraseña. Si no llega en unos minutos, revisa Spam o Promociones.');}
+  if(/after \d+ seconds?/i.test(otp.error.message)){$('aok').disabled=false;return av('Tu invitación ya se envió a '+em+'. Ábrela desde ese correo para crear tu contraseña. '+espera(otp.error.message));}
+  if(espera(otp.error.message)){$('aok').disabled=false;return av(espera(otp.error.message));}
+  const {data,error}=await SB.auth.signUp({email:em,password:k,options:{data:{activacion:COD},emailRedirectTo:AQUI}});
   $('aok').disabled=false;
   if(error){if(/registered|exists/i.test(error.message))return av('Este correo ya tiene acceso. Escribe tu contraseña actual en el primer campo y toca «Ya tengo acceso con este correo».');
-   return av(/rate limit/i.test(error.message)?'Se alcanzó el límite de correos por hora. Intenta en unos minutos.':'No se pudo activar: '+error.message);}
+   return av(espera(error.message)||('No se pudo activar: '+error.message));}
   if(data&&data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0)return av('Este correo ya tiene acceso. Escribe tu contraseña actual en el primer campo y toca «Ya tengo acceso con este correo».');
   if(data&&data.session)return activar();
   av('Listo. Te enviamos un correo para confirmar la dirección: confírmala y luego entra con tu correo y tu contraseña.');};
