@@ -2,6 +2,8 @@
 // Escenas: cxusuarios (8 usuarios de la base y la ficha de un usuario vinculado), cxusuariocrear (crear una inspectora de agencia: queda «Invitado» con su enlace
 // de activación) y cxusuarioeditar (cambiar roles con motivo; ?cxdup=1 escribe un correo que ya usa otro usuario y la base responde { ok: false, «El correo ya lo usa otro usuario» };
 // ?cxyo=1 abre la propia ficha del Administrador sin el rol de Administrador para ver el aviso). Los correos son los de las cuentas de prueba de la base, no los del ejemplo.
+// cxinvitarespera (US-1): «Usuario nuevo» listo para «Invitar» (Martín Guevara, inspector interno); crearUsuario agrega el usuario a la lista de inmediato, la refresca a los 1,5 s
+// y responde ok a los 4 s: durante la espera la cédula y el correo no deben salir como repetidos.
 // cxusuarioestado (P-6f-0h): «Cambiar estado» de un usuario activo; ?cxestado=1 abre con «Suspendido» y motivo, ?cxmismo=1 con el estado actual y motivo (el botón sigue deshabilitado).
 // Forma del contrato: ver sirius-usuarios-base.js. Se suma a SIRIUS_CX_COORD (datos-cx-coordinacion.js): las mismas escenas simuladas (cxSimBoot), que se limpian al cambiar de escena.
 (function () {
@@ -52,6 +54,7 @@
     usrfichanoinsp: { panel: 'ficha', u3: true, email: 'david.mena.coordinador+carla@gmail.com' },
     usrsinguardar: { panel: 'ficha', u3: true, email: 'david.mena.coordinador+alex@gmail.com', d: { tipo: 'Agencia', agencia: 'Eurosurvey' }, motivo: 'Pasa a Eurosurvey desde esta semana', guardar: true, rechazaAgencia: true }, // ?fsesion=1: solo la cobertura que quedó en la sesión
     usrnuevo: { panel: 'crear', u3: true, d: { nombre: 'Esteban Paredes', tipoIdentificacion: 'Cédula', identificacion: '1709991283', email: 'esteban.paredes.inspector+eurosurvey@gmail.com', celular: '0993317764', tipo: 'Agencia', agencia: 'Eurosurvey', roles: ['Inspector'], sucursal: 'Quito', modalidades: ['Presencial'], ramos: ['Vehículos'], recibeOfertas: 'red' }, motivo: 'Nuevo inspector de Eurosurvey para Quito sur.', guardar: true }, // ?fcorreo=0: la base no pudo enviar el correo
+    cxinvitarespera: { panel: 'crear', u3: true, espera: true, d: { nombre: 'Martín Guevara', tipoIdentificacion: 'Cédula', identificacion: '1709991291', email: 'martin.guevara.inspector@gmail.com', celular: '0995521437', tipo: 'Interno', roles: ['Inspector'], sucursal: 'Quito' }, motivo: 'Nuevo inspector interno para la zona centro de Quito.' }, // US-1: crearUsuario agrega el usuario de inmediato, la lista se refresca a los 1,5 s y la base responde ok a los 4 s
     usrduplicado: { panel: 'crear', u3: true, d: { nombre: 'Alex Abascal', tipoIdentificacion: 'Cédula', identificacion: '1709991275', email: 'alex.abascal.inspector@gmail.com', celular: '0991234567', tipo: 'Interno', roles: ['Inspector'], sucursal: 'Quito' }, motivo: 'Alta del inspector para la zona norte de Quito.', guardar: true },
     usrcorreonuevo: { panel: 'ficha', u3: true, email: 'mauricio.endara.inspector+eurosurvey@gmail.com', correo: { nuevo: 'mauricio.endara.eurosurvey@gmail.com', motivo: 'Su correo anterior lo administraba la agencia y lo dio de baja.', enviar: true } }, // ?fpaso=panel: sin enviar
     cxusrcobertura: { panel: 'ficha', u3: true, coord: true, email: 'david.mena.coordinador+alex@gmail.com', d: { tipo: 'Agencia', agencia: 'Eurosurvey' }, motivo: MOT_ABASCAL },
@@ -99,7 +102,10 @@
     if (tipo === 'editarUsuario' && (d.cambios || {}).identificacion) { const o = idDe(d.cambios.identificacion, String(d.email || '').toLowerCase()); if (o) return { ok: false, mensaje: 'La identificación ' + d.cambios.identificacion + ' ya está registrada (' + o.nombre + ')' }; }
     if (tipo === 'crearUsuario') { if (de(d.email)) return { ok: false, mensaje: 'El correo ya lo usa otro usuario' };
       U.push({ nombre: d.nombre, tipoIdentificacion: d.tipoIdentificacion, identificacion: d.identificacion, email: d.email, rol: d.rol, roles: d.roles, tipo: d.agencia ? 'Agencia' : d.tipoInspector === 'independiente' ? 'Independiente' : 'Interno', tipoInspector: d.tipoInspector, agencia: d.agencia, agenciaRuc: d.agenciaRuc || '', estado: 'Invitado', celular: d.celular, alcance: d.alcance, coberturaFilas: [], vinculado: false }); /* R-5b: la cobertura se asigna en Red de inspectores */
-      sincIns(X, U[U.length - 1]); return { ok: true, mensaje: 'Usuario creado en la base', activacion: 'https://sirius-prueba.asur.ec/activar?token=' + token(d.email), correoEnviado: q('fcorreo') !== '0' /* U-1: la base envía la invitación por correo (sirius-invitar) */ }; }
+      sincIns(X, U[U.length - 1]); const rC = { ok: true, mensaje: 'Usuario creado en la base', activacion: 'https://sirius-prueba.asur.ec/activar?token=' + token(d.email), correoEnviado: q('fcorreo') !== '0' /* U-1: la base envía la invitación por correo (sirius-invitar) */ };
+      /* US-1 · cxinvitarespera: como la base real, crea primero y después envía el correo: la lista ya trae al usuario a los 1,5 s y la respuesta llega a los 4 s */
+      if (X.usuariosEscena && X.usuariosEscena.espera) return new Promise((res) => { setTimeout(() => { const B = window.SiriusUsuariosBase; if (B && B.refrescar) B.refrescar(); }, 1500); setTimeout(() => res(rC), 4000); });
+      return rC; }
     const u = de(d.email); if (!u) return { ok: false, mensaje: 'El usuario no existe en la base' };
     // P-6g-1e · DEC-249: reinvitarUsuario { email, nuevoEmail?, motivo } → { ok, mensaje, activacion }; el usuario queda «Invitado» y sin cuenta vinculada.
     const MSG_NUNCA = 'Este usuario nunca activó su cuenta: usa «Volver a invitar» para enviarle una invitación nueva', enlace2 = (em) => 'https://sirius-prueba.asur.ec/activar?token=' + token(em + '|reinvitar');

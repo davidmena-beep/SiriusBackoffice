@@ -4,6 +4,51 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO US-1 · Usuario nuevo: la cédula y el correo no se marcan como repetidos mientras se invita
+
+Publiqué la versión 575 de SIRIUS. Los archivos subieron en la 574 y esta versión cierra el registro con el tiempo de la etapa.
+
+### Causa
+
+En la ficha (`sirius-usuarios-ficha.js`), las validaciones de la identificación y del correo (val.ident y val.email, con `p.validar`) se recalculan en cada dibujo. Mientras la base crea el usuario y envía el correo («Enviando…»), la lista de usuarios se refresca (la consulta periódica o `B.refrescar`) y ya trae al usuario recién creado. La validación lo encontraba y marcaba su propia cédula y su propio correo como repetidos («Esa identificación ya está registrada (…)», «Abrir la ficha de …», «Revisa: identificación, correo de acceso.») hasta que se abría su ficha. El usuario se creaba bien: el error estaba solo en la pantalla.
+
+### Mapa de impacto
+
+- **`sirius-usuarios-ficha.js`:**
+  - Al pulsar «Invitar» en un usuario nuevo, el ref `enviando` guarda la identificación, su tipo y el correo que se envían, antes de llamar a la base.
+  - Mientras coincidan con el formulario, val.ident y val.email no se comparan con la lista: ese usuario es el que se está creando.
+  - Con `ok: false`, el ref se limpia y el error de la base se muestra como hoy.
+  - El ref se pasa a `p.crear` como tercer dato.
+- **`Usuarios.dc.html`:** `ufCrear` guarda ese mismo dato (`_ufEnviando`) hasta que abre la ficha del usuario creado o la base responde con error. `ufValidar` (identificación y correo, con la conexión) y `ufDuplicado` no cuentan como repetido al usuario con ese correo. No hay una lista aparte.
+- **`SIRIUS Back-office.dc.html`:** la base simulada (`accion`) también acepta una respuesta que llega más tarde (promesa). La escena `cxinvitarespera` va en `usuScenes` y KNOWN_ESC.
+- **`datos-cx-usuarios.js`:** escena `cxinvitarespera`. `crearUsuario` agrega el usuario a la lista de inmediato, la refresca a los 1,5 s y responde ok a los 4 s.
+- **`datos-escenas.js`** e **`inventario-proyecto.md`**. No se incluyó ni editó `sirius-conexion.js`; sin SQL.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | cxinvitarespera › «Invitar», 4 s de espera (muestras cada 0,4 s) | ✅ Ningún campo en rojo, sin «Abrir la ficha de…» ni «Revisa: identificación, correo de acceso.»; solo «Enviando…». Con los archivos anteriores, el error salía desde 0,4 s hasta la respuesta |
+| 2 | Respuesta de la base | ✅ A los 4 s se abre la ficha de Martín Guevara con «Invitación enviada por correo a…» y el aviso «Martín Guevara quedó «Invitado» en la base.» |
+| 3 | usrduplicado y cxvalidacedula&cxdup=1 | ✅ La cédula repetida sale en rojo al escribir, con «Abrir la ficha de Alexandre Abascal», como hoy |
+| 4 | cxmaestros&cxdup=1 › «Invitar» con una cédula que solo la base conoce | ✅ «La identificación 1709991275 ya está registrada (Carlos Mora)» junto al campo y el botón vuelve a «Invitar» (igual que antes) |
+| 5 | Ficha de Sofía Arteaga › editar su celular y guardar | ✅ Sin repetidos; «Cambios de Sofía Arteaga guardados en la base.» |
+| 6 | Registro | ✅ Esta entrada, con la causa, los archivos, la escena y el tiempo real |
+
+Regresión: 16 escenas de Usuarios iguales (usrficha, usrnuevo, usrduplicado, usrcorreonuevo, cxusuarios, cxvalidacedula y cxvalidacedula&cxdup=1, cxmaestros, usrsinguardar, cxreinvitar, usrlista, usrreinvitar, cxusuariocrear, usuarioficha, demousuarios y usrfichanoinsp).
+
+### Diferencias y pendientes
+
+- Ninguna en la pantalla. El único cambio fuera de la ficha y de Usuarios está en la base simulada del prototipo: `accion` ahora espera la respuesta cuando llega más tarde. Sin ese cambio, la escena no podía simular la espera de la base real.
+
+### Escenas
+
+- `cxinvitarespera`
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 19:32 · fin 19:43 · 11 min
+
 ## 18/10/2026 · 20:50 — ENVÍO IR-1 · El inspector y el Control de calidad ven el resultado de sus casos (solo lectura)
 
 Publiqué la versión 573 de SIRIUS. Los archivos subieron en la 572 y esta versión cierra el registro con el tiempo de la etapa. Decisión: DEC-372.

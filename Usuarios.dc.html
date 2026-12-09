@@ -499,10 +499,13 @@ class Component extends DCLogic {
   ufTrasGuardar(id, r, noGuardado, nombre, correoNuevo) { const B = this.UB(), link = r && r.activacion ? r.activacion : '', env = B ? B.correoSalio(r) : (r && r.correoEnviado === true ? true : null);
     this.ufAbrir(id, { res: correoNuevo ? { correo: correoNuevo, enviado: env, link } : null, noGuardado });
     this.toast(noGuardado ? 'La base respondió, pero al recargar no tiene todos los cambios de ' + nombre + ': revisa lo marcado «Sin guardar en la base».' : correoNuevo ? 'Cambios de ' + nombre + ' guardados. ' + (env ? 'Invitación enviada por correo a ' + correoNuevo + '.' : 'Copia el enlace de activación nuevo y envíaselo.') : 'Cambios de ' + nombre + ' guardados' + (B ? ' en la base.' : '.')); }
-  ufCrear(d, motivo) { const B = this.UB(), SU = this.SU(), C = window.SiriusCobertura, por = this.user(), ins = B ? B.esInspector(d.roles) : d.roles.some(r => SU.base(r) === 'Inspector');
+  // US-1: el usuario que se está invitando (el mismo dato que guarda la ficha al pulsar «Invitar»): mientras la base lo crea y hasta que se abre su ficha, no es un repetido.
+  ufEnvia(vm) { const x = !vm && this._ufEnviando; return x && x.email ? x : null; }
+  ufCrear(d, motivo, env) { const B = this.UB(), SU = this.SU(), C = window.SiriusCobertura, por = this.user(), ins = B ? B.esInspector(d.roles) : d.roles.some(r => SU.base(r) === 'Inspector');
     if (B) { const carga = { nombre: String(d.nombre).trim(), tipoIdentificacion: d.tipoId, identificacion: d.ident, email: d.email, celular: d.celular, tipo: d.tipo, agencia: d.tipo === 'Agencia' ? d.agencia : null, roles: d.roles, rol: d.rol, alcance: { sucursales: d.alcSuc || [], grupos: d.alcGru || [] }, zonas: [], sucursal: d.sucursal };
       /* R-4: al crear un inspector no se envían cobertura, jornada, modalidades, ramos ni recibe ofertas: se asignan en Red de inspectores */
-      return B.crear(carga, motivo, por).then(r => { if (r && r.ok) { if (B.refrescar) B.refrescar(); const em = String(d.email).trim().toLowerCase(); this.ufAbrir(em, { res: { correo: em, enviado: B.correoSalio(r), link: r.activacion || B.activacion(em) } }); this.toast(carga.nombre + ' quedó «Invitado» en la base.'); } return r; }); }
+      this._ufEnviando = env || { ident: d.ident, tipoId: d.tipoId, email: d.email };
+      return B.crear(carga, motivo, por).then(r => { if (r && r.ok) { if (B.refrescar) B.refrescar(); const em = String(d.email).trim().toLowerCase(); this.ufAbrir(em, { res: { correo: em, enviado: B.correoSalio(r), link: r.activacion || B.activacion(em) } }); this._ufEnviando = null; this.toast(carga.nombre + ' quedó «Invitado» en la base.'); } else this._ufEnviando = null; return r; }); }
     const e = SU.validarIdent ? SU.validarIdent(d.tipoId, d.ident, '') : '', ec = SU.validarCorreo(d.email, d.tipo === 'Independiente' ? 'Externo' : d.tipo, '');
     if (e || ec) return Promise.resolve({ ok: false, validacion: true, campo: e ? 'ident' : 'email', mensaje: e || ec });
     const n = SU.invitar({ nombre: d.nombre, tipoIdentificacion: d.tipoId, identificacion: d.ident, correo: d.email, celular: d.celular, tipo: d.tipo === 'Independiente' ? 'Externo' : d.tipo, agencia: d.agencia, roles: d.roles, sucursales: (d.alcSuc || []).length ? d.alcSuc : 'Todas', grupos: (d.alcGru || []).length ? d.alcGru : 'Todos', motivo }, por);
@@ -511,11 +514,11 @@ class Component extends DCLogic {
   ufReinvitar(vm, nuevo, motivo) { const B = this.UB(), SU = this.SU(), por = this.user();
     if (B) return B.reinvitar(vm.email, nuevo, motivo, por).then(r => r && r.ok ? r : r);
     return Promise.resolve(SU.reinvitar(vm.id, nuevo, motivo, por)); }
-  ufValidar(k, d, vm) { const B = this.UB(), SU = this.SU();
-    if (k === 'ident') return B ? B.validarIdent(d.tipoId || 'Cédula', d.ident, vm ? vm.email : '') : (SU.validarIdent ? SU.validarIdent(d.tipoId || 'Cédula', d.ident, vm ? (vm.ident || vm.id) : '') : '');
-    if (k === 'email') { if (B) { const e = B.validarCorreo(d.email); if (e) return e; const o = B.usuario(d.email); return o && (!vm || o.email !== vm.email) ? 'Ese correo ya lo usa ' + o.nombre + '. El correo es único.' : ''; } return SU.validarCorreo(d.email, d.tipo === 'Independiente' ? 'Externo' : d.tipo, vm ? vm.id : ''); }
+  ufValidar(k, d, vm) { const B = this.UB(), SU = this.SU(), env = B ? this.ufEnvia(vm) : null, envMail = env ? String(env.email).trim().toLowerCase() : ''; /* US-1 */
+    if (k === 'ident') return B ? B.validarIdent(d.tipoId || 'Cédula', d.ident, vm ? vm.email : envMail) : (SU.validarIdent ? SU.validarIdent(d.tipoId || 'Cédula', d.ident, vm ? (vm.ident || vm.id) : '') : '');
+    if (k === 'email') { if (B) { const e = B.validarCorreo(d.email); if (e) return e; const o = B.usuario(d.email); return o && (!vm || o.email !== vm.email) && !(envMail && o.email === envMail) ? 'Ese correo ya lo usa ' + o.nombre + '. El correo es único.' : ''; } return SU.validarCorreo(d.email, d.tipo === 'Independiente' ? 'Externo' : d.tipo, vm ? vm.id : ''); }
     return ''; }
-  ufDuplicado(k, d, msg, vm) { const L = this.ufLista(); let o = null; if (k === 'ident' && d.ident) o = L.find(x => x.ident && x.ident.toUpperCase() === String(d.ident).toUpperCase() && (!vm || x.id !== vm.id)); if (k === 'email' && d.email) o = L.find(x => x.email.toLowerCase() === String(d.email).trim().toLowerCase() && (!vm || x.id !== vm.id));
+  ufDuplicado(k, d, msg, vm) { const env = this.UB() ? this.ufEnvia(vm) : null, envMail = env ? String(env.email).trim().toLowerCase() : '', L = this.ufLista().filter(x => !(envMail && String(x.email || '').toLowerCase() === envMail)); /* US-1: el que se está creando no cuenta */ let o = null; if (k === 'ident' && d.ident) o = L.find(x => x.ident && x.ident.toUpperCase() === String(d.ident).toUpperCase() && (!vm || x.id !== vm.id)); if (k === 'email' && d.email) o = L.find(x => x.email.toLowerCase() === String(d.email).trim().toLowerCase() && (!vm || x.id !== vm.id));
     if (!o) { const m = /\(([^)]+)\)/.exec(String(msg || '')); if (m) o = L.find(x => x.nombre === m[1]); } return o && /registrad|ya lo usa|ya está/i.test(String(msg || '')) ? { id: o.id, nombre: o.nombre } : null; }
   ufLiquida(d) { if (d.tipo === 'Agencia') return 'Los liquida su agencia' + (d.agencia ? ' (' + this.ufAgNombre(d.agencia) + ')' : ''); if (d.tipo === 'Independiente') return 'Los liquida y factura él mismo (independiente)'; return 'No aplica: inspector interno (sin honorarios)'; }
   ufCalifica(r) { const SU = this.SU(), b = SU ? SU.base(r) : r; return ['Inspector', 'Ejecutivo de inspecciones', 'Suscriptor'].indexOf(b) >= 0; }
@@ -560,7 +563,7 @@ class Component extends DCLogic {
       estadoTxt: es.txt, estadoTono: es.tono, nHist: blq.nHist || 0, bloques: blq, acciones: vm ? this.ufAccionesFicha(vm) : {}, razonReinvitar: vm ? (this.ufAccionesFicha(vm).reinvitar || {}).razon : '',
       esIns: (roles) => (B ? B.esInspector(roles) : (roles || []).some(r => this.SU().base(r) === 'Inspector')), califica: (r) => this.ufCalifica(r), liquidaTxt: (d) => this.ufLiquida(d),
       validar: (k, d) => this.ufValidar(k, d, vm), duplicado: (k, d, msg) => this.ufDuplicado(k, d, msg, vm),
-      guardar: (c, m) => this.ufGuardar(vm, c, m), crear: (d, m) => this.ufCrear(d, m), reinvitar: (nv, m) => this.ufReinvitar(vm, nv, m),
+      guardar: (c, m) => this.ufGuardar(vm, c, m), crear: (d, m, env) => this.ufCrear(d, m, env), reinvitar: (nv, m) => this.ufReinvitar(vm, nv, m),
       onReinvitado: (r, nv) => { const env = B ? B.correoSalio(r) : true; this.ufAbrir(B ? (r.email || nv) : vm.id, { res: { correo: nv, enviado: env, link: r.activacion || '' } }); this.toast(vm.nombre + ' quedó «Invitado» con el correo nuevo.'); },
       onAbrir: (id) => this.ufAbrir(id), onCerrar: () => this.ufCerrar(), onToast: (m) => this.toast(m) }); }
   ufOperacion(vm) { const R = window.SiriusRed; return R && R.operacionDe ? R.operacionDe(vm.nombre) : null; } // R-4 · DEC-262: cobertura, modalidades y ramos, «Recibe ofertas» y jornada, tal como los tiene Red de inspectores

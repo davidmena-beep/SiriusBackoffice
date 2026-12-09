@@ -97,14 +97,16 @@
     const base0 = React.useMemo(() => (nuevo ? p.vacio : clon(u)), []); // lo guardado (la base) al abrir
     const pre = p.preset || {};
     const [d, setD] = React.useState(() => Object.assign(clon(base0), pre.d || {})), [mot, setMot] = React.useState(pre.motivo || ''), [err, setErr] = React.useState({}), [rech, setRech] = React.useState(() => { const o = {}; (p.rechazadas || []).forEach((k) => { if (CAMPOS[k]) o[CAMPOS[k][0]] = true; }); return o; }), [busy, setBusy] = React.useState(false), [tried, setTried] = React.useState(!!pre.tried);
+    const enviando = React.useRef(null); // US-1: identificación y correo del usuario nuevo que se está invitando (desde «Invitar» hasta que se abre su ficha o la base responde con error)
     const [secAct, setSecAct] = React.useState('datos'), [cor, setCor] = React.useState(pre.correo ? { nuevo: pre.correo.nuevo || '', motivo: pre.correo.motivo || '', tried: false } : null), [res, setRes] = React.useState(p.resultado || null), raiz = React.useRef(null);
     const esIns = p.esIns(d.roles), activo = !nuevo && u.estado === 'Activo';
     const cambios = {}; Object.keys(CAMPOS).forEach((k) => { if (k === 'email' && !nuevo && u.estado !== 'Invitado') return; if (!igual(d[k], base0[k])) cambios[k] = d[k]; });
     const nCambios = Object.keys(cambios).length, set = (o) => { setD((x) => Object.assign({}, x, o)); setErr((e) => { const n = Object.assign({}, e); Object.keys(o).forEach((k) => { delete n[k]; delete n['sec:' + (CAMPOS[k] || [''])[0]]; }); return n; }); };
     // Validaciones de campo
     const val = {}; if (tried || nuevo) { if (!String(d.nombre || '').trim()) val.nombre = 'Escribe el nombre completo.'; }
-    if ((tried || !igual(d.ident, base0.ident) || !igual(d.tipoId, base0.tipoId)) && (d.ident || !nuevo || tried)) { const e = p.validar('ident', d); if (e) val.ident = e; }
-    if (nuevo || (u && u.estado === 'Invitado' && !igual(d.email, base0.email))) { const e = (tried || d.email) ? p.validar('email', d) : ''; if (e) val.email = e; }
+    const env = nuevo && enviando.current, envId = !!env && igual(env.ident, d.ident) && igual(env.tipoId, d.tipoId), envMail = !!env && igual(env.email, d.email); // US-1: el usuario que se está creando no es un repetido de sí mismo
+    if (!envId && (tried || !igual(d.ident, base0.ident) || !igual(d.tipoId, base0.tipoId)) && (d.ident || !nuevo || tried)) { const e = p.validar('ident', d); if (e) val.ident = e; }
+    if (!envMail && (nuevo || (u && u.estado === 'Invitado' && !igual(d.email, base0.email)))) { const e = (tried || d.email) ? p.validar('email', d) : ''; if (e) val.email = e; }
     if (!(d.roles || []).length) val.roles = 'Elige al menos un rol.';
     if (esIns && d.tipo === 'Agencia' && !d.agencia) val.agencia = 'Elige la agencia.';
     if (!esIns && d.tipo === 'Agencia' && !d.agencia) val.agencia = 'Elige la agencia.';
@@ -175,8 +177,9 @@
     const cuerpos = { datos, acceso, inspeccion, facultad: [p.bloques.facultad || nota('Las facultades se configuran en Niveles de calificación.', 'f')], pagos: [indep ? (p.bloques.pagos || nota('La cuenta bancaria del independiente la aprueba Finanzas.', 'p')) : nota('No aplica: solo los inspectores independientes cobran a su cuenta bancaria.', 'p')], historial: [p.bloques.historial || nota('Sin cambios.', 'h')] };
     // Guardar
     const guardar = () => { setTried(true); if (busy) return; if (faltan.length || (!nuevo && !nCambios) || !motOk) { if (faltan.length) { const s = secDe(faltan[0]); ir(s); } return; }
-      setBusy(true); setErr({}); const pr = nuevo ? p.crear(d, String(mot).trim()) : p.guardar(cambios, String(mot).trim());
-      pr.then((r) => { setBusy(false); if (r && r.ok) return; const m = (r && r.mensaje) || 'La base no guardó el cambio.', cpo = campoDeMsg(m, r && r.campo), s = secDeMsg(m, cpo || (r && r.campo)), e = {};
+      if (nuevo) enviando.current = { ident: d.ident, tipoId: d.tipoId, email: d.email }; // US-1: se guarda antes de llamar a la base (la lista puede refrescarse con el usuario ya creado)
+      setBusy(true); setErr({}); const pr = nuevo ? p.crear(d, String(mot).trim(), enviando.current) : p.guardar(cambios, String(mot).trim());
+      pr.then((r) => { setBusy(false); if (r && r.ok) return; enviando.current = null; /* US-1: con error, la validación vuelve a mirar la lista y el error de la base se muestra como siempre */ const m = (r && r.mensaje) || 'La base no guardó el cambio.', cpo = campoDeMsg(m, r && r.campo), s = secDeMsg(m, cpo || (r && r.campo)), e = {};
         if (cpo && cpo in CAMPOS) e[cpo] = m; else e['sec:' + s] = (r && r.validacion ? '' : 'La base no guardó el cambio: ') + m + (/[.]$/.test(m) ? '' : '.') + (r && r.validacion ? '' : ' El cambio sigue resaltado: corrígelo o descártalo.');
         setErr(e); if (!(r && r.validacion)) setRech((x) => Object.assign({}, x, { [s]: true })); setTimeout(() => ir(s), 50); }); };
     const descartar = () => { setD(clon(base0)); setErr({}); setRech({}); setMot(''); setTried(false); };
