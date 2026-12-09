@@ -4,6 +4,61 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO V-3f · Fase V · La Sala virtual muestra el aviso y el tope mensual de minutos de video
+
+Publiqué la versión 590 de SIRIUS. Los archivos subieron en la 589 y esta versión cierra el registro con el tiempo de la etapa.
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`:** la respuesta de sirius-video `{ accion: 'inspector' }` pasa por `respVideo(a)` antes de unirse a Daily.
+  - **`avisoVideo`:** aviso amarillo bajo la cabecera, por ejemplo «Video del periodo: 8.000 de 9.000 minutos.». Se ve mientras la sala esté abierta; con la sala cerrada o interrumpida, no.
+  - **`{ ok: false, tope: true, mensaje, avisoVideo }`:**
+    - el mensaje de la base tal cual en el aviso rojo, sin «código: …», sin reintentos y sin unirse a Daily;
+    - la sala queda «lista»;
+    - si el usuario conduce, al lado sale «Reagendar lo que falta».
+  - **«Reagendar lo que falta»** abre el mismo panel de interrupción del cierre (`virtual_interrumpir`) con el motivo `SIRIUS_VIRTUAL.topeVideo.motivoInterrupcion` («Se alcanzó el tope mensual de video»). Para eso, `abrirCierre(motivo)` acepta el motivo.
+  - **Sin conexión:** las escenas usan `demo.respuestaVideo` con la misma función.
+- **`datos-cx-virtual.js`** (v1.5):
+  - `SIRIUS_VIRTUAL.topeVideo`: `avisoMinutosMes` 7.500, `topeMinutosMes` 9.000, `textoAviso` «Video del periodo: {usados} de {tope} minutos.», `mensajeTope` y `motivoInterrupcion`;
+  - «Se alcanzó el tope mensual de video» en `config.motivosInterrupcion`;
+  - escenas `salavirtualavisovideo` y `salavirtualtope`.
+- **`SIRIUS Back-office.dc.html` y `datos-escenas.js`:** las dos escenas.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | salavirtualavisovideo | ✅ Aviso amarillo «Video del periodo: 8.000 de 9.000 minutos.», con la llamada en curso |
+| 2 | salavirtualtope › «Entrar a la llamada» | ✅ Aviso rojo «Se alcanzó el tope mensual de minutos de video. Reagenda la inspección como presencial o espera al próximo periodo.», sin «código», «Reconectando…» ni «Se perdió la llamada», a los 3 s; amarillo «Video del periodo: 9.000 de 9.000 minutos.»; «Reagendar lo que falta» |
+| 3 | «Reagendar lo que falta» | ✅ Abre el panel de cierre con «Motivo para reagendar lo que falta» = «Se alcanzó el tope mensual de video» (de la lista de motivos) |
+| 4 | salavirtual | ✅ Igual que antes, sin avisos de video |
+| 5 | Registro | ✅ Esta entrada |
+
+Con la conexión y Daily simulados:
+
+- `{ ok: true, url, avisoVideo }` muestra el amarillo y entra a la llamada;
+- `{ ok: false, tope: true }` no llama a `join` (0 uniones nuevas en 3 s) y muestra el rojo con «Reagendar lo que falta».
+
+**Regresión contra la versión 588:**
+
+- **Iguales:** salavirtualespera, salavirtualerror, salavirtualutc y salavirtualconectando.
+- **Solo cambia el segundero de la llamada:** salavirtual.
+
+### Diferencias y pendientes
+
+- **«Otro» con el texto del tope:** el motivo del panel de interrupción es un campo libre con la lista de `motivosInterrupcion`. Si el motivo del tope no estuviera en la lista, ese mismo texto queda escrito como motivo «Otro». En los datos de ejemplo sí está en la lista.
+- **El aviso amarillo** se queda hasta que la sala se cierra o se interrumpe. Si una nueva respuesta trae otro `avisoVideo`, lo reemplaza.
+- **Botón «Reagendar lo que falta»:** solo lo ve quien conduce, con permiso P y siendo el inspector de la visita. El observador ve solo el aviso.
+
+### Escenas
+
+- `salavirtualavisovideo` (nueva)
+- `salavirtualtope` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 15:40 · fin 09/12 15:45 · 5 min
+
 ## 18/10/2026 · 20:50 — ENVÍO V-3e · Fase V · La Sala virtual dice por qué no entra a la llamada y muestra la hora local
 
 Publiqué la versión 588 de SIRIUS. Los archivos subieron en la 587 y esta versión cierra el registro con el tiempo de la etapa.

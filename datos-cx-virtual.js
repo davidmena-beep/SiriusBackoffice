@@ -1,4 +1,5 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.4 · provisional · etapa V-3e · Fase V · DEC-181 · 09/12/2026)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.5 · provisional · etapa V-3f · Fase V · DEC-181 · 09/12/2026)
+// V-3f: SIRIUS_VIRTUAL.topeVideo (aviso y tope mensual de minutos de video, como los devuelve sirius-video · SQL 171) y las escenas salavirtualavisovideo y salavirtualtope.
 // V-3e: config.textosErrorVideo (el error de Daily en palabras, por ev.error.type), textos.camaraError y las escenas salavirtualerror (not-allowed) y salavirtualutc
 //   (horas en UTC, «…T17:00:00+00:00», que se ven como 12:00 en Ecuador).
 // V-3d: config.esperaConexionSeg y esperaConexionIntervaloSeg (la sala con la conexión activa sin CX.rpc) y la escena salavirtualconectando.
@@ -22,7 +23,7 @@
   const W = window;
   const config = {
     motivosOmision: ['El cliente no tuvo acceso al vehículo en ese momento', 'No aplica: el vehículo no tiene esa parte', 'La cámara del celular no permite tomarla', 'Mala señal: no llegó la foto', 'Otro'],
-    motivosInterrupcion: ['El cliente tuvo que retirarse antes de terminar', 'Se perdió la conexión y no se pudo retomar', 'El vehículo no está completo en el lugar', 'El cliente pidió continuar otro día'],
+    motivosInterrupcion: ['El cliente tuvo que retirarse antes de terminar', 'Se perdió la conexión y no se pudo retomar', 'El vehículo no está completo en el lugar', 'El cliente pidió continuar otro día', 'Se alcanzó el tope mensual de video'],
     consentimiento: 'Antes de empezar, el cliente acepta que se tomen fotos de su vehículo desde su celular durante la videollamada. No se graba el video.',
     ampliarMinutos: 15, avisoAmpliarMin: 10, capturaSeg: 20, refrescoSeg: 5,
     esperaConexionSeg: 20, esperaConexionIntervaloSeg: 1, // V-3d: con la conexión activa sin CX.rpc, «Conectando con la base…» hasta 20 s (revisa cada 1 s)
@@ -41,6 +42,11 @@
   // Pasos como los trae virtual_sala: guia del formulario ({ tipo: 'silueta', vista } o { tipo: 'marco', marco }) y textoGuia resuelto por la base: el texto propio
   // del paso (propio) o el de config.textosGuia según la guía. sinTexto: el paso llega sin textoGuia (una base sin el SQL 170) y la sala usa su respaldo.
   const claveGuia = (g) => (g.tipo === 'silueta' ? (/^lateral/.test(g.vista) ? 'lateral' : g.vista) : g.marco || 'libre');
+  // V-3f: tope mensual de video (Daily: 10.000 participante-minuto gratis al mes). sirius-video suma los minutos del periodo antes de abrir una sala nueva:
+  // desde avisoMinutosMes responde avisoVideo; con topeMinutosMes, { ok: false, tope: true, mensaje, avisoVideo } y no abre la sala (la inspección ya empezada sigue).
+  const topeVideo = { avisoMinutosMes: 7500, topeMinutosMes: 9000, textoAviso: 'Video del periodo: {usados} de {tope} minutos.',
+    mensajeTope: 'Se alcanzó el tope mensual de minutos de video. Reagenda la inspección como presencial o espera al próximo periodo.', motivoInterrupcion: 'Se alcanzó el tope mensual de video' };
+  const mil = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'), avisoDe = (usados) => topeVideo.textoAviso.replace('{usados}', mil(usados)).replace('{tope}', mil(topeVideo.topeMinutosMes));
   const G = (id, name, group, req, guia, propio, sinTexto) => Object.assign({ id, name, group, req: { V: !!req }, opt: { V: !req }, guia }, sinTexto ? {} : { textoGuia: propio || config.textosGuia[claveGuia(guia)] || config.textosGuia.libre });
   const S = (vista) => ({ tipo: 'silueta', vista }), M = (marco) => ({ tipo: 'marco', marco });
   const PASOS = [
@@ -99,6 +105,11 @@
     salavirtualvarios: (s) => { s.riesgos.push({ id: '50124-V2', ref: 'V2', descripcion: 'Kia Sportage 2021', placa: 'PDV-6801', estado: 'En inspección' }); s.caso.asegurado = 'María José Andrade';
       s.capturas = s.capturas.concat([cap('exteriores_frontal', '50124-V2', '10:09'), cap('exteriores_posterior', '50124-V2', '10:09')]); return s; },
     salavirtualobservador: (s) => { s.visita.esInspector = false; return s; },
+    // V-3f: la sala abierta (en llamada) con el aviso del periodo que devolvió sirius-video.
+    salavirtualavisovideo: (s) => { s.demo.respuestaVideo = { ok: true, avisoVideo: avisoDe(8000) }; return s; },
+    // V-3f: antes de la llamada; al pulsar «Entrar a la llamada», sirius-video responde con el tope.
+    salavirtualtope: (s) => { s.sala.estado = 'Abierta'; s.sala.consentimiento = null; s.capturas = []; s.bitacora = [bit('09:58', 'Inspector en la sala', '', 'Carlos Mena')];
+      Object.assign(s.demo, { ahora: T('10:00:20'), enLlamada: false, clienteConectado: false, respuestaVideo: { ok: false, tope: true, mensaje: topeVideo.mensajeTope, avisoVideo: avisoDe(topeVideo.topeMinutosMes) } }); return s; },
     // V-3e: la sala antes de la llamada con el error de Daily al entrar (not-allowed, sin reintentos).
     salavirtualerror: (s) => { s.sala.estado = 'Abierta'; s.sala.consentimiento = null; s.capturas = []; s.bitacora = [bit('09:58', 'Inspector en la sala', '', 'Carlos Mena')];
       Object.assign(s.demo, { ahora: T('10:00:20'), enLlamada: false, clienteConectado: false, errorVideo: { action: 'error', errorMsg: 'account-missing-payment-method', error: { type: 'not-allowed', msg: 'account-missing-payment-method' } } }); return s; },
@@ -109,7 +120,7 @@
   function sala(escena) { const f = ESC[escena]; if (!f) return null; return f(JSON.parse(JSON.stringify(base()))); }
   // El caso del ejemplo, para abrir su ficha al cerrar la inspección (solo sin la conexión).
   const casoDemo = (n) => ({ id: n || '50124', orden: 'EMI-2026-150124', ramo: 'Vehículos', broker: 'Andes Brokers', asegurado: 'María José Andrade', ident: '1717283940', placa: 'PCX4512', bien: 'Toyota RAV4 2022 · PCX-4512', fecha: '2026-12-08', sucursal: 'Quito', backoffice: 'Daniela Ruiz', estado: 'Informe por completar', responsable: 'Carlos Mena', comercial: 'Santiago Ortiz' });
-  W.SIRIUS_VIRTUAL = { version: '1.0', config, sala, escenas: Object.keys(ESC), casoDemo };
+  W.SIRIUS_VIRTUAL = { version: '1.0', config, topeVideo, sala, escenas: Object.keys(ESC), casoDemo };
 })();
 // V-3 · Entradas a la sala con la conexión simulada: el caso 50124 (María José Andrade, Toyota RAV4 2022 · PCX4512) con su visita «Virtual guiada» del 09/12 a las 10:00
 // (Carlos Mena) y, para la Agenda y el Inicio del inspector, dos visitas presenciales del mismo día (50131 a las 08:30 y 50132 a las 11:30).

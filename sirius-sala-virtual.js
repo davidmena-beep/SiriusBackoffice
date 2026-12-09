@@ -1,4 +1,7 @@
 // SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v1.2 · etapas V-3 y V-3b · Fase V · DEC-181 · maquetas V1-A, V1-C y V1-D · 09/12/2026).
+// V-3f: tope mensual de video (SQL 171): la respuesta de sirius-video { accion: 'inspector' } puede traer avisoVideo (aviso amarillo mientras la sala está abierta)
+//   o { ok: false, tope: true, mensaje, avisoVideo }: el mensaje tal cual en el aviso rojo, sin código ni reintentos, con «Reagendar lo que falta» (virtual_interrumpir,
+//   motivo SIRIUS_VIRTUAL.topeVideo.motivoInterrupcion). Los textos salen de SIRIUS_VIRTUAL.topeVideo (o del topeVideo que devuelve sirius-video).
 // V-3e: textoErrorVideo(ev) dice en palabras el error de Daily (config.textosErrorVideo por ev.error.type, el detalle entre paréntesis y «· código: <tipo>»); solo
 //   connection-error reintenta (hasta 5 veces); 'camera-error' deja un aviso amarillo sin cortar la llamada. hm() y dm() muestran la hora local cuando el texto trae zona.
 // V-3d: la sala decide su modo en cada pintada (modoCx): sin conexión (SIRIUS_CONEXION ausente, activo === false o simulada) → escenas; activa con CX.rpc → real;
@@ -158,7 +161,7 @@
     const React = R(), useS = React.useState, useE = React.useEffect, useRf = React.useRef;
     const V = V0(), [modo, setModo] = useS(modoCx), real = modo === 'real', escena = modo === 'escena';
     const [d, setD] = useS(() => (escena && V.sala ? V.sala(p.escena) || V.sala('salavirtual') : null)); // con la conexión activa, nunca los datos de ejemplo
-    const [err, setErr] = useS(''), [tick, setTick] = useS(0), [sinBase, setSinBase] = useS(false), [avisoCam, setAvisoCam] = useS(''), [errV, setErrV] = useS(''); // V-3e: errV = el error del video (no lo borra el refresco de la sala)
+    const [err, setErr] = useS(''), [tick, setTick] = useS(0), [sinBase, setSinBase] = useS(false), [avisoCam, setAvisoCam] = useS(''), [errV, setErrV] = useS(''), [aVideo, setAVideo] = useS(''), [topeV, setTopeV] = useS(false); // V-3e: errV = el error del video (no lo borra el refresco de la sala)
     const t0 = useRf(Date.now()), demo = (d && d.demo) || {}, ahora = () => (!escena ? Date.now() : (ms(demo.ahora) || Date.now()) + (Date.now() - t0.current));
     const [ll, setLl] = useS(() => ({ estado: escena && demo.enLlamada ? 'en' : 'lista', desde: escena && demo.enLlamada ? ms(demo.llamadaDesde) : null, cliente: escena && !!demo.clienteConectado, mic: true, cam: true, guia: true, red: 'buena' }));
     const [rid, setRid] = useS(null), [selP, setSelP] = useS({}), [omit, setOmit] = useS({}), [capt, setCapt] = useS(null), [aviso, setAviso] = useS(''), [tab, setTab] = useS('pasos'), [nota, setNota] = useS(''), [dlg, setDlg] = useS(null), [thumbs, setThumbs] = useS({});
@@ -172,6 +175,7 @@
     useE(() => { if (!real) return undefined; cargar(); const iv = setInterval(() => { if (typeof document === 'undefined' || document.visibilityState === 'visible') cargar(); }, (cfg.refrescoSeg || 5) * 1000); return () => clearInterval(iv); }, [visita, real]);
     useE(() => { const tk = setInterval(() => setTick((x) => x + 1), 1000); return () => { clearInterval(tk); const f = fx.current; if (f.salir) f.salir(true); }; }, []);
     // V-3e · escena salavirtualerror: al abrir, el error de Daily de la escena (demo.errorVideo) con el mismo manejo que la conexión.
+    useE(() => { const dd = dref.current, rv = dd && dd.demo && dd.demo.respuestaVideo; if (escena && rv && rv.ok !== false && txtE(rv.avisoVideo)) setAVideo(rv.avisoVideo); }, []); // V-3f · salavirtualavisovideo: la sala abierta con el aviso del periodo
     useE(() => { const dd = dref.current; if (escena && dd && dd.demo && dd.demo.errorVideo) { const f = fx.current; if (f.errorVideo) f.errorVideo(dd.demo.errorVideo, null); } }, []);
     // V-3d: el modo se recalcula (cada segundo): si la conexión se activa después de abrir la sala, deja los datos de ejemplo y pasa a «Conectando…» o a real.
     useE(() => { const m = modoCx(); if (m === modo || m === 'escena') return; if (modo === 'escena') { dref.current = null; setD(null); } setSinBase(false); setModo(m); }, [tick]);
@@ -209,10 +213,15 @@
       const c = call.current; call.current = null; if (c) Promise.resolve().then(() => c.leave()).catch(() => {}).then(() => { try { c.destroy(); } catch (e) { /* ya salió */ } });
       setLl((x) => Object.assign({}, x, { estado: 'lista', cliente: false })); setErrV(txt); }
     function errorCamara(ev) { try { console.error('[SIRIUS sala] Daily cámara', ev); } catch (e) { /* sin consola */ } const det = detalleErrorVideo(ev) || tipoErrorVideo(ev); setAvisoCam(String(TX.camaraError || 'No se pudo usar tu cámara o micrófono') + (det ? ': ' + det : '.')); }
-    const entrar = () => { if (escena) { if (demo.errorVideo) { errorVideo(demo.errorVideo, null); return; } /* salavirtualerror: el error de Daily, sin reintentos */ setLl((x) => Object.assign({}, x, { estado: 'en', desde: ahora() })); evento('entro'); return; }
+    // V-3f: lo que responde sirius-video antes de unirse: avisoVideo (amarillo) y el tope (rojo, sin código ni reintentos). Devuelve false si no se entra.
+    const topeCfg = () => Object.assign({}, V.topeVideo || {}, W.SIRIUS_VIRTUAL_CFG && W.SIRIUS_VIRTUAL_CFG.topeVideo ? W.SIRIUS_VIRTUAL_CFG.topeVideo : {});
+    function respVideo(a) { if (!a || typeof a !== 'object') return true; if (txtE(a.avisoVideo)) setAVideo(a.avisoVideo);
+      if (a.ok === false && a.tope) { setTopeV(true); setErrV(txtE(a.mensaje) || txtE(topeCfg().mensajeTope) || 'Se alcanzó el tope mensual de minutos de video.'); setLl((x) => Object.assign({}, x, { estado: 'lista', cliente: false })); return false; }
+      return true; }
+    const entrar = () => { setTopeV(false); if (escena) { if (demo.respuestaVideo && !respVideo(demo.respuestaVideo)) return; /* salavirtualtope */ if (demo.errorVideo) { errorVideo(demo.errorVideo, null); return; } /* salavirtualerror: el error de Daily, sin reintentos */ setLl((x) => Object.assign({}, x, { estado: 'en', desde: ahora() })); evento('entro'); return; }
       { const c = CXr(); if (!c || typeof c.funcion !== 'function') { setErrV('No se pudo abrir la sala de video: recarga la página'); return; } } // V-3d: con la conexión activa nunca se simula
       setLl((x) => Object.assign({}, x, { estado: 'conectando' })); setErrV(''); setAvisoCam(''); reint.current = 0; let aV = null;
-      cargarDaily(cfg.dailyJs || 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js').then(() => funcion('sirius-video', { accion: 'inspector', visita })).then((a) => { if (!a || a.ok === false || !a.url) throw new Error((a && a.mensaje) || 'No se pudo abrir la sala de video.'); aV = a;
+      cargarDaily(cfg.dailyJs || 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js').then(() => funcion('sirius-video', { accion: 'inspector', visita })).then((a) => { if (!respVideo(a)) return null; /* V-3f: tope mensual */ if (!a || a.ok === false || !a.url) throw new Error((a && a.mensaje) || 'No se pudo abrir la sala de video.'); aV = a;
         const c = call.current || W.Daily.createCallObject({ subscribeToTracksAutomatically: true }); call.current = c;
         if (!c.__sv) { c.__sv = true; ['participant-updated', 'participant-left', 'track-started', 'track-stopped'].forEach((ev) => c.on(ev, pistas)); c.on('participant-joined', alUnirse); c.on('app-message', (e) => alMensaje(e));
           c.on('network-quality-change', (e) => setLl((x) => Object.assign({}, x, { red: e && e.threshold === 'good' ? 'buena' : e && e.threshold === 'low' ? 'débil' : 'muy débil' })));
@@ -357,9 +366,11 @@
           h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 10 } }, btn('Cancelar', () => setDlg(null), { sv: 'om-cancelar' }), btn('Omitir el paso', ok, { sv: 'om-ok', v: 'pri' })))); })() : null;
     // ----- Cierre (maqueta V1-C) -----
     const campos = camposClave(d, p.formulario ? p.formulario(d.plantilla && d.plantilla.nombre, d.plantilla && d.plantilla.version) : null);
-    function abrirCierre() { const dd = dref.current || d; if (!dd) return; const mot = {}, resp = {}; (dd.riesgos || []).forEach((r) => { pasosDe(r).forEach((x) => { const k = r.id + '|' + x.id; if (omit[k]) mot[k] = { motivo: motivos.indexOf(omit[k]) >= 0 ? omit[k] : 'Otro', otro: motivos.indexOf(omit[k]) >= 0 ? '' : omit[k] }; });
+    function abrirCierre(reagMotivo) { const dd = dref.current || d; if (!dd) return; const mot = {}, resp = {}; (dd.riesgos || []).forEach((r) => { pasosDe(r).forEach((x) => { const k = r.id + '|' + x.id; if (omit[k]) mot[k] = { motivo: motivos.indexOf(omit[k]) >= 0 ? omit[k] : 'Otro', otro: motivos.indexOf(omit[k]) >= 0 ? '' : omit[k] }; });
       const pre = {}; (dd.capturas || []).filter((c) => (c.riesgo || (dd.riesgos[0] || {}).id) === r.id && c.lectura && c.lectura.campos).forEach((c) => Object.keys(c.lectura.campos).forEach((k) => { const v = c.lectura.campos[k]; pre[k] = { valor: v && typeof v === 'object' ? v.valor : v, conf: v && typeof v === 'object' ? v.conf : null, paso: c.paso }; })); resp[r.id] = pre; });
-      setCie({ mot, resp, criterio: '', obs: '', tried: false, err: '', busy: false, opc: false, reag: null }); }
+      setCie({ mot, resp, criterio: '', obs: '', tried: false, err: '', busy: false, opc: false, reag: typeof reagMotivo === 'string' ? { motivo: reagMotivo, tried: false } : null }); }
+    // V-3f: «Reagendar lo que falta» desde el aviso del tope: el panel de interrupción con el motivo del tope (el de motivosInterrupcion si está; si no, ese texto como «Otro»).
+    const reagTope = () => { const m = txtE(topeCfg().motivoInterrupcion) || 'Se alcanzó el tope mensual de video'; abrirCierre(m); }; // el campo del motivo es libre con la lista de motivosInterrupcion: si el texto no está en la lista, queda como «Otro» escrito
     const sinFoto = (oblig) => { const out = []; riesgos.forEach((r) => pasosDe(r).forEach((x) => { if (!!(x.req && x.req.V) === oblig && !capDe(r.id, x.id)) out.push({ r, x, k: r.id + '|' + x.id }); })); return out; };
     const minLlamada = ll.desde ? Math.max(1, Math.round((now - ll.desde) / 60000)) : 0;
     const cierreNode = cie ? (() => { const C = cie, set = (o) => setCie(Object.assign({}, C, o)), mtx = (k) => { const m = C.mot[k] || {}; return /^otro$/i.test(m.motivo || '') ? String(m.otro || '').trim() : String(m.motivo || '').trim(); };
@@ -418,7 +429,8 @@
             h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 10 } }, btn(RG ? 'Reagendar' : 'Reagendar lo que falta', reagendar, { sv: 'reagendar', dis: C.busy }), btn(C.busy ? 'Cerrando…' : 'Cerrar la inspección', cerrar, { sv: 'cerrar-ok', v: 'pri', dis: C.busy }))))); })() : null;
     void tick;
     return h('div', { 'data-sala-virtual': visita, 'data-sv-modo': real ? 'conexion' : 'escena', style: { display: 'flex', flexDirection: 'column', gap: 18 } },
-      volver, cabecera, avisoCam ? h('div', { role: 'status', 'data-sv-aviso-camara': '1', style: { padding: '10px 14px', borderRadius: 8, background: T.warnBg, color: T.warn, fontSize: 14, fontWeight: 700 } }, avisoCam) : null, errV ? h('div', { role: 'alert', 'data-sv-error': 'video', style: { padding: '10px 14px', borderRadius: 8, background: T.malBg, color: T.mal, fontSize: 14, fontWeight: 700 } }, errV) : null, err ? h('div', { role: 'alert', 'data-sv-error': '1', style: { padding: '10px 14px', borderRadius: 8, background: T.malBg, color: T.mal, fontSize: 14, fontWeight: 700 } }, err) : null,
+      volver, cabecera, aVideo && !cerrada && !interrumpida ? h('div', { role: 'status', 'data-sv-aviso-video': '1', style: { padding: '10px 14px', borderRadius: 8, background: T.warnBg, color: T.warn, fontSize: 14, fontWeight: 700 } }, aVideo) : null, avisoCam ? h('div', { role: 'status', 'data-sv-aviso-camara': '1', style: { padding: '10px 14px', borderRadius: 8, background: T.warnBg, color: T.warn, fontSize: 14, fontWeight: 700 } }, avisoCam) : null, errV ? h('div', { role: 'alert', 'data-sv-error': topeV ? 'tope' : 'video', style: { padding: '10px 14px', borderRadius: 8, background: T.malBg, color: T.mal, fontSize: 14, fontWeight: 700, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 } }, h('span', null, errV),
+        topeV && conduce && !cerrada && !interrumpida ? btn('Reagendar lo que falta', reagTope, { sv: 'reagendar-tope', alto: 36 }) : null) : null, err ? h('div', { role: 'alert', 'data-sv-error': '1', style: { padding: '10px 14px', borderRadius: 8, background: T.malBg, color: T.mal, fontSize: 14, fontWeight: 700 } }, err) : null,
       h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'flex-start' } }, h('div', { style: { flex: '3 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 14 } }, video, tarjeta, tira), panel),
       dlgNode, cierreNode); }
   W.SiriusSalaVirtual = SiriusSalaVirtual; SiriusSalaVirtual.__v = 1.1; SiriusSalaVirtual.entrada = entrada; SiriusSalaVirtual.textoGuia = textoGuia; SiriusSalaVirtual.textoErrorVideo = textoErrorVideo; SiriusSalaVirtual.hm = hm; SiriusSalaVirtual.ctx = SiriusSalaVirtual.ctx || null;
