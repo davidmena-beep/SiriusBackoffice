@@ -1,4 +1,5 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 09/12/2026 · V-3c: CX.rpc, CX.firmar y CX.funcion para todos los roles con sesión (el Inspector abría la Sala virtual sin la base).
 // 09/12/2026 · V-3 (Fase V · SQL 168-169): visitasBase[] con id (uuid de la visita, para abrir la Sala virtual con ?sala=) y sala (estado, consentimiento, ampliadoHasta, cierre);
 //   el enlace «Virtual guiada» con la URL del cliente de SIRIUS_VIRTUAL.urlCliente; SIRIUS_VIRTUAL publicado → window.SIRIUS_VIRTUAL_CFG. Sin el SQL 168, la consulta de antes.
 // 08/12/2026 · CX-9: el vehículo de cada control usa la referencia del caso («50119-V1»), como evidencias, informes y calificaciones. Con el id interno (CX-8),
@@ -359,13 +360,19 @@
   // Lee solo con la pestaña visible y el usuario inactivo. Si algo falla (por ejemplo, sin acceso a los modelos), el Back-office sigue igual.
   var INTERNOS = ['Administrador', 'Coordinador de inspecciones', 'Ejecutivo de inspecciones', 'Suscriptor', 'Ejecutivo comercial', 'Finanzas'];
   function cargarScript(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { no(new Error('No se pudo cargar ' + src)); }; document.head.appendChild(s); }); }
+  // 09/12/2026 · V-3c: CX.rpc, CX.firmar y CX.funcion para TODOS los usuarios con sesión (antes solo los roles internos, dentro de iniciarLecturas).
+  //   El Inspector no tenía CX.rpc: la Sala virtual se abría sin la base (con los datos de ejemplo) y nunca creaba la sala de video.
+  function herramientas() {
+    if (CX.__herramientas) return; CX.__herramientas = true;
+    CX.rpc = rpcCola; CX.firmar = firmar;   // CX-5: la cola de lectura pregunta primero si hay fotos nuevas
+    // 26/11/2026 · SQL 101 · DEC-300: funciones de Supabase con la sesión del usuario (lectura de testigos con IA, sala de video sirius-video)
+    CX.funcion = function (nombre, cuerpo) { return renovar().then(function () { return fetch(URLB + '/functions/v1/' + nombre, { method: 'POST', headers: cab(), body: JSON.stringify(cuerpo || {}) }); })
+      .then(function (r) { return r.json().catch(function () { return { error: 'Respuesta no válida (' + r.status + ')' }; }).then(function (d) { if (!r.ok || (d && d.error)) throw new Error((d && (d.error || d.mensaje || d.message)) || ('La función respondió ' + r.status)); return d; }); }); };
+  }
   function iniciarLecturas() {
     try {
       var u = CX.usuario || {}, roles = u.roles || [u.rol]; if (!roles.some(function (r) { return INTERNOS.indexOf(r) >= 0; }) || CX.lecturas || !BASE_JS || /[?&]lecturas=off/.test(location.search)) return;
-      CX.rpc = rpcCola; CX.firmar = firmar;   // CX-5: la cola de lectura pregunta primero si hay fotos nuevas CX.lecturas = { activo: false };
-      // 26/11/2026 · SQL 101 · DEC-300: funciones de Supabase con la sesión del usuario (lectura de testigos con IA: lectura-tablero)
-      CX.funcion = function (nombre, cuerpo) { return renovar().then(function () { return fetch(URLB + '/functions/v1/' + nombre, { method: 'POST', headers: cab(), body: JSON.stringify(cuerpo || {}) }); })
-        .then(function (r) { return r.json().catch(function () { return { error: 'Respuesta no válida (' + r.status + ')' }; }).then(function (d) { if (!r.ok || (d && d.error)) throw new Error((d && (d.error || d.message)) || ('La función respondió ' + r.status)); return d; }); }); };
+      herramientas();   // V-3c: rpc, firmar y funcion ya están desde herramientas() para todos los roles
       // 26/11/2026 · SQL 94: recomendaciones de catálogo (valores leídos que no están en un catálogo). Contrato para la pantalla Catálogos:
       //   SIRIUS_CONEXION.catalogoSugerencias = [{ id, campo, valor, veces, estado (Pendiente, Agregada, Descartada), primera, ultima, ultimoCaso, resueltoPor }]
       //   SIRIUS_CONEXION.resolverSugerenciaCatalogo(id, estado) → Promise<{ ok, mensaje? }> (solo Administrador); recarga la lista y avisa a las pantallas.
@@ -786,6 +793,7 @@
         }, function (e) { console.warn('[SIRIUS] búsqueda inversa no disponible:', e && e.message); res(armar('', geoCercano(lat, lng), 'Cantón más cercano')); });
     }, Math.max(0, 1100 - (Date.now() - GEO.ultimo))); });
   };
+  herramientas();   // V-3c: desde que hay sesión, antes de que una pantalla (la Sala virtual con ?sala=) pregunte por CX.rpc
   CX.listo = get('usuarios?select=nombre,email,rol,tipo_inspector,datos,identificacion,agencia:agencias(nombre,ruc)&auth_id=eq.' + (sesion.user && sesion.user.id)).catch(function () { return get('usuarios?select=nombre,email,rol,tipo_inspector,datos,agencia:agencias(nombre)&auth_id=eq.' + (sesion.user && sesion.user.id)); })
     .then(function (us) {
       var u = us && us[0]; if (!u) { salir('Tu correo no está habilitado en SIRIUS.'); throw new Error('sin usuario'); }
@@ -797,7 +805,7 @@
       return Promise.all([Promise.all([rpc('configuracion_vigente', {}), origenes]).then(function (r) { CONFIG = r[0] || {}; Object.keys(ARCH).forEach(aplicar); aplicarEspeciales(); evento('*'); })
         .catch(function (e) { console.warn('[SIRIUS] configuración de la base no disponible:', e.message); }), cargarCasos()]);
     })
-    .then(function () { avisar(); iniciarLecturas(); huellaBase().then(function (o) { if (o) { HUELLA = JSON.stringify(o); HUELLA_OBJ = o; COMPLETA = Date.now(); } });   // CX-5
+    .then(function () { herramientas(); avisar(); iniciarLecturas(); huellaBase().then(function (o) { if (o) { HUELLA = JSON.stringify(o); HUELLA_OBJ = o; COMPLETA = Date.now(); } });   // CX-5
       var vuelta = function () { sondeo(false).then(function (c) { if (c) avisar(); }).catch(function (e) { if (e.message === 'sesion') salir('Tu sesión venció. Ingresa de nuevo.'); }); };
       setInterval(vuelta, HUELLA_MS);   // CX-5c: cada 5 s (solo la huella; recarga si algo cambió)
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && Date.now() - ULT_SONDEO > HUELLA_MS) vuelta(); }); })
