@@ -46,6 +46,11 @@
     // Etapa D: coord2veh (Inspector y horario con 2 vehículos: la visita dura 2 × 45 = 90 min) y coordampliado (Diana Cárdenas con jornada hasta las 21:00: la cinta llega sola a las 21:00).
     coord2veh: [true, () => ({ fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], diaVista: 3 })],
     coordampliado: [true, () => ({ fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], diaVista: 3 }), { jornada21: true }],
+    // Etapa CO-3: lugarzoom (fase Lugar de 50012 en Quito sin punto: escribe «Av. Mariscal Sucre S12-45 y Ajaví» y elige la sugerencia; el mapa se acerca al punto con
+    // SIRIUS_AGENDA.mapa.zoomPunto) y coordpaso (Inspector y horario con «Paso: 5 min», el de por defecto; ?fpaso=15 elige «Paso: 15 min» y suelta la tarjeta de
+    // Diana Cárdenas a las 10:07: cae a las 10:00).
+    lugarzoom: [false, () => ({ fase: 'lugar', riesgos: ['PRB1212'], lugar: { provincia: '17', ciudad: Q, direccion: '', referencia: '', punto: null, zona: null, estadoZona: '', lejos: false, origen: 'Coordinador' }, buscar: 'Av. Mariscal Sucre S12-45 y Ajaví' })],
+    coordpaso: [true, () => ({ fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], diaVista: 3, paso: qp('fpaso') ? { paso: +qp('fpaso'), soltar: '10:07', ins: 'Diana Cárdenas' } : { paso: null } })],
     coordfases: [true, () => { const f = qp('ffase'); return f === 'horario' ? { fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], diaVista: 3 } : { fase: f === 'lugar' ? 'lugar' : 'contacto', riesgos: ['PRB1212', 'PR121A'] }; }],
     coordmodalidades: [false, () => (qp('fveh') === '3' ? { fase: 'contacto', riesgos: ['PRB1212', 'PR121A', 'PRB1213'] } : { fase: 'contacto', mod: 'Autoinspección', riesgos: ['PRB1212', 'PR121A'] })],
     coordfechahora: [true, () => { const v = qp('fh'); return Object.assign({ fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'] }, v === 'manana' ? { fecha: 1, hIni: '14:00', hFin: '15:00', inspector: 'Diana Cárdenas' } : v === 'choque' ? { fecha: 1, hIni: '10:30', hFin: '11:15', inspector: 'Luis Andrade' } : { fecha: 0, hIni: '09:00', hFin: '09:45', inspector: 'Diana Cárdenas' }); }],

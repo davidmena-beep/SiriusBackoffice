@@ -1,4 +1,9 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.5 · provisional · etapa V-3f · Fase V · DEC-181 · 09/12/2026)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.6 · provisional · etapa V-5c · Fase V · DEC-181 · 10/12/2026)
+// V-5c (SQL 173 y 174, celular V28.0): config.semaforo { verde, amarillo } (cronómetro), orientacion { exigir }, revision { nitidezMinima, motivosRepetir } y firma { obligatoria, texto };
+//   SIRIUS_VIRTUAL.tipo(sala, riesgo, tipo) simula virtual_tipo (riesgos, pasosPorRiesgo y pasos según el tipo: la Camioneta suma «Balde»); capturas con lat, lng, prec, ancho, alto
+//   y orientacion; escenas salavirtual5 (maqueta V-5 · 1c: caso 60001, sedán GRZ3276, paso «Posterior», cronómetro en verde), salavirtual5giro (celular vertical en un paso
+//   horizontal; ?fok=1 llega orientacion ok a los 3 s), salavirtual5visor (visor de «Lateral izquierdo»), salavirtual5tipo (sin tipo; al elegir Camioneta aparece «Balde»)
+//   y salavirtual5semaforo (60 %, amarillo; ?fsem=rojo: 80 %).
 // V-3f: SIRIUS_VIRTUAL.topeVideo (aviso y tope mensual de minutos de video, como los devuelve sirius-video · SQL 171) y las escenas salavirtualavisovideo y salavirtualtope.
 // V-3e: config.textosErrorVideo (el error de Daily en palabras, por ev.error.type), textos.camaraError y las escenas salavirtualerror (not-allowed) y salavirtualutc
 //   (horas en UTC, «…T17:00:00+00:00», que se ven como 12:00 en Ecuador).
@@ -34,6 +39,12 @@
       circulo: 'La llanta completa dentro del círculo.', tablero: 'El tablero completo, con los números a la vista.', libre: 'Centra lo que se pide en la pantalla.' },
     dailyJs: 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js',
     textos: { sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ', camaraError: 'No se pudo usar tu cámara o micrófono' },
+    // V-5c (SQL 173 y 174; con la conexión manda virtual_sala.config): cronómetro en verde hasta verde %, amarillo hasta amarillo % y rojo desde ahí;
+    // con orientacion.exigir, «Capturar foto» espera a que el celular esté en la orientación del paso; nitidez mínima (varianza del laplaciano a 320 px) y motivos de «Repetir».
+    semaforo: { verde: 40, amarillo: 70 },
+    orientacion: { exigir: true },
+    revision: { nitidezMinima: 120, motivosRepetir: ['Movida', 'Cortada o fuera de la guía', 'Con reflejo o poca luz', 'No es lo que pide el paso', 'Otro'] },
+    firma: { obligatoria: false, texto: 'Confirmo que las fotos son de mi vehículo y que se tomaron durante esta videollamada.' },
     textosErrorVideo: { // V-3e: por ev.error.type de Daily; la sala agrega el detalle entre paréntesis y «· código: <tipo>». Solo connection-error reintenta.
       'exp-room': 'La sala de video ya cerró.', 'exp-token': 'Tu acceso a la sala venció: vuelve a entrar.', 'nbf-room': 'La sala de video todavía no abre.', 'nbf-token': 'Tu acceso a la sala todavía no es válido.',
       'no-room': 'La sala de video no existe: vuelve a entrar.', 'meeting-full': 'La sala de video está llena.', 'not-allowed': 'El servicio de video no dio acceso a la sala.', ejected: 'Saliste de la sala de video.',
@@ -117,10 +128,50 @@
     salavirtualutc: (s) => { s.visita.fin = T('10:45'); s.ventana.cierra = T('10:45'); s.enlace.vence = T('10:45');
       const utc = (x) => { const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(x); if (!m) return x; const t = new Date(Date.UTC(+m[1].slice(0, 4), +m[1].slice(5, 7) - 1, +m[1].slice(8, 10), +m[2] + 2 + 5, +m[3], +(m[4] || 0))); return t.toISOString().replace(/\.\d{3}Z$/, '+00:00'); };
       const rec = (o) => { Object.keys(o).forEach((k) => { const v = o[k]; if (typeof v === 'string') o[k] = utc(v); else if (v && typeof v === 'object') rec(v); }); }; rec(s); return s; } };
+  // ---------- V-5c · maqueta V-5 · 1c: caso 60001 (DAVID MENA PAVÓN, sedán GRZ3276), pasos en el orden del formulario, con su orientación ----------
+  const qp = (k) => { try { return new URLSearchParams(W.location.search).get(k) || ''; } catch (e) { return ''; } };
+  const P5 = (id, name, group, req, ori, guia, propio) => Object.assign(G(id, name, group, req, guia, propio), { orientacion: ori });
+  const pasosV5 = (tipo) => { const L = [
+    P5('exteriores_frontal', 'Frontal', 'Exteriores', 1, 'horizontal', S('frente')), P5('exteriores_lateral_izquierdo', 'Lateral izquierdo', 'Exteriores', 1, 'horizontal', S('lateral_izquierdo')),
+    P5('exteriores_posterior', 'Posterior', 'Exteriores', 1, 'horizontal', S('posterior'), 'Párate detrás del vehículo, a unos 3 pasos, con el celular horizontal.'), P5('exteriores_lateral_derecho', 'Lateral derecho', 'Exteriores', 1, 'horizontal', S('lateral_derecho')),
+    P5('exteriores_parabrisas', 'Parabrisas', 'Exteriores', 1, 'horizontal', M('libre'), 'Acércate al parabrisas y tómalo completo, de lado a lado, sin reflejos fuertes.'),
+    P5('motor_foto', 'Foto del motor', 'Motor e identificación', 1, 'horizontal', M('libre'), 'Abre el capó y toma el motor completo desde el frente.'), P5('identificacion_chasis_vin', 'Chasis/VIN grabado', 'Motor e identificación', 1, 'horizontal', M('franja')),
+    P5('interiores_tablero_completo', 'Tablero completo', 'Interiores', 1, 'horizontal', M('tablero')), P5('interiores_kilometraje', 'Kilometraje', 'Interiores', 1, 'horizontal', M('tablero'), 'Enciende el vehículo y enfoca el tablero hasta que se lean los números del odómetro.'),
+    P5('interiores_tablero', 'Tablero de instrumentos', 'Interiores', 1, 'horizontal', M('tablero')), P5('interiores_radio', 'Radio y aire', 'Interiores', 0, 'vertical', M('libre'), 'Enfoca la radio y los controles del aire, con el celular vertical.'),
+    P5('interiores_asientos_delanteros', 'Asientos delanteros', 'Interiores', 1, 'horizontal', M('libre'), 'Abre la puerta del conductor y toma los dos asientos delanteros.'), P5('interiores_techo', 'Techo o sunroof', 'Interiores', 0, 'vertical', M('libre'), 'Apunta el celular hacia el techo del vehículo.'),
+    P5('interiores_asientos_posteriores', 'Asientos posteriores', 'Interiores', 1, 'horizontal', M('libre'), 'Abre una puerta de atrás y toma los asientos posteriores.'),
+    P5('llantas_neumaticos', 'Neumáticos', 'Llantas, extras y daños', 1, 'vertical', M('circulo')), P5('llantas_emergencia', 'Neumático de emergencia', 'Llantas, extras y daños', 1, 'vertical', M('circulo')),
+    P5('extras', 'Extras', 'Llantas, extras y daños', 0, 'horizontal', M('libre'), 'Muestra los accesorios que no vienen de fábrica.'), P5('danos', 'Daños', 'Llantas, extras y daños', 0, 'horizontal', M('libre'), 'Acércate a cada golpe o rayón.'),
+    P5('documentos_matricula_frontal', 'Matrícula frontal', 'Documentos', 1, 'horizontal', M('documento')), P5('documentos_matricula_posterior', 'Matrícula posterior', 'Documentos', 1, 'horizontal', M('documento'), 'Dale la vuelta a la matrícula y tómala completa.'),
+    P5('documentos_licencia_frontal', 'Licencia frontal', 'Documentos', 1, 'horizontal', M('documento')), P5('documentos_licencia_posterior', 'Licencia posterior', 'Documentos', 1, 'horizontal', M('documento'), 'Dale la vuelta a la licencia y tómala completa.')];
+    if (tipo === 'camioneta') L.splice(4, 0, P5('exteriores_balde', 'Balde', 'Exteriores', 1, 'horizontal', M('libre'), 'Toma el balde completo desde atrás, con la compuerta abierta.')); return L; };
+  const D5 = '2026-12-09', T5 = (hm) => D5 + 'T' + hm, RID5 = '60001-V1';
+  const cap5 = (paso, hm, o) => Object.assign({ id: 'cap-' + RID5 + '-' + paso, paso, riesgo: RID5, ruta: 'virtual/60001/' + RID5 + '/' + paso + '.jpg', hora: T5(hm), lectura: null, ancho: 1920, alto: 1080, orientacion: 'horizontal' }, o || {});
+  const base5 = (o) => { o = o || {}; const tipo = o.sinTipo ? null : 'sedan', pasos = pasosV5(tipo);
+    const r = { id: RID5, ref: 'V1', descripcion: 'Chevrolet Aveo 2019', placa: 'GRZ3276', estado: 'En inspección', tipoId: tipo, tipoNombre: tipo ? 'Sedán' : '', tipoPendiente: !tipo };
+    return { ok: true, visita: { id: 'V-60001-1', n: 1, estado: 'En curso', modalidad: 'Virtual guiada', inicio: T5('18:58'), fin: T5('19:43'), inspector: 'Carlos Mena', esInspector: true },
+      caso: { numero: '60001', asegurado: 'DAVID MENA PAVÓN', ramo: 'Vehículos', contacto: { nombre: 'David Mena Pavón', cel: '0998765432', correo: '' } }, riesgos: [r],
+      plantilla: { nombre: 'Vehículos livianos', version: 6 }, pasos, pasosPorRiesgo: { [RID5]: { ref: 'V1', tipo, pasos } },
+      sala: { estado: 'En llamada', camara: 'trasera', consentimiento: { hora: T5('18:59'), quien: 'David Mena Pavón' }, ampliadoHasta: null },
+      ventana: { abre: T5('18:48'), cierra: T5('19:43'), abierta: true }, enlace: { estado: 'Activo', vence: T5('19:43'), url: 'https://sirius-prueba.asur.ec/v/60001-V1?t=M4K8QZ' },
+      capturas: o.sinTipo ? [] : [cap5('exteriores_frontal', '19:01:10', { sinUbicacion: 'el cliente no dio permiso de ubicación' }), cap5('exteriores_lateral_izquierdo', '19:02:05', { lat: -0.17612, lng: -78.48291, prec: 9, demoMovida: true })],
+      bitacora: [bit('18:58', 'Inspector en la sala', '', 'Carlos Mena'), bit('18:59', 'Cliente en la sala', 'Celular · Chrome', 'David Mena Pavón'), bit('18:59', 'Consentimiento aceptado', 'Sin grabación de video', 'David Mena Pavón')]
+        .concat(o.sinTipo ? [] : [bit('19:01', 'Foto capturada', 'Frontal', 'Carlos Mena'), bit('19:02', 'Foto capturada', 'Lateral izquierdo', 'Carlos Mena')]),
+      config, demo: { ahora: T5(o.ahora || '19:10:20'), enLlamada: true, clienteConectado: true, llamadaDesde: T5('18:58:30'), orientacion: { fisica: 'horizontal', pide: 'horizontal', ok: true, paso: 'exteriores_posterior' }, quienCompleta: 'Carlos Mena completa el informe (inspector interno)' } }; };
+  ESC.salavirtual5 = () => base5();
+  ESC.salavirtual5giro = () => { const s = base5(); s.demo.orientacion = { fisica: 'vertical', pide: 'horizontal', ok: false, paso: 'exteriores_posterior' };
+    if (qp('fok') === '1') s.demo.simular = [{ en: 3000, m: { t: 'orientacion', fisica: 'horizontal', pide: 'horizontal', ok: true, paso: 'exteriores_posterior' } }]; return s; };
+  ESC.salavirtual5visor = () => { const s = base5(); s.demo.abrirVisor = 'exteriores_lateral_izquierdo'; return s; };
+  ESC.salavirtual5tipo = () => { const s = base5({ sinTipo: true, ahora: '19:00:30' }); s.demo.orientacion = null; return s; };
+  ESC.salavirtual5semaforo = () => base5({ ahora: qp('fsem') === 'rojo' ? '19:23:00' : '19:17:00' });
+  // V-5c · virtual_tipo simulado: guarda el tipo del vehículo y devuelve { ok, riesgos, pasosPorRiesgo, pasos } con los pasos que aplican a ese tipo.
+  function tipo(sv, rid, t) { const SL = W.SIRIUS_SILUETAS || {}, c = (SL.carrocerias || []).find((x) => x.id === t); if (!c) return { ok: false, mensaje: 'Ese tipo de vehículo no está en el catálogo.' };
+    const cl = (x) => JSON.parse(JSON.stringify(x || null)), riesgos = cl(sv.riesgos || []).map((r) => (r.id === rid ? Object.assign(r, { tipoId: t, tipoNombre: c.nombre, tipoPendiente: false }) : r)), ppr = cl(sv.pasosPorRiesgo) || {}, r = riesgos.find((x) => x.id === rid) || {};
+    ppr[rid] = { ref: r.ref || '', tipo: t, pasos: pasosV5(t) }; return { ok: true, riesgos, pasosPorRiesgo: ppr, pasos: riesgos.length === 1 ? ppr[rid].pasos : cl(sv.pasos) }; }
   function sala(escena) { const f = ESC[escena]; if (!f) return null; return f(JSON.parse(JSON.stringify(base()))); }
   // El caso del ejemplo, para abrir su ficha al cerrar la inspección (solo sin la conexión).
   const casoDemo = (n) => ({ id: n || '50124', orden: 'EMI-2026-150124', ramo: 'Vehículos', broker: 'Andes Brokers', asegurado: 'María José Andrade', ident: '1717283940', placa: 'PCX4512', bien: 'Toyota RAV4 2022 · PCX-4512', fecha: '2026-12-08', sucursal: 'Quito', backoffice: 'Daniela Ruiz', estado: 'Informe por completar', responsable: 'Carlos Mena', comercial: 'Santiago Ortiz' });
-  W.SIRIUS_VIRTUAL = { version: '1.0', config, topeVideo, sala, escenas: Object.keys(ESC), casoDemo };
+  W.SIRIUS_VIRTUAL = { version: '1.0', config, topeVideo, sala, tipo, escenas: Object.keys(ESC), casoDemo };
 })();
 // V-3 · Entradas a la sala con la conexión simulada: el caso 50124 (María José Andrade, Toyota RAV4 2022 · PCX4512) con su visita «Virtual guiada» del 09/12 a las 10:00
 // (Carlos Mena) y, para la Agenda y el Inicio del inspector, dos visitas presenciales del mismo día (50131 a las 08:30 y 50132 a las 11:30).

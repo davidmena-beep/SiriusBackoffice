@@ -1,14 +1,16 @@
-// SIRIUS · Duración de las visitas, paso del tablero y horario de las cintas (v1.0 · etapa D · 09/12/2026).
+// SIRIUS · Duración de las visitas, paso del tablero y horario de las cintas (v1.1 · etapa CO-3 · 10/12/2026: paso elegido en pantalla y SIRIUS_AGENDA.tablero.pasos; v1.0 · etapa D · 09/12/2026).
 // Una sola fuente: SIRIUS_AGENDA (se publica con SiriusPublicar como hoy; no hace falta SQL).
 //   duracion = { porModalidad: { grupo: { modalidad: minutos por riesgo } }, porRiesgo: { grupo: true } (multiplica por los riesgos de la visita),
 //                porRamo: { ramo: minutos | { modalidad: minutos } } (reemplaza la del grupo; un número vale para Presencial), minima, unidades }.
 //     Si SIRIUS_AGENDA.duracion falta (una base que aún no la publicó), se arma desde SIRIUS_PORTAL_CLIENTE.agenda.duracionPorGrupo y
 //     SIRIUS_AGENDA.autoagendamiento.duracionPorModalidad / duracionPorRamo, sin multiplicar por riesgo: nada cambia hasta que se publique.
-//   tablero = { pasoMinutos (dónde cae la tarjeta al soltarla), pasoPropuesta (cada cuánto se busca el primer horario libre) }.
+//   tablero = { pasoMinutos (paso por defecto: dónde cae la tarjeta al soltarla), pasos (opciones del selector «Paso» de Coordinación), pasoPropuesta (cada cuánto se busca el primer horario libre) }.
 //   horarioCinta = { desde, hasta, ampliadoDesde, ampliadoHasta } (HH:MM): las cintas de «Inspector y horario» (Coordinación) y de la Agenda.
 // window.SiriusDuracion: de({ grupo, ramo, modalidad, riesgos }) → minutos (base × riesgos cuando porRiesgo aplica); base(), grupoDe(ramo, tipo), etiqueta(),
 //   txt(), cfg(), validar(), guardar(nuevo, motivo, por) (motivo ≥ 10, historial; con la conexión publica SIRIUS_AGENDA y revierte con { ok: false }), historial(), on().
-// window.SiriusCinta: paso(), pasoPropuesta(), ampliado() / ampliar(b) (la elección dura la sesión del navegador), rango({ jornadas, visitas, ampliado }) → { t0, t1 },
+// window.SiriusCinta: paso() (el elegido en pantalla o, si no, tablero.pasoMinutos), pasoBase() (tablero.pasoMinutos: la Agenda), pasos(), elegirPaso(n) (dura la sesión),
+//   tablero() / validarTablero() / guardarTablero(nuevo, motivo, por) (mismo motivo e historial que la duración), pasoPropuesta(),
+//   ampliado() / ampliar(b) (la elección dura la sesión del navegador), rango({ jornadas, visitas, ampliado }) → { t0, t1 },
 //   marcas(t0, t1, anchoPx) (cada 1, 2, 3, 4 o 6 h según el ancho, sin encimarse).
 // Lo editado vive aquí (los componentes vuelven a ejecutar los archivos de datos y reemplazan SIRIUS_AGENDA), como SiriusJornada y SiriusIntentos.
 (function () {
@@ -17,8 +19,8 @@
   const MODS = ['Presencial', 'Virtual guiada', 'Autoinspección'];
   // Respaldo: solo cuando SIRIUS_AGENDA no trae el dato (los valores vigentes están en datos-agenda-liquidaciones.js o en la base).
   const RESPALDO = { minutos: 60, minima: 15, limites: [5, 600], unidades: { 'Vehículos': ['vehículo', 'vehículos'], 'Ramos Generales': ['ubicación', 'ubicaciones'], 'Equipo y maquinaria': ['equipo', 'equipos'] },
-    tablero: { pasoMinutos: 1, pasoPropuesta: 15 }, horarioCinta: { desde: '07:00', hasta: '19:00', ampliadoDesde: '05:00', ampliadoHasta: '23:00' } };
-  const clon = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x)), ON = [], S = { valor: null, hist: [] };
+    tablero: { pasoMinutos: 5, pasos: [5, 10, 15, 30], pasoPropuesta: 15 }, horarioCinta: { desde: '07:00', hasta: '19:00', ampliadoDesde: '05:00', ampliadoHasta: '23:00' } };
+  const clon = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x)), ON = [], S = { valor: null, hist: [], tablero: null };
   const AG = () => W.SIRIUS_AGENDA || {}, PCA = () => ((W.SIRIUS_PORTAL_CLIENTE || {}).agenda) || {};
   const avisar = () => ON.slice().forEach((f) => { try { f(); } catch (e) { /* nada */ } });
   const num = (v) => (v != null && v !== '' && isFinite(+v) ? +v : null);
@@ -77,9 +79,34 @@
 
   // ---------- Cintas de agenda: paso del tablero y horario ----------
   const C = { amp: null, ON: [] };
-  const HC = () => Object.assign({}, RESPALDO.horarioCinta, AG().horarioCinta || {}), TB = () => Object.assign({}, RESPALDO.tablero, AG().tablero || {});
-  const CLAVE = 'sirius.cinta.ampliado';
-  C.paso = () => { const n = num(TB().pasoMinutos); return n != null && n >= 1 ? Math.floor(n) : RESPALDO.tablero.pasoMinutos; };
+  const HC = () => Object.assign({}, RESPALDO.horarioCinta, AG().horarioCinta || {}), TB = () => Object.assign({}, RESPALDO.tablero, AG().tablero || {}, S.tablero || {});
+  const CLAVE = 'sirius.cinta.ampliado', CLAVE_P = 'sirius.cinta.paso';
+  // Etapa CO-3: el paso por defecto (tablero.pasoMinutos, el de la Agenda) y las opciones del selector «Paso» de Coordinación (tablero.pasos).
+  C.pasoBase = () => { const n = num(TB().pasoMinutos); return n != null && n >= 1 ? Math.floor(n) : RESPALDO.tablero.pasoMinutos; };
+  C.pasos = () => { const L = (Array.isArray(TB().pasos) ? TB().pasos : []).map(num).filter((n) => n != null && n >= 1).map(Math.floor).filter((n, i, a) => a.indexOf(n) === i).sort((a, b) => a - b), b = C.pasoBase();
+    return L.indexOf(b) >= 0 ? L : L.concat([b]).sort((a, c) => a - c); };
+  // Lo elegido en la pantalla dura la sesión del navegador, como «Ampliar horario»; si ya no está entre las opciones, vale el de por defecto.
+  C.elegido = () => { if (C.pel === undefined) { try { const v = num(W.sessionStorage.getItem(CLAVE_P)); C.pel = v; } catch (e) { C.pel = null; } } return C.pel != null && C.pasos().indexOf(C.pel) >= 0 ? C.pel : null; };
+  C.elegirPaso = (n) => { const v = num(n); C.pel = v; try { if (v == null) W.sessionStorage.removeItem(CLAVE_P); else W.sessionStorage.setItem(CLAVE_P, String(v)); } catch (e) { /* nada */ } C.ON.slice().forEach((f) => { try { f(); } catch (e) { /* nada */ } }); };
+  C.paso = () => { const e = C.elegido(); return e != null ? e : C.pasoBase(); };
+  C.tablero = () => ({ pasoMinutos: C.pasoBase(), pasos: C.pasos(), pasoPropuesta: C.pasoPropuesta() });
+  C.txtTablero = (t) => { t = t || C.tablero(); return 'paso por defecto ' + t.pasoMinutos + ' min · opciones ' + t.pasos.join(', '); };
+  // Errores del borrador del tablero: opciones enteras de 1 a 60 minutos, sin repetir, y el paso por defecto entre ellas.
+  C.validarTablero = (t) => { const L = (t && t.pasos) || [], ok = (v) => num(v) != null && Number.isInteger(+v) && +v >= 1 && +v <= 60;
+    if (!L.length) return 'Escribe al menos una opción.'; if (!L.every(ok)) return 'Cada opción es un número entero de 1 a 60 minutos.';
+    if (L.some((v, i) => L.indexOf(v) !== i)) return 'Hay opciones repetidas.'; if (L.map(Number).indexOf(+t.pasoMinutos) < 0) return 'El paso por defecto tiene que estar entre las opciones.'; return ''; };
+  // Guarda el tablero con el mismo motivo e historial que la duración; con la conexión publica SIRIUS_AGENDA y revierte con { ok: false }.
+  C.guardarTablero = (nuevo, motivo, por) => { const mot = String(motivo || '').trim(), antes = C.tablero(), n = { pasoMinutos: +nuevo.pasoMinutos, pasos: (nuevo.pasos || []).map(Number).sort((a, b) => a - b), pasoPropuesta: antes.pasoPropuesta }, e = C.validarTablero(n);
+    if (e) return Promise.resolve({ ok: false, validacion: true, mensaje: e });
+    if (n.pasoMinutos === antes.pasoMinutos && JSON.stringify(n.pasos) === JSON.stringify(antes.pasos)) return Promise.resolve({ ok: false, validacion: true, mensaje: 'No hay cambios para guardar.' });
+    if (mot.length < 10) return Promise.resolve({ ok: false, validacion: true, mensaje: 'Escribe el motivo (mínimo 10 caracteres).' });
+    const prev = S.tablero, agPrev = W.SIRIUS_AGENDA && W.SIRIUS_AGENDA.tablero ? clon(W.SIRIUS_AGENDA.tablero) : null; S.tablero = n; if (W.SIRIUS_AGENDA) W.SIRIUS_AGENDA.tablero = clon(n);
+    S.hist.unshift({ fecha: ahora(), por: por || '', que: 'Tablero: ' + C.txtTablero(antes) + ' → ' + C.txtTablero(n), motivo: mot, estado: 'Guardado' }); const reg = S.hist[0]; avisar(); C.ON.slice().forEach((f) => { try { f(); } catch (x) { /* nada */ } });
+    const SP = W.SiriusPublicar; if (!SP || !SP.activo || !SP.activo()) return Promise.resolve({ ok: true, local: true });
+    const datos = Object.assign({}, clon(W.SIRIUS_AGENDA || {}), { tablero: clon(n) });
+    return SP.publicar({ clave: 'SIRIUS_AGENDA', version: SP.versionDe ? SP.versionDe('SIRIUS_AGENDA', 0) : 1, datos, motivo: mot, pantalla: 'Agenda › Duración de las visitas', aviso: 'Publicado: Coordinación y la Agenda usan el paso nuevo desde ahora',
+      revertir: () => { S.tablero = prev; if (W.SIRIUS_AGENDA) { if (agPrev) W.SIRIUS_AGENDA.tablero = agPrev; else delete W.SIRIUS_AGENDA.tablero; } const i = S.hist.indexOf(reg); if (i >= 0) S.hist.splice(i, 1); avisar(); },
+      alPublicar: (info) => { reg.estado = 'Publicado en la base · versión ' + info.version; avisar(); } }); };
   C.pasoPropuesta = () => { const n = num(TB().pasoPropuesta); return n != null && n >= 1 ? Math.floor(n) : RESPALDO.tablero.pasoPropuesta; };
   C.horario = () => { const h = HC(); return { desde: aMin(h.desde), hasta: aMin(h.hasta), ampliadoDesde: aMin(h.ampliadoDesde), ampliadoHasta: aMin(h.ampliadoHasta), txt: h.desde + '–' + h.hasta, txtAmpliado: h.ampliadoDesde + '–' + h.ampliadoHasta }; };
   C.on = (f) => { C.ON.push(f); return () => { const i = C.ON.indexOf(f); if (i >= 0) C.ON.splice(i, 1); }; };

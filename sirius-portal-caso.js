@@ -9,7 +9,8 @@
 //   de captura, lecturas a los campos del formulario con su origen y comparación con la solicitud). El Back-office conecta ctx.
 // · window.SiriusPortalCaso: pantallas del celular (también en el simulador de Formularios y, en autoinspección, sin Agenda).
 // · window.SiriusDocsCliente: «Documentos pedidos al cliente» en Evidencias (validación de captura, campos que llenó, aceptar o rechazar).
-// · window.SiriusDuracionVisitas: duración de las visitas por grupo y modalidad, por riesgo y por ramo (Agenda · etapa D: SiriusDuracion), con motivo e historial.
+// · window.SiriusDuracionVisitas: duración de las visitas por grupo y modalidad, por riesgo y por ramo (Agenda · etapa D: SiriusDuracion), con motivo e historial;
+//   etapa CO-3: la línea «Tablero: paso por defecto N min · opciones …» (SIRIUS_AGENDA.tablero con SiriusCinta.guardarTablero, mismo motivo e historial).
 // El cliente nunca ve calificación, motivos, alertas, lecturas ni datos internos (SIRIUS_PORTAL_CLIENTE.sinResultado).
 (function () {
   if (window.SiriusPortalCaso) return;
@@ -578,7 +579,7 @@
   function SiriusDuracionVisitas(props) {
     useTick(60000);
     const SD = W.SiriusDuracion, tk = R().useState(0), B = NS().Button, M = W.SiriusModal; R().useEffect(() => (SD ? SD.on(() => tk[1]((x) => x + 1)) : undefined), []);
-    const s0 = R().useState(null), bor = s0[0], setBor = s0[1], s1 = R().useState(null), ed = s1[0], setEd = s1[1];
+    const s0 = R().useState(null), bor = s0[0], setBor = s0[1], s1 = R().useState(null), ed = s1[0], setEd = s1[1], s2 = R().useState(null), et = s2[0], setEt = s2[1], SC = W.SiriusCinta;
     if (!SD) return h('p', { role: 'status' }, 'Falta sirius-duracion.js');
     const vig = SD.cfg(), C = bor || JSON.parse(JSON.stringify(vig)), MODS = SD.MODS, grupos = Object.keys(C.porModalidad), conR = Object.keys(C.porRiesgo || {}).concat(grupos.filter((g) => g === 'Vehículos')).filter((g, i, a) => a.indexOf(g) === i && grupos.indexOf(g) >= 0);
     const err = SD.validar(C), camb = !!bor && JSON.stringify([C.porModalidad, C.porRiesgo]) !== JSON.stringify([vig.porModalidad, vig.porRiesgo]), okM = bor && String(bor.motivo || '').trim().length >= 10, puede = !!props.puede;
@@ -610,6 +611,12 @@
       h('p', { style: { margin: 0, fontSize: 14, color: 'var(--text-body)', textWrap: 'pretty' } }, 'Minutos que se reservan por visita en Coordinación, la Agenda y el portal, según el grupo y la modalidad. Con «Por cada …», se multiplican por los riesgos que se visitan juntos (2 vehículos × ' + SD.txt((vig.porModalidad['Vehículos'] || {}).Presencial) + ').' + (vig.legado ? ' Hoy se arma desde la duración anterior del portal: se publica al guardar.' : '')),
       tabla, pie,
       h('h3', { style: { margin: '6px 0 0', fontSize: 15, color: 'var(--text-strong)' } }, 'Excepción por ramo'), h('p', { style: { margin: 0, fontSize: 13, color: 'var(--text-muted)' } }, 'Reemplaza la del grupo en las visitas presenciales de ese ramo.'), ramosT,
+      // Etapa CO-3: paso del tablero (SIRIUS_AGENDA.tablero): el de por defecto (la Agenda y Coordinación si no se elige otro) y las opciones del selector «Paso».
+      SC && SC.tablero ? h('h3', { style: { margin: '6px 0 0', fontSize: 15, color: 'var(--text-strong)' } }, 'Tablero') : null,
+      SC && SC.tablero ? h('p', { style: { margin: 0, fontSize: 13, color: 'var(--text-muted)', textWrap: 'pretty' } }, 'Dónde cae la tarjeta al soltarla. En Coordinar visita se elige otro paso con «Paso» (dura la sesión); la hora escrita a mano acepta cualquier minuto.') : null,
+      SC && SC.tablero ? h('div', { 'data-dur-tablero': '1', style: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 10px', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)' } },
+        h('span', { style: { fontSize: 14, color: 'var(--text-body)', flex: '1 1 auto', minWidth: 0 } }, h('b', { style: { color: 'var(--text-strong)' } }, 'Tablero: '), SC.txtTablero()),
+        B ? h(B, { variant: 'ghost', size: 'sm', id: 'dv-tab-cambiar', onClick: () => { const t = SC.tablero(); setEt({ pasos: t.pasos.join(', '), defecto: String(t.pasoMinutos), motivo: '', tried: false }); }, unavailableReason: puede ? undefined : 'Solo el Coordinador o el Administrador cambian el tablero' }, 'Cambiar') : null) : null,
       H.length ? h('div', null, h('h4', { style: { margin: '4px 0', fontSize: 14, color: 'var(--text-strong)' } }, 'Historial'), h('ul', { 'data-dur-historial': '1', style: { margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--text-body)' } }, H.map((x, i) => h('li', { key: i }, fCorta(x.fecha) + ' · ' + x.por + ' · ' + x.que + ' · Motivo: ' + x.motivo + (x.estado && x.estado !== 'Guardado' ? ' · ' + x.estado : ''))))) : null,
       ed && M ? h(M, { open: true, onClose: () => setEd(null), size: 'sm', align: 'left', title: 'Duración de la visita · ' + ed.ramo, description: 'Aplica a las visitas presenciales de este ramo desde ahora; las citas ya agendadas no cambian.',
         footer: h(R().Fragment, null, h(B, { variant: 'ghost', onClick: () => setEd(null) }, 'Cancelar'), h(B, { variant: 'secondary', onClick: () => { if (!okE) return setEd(Object.assign({}, ed, { tried: true })); const n = JSON.parse(JSON.stringify(vig)); delete n.legado; delete n.porRamo[ed.ramo]; SD.guardar(n, ed.motivo.trim(), props.usuario || 'Coordinador'); setEd(null); } }, 'Usar la del grupo'),
@@ -617,7 +624,22 @@
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } }, h('label', { htmlFor: 'dv-min', style: { fontSize: 13, fontWeight: 700 } }, 'Minutos (Presencial)'), h('input', { id: 'dv-min', type: 'text', inputMode: 'numeric', value: ed.valor, onChange: (e) => setEd(Object.assign({}, ed, { valor: e.target.value.replace(/[^\d]/g, '') })), style: { height: 40, padding: '0 8px', borderRadius: 8, border: '1.5px solid ' + (ed.tried && errE ? 'var(--color-danger)' : 'var(--input-outlined-border)'), fontFamily: 'var(--font-brand)', fontSize: 15, width: 120 } }),
           ed.tried && errE ? h('span', { role: 'alert', style: { fontSize: 13, color: 'var(--color-danger)' } }, errE) : null,
           h('label', { htmlFor: 'dv-mot', style: { fontSize: 13, fontWeight: 700 } }, 'Motivo', h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, ' *')), h('textarea', { id: 'dv-mot', rows: 2, value: ed.motivo, onChange: (e) => setEd(Object.assign({}, ed, { motivo: e.target.value })), 'aria-invalid': ed.tried && !okE ? 'true' : 'false', style: { padding: '8px 10px', borderRadius: 8, border: '1.5px solid ' + (ed.tried && !okE ? 'var(--color-danger)' : 'var(--input-outlined-border)'), fontFamily: 'var(--font-brand)', fontSize: 15 } }),
-          ed.tried && !okE ? h('span', { role: 'alert', style: { fontSize: 13, color: 'var(--color-danger)' } }, 'Escribe el motivo (mínimo 10 caracteres): queda en el historial.') : null)) : null);
+          ed.tried && !okE ? h('span', { role: 'alert', style: { fontSize: 13, color: 'var(--color-danger)' } }, 'Escribe el motivo (mínimo 10 caracteres): queda en el historial.') : null)) : null,
+      et && M && SC ? (() => { const L = String(et.pasos).split(/[\s,;]+/).filter(Boolean), nums = L.map((v) => (/^\d+$/.test(v) ? +v : NaN)), t = { pasoMinutos: +et.defecto, pasos: nums }, errT = /^\s*$/.test(et.pasos) ? 'Escribe al menos una opción.' : nums.some(isNaN) ? 'Cada opción es un número entero de 1 a 60 minutos.' : SC.validarTablero(t), okT = String(et.motivo || '').trim().length >= 10, opc = nums.filter((n, i) => !isNaN(n) && nums.indexOf(n) === i).sort((a, b) => a - b);
+        const guardarT = () => { if (errT || !okT) return setEt(Object.assign({}, et, { tried: true })); SC.guardarTablero(t, et.motivo.trim(), props.usuario || 'Coordinador').then((r) => { if (r && r.ok === false && r.validacion) setEt(Object.assign({}, et, { tried: true, errG: r.mensaje })); else setEt(null); }); };
+        return h(M, { open: true, onClose: () => setEt(null), size: 'sm', align: 'left', title: 'Paso del tablero', description: 'Coordinar visita › Inspector y horario y la Agenda: la tarjeta cae en múltiplos del paso. Las citas ya agendadas no cambian.',
+          footer: h(R().Fragment, null, h(B, { variant: 'ghost', onClick: () => setEt(null) }, 'Cancelar'), h(B, { variant: 'primary', id: 'dv-tab-guardar', onClick: guardarT }, 'Guardar')) },
+          h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+            h('label', { htmlFor: 'dv-tab-pasos', style: { fontSize: 13, fontWeight: 700 } }, 'Opciones del selector «Paso» (minutos)'),
+            h('input', { id: 'dv-tab-pasos', type: 'text', value: et.pasos, placeholder: '5, 10, 15, 30', onChange: (e) => setEt(Object.assign({}, et, { pasos: e.target.value.replace(/[^\d,;\s]/g, ''), errG: '' })), 'aria-invalid': et.tried && errT ? 'true' : 'false', style: { height: 40, padding: '0 8px', borderRadius: 8, border: '1.5px solid ' + (et.tried && errT ? 'var(--color-danger)' : 'var(--input-outlined-border)'), fontFamily: 'var(--font-brand)', fontSize: 15 } }),
+            h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'Separadas por coma. Enteros de 1 a 60.'),
+            h('label', { htmlFor: 'dv-tab-defecto', style: { fontSize: 13, fontWeight: 700 } }, 'Paso por defecto'),
+            h('select', { id: 'dv-tab-defecto', value: et.defecto, onChange: (e) => setEt(Object.assign({}, et, { defecto: e.target.value, errG: '' })), style: { height: 40, padding: '0 8px', borderRadius: 8, border: '1.5px solid var(--input-outlined-border)', fontFamily: 'var(--font-brand)', fontSize: 15, width: 160 } },
+              (opc.indexOf(+et.defecto) >= 0 ? opc : opc.concat([+et.defecto])).map((n) => h('option', { key: n, value: String(n) }, n + ' min'))),
+            et.tried && (errT || et.errG) ? h('span', { role: 'alert', 'data-dv-tab-err': '', style: { fontSize: 13, color: 'var(--color-danger)' } }, errT || et.errG) : null,
+            h('label', { htmlFor: 'dv-tab-motivo', style: { fontSize: 13, fontWeight: 700 } }, 'Motivo', h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, ' *')),
+            h('textarea', { id: 'dv-tab-motivo', rows: 2, value: et.motivo, placeholder: 'Por qué cambia el paso', onChange: (e) => setEt(Object.assign({}, et, { motivo: e.target.value })), 'aria-invalid': et.tried && !okT ? 'true' : 'false', style: { padding: '8px 10px', borderRadius: 8, border: '1.5px solid ' + (et.tried && !okT ? 'var(--color-danger)' : 'var(--input-outlined-border)'), fontFamily: 'var(--font-brand)', fontSize: 15 } }),
+            et.tried && !okT ? h('span', { role: 'alert', style: { fontSize: 13, color: 'var(--color-danger)' } }, 'Escribe el motivo (mínimo 10 caracteres): queda en el historial.') : null)); })() : null);
   }
   W.SiriusDuracionVisitas = SiriusDuracionVisitas;
 })();

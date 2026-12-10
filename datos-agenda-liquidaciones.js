@@ -1,4 +1,5 @@
-// SIRIUS · Agenda de inspecciones y liquidación de honorarios (v1.7 · provisional · etapa D · 09/12/2026: SIRIUS_AGENDA.duracion, tablero y horarioCinta)
+// SIRIUS · Agenda de inspecciones y liquidación de honorarios (v1.8 · provisional · etapa CO-3 · 10/12/2026: SIRIUS_AGENDA.mapa y tablero.pasos)
+// v1.7 · etapa D · 09/12/2026: SIRIUS_AGENDA.duracion, tablero y horarioCinta
 // v1.6 · etapa UB-2 · 09/12/2026: SIRIUS_AGENDA.puntoObligatorio
 // v1.5 · etapa 15-1 · 06/11/2026
 // R-5a (21/11/2026): SIRIUS_AGENDA 1.2 sin disponibilidad, red ni bloqueos (DEC-266 y DEC-268: los lee SiriusRedFuente desde la Red de inspectores).
@@ -38,8 +39,13 @@ window.SIRIUS_AGENDA = {
     porRamo: {},
     minima: 15,
   },
-  // Etapa D · tablero de «Inspector y horario» y de la Agenda: pasoMinutos = dónde cae la tarjeta al soltarla (1 = al minuto); pasoPropuesta = cada cuánto se busca el primer horario libre.
-  tablero: { pasoMinutos: 1, pasoPropuesta: 15 },
+  // Etapa D · tablero de «Inspector y horario» y de la Agenda: pasoMinutos = dónde cae la tarjeta al soltarla; pasoPropuesta = cada cuánto se busca el primer horario libre.
+  // Etapa CO-3: pasoMinutos es el paso por defecto (la Agenda lo usa siempre) y pasos son las opciones del selector «Paso» de Coordinar visita › Inspector y horario
+  // (la elección dura la sesión). El campo de hora sigue aceptando cualquier minuto escrito a mano. Se edita en Agenda › «Duración de las visitas».
+  tablero: { pasoMinutos: 5, pasos: [5, 10, 15, 30], pasoPropuesta: 15 },
+  // Etapa CO-3 · mapa del lugar de la inspección (Coordinar visita › Lugar y Nueva solicitud): zoomPunto = acercamiento al centrar en un punto (buscar, elegir una sugerencia,
+  // «Dirección de la solicitud», «Usar el punto del mapa»); zoomCiudad = al cambiar de provincia o ciudad sin punto. Marcar o arrastrar el punto no mueve la vista.
+  mapa: { zoomPunto: 17, zoomCiudad: 12 },
   // Etapa D · horario de las cintas (Coordinación › Inspector y horario y Agenda › Día). Se amplía solo hasta la jornada más temprana y la más tardía de los inspectores
   // que muestra y hasta cualquier visita fuera del rango; «Ampliar horario» lo lleva a ampliadoDesde–ampliadoHasta durante la sesión.
   horarioCinta: { desde: '07:00', hasta: '19:00', ampliadoDesde: '05:00', ampliadoHasta: '23:00' },

@@ -7,15 +7,20 @@
 // Sugerencias (DEC-224 y DEC-225): grupos(inspectores, sucursal, lugar) → { zona: [...], ciudad: [...], fuera: [...] } con SiriusCobertura.cubre(inspector,
 //   { sucursal del caso, ciudad, zonaId }); «Cubren la zona», «Cubren toda la ciudad o la sucursal» (también «Todas») y «Fuera de cobertura».
 // Uso: SiriusLugar.normalizar(l), calcular(l), desdeTexto(direccion, ciudad, referencia), ciudadDe(nombre | cod), texto(l) («Quito · Zona Norte»), estadoTxt(l),
-//   porConfirmar(l), cubre(inspector, sucursal, l), grupos(...), y el componente SiriusLugar.Editor({ lugar, onCambio, error, onBlurDir, ro, buscarAlAbrir }).
+//   porConfirmar(l), cubre(inspector, sucursal, l), grupos(...), zoom() (etapa CO-3: SIRIUS_AGENDA.mapa → { punto, ciudad }), y el componente SiriusLugar.Editor({ lugar, onCambio, error, onBlurDir, ro, buscarAlAbrir }).
+// v1.1 · etapa CO-3 · 10/12/2026: al centrar con un punto el mapa se acerca a SIRIUS_AGENDA.mapa.zoomPunto (nunca aleja); al cambiar de provincia o ciudad sin punto, zoomCiudad.
 (function () {
   'use strict';
   const W = window; if (W.SiriusLugar) return;
   const R = () => W.React, h = (...a) => R().createElement(...a), Z = () => W.SiriusZonas, SM = () => W.SiriusMapa, U = () => W.SiriusUbicacion, C = () => W.SiriusCobertura, NS = () => W.AseguradoraDelSurDesignSystem_4fbf29 || {};
   const puntoObl = () => { const A = W.SIRIUS_AGENDA; return !(A && A.puntoObligatorio === false); }; // UB-2: SIRIUS_AGENDA.puntoObligatorio (si falta, true)
   const r5 = (v) => +(+v).toFixed(5);
+  // Etapa CO-3: acercamiento del mapa del lugar (SIRIUS_AGENDA.mapa). El respaldo solo vale si la base aún no publicó el dato.
+  const ZOOM_RESPALDO = { zoomPunto: 17, zoomCiudad: 12 }, zEnt = (v, d) => (v != null && v !== '' && isFinite(+v) && +v >= 1 && +v <= 20 ? Math.round(+v) : d);
+  const zoomMapa = () => { const m = Object.assign({}, ZOOM_RESPALDO, (W.SIRIUS_AGENDA || {}).mapa || {}); return { punto: zEnt(m.zoomPunto, ZOOM_RESPALDO.zoomPunto), ciudad: zEnt(m.zoomCiudad, ZOOM_RESPALDO.zoomCiudad) }; };
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const L = {};
+  L.zoom = zoomMapa;
   L.ESTADOS = ['Calculada', 'Confirmada', 'Por confirmar', 'Sin zonas'];
   L.ORIGENES = ['GPS', 'Búsqueda', 'Mapa', 'Solicitud']; // G-2d · DEC-222: 'GPS' cuando el cliente usa su ubicación en el portal
   // ---------- ciudades ----------
@@ -121,7 +126,7 @@
     React.useEffect(() => { if (p.buscarAlAbrir && !auto.current && !l.punto && l.direccion && !ro) { auto.current = true; buscar(l.direccion); } }, []);
     // Mapa: se crea una vez y se pinta en cada render.
     React.useEffect(() => { const M = SM(); if (!M || !W.L || !mapEl.current) return; const c0 = l.punto || centroDe(l) || [-0.205, -78.49];
-      const m = M.crear(mapEl.current, { centro: c0, zoom: l.punto ? 13 : 12, notaArriba: true }); mm.current = m; if (!m) return;
+      const m = M.crear(mapEl.current, { centro: c0, zoom: l.punto ? zoomMapa().punto : zoomMapa().ciudad, notaArriba: true }); /* CO-3 */ mm.current = m; if (!m) return;
       m.map.on('click', (e) => { const F = fx.current; if (F.ro) return; const c = cur.current; setSt((x) => Object.assign({}, x, { noUbica: false })); F.cambiar(Object.assign({}, c, { punto: [r5(e.latlng.lat), r5(e.latlng.lng)], zona: null, estadoZona: '', lejos: false, origen: 'Mapa' })); });
       return () => { m.destruir(); mm.current = null; }; }, []);
     React.useEffect(() => { const m = mm.current, M = SM(), LL = W.L; if (!m || !LL) return; m.invalidar(); m.capa.clearLayers();
@@ -129,7 +134,9 @@
       if (cz) { M.dibujarZonas(m.capa, cz, { radios: false, color: (x) => S.color(l.ciudad, x.id) }); cz.zonas.forEach((x) => { if (x.estado === 'Inactiva') return; LL.marker(x.punto, { icon: M.pin(S.color(l.ciudad, x.id), x.nombre, !!(l.zona && l.zona.id === x.id)), interactive: false, keyboard: false, opacity: 0.85 }).addTo(m.capa); }); }
       if (l.punto) { const mk = LL.marker(l.punto, { icon: M.pinCaso(), draggable: !ro, title: 'Lugar de la inspección' + (ro ? '' : ' · arrastra para ajustarlo'), alt: 'Lugar de la inspección', zIndexOffset: 1000 }).addTo(m.capa);
         mk.on('dragend', (e) => { const ll = e.target.getLatLng(), c = cur.current; fx.current.cambiar(Object.assign({}, c, { punto: [r5(ll.lat), r5(ll.lng)], zona: null, estadoZona: '', lejos: false, origen: 'Mapa' })); }); }
-      if (centrar.current) { centrar.current = false; const c = l.punto || centroDe(l); if (c) { const z0 = m.map.getZoom ? m.map.getZoom() : 0; m.map.setView(c, mm.prim ? Math.max(z0 || 0, 13) : (l.punto ? 13 : 12)); mm.prim = true; } } }); // CO-2: centra solo al buscar, usar la solicitud o cambiar de ciudad, y nunca aleja (el mayor entre el zoom actual y 13); marcar o mover el punto no cambia la vista
+      if (centrar.current) { centrar.current = false; const c = l.punto || centroDe(l); const ZM = zoomMapa(); if (c) { const z0 = m.map.getZoom ? m.map.getZoom() : 0; m.map.setView(c, l.punto ? Math.max(z0 || 0, ZM.punto) : ZM.ciudad); }
+        else if (l.ciudad || l.provincia) { /* CO-3: cantón sin centro conocido: se busca por su nombre y, si no, el centro de otro cantón de su provincia (como en Coordinar visita) */ const ir = (cc) => { if (mm.current !== m) return; if (cc) m.map.setView(cc, ZM.ciudad); else m.map.setZoom(ZM.ciudad); };
+          const otra = () => ir(L.ciudadesDe(l.provincia).map((y) => S && S.centro(y.cod)).find(Boolean)); if (U() && l.ciudad) U().buscar(L.ciudadNombre(l.ciudad), l.ciudad).then((r) => { const d = (r || []).find((y) => y.punto); if (d) ir(d.punto); else otra(); }, otra); else otra(); } } }); // CO-2: centra solo al buscar, usar la solicitud o cambiar de ciudad; marcar o mover el punto no cambia la vista. CO-3: con punto, el mayor entre el zoom actual y SIRIUS_AGENDA.mapa.zoomPunto; sin punto (otra provincia o ciudad), zoomCiudad
     // ---------- vista ----------
     const provs = L.provincias(), ciudades = L.ciudadesDe(l.provincia), act = zonasActivas(l.ciudad), r = L.detalle(l);
     const sel = (lab, idS, val, opts, on) => h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } }, h('label', { className: 'slug-lb', htmlFor: idS }, lab, OPC ? null : ' ', OPC ? null : h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, '*')),

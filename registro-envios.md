@@ -4,6 +4,177 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO V-5c · Sala virtual: distribución nueva, cronómetro, tipo de vehículo, giro del celular y revisión de cada captura
+
+Publiqué la versión 604 de SIRIUS. Los archivos subieron en la 603 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: David aprobó la maqueta V-5 · 1c, que reemplaza a la V-5 · 1. En ella la imagen ocupa al menos el 70 % de la pantalla y las acciones van junto a los pasos. La asesoría ya aplicó los SQL 173 y 174 en la base y subió el celular del cliente V28.0. En la prueba del 09/12, «Pedir de nuevo» capturaba al instante (repetir → capturar()): eso ya no ocurre. `sirius-conexion.js` no se tocó (70 bytes).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v1.3):
+  - **Cabecera de una línea:** «‹ Volver», título, caso, cronómetro y estado del cliente.
+  - **Video 16:9** con al menos el 70 % del ancho y del alto de la pantalla; su alto sale del ancho. Encima van el paso (número, grupo, orientación, nombre e indicación), «Tú», cámara, giro y guía, y los controles. Con el celular vertical, el video se centra en el mismo espacio.
+  - **Franja bajo el video:**
+    - a la izquierda, la última captura: miniatura, paso y hora, nitidez, ubicación y proporción, con «Ver» y «Repetir»;
+    - a la derecha, junto al panel: «Omitir con motivo», «Pedir de nuevo» y «Capturar foto», este último en el extremo;
+    - debajo de las acciones, una línea con el motivo cuando «Capturar foto» está deshabilitado.
+  - **Carrete «Capturas (N)»:** 58 px de alto, con los huecos de los pasos pendientes; cada foto abre el visor.
+  - **Panel angosto (326 px):**
+    - Vehículo, con el tipo y «De la solicitud»;
+    - pestañas Pasos, Datos (IA), Bitácora y Notas; Datos (IA) queda vacía hasta el V-5d;
+    - «Obligatorios» y «Cerrar la inspección…» abajo;
+    - en pantallas más chicas se pliega en un riel antes que achicar el video.
+  - **Cronómetro:** cuenta desde que el cliente entró o, si no entró, desde que se abrió la sala. Lo compara con `SiriusDuracion.de` (Virtual guiada × vehículos) y colorea según config.semaforo.
+  - **Tipo de vehículo:**
+    - el select muestra SIRIUS_SILUETAS.carrocerias vigentes del grupo;
+    - al cambiarlo llama a virtual_tipo y envía { t: 'pasos' } al celular;
+    - los pasos se usan tal como llegan, y las fotos de pasos que dejan de aplicar quedan en «Fuera del recorrido».
+  - **Giro del celular:**
+    - lee el mensaje orientacion del celular;
+    - con config.orientacion.exigir, «Capturar foto» espera al giro y aparece «Pedir que gire» (evento 'girar');
+    - el error con motivo 'orientacion' es un aviso amarillo;
+    - envía { t: 'estado' } al entrar o reconectar.
+  - **«Pedir de nuevo»:**
+    - si el paso no tiene foto, vuelve a enviar la indicación (evento 'pidio');
+    - si ya tiene foto, pide el motivo (config.revision.motivosRepetir), registra el evento 'repetir' «<paso> · <motivo>» y envía { t: 'repetir' };
+    - la foto queda «Por repetir» y nunca se captura sola.
+  - **Visor propio:**
+    - zoom (−/+ y «Ajustar») y flechas;
+    - hora, ubicación, orientación y proporción;
+    - nitidez: varianza del laplaciano a 320 px;
+    - lectura de la IA y «Repetir».
+  - **Teclas:** Espacio, R, O, V, ← y →. No actúan mientras se escribe en un campo ni con un diálogo abierto.
+  - **Mensajes:** SiriusSalaVirtualMensajes y la cabecera del archivo con repetir, pasos, estado, firma, firmaCancelar, orientacion y firmada.
+- **`datos-cx-virtual.js`** (v1.6):
+  - config: semaforo { 40, 70 }, orientacion { exigir: true }, revision { nitidezMinima: 120, motivosRepetir } y firma;
+  - `SIRIUS_VIRTUAL.tipo` (virtual_tipo simulado: la Camioneta suma «Balde»);
+  - las escenas del caso 60001.
+- **`SIRIUS Back-office.dc.html`:** las escenas salavirtual5* (sala V-60001-1) y un margen de 12 px alrededor de la Sala virtual.
+- **`datos-escenas.js`:** las cinco escenas.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | salavirtual5 a 1600 × 900 | Medir el video | ✅ 1122 × 631 (16:9), 70,1 % del ancho y del alto; cronómetro verde, «11:28 de 30 min estimados · 38 %» |
+| 2 | salavirtual5giro | Abrir | ✅ «Celular vertical · este paso es horizontal»; «Capturar foto» deshabilitado con «Pide al cliente que gire el celular»; aparece «Pedir que gire», que registra «Pidió girar el celular» y reenvía el paso |
+| 3 | salavirtual5giro | Llega orientacion con ok: true | ✅ «Celular horizontal ✓» y «Capturar foto» habilitado. También con ?fok=1. El error con motivo 'orientacion' sale en amarillo |
+| 4 | salavirtual5 | «Pedir de nuevo» en «Posterior», sin foto | ✅ Envía { t: 'paso' } y { t: 'guia' }; las capturas siguen en 2 |
+| 5 | salavirtual5visor | «Repetir» y elegir «Movida» | ✅ Envía { t: 'repetir', riesgo, paso, motivo: 'Movida' }; bitácora «Pidió repetir la foto · Lateral izquierdo · Movida»; «Por repetir» y el paso seleccionado; no captura. Con «Capturar foto», la nueva reemplaza a la anterior (2 capturas vigentes) |
+| — | salavirtual5visor | Visor | ✅ «−0.17612, −78.48291 · ± 9 m», Horizontal, 16:9 · 1920 × 1080 px y «Puede estar movida» (nitidez 8 frente a 546 de la nítida). Frontal: «Sin ubicación: el cliente no dio permiso de ubicación». Zoom 156 % → «Ajustar» 100 % |
+| 6 | salavirtual5tipo | Elegir Camioneta | ✅ Antes: «Elige el tipo de vehículo» y sin captura. Después: virtual_tipo { p_riesgo: 60001-V1, p_tipo: camioneta }, aparece «Balde» (23 pasos) y se envía { t: 'pasos' } |
+| — | salavirtual5 | Camioneta → foto de «Balde» → Sedán | ✅ La foto queda en «Fuera del recorrido» y sigue en el carrete |
+| 7 | salavirtual5semaforo | Abrir | ✅ Amarillo «18:02 · 60 %»; con ?fsem=rojo, rojo «24:03 · 80 %» |
+| 8 | salavirtual5 | La franja bajo el video | ✅ Última captura en 128–626 px; «Omitir con motivo» 642–834, «Pedir de nuevo» 842–1012 y «Capturar foto» 1020–1250, junto al panel (1262) |
+| 9 | salavirtual5 | Espacio y → | ✅ Espacio captura «Posterior» y pasa a «Lateral derecho»; → va a «Parabrisas» y ← vuelve. En «Notas», Espacio, → y R solo escriben. V abre el visor y Esc lo cierra. Con el cierre abierto no se captura |
+| 10 | Registro | La entrada | ✅ Esta entrada |
+
+Además, a 1440 × 900 el panel se pliega en un riel («Pasos · 2 de 22») y el video queda en 1141 × 642. A 1920 × 1080, el video mide 1442 × 811 con el panel fijo. Siguen funcionando el tope (aviso rojo y «Reagendar lo que falta»), el cierre, «Entrar a la llamada» (sin el cliente: «El cliente no está en la llamada») y «Omitir con motivo».
+
+**Regresión contra la versión 602** (15 escenas, sin errores nuevos de consola; salavirtualerror tiene el mismo error de Daily en las dos):
+
+- **Iguales:** salavirtualconectando, coordvirtualabierta, agendavirtual, iniciovirtual y durvisitas.
+- **Distribución nueva:** salavirtual, salavirtualespera, salavirtualfuera, salavirtualcierre, salavirtualvarios, salavirtualobservador, salavirtualerror, salavirtualutc, salavirtualavisovideo y salavirtualtope. Cambian:
+  - la cabecera de una línea con el cronómetro;
+  - «Cámara trasera» en lugar de «Cámara del cliente · trasera» y sin el chip de ubicación de ejemplo;
+  - «Cerrar la inspección…» va en el panel;
+  - la última captura y las teclas en los botones;
+  - a 1440 px, el panel plegado.
+
+### Diferencias y pendientes
+
+- **Visor:** es el de la sala, no el de Evidencias, para tener «Repetir», la ubicación, la proporción y la nitidez en el mismo lugar.
+- **Paso con foto:** «Capturar foto» queda deshabilitado con «El paso ya tiene foto: «Pedir de nuevo» para repetirla». Así no se toma una segunda foto sin motivo.
+- **Nitidez:** se calcula en el navegador con la foto firmada; si la URL no permite leerla (CORS), no se muestra el aviso. El umbral 120 de la escena es provisional; conviene ajustarlo con fotos reales.
+- **«Copiar enlace del cliente»:** solo aparece mientras el cliente no está en la llamada. El chip de red solo aparece si la conexión no es buena.
+- **Escenas anteriores:** como no traen tipoId, el select muestra «Elige el tipo de vehículo» sin bloquear la captura, porque tipoPendiente es false.
+- **firma y firmada:** solo están en el contrato de mensajes; al llegar firmada se recarga la sala. La pantalla de la firma no estaba pedida.
+- **Página:** a 1600 × 900 la sala cabe en la pantalla (termina en 877 px). El pie del Back-office queda debajo.
+
+### Escenas
+
+- `salavirtual5` (nueva)
+- `salavirtual5giro` (nueva; `?fok=1`)
+- `salavirtual5visor` (nueva)
+- `salavirtual5tipo` (nueva)
+- `salavirtual5semaforo` (nueva; `?fsem=rojo`)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 00:54 · fin 10/12 01:22 · 28 min
+
+## 18/10/2026 · 20:50 — ENVÍO CO-3 · Coordinación: el mapa se acerca a la dirección elegida y el paso de la cinta se elige en pantalla
+
+Publiqué la versión 602 de SIRIUS. Los archivos subieron en la 601 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: pruebas del 09/12 en Coordinar visita. En la fase «Lugar», al buscar una dirección el mapa se quedaba en zoom 13. En «Inspector y horario», la tarjeta caía al minuto y David quería elegir el paso en la misma pantalla. `sirius-conexion.js` no se tocó (70 bytes). No hizo falta SQL: SIRIUS_AGENDA se publica como hoy. (Hubo otro «ENVÍO CO-3», el de casos con varios vehículos; este es el de Coordinación del 10/12.)
+
+### Mapa de impacto
+
+- **`datos-agenda-liquidaciones.js`** (v1.8):
+  - `SIRIUS_AGENDA.mapa` = { zoomPunto: 17, zoomCiudad: 12 }.
+  - `SIRIUS_AGENDA.tablero` = { pasoMinutos: 5, pasos: [5, 10, 15, 30], pasoPropuesta: 15 }.
+- **`sirius-lugar.js`** (v1.1):
+  - `SiriusLugar.zoom()` lee SIRIUS_AGENDA.mapa.
+  - El editor de Nueva solicitud se acerca a zoomPunto al centrar con un punto, sin alejar nunca. Al cambiar de provincia o cantón sin punto, centra con zoomCiudad.
+  - Un cantón sin centro conocido se busca por su nombre o toma el centro de otro cantón de la provincia, como en Coordinar visita.
+- **`sirius-coordinar.js`:**
+  - **Lugar:** el mapa se acerca a zoomPunto al elegir una sugerencia, con «Buscar», con «Dirección de la solicitud» y con «Usar el punto del mapa». Al cambiar de ciudad sin punto usa zoomCiudad. Marcar o arrastrar el punto no mueve la vista (CO-2).
+  - **Inspector y horario:**
+    - Selector «Paso: N min» (`#scv-paso`) junto a «Ampliar horario», con las opciones de tablero.pasos.
+    - La tarjeta cae en múltiplos del paso.
+    - Marcas finas cada paso bajo las horas.
+    - El campo de hora sigue aceptando cualquier minuto.
+- **`sirius-duracion.js`** (v1.1):
+  - `SiriusCinta.paso()` devuelve lo elegido en pantalla y, si no se eligió, tablero.pasoMinutos. La elección dura la sesión, como «Ampliar horario».
+  - Nuevas: `pasoBase()`, `pasos()`, `elegirPaso(n)`, `tablero()`, `txtTablero()`, `validarTablero()` y `guardarTablero()`. Comparten motivo, historial y publicación con la duración.
+- **`Agenda.dc.html`:** usa `pasoBase()` (tablero.pasoMinutos = 5), sin selector.
+- **`sirius-portal-caso.js`:** Agenda › «Duración de las visitas» › sección «Tablero» con la línea «Tablero: paso por defecto 5 min · opciones 5, 10, 15, 30». «Cambiar» abre el modal «Paso del tablero»: opciones, paso por defecto y motivo.
+- **`Coordinacion.dc.html`**, **`datos-cx-fases.js`**, **`datos-escenas.js`** y **`SIRIUS Back-office.dc.html`:** las escenas lugarzoom y coordpaso.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | lugarzoom | Buscar «Av. Mariscal Sucre S12-45 y Ajaví» y elegir la sugerencia | ✅ Zoom 12 → zoom 17, centrado en el punto (-0.2620, -78.5340). Con otra sugerencia (Shyris), zoom 17 sobre el punto nuevo |
+| 2 | lugarzoom | Arrastrar el punto y marcar otro con clic | ✅ El punto se mueve; zoom y centro no cambian |
+| 3 | lugarzoom | Cambiar de ciudad (Rumiñahui) o de provincia (Guayas) | ✅ Zoom 12 sobre la ciudad |
+| — | lugarzoom | «Usar el punto del mapa» desde zoom 12, «Buscar» desde zoom 18 | ✅ Zoom 17; desde 18 se queda en 18 (nunca aleja) |
+| — | nuevasinzonas | Nueva solicitud: sugerencia y cambio de cantón | ✅ Abre en 17 (antes 13); la sugerencia lleva a 17; el clic no mueve la vista; otro cantón, 12 |
+| 4 | coordpaso | Abrir | ✅ «Paso: 5 min»; opciones 5, 10, 15 y 30 min; marcas finas cada 5 min |
+| 5 | coordpaso | Elegir 15 min y soltar la tarjeta de Diana Cárdenas a las 10:07 | ✅ El fantasma muestra 10:00–11:30 y la tarjeta cae a las 10:00 (con 5 min, a las 10:05). ?fpaso=15 lo deja así al abrir |
+| 6 | coordpaso | Escribir 10:07 en «Hora de inicio» | ✅ Se acepta 10:07–11:37 |
+| — | durvisitas | «Tablero» › «Cambiar»: opciones 5, 10, 15, 20, 30, por defecto 10, con motivo | ✅ La línea cambia y queda en el historial. Con 90 avisa «Cada opción es un número entero de 1 a 60 minutos.» |
+| — | Agenda | En la misma sesión, con 15 elegido en Coordinación | ✅ La Agenda sigue con 5 (pasoBase) |
+| 7 | Registro | Revisar la entrada | ✅ Esta entrada |
+
+**Regresión contra la versión 600:** 15 escenas, sin errores de consola.
+
+- **Iguales:** coordfases, coordsinpunto, agendaampliada, nuevasinzonas, nuevageo, lugarmapa y cxlugar.
+- **Diferencias esperadas:**
+  - **Selector «Paso: 5 min»:** coord2veh, coordampliado, coordpuntomarcado, coordfechahora, coordvirtual y lugarbuscar.
+  - **durvisitas:** la sección «Tablero».
+  - **coordlugarotraciudad:** «Zoom 17» en lugar de «Zoom 13».
+
+### Diferencias y pendientes
+
+- **Mapa al abrir con un punto ya marcado:** también se abre en zoomPunto (antes 13), en Coordinar visita y en Nueva solicitud.
+- **Escena coordpaso:** abre sin paso elegido («Paso: 5 min»). Con ?fpaso=15 elige 15 y suelta la tarjeta a las 10:07, porque la prueba 4 pide el 5 por defecto y la escena pide el 15 elegido.
+- **Marcas finas:** van en la regla de las horas, no en cada fila, y se ocultan si quedan a menos de 4 px.
+- **Selector «Paso»:** no aparece cuando el inspector cambia la visita (hora fija).
+- **Cantón sin centro conocido:** en Nueva solicitud ahora se centra igual que en Coordinar visita. Antes el mapa se quedaba donde estaba.
+- **Sin mapa base:** en esta vista de prueba el mapa base no carga; el zoom se verifica con el indicador «Zoom N» y el centro.
+
+### Escenas
+
+- `lugarzoom` (nueva)
+- `coordpaso` (nueva; `?fpaso=15`)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 00:13 · fin 10/12 00:33 · 20 min
+
 ## 18/10/2026 · 20:50 — ENVÍO C · Contratos: eliminar los que sobran y exigirlos a los proveedores activos
 
 Publiqué la versión 600 de SIRIUS. Los archivos subieron en la 599 y esta versión cierra el registro con el tiempo de la etapa.
