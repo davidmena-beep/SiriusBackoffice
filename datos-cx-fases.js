@@ -34,6 +34,8 @@
     J('Luis Andrade', [1, 2, 3, 4, 5, 6], '09:00', '18:00', 5), J('Marco Tapia', [1, 2, 3, 4, 5], '08:00', '17:00', 6), J('Paola Vinueza', [1, 2, 3, 4, 5], '08:30', '17:30', 5)];
   const MODSIM = { conexion: true, vigentes: { 'Vehículos livianos': { modalidades: { P: true, V: true, A: true, D: false }, criteriosA: { activo: true, sumaMax: 30000, anioMin: 2015, carrocerias: [], sucursales: [] } } } };
   const VEH = [['PRB1212', 'Kia, Rio, 2022', 15000, 2022, 'sedan'], ['PR121A', 'Suzuki, GN125, 2023', 2400, 2023, 'moto'], ['PRB1213', 'Toyota, Hilux, 2021', 33200, 2021, 'camioneta']];
+  const GYE = 'Av. 9 de Octubre 1215 y García Avilés, Guayaquil', PTO_GYE = [-2.19446, -79.88457]; // UB-2
+  const LUG_GYE = (punto) => ({ provincia: '09', ciudad: '0901', direccion: GYE, referencia: 'Edificio Unicentro, local 12', punto: punto ? punto.slice() : null, zona: null, estadoZona: '', lejos: false, origen: punto ? 'Mapa' : 'Coordinador' });
   const LUG_V1 = { provincia: '17', ciudad: Q, direccion: 'Av. Amazonas N36-152 y Naciones Unidas, Quito', referencia: 'Edificio Torre Azul, piso 3', punto: [-0.1765, -78.4845], zona: { id: 'z1701-1', nombre: 'Norte' }, estadoZona: 'Calculada', lejos: false, origen: 'Búsqueda' };
   const SUR = 'Av. Mariscal Sucre S12-45 y Ajaví', DIR2 = 'Av. de los Shyris y Naciones Unidas, La Carolina'; // P-6g-2e: la segunda dirección de 50012 (PRB1213)
   const ENL = { ag1: 'https://clientes.asur.ec/agendar?token=AG-4TQ8WN', ai1: 'https://clientes.asur.ec/autoinspeccion?token=AI-9D2LHB', ai2: 'https://clientes.asur.ec/autoinspeccion?token=AI-R7C5XP', ai3: 'https://clientes.asur.ec/autoinspeccion?token=AI-K7M2QX' }; // CO-1: enlaces de la escena coenlaces
@@ -67,6 +69,11 @@
       if (r === '1') return { fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], fecha: 1, hIni: '14:00', hFin: '15:00', inspector: 'Diana Cárdenas', enviar: 'principal' };
       return { fase: 'contacto', riesgos: ['PR121A', 'PRB1213'] }; }, { v1: 'PRB1212' }],
     coordofertamarcar: [true, () => { const m = qp('fmarcar'); return { fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], panelOferta: true, diaVista: 3, ofertaIns: m === 'ninguno' ? [] : m === 'todos' ? INSPECTORES.map((i) => i.nombre) : null }; }],
+    // UB-2: una visita presencial no se agenda sin punto en el mapa. 50012 de la sucursal Guayaquil (PRB1212): coordsinpunto (fase Lugar con la dirección escrita y el mapa
+    // centrado en la ciudad, sin punto), coordpuntomarcado (el mismo caso con el punto marcado, en Horario con Paola Vinueza) y coordvisitasinpunto (V1 agendada sin punto: su tarjeta).
+    coordsinpunto: [false, () => ({ fase: 'lugar', riesgos: ['PRB1212'], lugar: LUG_GYE(null) }), { gye: true }],
+    coordpuntomarcado: [false, () => ({ fase: 'horario', riesgos: ['PRB1212'], lugar: LUG_GYE(PTO_GYE), fecha: 3, hIni: '10:00', hFin: '10:45', inspector: 'Paola Vinueza' }), { gye: true }],
+    coordvisitasinpunto: [true, () => ({ cerrado: true }), { v1: 'PRB1212', gye: true, sinPunto: true }],
     coordlugarotraciudad: [false, () => (qp('fantes') === '1' ? { fase: 'lugar', riesgos: ['PRB1212', 'PR121A'] } : { fase: 'lugar', riesgos: ['PRB1212', 'PR121A'], texto: 'Malecón 2000' })],
     // G-2c6 · DEC-237: Coordinar visita dentro del marco del sistema (barra superior, migas y menú contraído) y confirmación al salir
     // G-2c8 · DEC-238: cxestadoparcial — 50012 con V1 (PRB1212) y V2 (PR121A) agendadas y PRB1213 por coordinar; la base entrega casos[].estado «En coordinación» y subestado «2 de 3 agendados», y en cada riesgo estado y visita { n, estado, inicio, inspector } o null.
@@ -133,6 +140,7 @@
         .concat(e[2] && e[2].vAgr ? [vis(1, 'Diana Cárdenas', dia(3), '10:00', '10:45', { riesgos: ['50012-V1', '50012-V2'], direccion: LUG_V1.direccion, lugar: JSON.parse(JSON.stringify(LUG_V1)) })] : []) /* P-6g-2e: la V1 con los dos vehículos de la primera dirección */
         .concat(e[2] && e[2].v2 ? [{ n: 2, modalidad: 'Presencial', estado: 'Buscando inspector', origen: 'Coordinador', inspector: '', enlace: null, enlaces: [], riesgos: ['50012-V1', '50012-V2'], direccion: LUG_V1.direccion, lugar: JSON.parse(JSON.stringify(LUG_V1)),
           oferta: { inspectores: ['Cristian Vaca', 'Diana Cárdenas', 'Luis Andrade'], desde: dia(1), hasta: dia(3), minutos: 45, vigenciaHoras: 2, nota: '', vence: HOY + 'T15:40' } }] : []) };
+    if (e[2] && e[2].gye) { c.sucursal = 'Guayaquil'; c.dir = GYE; c.riesgos.forEach((r) => { r.dir = GYE; }); (c.visitasBase || []).forEach((v) => { if (e[2].sinPunto) Object.assign(v, { direccion: GYE, lugar: LUG_GYE(null), inspector: 'Paola Vinueza' }); }); } /* UB-2 */
     if (e[2] && e[2].dirs) c.riesgos.forEach((r, i) => { r.dir = i < 2 ? SUR : DIR2; }); /* P-6g-2e: 3 vehículos en 2 direcciones */
     if (e[2] && e[2].enl) c.visitasBase.push({ n: 2, modalidad: 'Autoinspección', estado: 'Por agendar', inicio: null, fin: null, agendadoEn: '2026-10-15T17:00', origen: 'Coordinador', inspector: '', riesgos: ['50012-V2'], enlace: { tipo: 'Autoinspección', estado: 'Vigente', vence: '2026-10-18T10:05', url: ENL.ai3 },
       enlaces: [{ tipo: 'Autoinspección', estado: 'Invalidado', enviadoEn: '2026-10-15T17:00', canal: 'WhatsApp', vence: '2026-10-17T17:00' }, { tipo: 'Autoinspección', estado: 'Vigente', enviadoEn: '2026-10-16T10:05', canal: 'WhatsApp', vence: '2026-10-18T10:05' }, { tipo: 'Autoinspección', estado: 'Vigente', enviadoEn: '2026-10-16T10:05', canal: 'SMS', vence: '2026-10-18T10:05' }, { tipo: 'Autoinspección', estado: 'Vigente', enviadoEn: '2026-10-16T12:30', canal: 'WhatsApp', vence: '2026-10-18T10:05', reenvio: true }] }); /* CO-1 */

@@ -4,6 +4,65 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO UB-2 · Coordinación · Una visita presencial no se agenda sin punto en el mapa
+
+Publiqué la versión 592 de SIRIUS. Los archivos subieron en la 591 y esta versión cierra el registro con el tiempo de la etapa.
+
+Incidente del 09/12: varias visitas de Guayaquil y Cuenca se agendaron con `lugar.punto = null` porque el mapa estaba centrado en la ciudad. Desde ahora el centro del mapa no cuenta como punto.
+
+### Mapa de impacto
+
+- **`datos-agenda-liquidaciones.js`** (v1.6): `SIRIUS_AGENDA.puntoObligatorio: true`. Si falta, vale true; con false, se agenda como antes, solo con la dirección escrita.
+- **`sirius-coordinar.js`** (Coordinar visita por fases):
+  - **`faltaHorario()`:** después de la dirección pide «Falta marcar el punto en el mapa (fase Lugar): toca el lugar exacto o elige una sugerencia de la búsqueda.». Con eso, «Agendar visita» y «Agendar y siguiente» quedan deshabilitados. Vale para nueva y reagendar; no para «Cambiar inspector».
+  - **`resumenFase('lugar')`:** la fase Lugar solo queda completa con `LG.punto`. Una zona sin punto ya no basta.
+  - **`lugarTxt()`:** sin punto dice «Sin punto en el mapa».
+  - **El mapa de la fase Lugar:** muestra el aviso «Sin punto: toca el mapa en el lugar exacto de la inspección», con el estilo de «No se pudo ubicar la dirección». Se quita al marcar el punto.
+- **`Coordinacion.dc.html`:**
+  - **Formulario clásico** (`errors()`): con `usaLugar(p)` y sin punto, `e.dir` = «Marca el punto en el mapa: toca el lugar exacto o elige una sugerencia de la búsqueda.». Hoy ese formulario se usa al dividir una visita.
+  - **Tarjeta:** una visita presencial Agendada, En camino o En curso sin punto lleva `sinPunto`.
+  - **Escenas:** el preset de fases acepta `E.lugar`.
+- **`sirius-coordcartas.js`:** la tarjeta muestra la etiqueta «Sin punto en el mapa» (tono warning, como los estados) y el texto «La app del inspector navega por la dirección escrita. Usa «Reagendar» para marcar el punto.».
+- **`sirius-lugar.js`** (`SiriusLugar.Editor`): el mismo aviso sobre el mapa mientras no haya punto. Desaparece al marcar el punto o al buscar o elegir una sugerencia con punto. No sale en Nueva solicitud ni en solo lectura.
+- **`datos-cx-fases.js`, `datos-escenas.js` y `SIRIUS Back-office.dc.html`:** las 3 escenas. Usan el caso 50012 en la sucursal Guayaquil, con «Av. 9 de Octubre 1215 y García Avilés».
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | coordsinpunto › fase Lugar | ✅ Aviso «Sin punto: toca el mapa en el lugar exacto de la inspección» sobre el mapa centrado en Guayaquil; la fase Lugar dice «Sin punto en el mapa», sin ✓ |
+| 2 | coordsinpunto › Horario con Paola Vinueza y hora | ✅ «Agendar visita» y «Agendar y siguiente» deshabilitados con «Falta: Falta marcar el punto en el mapa (fase Lugar): toca el lugar exacto o elige una sugerencia de la búsqueda.» |
+| 3 | Volver a Lugar y tocar el mapa | ✅ Punto [-2.20082, -79.88537], el aviso se quita y la fase queda «✓ Lugar · Guayaquil · zona Centro». En Horario: «Listo para agendar.» con los botones activos |
+| 4 | coordpuntomarcado › «Agendar visita» | ✅ Agenda normal: V1 Presencial Agendada en la tarjeta |
+| 5 | Formulario clásico, presencial sin punto | ✅ Aviso sobre el mapa del editor y «Marca el punto en el mapa: toca el lugar exacto o elige una sugerencia de la búsqueda.»; al pulsar «Agendar visita» el panel sigue abierto. Con el punto, `errors()` no marca la dirección |
+| 6 | coordvisitasinpunto | ✅ V1 Agendada con la etiqueta «Sin punto en el mapa» y «La app del inspector navega por la dirección escrita. Usa «Reagendar» para marcar el punto.» |
+| 7 | `puntoObligatorio: false` | ✅ Sin aviso; Lugar vuelve a «Zona por confirmar»; en Horario, «Listo para agendar.» sin punto (como antes) |
+| 8 | Registro | ✅ Esta entrada |
+
+**Regresión contra la versión 590:**
+
+- **Iguales:** coordfases, coordlugarotraciudad, cxlugar, lugarbuscar, coordcartascx, coordcartas, coordagendada, coordfechahora, coord, cxvisitaenlace, nuevageo y coordvirtualabierta.
+- **Con diferencias esperadas:**
+  - lugarmapa: «Sin punto en el mapa» y el aviso sobre el mapa;
+  - coordvis: una visita agendada de ejemplo sin punto ahora lleva la etiqueta y el texto.
+
+### Diferencias y pendientes
+
+- **Dónde sale el aviso:** el aviso del mapa también está en el mapa propio de la fase Lugar (`sirius-coordinar.js`), no solo en `SiriusLugar.Editor`, porque Coordinar visita por fases usa su propio mapa. El aviso va abajo del control de zoom para no taparlo.
+- **Datos de ejemplo:** las visitas presenciales activas sin punto (como la de `coordvis`) ahora muestran la etiqueta «Sin punto en el mapa».
+- **Oferta a inspectores:** «Enviar oferta a inspectores» no exige el punto: no estaba pedido. Queda pendiente decidir si una oferta presencial debe pedirlo también.
+- **Cuenca:** no hay escena de Cuenca; la de Guayaquil cubre el caso.
+
+### Escenas
+
+- `coordsinpunto` (nueva)
+- `coordpuntomarcado` (nueva)
+- `coordvisitasinpunto` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 16:55 · fin 09/12 17:09 · 14 min
+
 ## 18/10/2026 · 20:50 — ENVÍO V-3f · Fase V · La Sala virtual muestra el aviso y el tope mensual de minutos de video
 
 Publiqué la versión 590 de SIRIUS. Los archivos subieron en la 589 y esta versión cierra el registro con el tiempo de la etapa.

@@ -12,6 +12,7 @@
   'use strict';
   const W = window; if (W.SiriusLugar) return;
   const R = () => W.React, h = (...a) => R().createElement(...a), Z = () => W.SiriusZonas, SM = () => W.SiriusMapa, U = () => W.SiriusUbicacion, C = () => W.SiriusCobertura, NS = () => W.AseguradoraDelSurDesignSystem_4fbf29 || {};
+  const puntoObl = () => { const A = W.SIRIUS_AGENDA; return !(A && A.puntoObligatorio === false); }; // UB-2: SIRIUS_AGENDA.puntoObligatorio (si falta, true)
   const r5 = (v) => +(+v).toFixed(5);
   const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const L = {};
@@ -182,7 +183,9 @@
           : sel(ETQ, id + '-ciudad', l.ciudad, (ciudades.length ? ciudades : [{ cod: '', nombre: 'Elige la provincia' }]).map((x) => ({ v: x.cod, l: x.nombre })), cambiarCiudad),
         dirCampo, refCampo,
         h('div', { style: { gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: 6 } },
-          h('div', { ref: mapEl, role: 'application', 'aria-label': (l.ciudad ? 'Mapa de ' + L.ciudadNombre(l.ciudad) : 'Mapa') + (ro ? '' : ': haz clic para marcar el lugar o arrastra el punto'), 'data-lugar-mapa': '', style: { height: p.altoMapa || 260, borderRadius: 'var(--radius-sm,8px)', overflow: 'hidden', border: '1px solid var(--border-subtle)' } }),
+          h('div', { style: { position: 'relative' } }, h('div', { ref: mapEl, role: 'application', 'aria-label': (l.ciudad ? 'Mapa de ' + L.ciudadNombre(l.ciudad) : 'Mapa') + (ro ? '' : ': haz clic para marcar el lugar o arrastra el punto'), 'data-lugar-mapa': '', style: { height: p.altoMapa || 260, borderRadius: 'var(--radius-sm,8px)', overflow: 'hidden', border: '1px solid var(--border-subtle)' } }),
+            // UB-2: sin punto, el mapa centrado en la ciudad no debe parecer un punto marcado (con SIRIUS_AGENDA.puntoObligatorio; en Coordinación, no en Nueva solicitud —sinZonas u opcional—, donde el punto no se exige).
+            !ro && !OPC && !SZ && puntoObl() && !(Array.isArray(l.punto) && l.punto.length === 2) ? h('div', { role: 'status', 'data-lugar-sinpunto': '', style: { position: 'absolute', left: 52, top: 10, right: 10, zIndex: 900, background: '#FFF2D6', color: '#7A4F0E', borderRadius: 8, padding: '8px 12px', fontSize: 13, fontWeight: 600, boxShadow: '0 2px 8px rgba(1,30,65,.18)', pointerEvents: 'none' } }, 'Sin punto: toca el mapa en el lugar exacto de la inspección') : null),
           h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, ro ? '' : l.punto ? 'Arrastra el punto si la ubicación no es exacta.' : 'Haz clic en el mapa para marcar el lugar.')),
         SZ ? null : zonaBox),
       h('span', { style: sr, 'aria-live': 'polite' }, SZ ? (l.ciudad ? L.ciudadNombre(l.ciudad) : '') : L.texto(l) + ' · ' + L.estadoTxt(l)));

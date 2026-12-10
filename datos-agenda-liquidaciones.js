@@ -1,4 +1,5 @@
-// SIRIUS · Agenda de inspecciones y liquidación de honorarios (v1.5 · provisional · etapa 15-1 · 06/11/2026)
+// SIRIUS · Agenda de inspecciones y liquidación de honorarios (v1.6 · provisional · etapa UB-2 · 09/12/2026: SIRIUS_AGENDA.puntoObligatorio)
+// v1.5 · etapa 15-1 · 06/11/2026
 // R-5a (21/11/2026): SIRIUS_AGENDA 1.2 sin disponibilidad, red ni bloqueos (DEC-266 y DEC-268: los lee SiriusRedFuente desde la Red de inspectores).
 // v1.5: Mauricio Endara es de Eurosurvey (SIRIUS_APP_INSPECTOR.ejemplo) y atiende Vehículos y Ramos Generales; ubicación base de la red y de Marco Tapia
 //       (distancia de la oferta y ruta del día en la app del inspector · DEC-173); R06 sale a las 17:00 del día anterior.
@@ -16,6 +17,9 @@ window.SIRIUS_AGENDA = {
   version: '1.2', vigencia: 'Provisional',
   vistas: ['Día', 'Semana', 'Lista'], vistaInicial: { Coordinador: 'Semana', Inspector: 'Día' },
   franjaMinima: 30, // minutos
+  // UB-2: una visita presencial no se agenda sin el punto marcado en el mapa (el centro de la ciudad no es un punto). Lo leen Coordinar visita (fases y formulario),
+  // el editor del lugar y la tarjeta de la visita. Si falta, vale true; con false se vuelve a agendar solo con la dirección escrita.
+  puntoObligatorio: true,
   // Etapa P-6f-0f2 · DEC-232: «Jornada por defecto de las visitas». Se usa para agendar, reagendar y validar cuando el inspector no tiene jornada propia en `disponibilidad`.
   // Parametrizable (Administración › Configuración general › Agenda). dias: 1 = lunes … 7 = domingo; desde y hasta en HH:MM. Valor inicial: lunes a sábado, de 08:30 a 17:30.
   jornadaDefecto: { dias: [1, 2, 3, 4, 5, 6], desde: '08:30', hasta: '17:30' },

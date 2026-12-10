@@ -89,10 +89,11 @@
     const why = (c.acciones || []).filter((a) => a.why).map((a) => a.label + ': ' + a.why);
     const filas = pr ? (c.filas || []).filter((f) => f.label !== 'Por vehículo').map((f) => f.label === 'Último avance' ? Object.assign({}, f, { value: pr.ultimo || '—' }) : f) : c.filas;
     return h('article', { className: 'cc-carta', tabIndex: 0, 'data-cc-carta': c.id, 'aria-label': 'Visita ' + c.id + ' · ' + c.mod + ' · ' + est + (c.origen ? ' · ' + c.origen : '') + (c.grande ? ' · ' + c.grande : '') },
-      h('div', { className: 'cc-cab' }, h('span', { className: 'cc-n' }, c.id), h('span', { className: 'cc-mod' }, c.mod), Estado(est, (pr && pr.tone) || c.tone), c.origen ? h('span', { className: 'cc-ori' }, c.origen) : null),
+      h('div', { className: 'cc-cab' }, h('span', { className: 'cc-n' }, c.id), h('span', { className: 'cc-mod' }, c.mod), Estado(est, (pr && pr.tone) || c.tone), c.sinPunto ? h('span', { 'data-cc-sinpunto': c.id, style: { display: 'contents' } }, Estado(c.sinPunto.etiqueta, 'warning')) : null, c.origen ? h('span', { className: 'cc-ori' }, c.origen) : null), // UB-2
       c.grande ? h('p', { className: 'cc-grande' }, c.grande) : null,
       Filas(filas),
       c.virtual && window.SiriusVisitaVirtual ? h(window.SiriusVisitaVirtual, c.virtual) : c.enlace && ET ? h(ET, c.enlace) : null, // V-3: visita «Virtual guiada» (entrada a la sala y ciclo del enlace)
+      c.sinPunto ? h('span', { className: 'cc-nota', 'data-cc-sinpunto-txt': c.id }, c.sinPunto.texto) : null, // UB-2
       c.nota ? h('span', { className: 'cc-nota' }, c.nota) : null,
       (c.acciones || []).length && !p.ro ? h('div', { className: 'cc-acc' }, c.acciones.map(Boton), why.length ? h('span', { className: 'cc-why' }, why.join(' · ')) : null) : null);
   }

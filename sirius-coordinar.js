@@ -13,6 +13,9 @@
   'use strict';
   const W = window; if (W.SiriusCoordinar) return;
   const R = () => W.React, h = (...a) => R().createElement(...a), NS = () => W.AseguradoraDelSurDesignSystem_4fbf29 || {};
+  // UB-2: SIRIUS_AGENDA.puntoObligatorio (si falta, true): una visita presencial necesita el punto marcado en el mapa (arreglo de 2 números).
+  const puntoObl = () => { const A = W.SIRIUS_AGENDA; return !(A && A.puntoObligatorio === false); };
+  const conPunto = (l) => !!(l && Array.isArray(l.punto) && l.punto.length === 2 && l.punto.every((n) => typeof n === 'number' && isFinite(n)));
   const SL = () => W.SiriusLugar, SF = () => W.SiriusFecha, U = () => W.SiriusUbicacion, Z = () => W.SiriusZonas, SM = () => W.SiriusMapa, CB = () => W.SiriusCobertura;
   const z2 = (n) => String(n).padStart(2, '0');
   const aMin = (t) => { const m = /^(\d{2}):(\d{2})$/.exec(String(t || '')); if (!m) return null; const a = +m[1], b = +m[2]; return a < 24 && b < 60 ? a * 60 + b : null; };
@@ -253,10 +256,10 @@
       if (it && !it.ok) { o.mod = 'Presencial'; avisar('La modalidad ' + p.mod + ' quedó bloqueada (' + it.motivo + '): se cambió a Presencial.'); }
       x.patch(o); };
     // ---------- textos de las fases ----------
-    const lugarTxt = () => { if (!LG) return 'Sin ubicar'; return SLm ? (LG.punto || LG.zona ? SLm.texto(LG).replace(' · Zona ', ' · zona ') : LG.direccion ? 'Zona por confirmar' : 'Sin ubicar') : LG.direccion; };
+    const lugarTxt = () => { if (!LG) return 'Sin ubicar'; if (SLm && puntoObl() && !conPunto(LG)) return String(LG.direccion || '').trim() ? 'Sin punto en el mapa' : 'Sin ubicar'; /* UB-2 */ return SLm ? (LG.punto || LG.zona ? SLm.texto(LG).replace(' · Zona ', ' · zona ') : LG.direccion ? 'Zona por confirmar' : 'Sin ubicar') : LG.direccion; };
     const resumenFase = (f) => { const e = x.errs || {};
       if (f === 'contacto') { const u = (x.intentos || [])[0]; const okC = !['cName', 'cCel', 'cMail'].some((k) => e[k]) && !Object.keys(e).some((k) => /^cp_/.test(k)); if (cancelado) return ['Solicitud cancelada', true]; return [ultRes ? ultRes + ' · ahora' : u ? 'Último: ' + u.resultado + ' · ' + u.when : (okC ? 'Sin registrar' : 'Revisa el contacto'), okC && !!ultRes]; } // G-2c3: ✓ con el resultado registrado aquí
-      if (f === 'lugar') return [lugarTxt() + (LG && LG.origen === 'Solicitud' && !lugarVisto ? ' · de la solicitud, por revisar' : ''), !!(LG && (LG.punto || LG.zona) && String(LG.direccion || '').trim() && lugarVisto)];
+      if (f === 'lugar') return [lugarTxt() + (LG && LG.origen === 'Solicitud' && !lugarVisto ? ' · de la solicitud, por revisar' : ''), !!(LG && (SLm && puntoObl() ? conPunto(LG) : (LG.punto || LG.zona)) && String(LG.direccion || '').trim() && lugarVisto)]; /* UB-2: con puntoObligatorio, solo con el punto */
       if (f === 'horario') { if (x.oferta) return ['Oferta enviada a ' + x.oferta.inspectores.length, true]; const ok = p.inspector && p.fecha && p.hIni && !validaFH(); return [p.inspector && p.fecha && p.hIni ? diaTxt(p.fecha) + ' · ' + p.hIni + ' · ' + p.inspector.split(' ')[0] : 'Sin elegir', !!ok]; }
       if (f === 'enlace') return ['Por ' + (p.canal || 'WhatsApp') + ' · ' + (p.validez || '48 horas'), false];
       if (f === 'documental') return [p.fecha ? 'Hasta el ' + ddmm(p.fecha) + (p.inspector ? ' · ' + p.inspector.split(' ')[0] : '') : 'Sin fecha', !!(p.fecha && p.inspector)];
@@ -270,6 +273,7 @@
     const fz = x.fuera; // { motivo requerido } si el inspector elegido no cubre el lugar
     const faltaHorario = () => { if (!(p.riesgos || []).length) return 'Elige al menos un ' + (x.vehNombre === 'Vehículos' ? 'vehículo' : 'riesgo') + '.';
       if (p.mod === 'Presencial' && !String(p.dir || '').trim()) return 'Falta la dirección para el inspector (fase Lugar).';
+      if (p.mod === 'Presencial' && x.modo !== 'inspector' && SLm && puntoObl() && !conPunto(p.lugar)) return 'Falta marcar el punto en el mapa (fase Lugar): toca el lugar exacto o elige una sugerencia de la búsqueda.'; // UB-2: también al reagendar y dividir
       const c = contactoFalta(); if (c) return c;
       if (!p.inspector || !p.fecha || !p.hIni) return 'Elige inspector y hora (tablero o fecha y hora).';
       const v = validaFH(); if (v) return v;
@@ -459,6 +463,7 @@
             errs.sCel ? h('span', { role: 'alert', className: 'scv-err' }, errs.sCel) : h('span', { className: 'scv-nota' }, 'Quién recibe al inspector en el lugar. Se puede llamar desde la fase Contacto.'))),
         h('section', { 'aria-label': 'Mapa del lugar', style: { flex: '1 1 auto', position: 'relative', background: '#E6ECF1', minWidth: 0 } },
           h('div', { ref: mapEl, role: 'application', 'aria-label': 'Mapa de ' + SLm.ciudadNombre(l.ciudad) + ': haz clic para marcar el lugar o arrastra el punto', style: { position: 'absolute', inset: 0 } }),
+          puntoObl() && !conPunto(l) ? h('div', { role: 'status', 'data-scv-sinpunto': '', style: { position: 'absolute', left: 56, top: 52, right: 12, zIndex: 900, background: '#FFF2D6', color: '#7A4F0E', borderRadius: 8, padding: '8px 12px', fontSize: 13.5, fontWeight: 600, boxShadow: '0 2px 8px rgba(1,30,65,.18)', pointerEvents: 'none' } }, 'Sin punto: toca el mapa en el lugar exacto de la inspección') : null, // UB-2: el centro de la ciudad no es un punto
           h('div', { style: { position: 'absolute', right: 12, top: 12, zIndex: 900, background: '#fff', borderRadius: 8, padding: '5px 10px', fontSize: 13, boxShadow: '0 2px 8px rgba(1,30,65,.18)', pointerEvents: 'none' } }, h('span', { id: 'scv-zoom', 'data-scv-zoom': '' }, 'Zoom'), ' · se mantiene al mover el punto'),
           h('div', { style: { position: 'absolute', left: 12, bottom: 22, zIndex: 900, background: '#fff', borderRadius: 8, padding: '6px 10px', fontSize: 13, boxShadow: '0 2px 8px rgba(1,30,65,.18)', pointerEvents: 'none' } }, l.punto ? 'Haz clic en el mapa o arrastra el punto para moverlo.' : 'Haz clic en el mapa para marcar el lugar.'))); };
 
