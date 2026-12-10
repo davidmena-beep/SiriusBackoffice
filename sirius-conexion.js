@@ -1,4 +1,6 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 10/12/2026 · CO-4: casos[].modalidadSolicitud (casos.datos.modalidadSugerida, la que se eligió al crear la solicitud) y riesgos[].recMod sin «Presencial» por defecto:
+//   la modalidad de la solicitud del riesgo, si no la del caso, si no vacía (Coordinación pide elegirla).
 // 09/12/2026 · V-3c: CX.rpc, CX.firmar y CX.funcion para todos los roles con sesión (el Inspector abría la Sala virtual sin la base).
 // 09/12/2026 · N-b2 (SQL 172 · app V7g): visitasBase[].devolucion (respaldo de la visita devuelta por el inspector: «No llegaré» o «El cliente no se presentó»), con la forma de la etapa N-b; la lectura de casos pide visitas.devolucion y, sin la columna, sigue con la lectura anterior.
 // 09/12/2026 · V-3 (Fase V · SQL 168-169): visitasBase[] con id (uuid de la visita, para abrir la Sala virtual con ?sala=) y sala (estado, consentimiento, ampliadoHasta, cierre);
@@ -340,6 +342,7 @@
                  if (!ab.length) return undefined; var o0 = ab[0];
                  return { inspectores: ab.map(function (o) { return o.inspector ? o.inspector.nombre : ''; }).filter(Boolean), desde: o0.desde || '', hasta: o0.hasta || '', minutos: o0.minutos || 45,
                           nota: o0.nota || '', vence: o0.vence, vigenciaHoras: null, porCliente: o0.origen === 'Cliente' }; })() }; });
+    x.modalidadSolicitud = d.modalidadSugerida || '';   // CO-4
     if (vv) x.visita = { estado: vv.estado || '', inicio: isoLocal(vv.inicio), fin: isoLocal(vv.fin), agendadoEn: isoLocal(vv.agendado_en), origen: vv.origen || '', llegada: isoLocal(vv.llegada && vv.llegada.hora), modalidad: vv.modalidad || '', quienRecibe: (vv.direccion && vv.direccion.quien) || '', inspector: vv.inspector ? vv.inspector.nombre : '' };
     if (!base) { x.placa = placas[0] || ''; x.bien = r0.descripcion || ''; if (placas.length > 1) x.placas = placas;
       if (rs.length > 1) x.riesgos = rs.map(function (r, i) { var dd = r.datos || {}; var rEst = estadoRiesgo(k, r);   // G-2c8 · DEC-238: estado de coordinación y visita de cada riesgo
@@ -347,7 +350,7 @@
         RREF[r.id] = id + '-' + (r.composicion === 'Vehículo' ? 'V' : 'U') + (i + 1);
         return { id: id + '-' + (r.composicion === 'Vehículo' ? 'V' : 'U') + (i + 1), label: dd.placa || r.descripcion || ('Riesgo ' + (i + 1)), nowrap: !!dd.placa, detalle: (dd.placa ? (mma || r.descripcion) : r.descripcion) || '', estado: rEst.estado, visita: rEst.visita, tipoConfirmado: dd.tipoConfirmado || null, plantilla: dd.plantilla || null, tipoAnterior: dd.tipoAnterior || null,
           noInspeccionado: rEst.estado === 'Por coordinar' && dd.noInspeccionado ? { motivo: dd.noInspeccionado.motivo || '', detalle: dd.noInspeccionado.detalle || '', por: dd.noInspeccionado.por || '', hora: isoLocal(dd.noInspeccionado.hora), origen: dd.noInspeccionado.origen || 'inspector' } : null,
-          revisarDatos: dd.revisarDatos ? { motivo: dd.revisarDatos.motivo || '', hora: isoLocal(dd.revisarDatos.hora) } : null, dir: dd.direccion || '', total: r.suma_asegurada || 0, cobertura: dd.cobertura || '', recMod: dd.modalidad || 'Presencial', riesgo_estado: r.riesgo_estado && typeof r.riesgo_estado === 'object' ? r.riesgo_estado : null }; }); }
+          revisarDatos: dd.revisarDatos ? { motivo: dd.revisarDatos.motivo || '', hora: isoLocal(dd.revisarDatos.hora) } : null, dir: dd.direccion || '', total: r.suma_asegurada || 0, cobertura: dd.cobertura || '', recMod: dd.modalidad || d.modalidadSugerida || '', riesgo_estado: r.riesgo_estado && typeof r.riesgo_estado === 'object' ? r.riesgo_estado : null }; }); }
     var ints = (evs || []).filter(function (e) { return e.accion === 'Intento de contacto'; }).map(function (e) { var p = (e.detalle || '').split(' · '); return { by: (e.actor && e.actor.nombre) || '', fecha: new Date(e.hora).toISOString().slice(0, 16), medio: p[0] || '', resultado: p[1] || '', obs: p.slice(2).join(' · ') }; });
     if (ints.length || !base) x.intentos = ints;
     return x;

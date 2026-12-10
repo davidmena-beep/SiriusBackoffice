@@ -4,6 +4,160 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 10/12/2026 · 17:20 — ENVÍO CO-4 · Coordinar visita: la modalidad viene de la solicitud, y si no la trae, el coordinador debe elegirla
+
+Publiqué la versión 614 de SIRIUS. Los archivos subieron en la 613 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la conexión CO-4 (versión de la asesoría) trae casos[].modalidadSolicitud (casos.datos.modalidadSugerida, o '') y riesgos[].recMod (la modalidad de la solicitud del vehículo, si no la del caso, si no ''; ya no «Presencial» por defecto). En las pruebas reales, varias visitas quedaron como Virtual guiada sin que el coordinador la eligiera y hubo que cancelarlas (60001, 60002, 60004, 60014 y 60015). `sirius-conexion.js` no se tocó (70 bytes).
+
+### Mapa de impacto
+
+- **`Coordinacion.dc.html`:**
+  - **modSolDe(ids):** la modalidad de la solicitud, tomada de riesgos[].recMod de los riesgos de la visita (si alguno pide Presencial, Presencial) y, con un solo riesgo en el caso, de casos[].modalidadSolicitud (prop nueva modalidadSolicitud).
+  - **recFor(ids):** la elige solo si la plantilla la permite (modOk); si no, devuelve ''. Ya no usa «Presencial» ni rec.modalidad del puntaje como valor por defecto.
+  - **Duración y franja propuesta (propuestaPara):** solo con modalidad. newForm no propone sin ella; al elegir la modalidad (patch de las fases o setP del formulario anterior) se calculan con esa modalidad.
+  - **Sin elegir:** el autoagendamiento queda bloqueado con «Elige la modalidad de la inspección». Si quitar un vehículo bloquea la modalidad elegida, queda sin elegir (antes pasaba a Presencial).
+  - **Sugerida:** la franja de resumen dice «Sugerida X» en lugar de «Modalidad recomendada».
+  - **Formulario anterior (sin SiriusCoordinar):**
+    - chips «De la solicitud» o «Cambiada: la solicitud pedía X» en lugar de «Recomendada»;
+    - el aviso ámbar sobre las tarjetas;
+    - «Agendar visita» deshabilitado, con title, mientras no haya modalidad.
+  - **Escenas:** el preset de fases respeta la modalidad de la solicitud (modSolicitud). Las escenas que envían el enlace con su modalidad (enlaceagenda, enlaceagendamodalidad, enlacesincorreo) siguen enviando.
+- **`sirius-coordinar.js`** (la vista por fases de «Coordinar visita»):
+  - **Sin modalidad:**
+    - ninguna queda elegida;
+    - arriba de las modalidades, el aviso ámbar «Elige la modalidad: la solicitud no la indica» (si la solicitud pide una que la plantilla no ofrece: «… pide X y la plantilla no la ofrece»);
+    - solo se ve la fase Contacto;
+    - «Agendar visita» y «Enviar enlace» (autoagendamiento) quedan deshabilitados con title «Elige la modalidad de la inspección»;
+    - el pie dice «Modalidad sin elegir · Duración: — · Franja propuesta: —».
+  - **Con modalidad:** junto a la elegida, el chip gris «De la solicitud» o el ámbar «Cambiada: la solicitud pedía X».
+  - **Sugerida:** debajo de las modalidades, «Sugerida: X · motivo» (rec.modalidad del puntaje), solo como texto.
+- **`SIRIUS Back-office.dc.html`:**
+  - coordModSol (casos[].modalidadSolicitud) para las tres instancias de Coordinación;
+  - el riesgo por defecto ya no trae recMod «Virtual guiada»/«Presencial»: usa la modalidad de la solicitud o ninguna;
+  - las escenas y la carga de datos-cx-modsol.js.
+- **`datos-cx-modsol.js`** (nuevo): la base simulada de las tres escenas. Parte de coordfases (caso 50012, PRB1212 y PR121A) con modalidadSolicitud y recMod como la conexión CO-4.
+- **`datos-escenas.js`:** las tres escenas.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | coordmodsolicitud | Abrir «Coordinar visita» | ✅ Presencial elegida con «De la solicitud»; fases Contacto · Lugar · Inspector y horario; «Sugerida: Virtual guiada · Vehículo sin alertas…» solo como texto |
+| 2 | coordsinmodalidad | Abrir «Coordinar visita» | ✅ Ninguna elegida; aviso ámbar arriba de las modalidades; solo la fase Contacto; «Agendar visita» y «Enviar enlace» deshabilitados (title «Elige la modalidad de la inspección»); pie «Duración: — · Franja propuesta: —» |
+| 3 | Misma escena | Elegir Presencial | ✅ El aviso desaparece y aparecen las tres fases. En «Inspector y horario»: «Duración: 2 vehículos · 90 min», «Ofrecer al cliente: hoy · 13:45 · Cristian…» y «Agendar visita» ya no se bloquea por la modalidad: pide inspector y hora, como siempre |
+| 4 | coordmodcambiada | Mirar la etiqueta | ✅ Virtual guiada elegida con «Cambiada: la solicitud pedía Presencial». En coordmodsolicitud, elegir Virtual guiada da la misma etiqueta |
+| 5 | Regresión | Escenas de Coordinación de antes | ✅ Sin errores de consola (detalle abajo) |
+| 6 | Registro | La entrada | ✅ Esta entrada |
+| — | Conexión CO-4 real | modalidadSolicitud y recMod de la base | ⏳ Sin verificar aquí (no hay base). Se probó con la base simulada, que tiene la misma forma |
+
+**Regresión contra la versión 612** (1440 × 1000, 14 escenas, sin errores de consola): coordfases, coordmodalidades, coordfechahora, coordoferta, coordautoinsp, coordvirtual, coordcontacto, coordpaso, coord, coordvirtualagendada, cxcoordfases, enlaceagenda, enlaceagendamodalidad y enlacesincorreo.
+- **Diferencias:**
+  - en todas, «Modalidad recomendada» pasa a «Sugerida»;
+  - en las escenas por fases, además, la línea «Sugerida: Virtual guiada · …»;
+  - en enlaceagenda, solo cambia el token aleatorio del enlace.
+- **Presets sin cambio:** estas escenas eligen su modalidad desde el preset, como antes.
+
+### Diferencias y pendientes
+
+- **Dónde está la pantalla:** «Coordinar visita» se pinta en sirius-coordinar.js (la vista por fases); el cambio también va ahí, además de Coordinacion.dc.html.
+- **Solo Contacto sin modalidad:** las fases Lugar e Inspector y horario dependen de la modalidad; así no se calcula nada con Presencial a escondidas.
+- **Franja propuesta:** en la vista por fases son las opciones de «Ofrecer al cliente»; aparecen al elegir la modalidad. Las escenas de fases no prellenan fecha y hora (tampoco antes).
+- **Modalidad no permitida:** el aviso nombra la modalidad pedida («la solicitud pide X y la plantilla no la ofrece») en lugar de «no la indica».
+- **Varios vehículos con modalidades distintas:** si alguno pide Presencial, queda Presencial (la regla de antes, ahora solo con lo que pide la solicitud).
+- **Envío directo de las escenas:** las escenas que envían el enlace de autoagendamiento con su propia modalidad no esperan la elección.
+
+### Escenas
+
+- `coordmodsolicitud` (nueva)
+- `coordsinmodalidad` (nueva)
+- `coordmodcambiada` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 17:03 · fin 10/12 17:20 · 17 min
+
+## 10/12/2026 · 12:42 — ENVÍO CT-3 · Controles del caso: mostrar lo revisado aunque no haya diferencias, y el origen de la lectura con el nombre de la foto
+
+Publiqué la versión 612 de SIRIUS. Los archivos subieron en la 611 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: va después del V-5f, sin mezclarse con él. Usa el SQL 176 (CX.rpc('controles_revisados', { p_caso })). Viene del caso real 60002 (autoinspección de Patty, 10/12):
+- la IA leyó todo y coincidía con la solicitud, así que la base no creó controles (correcto);
+- la pantalla no mostró nada: «sin observaciones» se veía igual que «no se revisó»;
+- el origen de cada campo leído mostraba el id interno de la foto («Origen: ffeab779-4ec4-… · lectura automática · 100 %»).
+
+`sirius-conexion.js` no se tocó (70 bytes).
+
+### Mapa de impacto
+
+- **`sirius-controles-revisados.js`** (nuevo, v1.0): la pieza **SiriusControlesRevisados**.
+  - **Datos:** pide CX.rpc('controles_revisados', { p_caso }) y recibe, por vehículo, { riesgo, descripcion, placa, ok, controles, sinDato, revisiones: [{ regla, estado, texto, control? }] }. Las reglas, sus textos y sus estados vienen de la base; la pantalla solo los muestra y cuenta.
+  - **Resumen:** «Revisado por la IA · N coinciden · N sin dato · N con control».
+  - **Lista** (plegada por defecto), una fila por regla con su texto y un ícono por estado:
+    - ✓ verde: coincide;
+    - ⚠ ámbar: hay control, con «Ver el control», que lleva a su fila en «Controles del caso» y la abre;
+    - ○ gris: sin dato, con su motivo.
+  - **Estilo:** los mismos tamaños de SiriusControlesLista; los colores salen de los tokens (--color-success, --alert-success-bg, --color-warning-strong, --alert-warning-bg, --text-muted, --neutral-100).
+  - **Varios vehículos:** un bloque por vehículo, con su placa.
+  - **Modo «resumen»:** una línea con «Ver lo revisado» que abre la lista ahí mismo.
+  - **Sin datos:** con la conexión activa y sin rpc, o si la función falla, no se muestra nada (el mensaje va a console.warn).
+  - **Caché:** guarda la respuesta por caso 20 s, para que el paso y el panel no pidan dos veces.
+- **`datos-cx-revisados.js`** (nuevo): la base simulada de controles_revisados para cuando no hay conexión real (SIRIUS_CX_REVISADOS.rpc).
+  - Las tres escenas parten del 50068 (autoinspección), con la placa PDC9853 como el 60002.
+  - Para el 30004 de los datos de ejemplo, responde con sus controles de siempre (placa, año, foto del VIN y foto lejos de la dirección).
+  - Con ?cxok=0, la función falla.
+- **`SIRIUS Back-office.dc.html`:**
+  - **Completar el informe:**
+    - con controles, en el paso Controles la pieza va debajo de la lista, plegada;
+    - sin controles, va arriba del paso Informe con el título «Controles del caso · Sin observaciones», abierta.
+  - **Calificación:** la pieza va debajo de «Controles del caso» (sin controles, con el mismo título y abierta).
+  - **Origen de la lectura:** lecOrigen(caso, doc) da «Origen: <nombre de la foto> · lectura automática · N %», y también en el título del origen («Lectura de <nombre de la foto>»):
+    - si doc es el id de una evidencia del caso (o el paso de una), usa la etiqueta de su paso (SiriusCxVistas.etiqueta) o el nombre del paso;
+    - si no la encuentra, «foto del caso»;
+    - nunca muestra un id.
+  - Las escenas y la carga de los dos archivos nuevos.
+- **`sirius-completar.js`:** sin controles, «Criterio y decisión» (fila «Controles» de «Lo que revisaste») y el panel de evidencias muestran el resumen con «Ver lo revisado», en lugar de «Sin controles pendientes». Si la pieza no tiene datos, todo queda como antes.
+- **`sirius-controles-lista.js`:** cada fila lleva data-ctl-id (el id del control). Con la conexión, la clave de la fila es su posición, así que este atributo es el que permite enlazar desde lo revisado.
+- **`datos-escenas.js`:** las tres escenas.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | ctrevisadosok · paso Informe | Mirar arriba | ✅ «Controles del caso · Sin observaciones», abierta: «Revisado por la IA · 7 coinciden · 2 sin dato · 0 con control»; 7 ✓ y 2 ○ (VIN declarado: «La solicitud no declara VIN; la matrícula dice 8LAHD52H3K0395733»; VIN de la foto) |
+| 2 | ctrevisadosok?fpaso=dec · «Criterio y decisión» | «Ver lo revisado» | ✅ En «Lo que revisaste» › Controles, el resumen; al tocar «Ver lo revisado» se abren las 9 reglas (aria-expanded true). La pantalla ya no dice «Sin controles pendientes» |
+| 3 | ctrevisadoscontrol | Mirar arriba | ✅ La lista de siempre con «Lectura: matrícula caducada» y debajo la pieza plegada: «6 coinciden · 2 sin dato · 1 con control». Abierta: «Matrícula vigente» en ⚠ «La matrícula caducó el 22/11/2025»; «Ver el control» lleva a su fila |
+| 4 | informeorigen · Identificación del vehículo | Mirar el campo Placa | ✅ «Origen: Placa del frente · lectura automática · 100 %» y título «Lectura de Placa del frente · confianza 100 %». Los demás campos dicen «Matrícula frontal», «Matrícula posterior» o «Chasis en relieve». Ningún id en la página |
+| — | ctrevisadosok?cxok=0 | La función falla | ✅ No se muestra la pieza, sin errores de consola |
+| — | ctrlvistos y calvistos (30004) | Controles y Calificación | ✅ La pieza debajo de la lista, plegada: «4 coinciden · 1 sin dato · 4 con control». Las 4 ⚠ enlazan a su control |
+| 5 | Regresión | Escenas de controles de antes | ✅ Sin errores de consola (detalle abajo) |
+| 6 | Registro | La entrada | ✅ Esta entrada |
+| — | Base real | controles_revisados del 60002 | ⏳ Sin verificar aquí (no hay base). Se probó con la base simulada, que tiene la misma forma |
+
+**Regresión contra la versión 610** (1440 × 1000, 10 escenas, sin errores de consola):
+
+- **Iguales:** infpasoinforme, infdecision, controleslista, leccaso y testigoscontroles.
+- **Diferencias:** ctrllista, ctrlvistos, ctrlvistosok, calvistos e infcompletarcaso: solo se agregan el resumen («Revisado por la IA · 4 coinciden · 1 sin dato · 4 con control») y «Ver lo revisado».
+
+### Diferencias y pendientes
+
+- **Sin la conexión real:** la pieza usa la base simulada (datos-cx-revisados.js) para poder verla en las escenas y en el 30004. Con la conexión activa, solo CX.rpc; sin rpc o con error, no se muestra nada.
+- **Escenas sobre el 50068:** los textos de las reglas son los del 60002 que pediste. La lectura del 50068 trae otro VIN, así que el VIN que se ve en la pieza no es el del campo del informe.
+- **Enlace al control:** la base puede devolver control (id) en cada revisión; sin ese dato, o si el control no está en la pantalla, la fila ⚠ no tiene «Ver el control».
+- **«Sin controles pendientes»:** ese texto estaba en el panel de evidencias, no en SiriusCompletarDecision. Lo reemplacé ahí y además puse el resumen en «Lo que revisaste» del paso «Criterio y decisión».
+- **Calificación sin controles:** muestra «Controles del caso · Sin observaciones» con la pieza abierta, igual que el informe.
+- **Lista densa:** abierta, la lista va en columnas (mínimo 380 px) para no empujar el informe hacia abajo.
+
+### Escenas
+
+- `ctrevisadosok` (nueva; `?fpaso=dec` abre «Criterio y decisión»)
+- `ctrevisadoscontrol` (nueva)
+- `informeorigen` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 12:24 · fin 10/12 12:42 · 18 min
+
 ## 10/12/2026 · 09:20 — ENVÍO V-5f · Sala virtual: video sin bordes, el marco del celular, repetir sin fallas, fotos completas, salir de la llamada y cierre compacto como la app del inspector
 
 Publiqué la versión 610 de SIRIUS. Los archivos subieron en la 609 y esta versión cierra el registro con el tiempo de la etapa.

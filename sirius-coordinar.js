@@ -1,7 +1,8 @@
 // SIRIUS · Coordinar visita por fases (v1.6 · etapa D · 09/12/2026: duración con SiriusDuracion (x.durDe), tablero al minuto (SiriusCinta.paso), cinta con SIRIUS_AGENDA.horarioCinta, «Ampliar horario» y marcas según el ancho; v1.5 · etapa P-6g-2e · DEC-252 · 18/11/2026: «Agrupar por dirección» en la barra de vehículos (propuestas por dirección con «Usar esta agrupación») y «Coordinar la siguiente» con la oferta enviada; v1.4 · etapa P-6g-2d · DEC-252 · 18/11/2026: pie según el estado —oferta abierta, visita agendada o edición—, «Anular oferta…» con confirmación y «Salir» sin preguntar si no hay nada sin guardar; v1.3 · etapa G-2c6 · DEC-237 · 15/11/2026; v1.2 en G-2c4 · 18/10/2026; v1.1 en G-2c3; v1.0 en G-2c2). G-2c4: vehículos que ya están en otra visita abierta (deshabilitados, «PRB1212 · en V1»), «Marcar todos» y «Desmarcar todos» en la oferta, y el aviso de visita en curso al cancelar la solicitud. Reemplaza la columna larga de «Coordinar inspección» (maqueta G-1f).
 // G-2c3 · fase Contacto como la maqueta: «Llamada» (Llamar a: contacto para la coordinación con «Editar contacto», contacto en sitio u otro número; Llamar/Colgar «vía Genesis»
 // con cronómetro y guion; nota del intento y 6 resultados de un clic, teclas 1 a 6; «Cancelar la solicitud…») y, a la derecha, «Intentos de contacto (N)», «Historial del caso»
-// y el enlace de autoagendamiento (destacado con N intentos sin respuesta o «Prefiere agendar solo»). Atajos de Contacto fuera de los campos: L llama o cuelga; 1 a 6, el resultado.
+// y el enlace de autoagendamiento (destacado con N intentos sin respuesta o «Prefiere agendar solo»). CO-4: sin modalidad de la solicitud ninguna queda elegida (aviso ámbar, solo Contacto y
+// «Agendar visita» deshabilitado); la elegida lleva «De la solicitud» o «Cambiada: la solicitud pedía X»; «Sugerida: X · motivo» (el puntaje) nunca elige. Atajos de Contacto fuera de los campos: L llama o cuelga; 1 a 6, el resultado.
 // Modo 'contacto': solo la fase Contacto (casos sin riesgos por coordinar).
 // Fases según la modalidad: Presencial = Contacto · Lugar · Inspector y horario; Virtual guiada = Contacto · Inspector y horario; Autoinspección = Contacto ·
 // Enlace de autoinspección (Documental = Contacto · Revisión documental; No requiere inspección = Contacto · Motivo). Barra arriba con la modalidad (según las reglas
@@ -111,7 +112,9 @@
   function SiriusCoordinar(props) {
     const React = R(), x = props.ctx || {}, p = x.p || {}; ponerCss();
     const pre = x.preset || {};
-    const fasesL = x.modo === 'contacto' ? [['contacto', 'Contacto']] : fasesDe(p.mod); // G-2c3: modo 'contacto' (sin riesgos por coordinar), solo la fase Contacto
+    // CO-4: sin modalidad (la solicitud no la indica o la plantilla no la permite) ninguna queda elegida: solo la fase Contacto hasta que el coordinador elija una.
+    const sinMod = x.modo === 'nueva' && !p.mod;
+    const fasesL = x.modo === 'contacto' || sinMod ? [['contacto', 'Contacto']] : fasesDe(p.mod); // G-2c3: modo 'contacto' (sin riesgos por coordinar), solo la fase Contacto
     const [fase0, setFase] = React.useState(pre.fase || (x.modo === 'nueva' ? 'contacto' : 'horario'));
     const fase = fasesL.some((f) => f[0] === fase0) ? fase0 : fasesL[0][0];
     const [aviso, setAviso] = React.useState(null), tA = React.useRef(null);
@@ -216,7 +219,7 @@
     // ---------- tiempo ----------
     const hoy = x.hoy, ahoraMin = x.ahoraMin || 0, ult = sumaDias(hoy, 60);
     // Etapa D: la duración calculada (SIRIUS_AGENDA.duracion por grupo, modalidad y riesgos que se agendan juntos); con inicio y fin escritos, la que queda entre ellos.
-    const durCalc = x.durDe ? x.durDe(p) : DUR() ? DUR().de({ modalidad: p.mod, riesgos: (p.riesgos || []).length }) : null;
+    const durCalc = x.durDe ? x.durDe(p) : DUR() ? DUR().de({ modalidad: p.mod, riesgos: (p.riesgos || []).length }) : null; // CO-4: sin modalidad no se muestra (fase Contacto, «Duración: —»)
     const dur = (() => { const a = aMin(p.hIni), b = aMin(p.hFin); return a != null && b != null && b > a ? b - a : durCalc; })();
     const durEtq = x.durEtq ? x.durEtq(p, dur) : DUR() ? DUR().etiqueta({ modalidad: p.mod, riesgos: (p.riesgos || []).length, minutos: dur }) : dur + ' min';
     // Etapa CO-3: el paso de la cinta es el elegido en «Paso» (dura la sesión) o, si no se eligió, SIRIUS_AGENDA.tablero.pasoMinutos; la tarjeta cae en múltiplos del paso.
@@ -268,7 +271,7 @@
     const elegirMod = (m) => { const it = mods.find((y) => y.label === m); if (!it || !it.ok || m === p.mod) return; x.patch({ mod: m, inspector: m === 'Autoinspección' || m === 'No requiere inspección' ? '' : p.inspector }); };
     const toggleVeh = (id) => { const sel = p.riesgos || [], nv = sel.indexOf(id) >= 0 ? sel.filter((y) => y !== id) : sel.concat(id); if (!nv.length) { avisar('La visita necesita al menos un ' + (x.vehNombre === 'Vehículos' ? 'vehículo' : 'riesgo') + '.'); return; }
       const ms = x.modsPara ? x.modsPara(nv) : mods, it = ms.find((y) => y.label === p.mod); const o = { riesgos: nv };
-      if (it && !it.ok) { o.mod = 'Presencial'; avisar('La modalidad ' + p.mod + ' quedó bloqueada (' + it.motivo + '): se cambió a Presencial.'); }
+      if (it && !it.ok) { o.mod = ''; avisar('La modalidad ' + p.mod + ' quedó bloqueada (' + it.motivo + '): elige otra.'); } // CO-4: ninguna por defecto
       x.patch(o); };
     // ---------- textos de las fases ----------
     const lugarTxt = () => { if (!LG) return 'Sin ubicar'; if (SLm && puntoObl() && !conPunto(LG)) return String(LG.direccion || '').trim() ? 'Sin punto en el mapa' : 'Sin ubicar'; /* UB-2 */ return SLm ? (LG.punto || LG.zona ? SLm.texto(LG).replace(' · Zona ', ' · zona ') : LG.direccion ? 'Zona por confirmar' : 'Sin ubicar') : LG.direccion; };
@@ -319,7 +322,9 @@
       res = [h('b', { key: 'b' }, fase === 'contacto' ? 'Contacto' : 'Lugar'), ' · ' + (fase === 'contacto' ? (ultRes || (u ? u.resultado + ' · ' + u.when : 'Registra el resultado del intento')) : lugarTxt()),
         h('small', { key: 's' }, sinC ? 'Sin contacto: puedes pasar al siguiente caso o continuar igual.' : sig ? 'Luego: ' + sig[1] + '.' : 'Los intentos quedan en el caso y en su historial.')];
       if (sinC && x.siguiente) secB = btn('secondary', 'Siguiente caso', () => x.siguiente(), { id: 'scv-sigcaso' }); // G-2c3: sin contacto, como la maqueta
-      priB = sig ? btn('primary', 'Siguiente: ' + sig[1] + ' →', () => irFase(sig[0]), { id: 'scv-principal', title: 'Ctrl+Enter' }) : btn('primary', 'Listo', () => salirA(null), { id: 'scv-principal', title: 'Ctrl+Enter' }); }
+      priB = sig ? btn('primary', 'Siguiente: ' + sig[1] + ' →', () => irFase(sig[0]), { id: 'scv-principal', title: 'Ctrl+Enter' }) : btn('primary', 'Listo', () => salirA(null), { id: 'scv-principal', title: 'Ctrl+Enter' });
+      if (sinMod) { res = [h('b', { key: 'b', 'data-scv-sinmod-pie': '' }, 'Modalidad sin elegir'), ' · Duración: — · Franja propuesta: —', h('small', { key: 's', className: 'falta' }, 'Falta: elige la modalidad de la inspección.')];
+        priB = btn('primary', 'Agendar visita', () => {}, { disabled: true, id: 'scv-principal', title: 'Elige la modalidad de la inspección' }); } /* CO-4: «Agendar visita» deshabilitado hasta elegir */ }
     // ---------- atajos ----------
     const fx = React.useRef({}); fx.current = { fasesL, kF, irFase, fase, hist, cerrarHist, cancelado: !!cancelado, registrar, alternar: () => (llamada ? colgar() : llamar()) };
     React.useEffect(() => { const esc = (e) => { if (e.key === 'Escape' && fx.current.hist && !fx.current.conf) { e.preventDefault(); e.stopPropagation(); fx.current.cerrarHist(); } }; document.addEventListener('keydown', esc, true); return () => document.removeEventListener('keydown', esc, true); }, []); // Esc cierra el historial
@@ -633,13 +638,19 @@
       x.sucursal ? h('span', { className: 'scv-chip' }, 'Sucursal ' + x.sucursal) : null, x.sla ? h('span', { className: 'scv-chip' + (x.slaTono === 'danger' || x.slaTono === 'warning' ? ' warn' : '') }, 'SLA: ' + x.sla) : null,
       h('span', { style: { marginLeft: 'auto' } }, btn('secondary', 'Historial del caso', abrirHist, { size: 'sm', id: 'scv-hist-abrir' }))); // G-2c3
     const vehs = x.riesgosOpc || [], bloqTxt = (mods.find((y) => y.label === p.mod && !y.ok) || {}).motivo;
-    const barra = x.modo === 'contacto' ? null : h('div', { className: 'scv-barra', 'data-scv-barra': '' },
+    // CO-4: la modalidad de la solicitud (x.modSol { pedida, ok }) y la sugerida por el puntaje (x.sugerida { mod, motivo }), que nunca elige.
+    const MS = x.modSol || {}, pedida = MS.pedida || '', SUG = x.sugerida || null;
+    const avisoMod = x.modo !== 'nueva' || p.mod ? null : h('div', { role: 'status', 'data-scv-sinmod': pedida ? 'no-permitida' : 'sin-modalidad', style: { flexBasis: '100%', padding: '8px 12px', borderRadius: 8, background: 'var(--alert-warning-bg, #FDF3DC)', border: '1px solid var(--color-warning, #E0A245)', color: '#7A4F0E', fontSize: 13.5, fontWeight: 700, lineHeight: 1.4 } }, pedida && !MS.ok ? 'Elige la modalidad: la solicitud pide ' + pedida + ' y la plantilla no la ofrece' : 'Elige la modalidad: la solicitud no la indica');
+    const origenMod = x.modo !== 'nueva' || !p.mod || !pedida ? null : p.mod === pedida ? h('span', { className: 'scv-chip', 'data-scv-mod-origen': 'solicitud', style: { height: 22, fontSize: 12 } }, 'De la solicitud')
+      : h('span', { className: 'scv-chip warn', 'data-scv-mod-origen': 'cambiada', style: { height: 22, fontSize: 12 } }, 'Cambiada: la solicitud pedía ' + pedida);
+    const sugeridaEl = x.modo === 'nueva' && SUG ? h('span', { className: 'scv-nota', 'data-scv-sugerida': SUG.mod, title: SUG.motivo || undefined }, 'Sugerida: ' + SUG.mod + (SUG.motivo ? ' · ' + SUG.motivo : '')) : null;
+    const barra = x.modo === 'contacto' ? null : h('div', { className: 'scv-barra', 'data-scv-barra': '' }, avisoMod,
       h('div', { className: 'scv-g' }, h('span', { className: 't', id: 'scv-mod-t' }, 'Modalidad'), h('div', { className: 'scv-seg', role: 'radiogroup', 'aria-labelledby': 'scv-mod-t' },
         mods.map((m) => h('button', { key: m.label, type: 'button', role: 'radio', 'aria-checked': p.mod === m.label ? 'true' : 'false', 'aria-disabled': !m.ok || x.modo !== 'nueva' ? 'true' : undefined, className: m.ok ? '' : 'bloq', 'data-scv-mod': m.label, title: m.ok ? m.hint : 'Bloqueada · ' + m.motivo,
-          onClick: () => { if (x.modo !== 'nueva') return; if (!m.ok) { avisar('Bloqueada · ' + m.motivo); return; } elegirMod(m.label); } }, (m.ok ? '' : '🔒 ') + m.label)))),
+          onClick: () => { if (x.modo !== 'nueva') return; if (!m.ok) { avisar('Bloqueada · ' + m.motivo); return; } elegirMod(m.label); } }, (m.ok ? '' : '🔒 ') + m.label))), origenMod),
       h('div', { className: 'scv-g' }, h('span', { className: 't' }, x.vehNombre || 'Vehículos'), vehs.map((v) => { const oc = v.ocupado || null, tip = oc ? v.label + ' ya está en la visita ' + oc.id + ' (' + oc.estado + ')' : (v.sub || v.label); /* G-2c4: un vehículo, una sola visita abierta */ return h('button', { key: v.id, type: 'button', className: 'scv-tg' + (oc ? ' bloq' : ''), 'aria-pressed': (p.riesgos || []).indexOf(v.id) >= 0 && !oc ? 'true' : 'false', 'aria-disabled': oc ? 'true' : undefined, 'data-scv-veh': v.label, 'data-scv-veh-oc': oc ? oc.id : undefined, disabled: !x.vehEditable, title: tip, onClick: () => { if (oc) { avisar(tip); return; } toggleVeh(v.id); } }, oc ? v.label + ' · en ' + oc.id : v.label); }),
         x.agrupar ? h('button', { type: 'button', className: 'scv-rap', id: 'scv-agrupar', 'data-scv-agrupar': '', 'aria-expanded': grp ? 'true' : 'false', 'aria-controls': 'scv-agrup', title: 'Propone una visita por cada dirección con los vehículos que la comparten', onClick: () => setGrp(!grp) }, 'Agrupar por dirección') : null),
-      bloqTxt ? h('span', { className: 'scv-nota', role: 'note' }, bloqTxt) : null);
+      bloqTxt ? h('span', { className: 'scv-nota', role: 'note' }, bloqTxt) : null, sugeridaEl ? h('div', { style: { flexBasis: '100%', marginTop: -4 } }, sugeridaEl) : null); // CO-4: el aviso arriba de las modalidades y la sugerida debajo
     // P-6g-2e: propuestas por dirección (los vehículos por coordinar que comparten dirección, sin los que ya están en una visita abierta). «Usar esta agrupación» los deja seleccionados para esta visita.
     const A = x.agrupar, usarProp = (g) => { g.usar(); setGrp(false); avisar('Quedaron seleccionados ' + g.labels.join(', ') + ' para esta visita.'); };
     const agrupEl = grp && A && x.modo !== 'contacto' ? h('section', { id: 'scv-agrup', className: 'scv-agrup', 'data-scv-agrup': '', 'aria-label': 'Propuestas de visita por dirección' },

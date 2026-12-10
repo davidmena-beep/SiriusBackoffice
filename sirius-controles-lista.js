@@ -44,6 +44,7 @@
 //   (el detalle de la base en el título). Al resolver el último, aviso de éxito «No quedan controles pendientes» en la lista con «Continuar al informe ›»
 //   (o el texto de continuar) destacado y con el foco.
 //   El filtro «Pendientes» también muestra, atenuados, los controles que se resolvieron en esta sesión (para poder «Cambiar» sin cambiar de filtro).
+// CT-3: cada fila lleva data-ctl-id (el id del control) para que «Ver el control» de SiriusControlesRevisados la encuentre.
 (function () {
   'use strict';
   const W = window; if (W.SiriusControlesLista && W.SiriusControlesLista.__v >= 7) return;
@@ -232,7 +233,7 @@
 
     // Fila de un pendiente que no es el activo: un clic la abre; sus dos botones resuelven sin abrirla («Requiere acción» la abre para el comentario).
     const filaPend = (x) => { const sv = sevDe(x.sev), D = datosDe(x), lc = loc[x.key] || {};
-      return h('li', { key: x.key, 'data-ctl-fila': x.key, onClick: () => elegir(x.key), style: { listStyle: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', gap: 16, alignItems: 'center', padding: '14px 20px', border: '1px solid ' + T.borde, borderRadius: 14, background: '#FFFFFF', cursor: 'pointer' } },
+      return h('li', { key: x.key, 'data-ctl-fila': x.key, 'data-ctl-id': (x.ctl && x.ctl.id) || x.key /* CT-3: para enlazar desde lo revisado por la IA */, onClick: () => elegir(x.key), style: { listStyle: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', gap: 16, alignItems: 'center', padding: '14px 20px', border: '1px solid ' + T.borde, borderRadius: 14, background: '#FFFFFF', cursor: 'pointer' } },
         punto(sv),
         h('span', { style: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 } },
           h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, h('button', { type: 'button', id: pref + '-act-' + x.key, 'aria-label': 'Abrir ' + (x.tipo || 'control'), onClick: (e) => { e.stopPropagation(); elegir(x.key); }, style: { border: 'none', background: 'transparent', padding: 0, fontFamily: 'var(--font-brand)', fontSize: 16, fontWeight: 800, color: T.strong, cursor: 'pointer', textAlign: 'left' } }, x.tipo || 'Control'), sevChip(sv), origChip(x), nuevosV.indexOf(x.key) >= 0 ? chip('Por ver', '#334e70', '#e8eef6', { 'data-ctl-porver': '1' }) : null, ro ? chip(soloVer ? 'Pendiente del calificador' : 'Pendiente', EST.Pendiente[0], EST.Pendiente[1], { 'data-ctl-estado': 'Pendiente' }) : null),
@@ -243,7 +244,7 @@
     // Fila de un revisado: atenuada, con su estado, quién y cuándo, y «Cambiar».
     const filaRev = (x) => { const sv = sevDe(x.sev), D = datosDe(x), est = estDe(x.estado), lc = loc[x.key] || {}, ok = est === 'Conforme';
       const quien = [D.resumen, est, x.por || '', x.hora ? hora(x.hora) : '', x.todo ? 'revisado en conjunto' : ''].filter(Boolean).join(' · ');
-      return h('li', { key: x.key, 'data-ctl-fila': x.key, 'data-ctl-rev': est, style: { listStyle: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', gap: 16, alignItems: 'center', padding: '14px 20px', border: '1px solid ' + T.borde, borderRadius: 14, background: '#fbfcfe' } },
+      return h('li', { key: x.key, 'data-ctl-fila': x.key, 'data-ctl-id': (x.ctl && x.ctl.id) || x.key /* CT-3: para enlazar desde lo revisado por la IA */, 'data-ctl-rev': est, style: { listStyle: 'none', display: 'grid', gridTemplateColumns: 'auto minmax(0,1fr) auto auto', gap: 16, alignItems: 'center', padding: '14px 20px', border: '1px solid ' + T.borde, borderRadius: 14, background: '#fbfcfe' } },
         h('span', { 'aria-hidden': 'true', style: { color: ok ? T.ok : T.mal, fontWeight: 900, fontSize: 16, opacity: .75 } }, ok ? '✓' : '!'),
         h('span', { style: { display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0, opacity: .72 } },
           h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, h('b', { style: { fontSize: 16, color: T.strong } }, x.tipo || 'Control'), origChip(x), chip(est, EST[est][0], EST[est][1], { 'data-ctl-estado': est }), sr('Severidad ' + SEV[sv][0].toLowerCase())),
@@ -296,7 +297,7 @@
             h('span', { 'data-ctl-zoom': '', style: { display: 'flex', gap: 6, flex: 'none' } }, zb('−', () => setZ(Math.max(.5, Z - .25)), { 'aria-label': 'Alejar' }), zb('+', () => setZ(Math.min(5, Z + .25)), { 'aria-label': 'Acercar' }), zb('Ajustar', () => setZ(1), { 'aria-label': 'Ajustar la foto (' + Math.round(Z * 100) + ' %)' }),
               f.evId ? zb('⤢', () => visor(x), { 'aria-label': 'Pantalla completa', title: 'Pantalla completa', 'data-ctl-visor': x.key }) : null))); }
       const caja = h('div', { 'data-ctl-evid': '', style: { position: 'relative', width: '100%', aspectRatio: '430 / 240', maxHeight: 260, background: f ? T.dk : 'transparent', overflow: 'hidden', borderRadius: 12, border: f ? '1px solid ' + T.borde : 'none', boxSizing: 'border-box' } }, f ? evid : sinFoto(false));
-      return h('li', { key: x.key, 'data-ctl-der': x.key, 'data-ctl-fila': x.key, style: { listStyle: 'none', scrollMarginTop: 80, scrollMarginBottom: barH + 16 } },
+      return h('li', { key: x.key, 'data-ctl-der': x.key, 'data-ctl-fila': x.key, 'data-ctl-id': (x.ctl && x.ctl.id) || x.key /* CT-3: para enlazar desde lo revisado por la IA */, style: { listStyle: 'none', scrollMarginTop: 80, scrollMarginBottom: barH + 16 } },
         h('section', { id: pref + '-act-' + x.key, tabIndex: -1, 'aria-labelledby': pref + '-d-t', 'data-ctl-activo': x.key, style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(280px,440px)', gap: 24, padding: '18px 22px', border: '2px solid ' + T.sel, borderRadius: 14, background: '#FFFFFF', boxShadow: '0 0 0 4px rgba(0,166,230,.12)', outline: 'none' } },
           h('div', { style: { display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 } },
             h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, punto(sv), h('h3', { id: pref + '-d-t', style: { margin: 0, fontSize: 17, fontWeight: 800, color: T.strong } }, x.tipo || 'Control'), sevChip(sv), origChip(x), chip(est === 'Pendiente' && soloVer ? 'Pendiente del calificador' : est, EST[est][0], EST[est][1], { 'data-ctl-cal-estado': soloVer ? est : undefined }), nuevosV.indexOf(x.key) >= 0 ? chip('Por ver', '#334e70', '#e8eef6', { 'data-ctl-porver': '1' }) : null,
