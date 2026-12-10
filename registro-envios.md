@@ -4,6 +4,92 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 10/12/2026 · 06:54 — ENVÍO V-5e · Sala virtual: ajustada a la pantalla de una laptop, video girado según el celular y enlace en el modal de la visita agendada
+
+Publiqué la versión 608 de SIRIUS. Los archivos subieron en la 607 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: tercera parte del rediseño de la sala virtual (maqueta V-5 · 6, celular V28.1), sobre el V-5d. En una laptop de 1366 × 657:
+- la sala se pasaba del alto y había que desplazar la página para llegar a «Capturar foto» y «Cerrar la inspección…»;
+- el video del celular girado se veía de lado;
+- el modal de la visita agendada no mostraba el enlace del cliente.
+
+`sirius-conexion.js` no se tocó (70 bytes).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v1.5):
+  - **Alto:**
+    - la sala mide el alto visible desde su borde superior (getBoundingClientRect, ResizeObserver y resize) menos 12 px;
+    - mientras está abierta, la página no se desplaza y el pie del back-office queda fuera de la vista.
+  - **Columna:**
+    - grilla escena minmax(0, 1fr) · franja auto · carrete 64 px (52 px con menos de 640 px de alto);
+    - el video de 16:9 sale del alto (container-type size, width min(100cqw, 100cqh · 16 / 9)) centrado sobre #0E1621, con los overlays encima;
+    - con menos de 760 px de ancho de video, los overlays se compactan.
+  - **Panel:**
+    - clamp(290px, 24vw, 360px); solo su lista se desplaza (barra delgada) y el paso activo entra a la vista;
+    - se pliega en el riel si la columna real queda más angosta que el video mínimo: el 70 % del ancho de la sala (sin el menú lateral) o lo que permite el alto.
+  - **Franja:**
+    - «Omitir» con menos de 1440 px; solo ícono + tecla (con title y aria-label) con menos de 1180 px;
+    - la tarjeta «Última» con elipsis, sin tapar «Ver» ni «Repetir»; el carrete trae la última captura a la vista.
+  - **Giro:**
+    - orientacion { fisica, giroVideo, camara } del celular (añadido al comentario del protocolo);
+    - con giro ≠ 0, el video se gira con CSS (ancho = alto del marco, alto = ancho, translate(-50%, -50%) rotate(giro)) dentro del marco de 16:9; con 0, nada;
+    - chip «Cámara trasera / frontal».
+  - **Constantes con nombre (DIST):** GAP, MARGEN_INF, RIEL, PANEL_MIN / PANEL_VW / PANEL_MAX, CARRETE / CARRETE_BAJO / ALTO_BAJO, CORTE_OMITIR_CORTO, CORTE_SOLO_ICONO, MIN_VIDEO_FRAC, FONDO y VIDEO_COMPACTO.
+- **`sirius-enlace-enviado.js`:** en la variante cita, el bloque «Enlace del cliente» con:
+  - la dirección y «Copiar enlace del cliente» → «Enlace copiado»;
+  - tipo, estado y vencimiento;
+  - el mensaje ya no repite el estado. «Copiar mensaje» sigue igual.
+- **`Coordinacion.dc.html`:**
+  - citaDe agrega el enlace de la visita con enlaceCita, de la misma fuente que SiriusVisitaVirtual (el enlace de la visita o el último de su modalidad, sin los vencidos ni anulados);
+  - sin la fila «Videollamada» si hay enlace;
+  - abrirAgendadaEscena para la escena.
+- **`datos-cx-virtual.js`** (v1.8): las escenas de la sala y el reloj de coordvirtualagendada.
+- **`SIRIUS Back-office.dc.html`** y **`datos-escenas.js`:** las cuatro escenas.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | salavirtual5laptop a 1366 × 657 | Sin desplazar la página | ✅ scrollY 0 y la página no se desplaza; sala 60 → 645; video 716 × 403 (16:9); «Capturar foto» (791–1014 × 515–557) y «Cerrar la inspección…» (592–632) a la vista; «Omitir»; panel visible |
+| — | salavirtual5laptop a 1920 × 960 y 1093 × 525 | Distribución | ✅ 1920: video 1255 × 706, «Omitir con motivo». 1093: video 503 × 283, panel visible, «Omitir», «Pedir de nuevo» y «Repetir» solo con ícono + tecla («O», «R») |
+| 2 | 1600 × 900, 1440 × 900, 1280 × 720 | Panel o riel | ✅ Panel visible en todas; video 1088 × 612, 942 × 530 y 821 × 462 |
+| 3 | salavirtual5laptop | Desplazar la lista de pasos | ✅ La lista baja (scrollTop 0 → 508, barra delgada); el bloque del vehículo (105–185), las pestañas (185–226), «Obligatorios» y «Cerrar la inspección…» no se mueven; la página sigue en 0. Con → 12 veces, el paso 14 «Asientos posteriores» queda dentro de la lista |
+| 4 | salavirtual5giro90 | Video −90°, trasera | ✅ rotate(-90deg); el video vertical de muestra se ve derecho («ARRIBA ↑») y llena el marco de 716 × 403; chip «Cámara trasera» |
+| 5 | salavirtual5giro90f | Video 90°, frontal | ✅ rotate(90deg), derecho; chip «Cámara frontal» |
+| 6 | coordvirtualagendada | Modal «Visita V1 agendada» | ✅ «Enlace del cliente» con https://sirius-prueba.asur.ec/v/50124-V1?t=7Q2KX9; Virtual guiada · Enviado · vence 09/12/26 · 10:30. «Copiar enlace del cliente» → «Enlace copiado» y la dirección en el portapapeles |
+| — | salavirtual5cierre a 1366 × 657 | Cierre del V-5d | ✅ Igual: pantalla completa con «Falta: …» |
+| 7 | Regresión | salavirtual5, salavirtual5visor, salavirtualcierre y coordvirtualabierta | ✅ Sin errores de consola (detalle abajo) |
+| 8 | Registro | La entrada | ✅ Esta entrada, con la fecha y la hora reales |
+| — | Celular V28.1 real | Girar el celular en una llamada | ⏳ Sin verificar aquí (no hay celular ni base). Se probó con las escenas |
+
+**Regresión contra la versión 606** (1440 × 1000, 8 escenas, sin errores de consola):
+
+- **Iguales:** coordvirtualabierta y coordvirtualespera.
+- **Diferencias:** salavirtual5, salavirtual5visor, salavirtualcierre, salavirtual5cierre, salavirtual5extras y salavirtual5firma:
+  - a 1440 px, el panel con su lista se ve en lugar del riel plegado («Pasos · N de M»);
+  - en salavirtual5cierre, además, el segundo del cronómetro.
+
+### Diferencias y pendientes
+
+- **Regla del riel:** el 70 % se mide sobre el ancho real de la sala (sin el menú lateral del back-office) y no sobre el de la pantalla. Con el panel de 24vw a 360 px, a 1600 px el video habría quedado 32 px por debajo del 70 % de la pantalla y el panel se plegaba. Así, el panel se ve de 1093 a 1920 px y el riel queda para ventanas más angostas.
+- **Página fija:** mientras la sala está abierta, el html queda con overflow hidden (se restaura al salir).
+- **Overlays compactos:** con menos de 760 px de ancho de video, se achican la tarjeta del paso, la miniatura «Tú», los chips y los controles.
+- **Tarjeta «Última»:** con menos de 1180 px, «Repetir» va solo con ícono y la miniatura baja a 56 px.
+- **Enlace en el modal:** si la visita no trae enlace, se usa el enlace real de la sala (enlaceReal); con enlace, la fila «Videollamada» sale porque repetía el dato.
+- **Zoom del navegador:** 1093 × 525 representa una laptop de 1366 × 657 al 125 %; no se probó el zoom real del navegador.
+
+### Escenas
+
+- `salavirtual5laptop` (nueva; capturas también a 1920 × 960 y 1093 × 525)
+- `salavirtual5giro90` (nueva)
+- `salavirtual5giro90f` (nueva)
+- `coordvirtualagendada` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 06:36 · fin 10/12 06:54 · 18 min
+
 ## 10/12/2026 · 05:55 — ENVÍO V-5d · Sala virtual: extras, averías, datos autocompletados por la IA, firma del cliente y cierre
 
 Publiqué la versión 606 de SIRIUS. Los archivos subieron en la 605 y esta versión cierra el registro con el tiempo de la etapa.

@@ -1,4 +1,6 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.7 · provisional · etapa V-5d · Fase V · DEC-181 · 10/12/2026)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.8 · provisional · etapa V-5e · Fase V · DEC-181 · 10/12/2026)
+// V-5e: escenas salavirtual5laptop (la sala en una laptop), salavirtual5giro90 (giroVideo -90, cámara trasera) y salavirtual5giro90f (giroVideo 90, cámara frontal) con un video
+//   vertical de muestra (demo.muestraGiro), y coordvirtualagendada (el modal «Visita V1 agendada» con «Enlace del cliente»).
 // V-5d (maqueta V-5 · 2): config.lecturaIA { revisarBajo } (un valor leído con menos confianza queda en amarillo «Revisa»); las salas del caso 60001 traen el formulario vigente
 //   (formulario: secciones con los campos de «Se pide durante la inspección» en Virtual guiada, con su catálogo —marca, modelo según la marca, color, ciudad—, la grilla de extras
 //   de la base, la de averías con «Pieza o zona» según la ubicación y el campo de firma), los extras de la solicitud, las respuestas que ya trae el informe y las lecturas
@@ -185,6 +187,10 @@
   ESC.salavirtual5visor = () => { const s = base5(); s.demo.abrirVisor = 'exteriores_lateral_izquierdo'; return s; };
   ESC.salavirtual5tipo = () => { const s = base5({ sinTipo: true, ahora: '19:00:30' }); s.demo.orientacion = null; return s; };
   ESC.salavirtual5semaforo = () => base5({ ahora: qp('fsem') === 'rojo' ? '19:23:00' : '19:17:00' });
+  // V-5e · maqueta V-5 · 6: la sala en una laptop (el cliente conectado, en «Lateral izquierdo») y el video girado según el celular V28.1 (giroVideo y camara).
+  ESC.salavirtual5laptop = () => { const s = base5(); s.capturas = s.capturas.slice(0, 1); s.bitacora = s.bitacora.filter((b) => !/Lateral izquierdo/.test(b.detalle || '')); s.demo.ahora = T5('19:03:10'); return s; };
+  ESC.salavirtual5giro90 = () => { const s = base5(); s.demo.orientacion = { fisica: 'horizontal', pide: 'horizontal', ok: true, paso: 'exteriores_posterior', giroVideo: -90, camara: 'trasera' }; s.demo.muestraGiro = true; return s; };
+  ESC.salavirtual5giro90f = () => { const s = base5(); s.demo.orientacion = { fisica: 'horizontal', pide: 'horizontal', ok: true, paso: 'exteriores_posterior', giroVideo: 90, camara: 'frontal' }; s.demo.muestraGiro = true; return s; };
   // V-5d · escenas de la maqueta V-5 · 2.
   const conLecturas = (s, hm) => { [['documentos_matricula_frontal', '19:12:10'], ['interiores_kilometraje', '19:14:30'], ['identificacion_chasis_vin', '19:13:20']].forEach((x) => s.capturas.push(cap5(x[0], x[1], { lat: -0.17608, lng: -78.48296, prec: 8, lectura: { estado: 'Leído', campos: JSON.parse(JSON.stringify(LECT5[x[0]])) } }))); s.demo.ahora = T5(hm || '19:16:00'); return s; };
   ESC.salavirtual5extras = () => { const s = base5({ ahora: '19:20:00' }); s.capturas.push(cap5('extra_aros_de_aleacio_n', '19:19:10', { lat: -0.17608, lng: -78.48296, prec: 7 }));
@@ -214,7 +220,7 @@
 (function () {
   const W = window, V = W.SIRIUS_VIRTUAL, CC = W.SIRIUS_CX_COORD; if (!V || !CC || !CC.cxSim || !CC.cxFases) return;
   const D = '2026-12-09', T = (hm) => D + 'T' + hm, CM = 'Carlos Mena', AS = 'Andrea Salazar';
-  const RELOJ = { coordvirtualespera: '09:35', coordvirtualabierta: '09:55', coordvirtualcerrada: '10:45', coordvirtualobservador: '09:55', agendavirtual: '09:55', iniciovirtual: '09:55' };
+  const RELOJ = { coordvirtualagendada: '09:35' /* V-5e: el modal «Visita V1 agendada» con «Enlace del cliente» */, coordvirtualespera: '09:35', coordvirtualabierta: '09:55', coordvirtualcerrada: '10:45', coordvirtualobservador: '09:55', agendavirtual: '09:55', iniciovirtual: '09:55' };
   const ESC = Object.keys(RELOJ); V.relojes = {}; ESC.forEach((k) => { V.relojes[k] = T(RELOJ[k]); CC.cxEscenas[k] = ['50124', 'ninguna']; }); V.escenasEntrada = ESC.slice();
   const URL = 'https://sirius-prueba.asur.ec/v/50124-V1?t=7Q2KX9';
   const lugar = (dir, punto, zona) => ({ provincia: '17', ciudad: '1701', direccion: dir, referencia: '', punto, zona, estadoZona: 'Calculada', lejos: false, origen: 'Búsqueda' });
@@ -230,7 +236,7 @@
       { hora: '2026-12-08T15:20', accion: 'Visita agendada', detalle: 'V1 · Virtual guiada · 09/12 10:00 a 10:30 · ' + CM, actor: AS, rol: 'Coordinador de inspecciones' },
       { hora: '2026-12-08T09:10', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión', actor: 'BPM de Emisión', rol: 'Sistema' }];
     const iv = (accion, hm, actor) => ({ hora: T(hm), accion: 'Inspección virtual: ' + accion, detalle: '', actor: actor || 'Sistema', rol: actor === CM ? 'Inspector' : actor ? 'Cliente' : 'Sistema' });
-    if (escena !== 'coordvirtualespera') { vir.enlace.estado = 'Abierto'; vir.enlaces.push({ tipo: 'Virtual guiada', estado: 'Abierto', abiertoEn: T('09:52'), url: URL, vence: T('10:30') }); ev.unshift(iv('el cliente abrió el enlace', '09:52', 'María José Andrade')); }
+    if (escena !== 'coordvirtualespera' && escena !== 'coordvirtualagendada') { vir.enlace.estado = 'Abierto'; vir.enlaces.push({ tipo: 'Virtual guiada', estado: 'Abierto', abiertoEn: T('09:52'), url: URL, vence: T('10:30') }); ev.unshift(iv('el cliente abrió el enlace', '09:52', 'María José Andrade')); }
     if (escena === 'coordvirtualcerrada') {
       Object.assign(vir, { estado: 'Realizada' }); vir.enlace.estado = 'Completado';
       vir.sala = { estado: 'Cerrada', consentimiento: { hora: T('10:01'), quien: 'María José Andrade' }, ampliadoHasta: null, cierre: { hora: T('10:27'), por: CM, resultado: 'Asegurable', informe: 'Por completar', capturas: 16, omitidos: 3 } };

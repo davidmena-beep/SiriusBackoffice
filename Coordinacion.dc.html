@@ -474,6 +474,7 @@ class Component extends DCLogic {
   initial() {
     const p = this.props, pr = p.preset || '';
     const s = { sel: [], grouped: pr === 'agrupar', pnl: null, touched: {}, insQ: '', insOpen: false, wa: null, cancel: null, intF: null, cc: null };
+    if (pr === 'virtualagendada') setTimeout(() => this.abrirAgendadaEscena(), 900); // V-5e · escena coordvirtualagendada
     if (/^cxcancelar(:V\d+)?$/.test(pr)) { const v0 = (p.visitas || []).find(v => v && v.cxBase && !['Cancelada', 'Reagendada', 'Realizada'].includes(v.estado) && (pr === 'cxcancelar' || v.id === pr.slice(11))); /* G-2c9: «cxcancelar:V3» abre la visita elegida */ if (v0) s.cancel = { id: v0.id, motivo: '', touched: false }; } // etapa P-6e-3 · escena cxvisitacancelar
     const rs = p.riesgos || [];
     if (/^agenda:V\d+$/.test(pr)) { const v0 = this.visits().find(x => x.id === pr.slice(7) && !['Cancelada', 'Reagendada', 'Realizada'].includes(x.estado) && !x.oferta && x.estado !== 'Oferta enviada'); if (v0 && p.canEdit !== false) { s.pnl = this.newForm(v0.riesgos, Object.assign({}, v0, { mode: 'reagendar', visitId: v0.id, riesgos: v0.riesgos })); s.pnl.fase = 'horario'; s.insQ = v0.inspector || ''; } } // G-2e: «Abrir Coordinar visita» desde la Agenda: reagendar esa visita en la fase Inspector y horario
@@ -556,9 +557,18 @@ class Component extends DCLogic {
       onAgenda: w.cita && w.cita.fecha ? () => onA('verAgenda', { id: w.cita.id, fecha: w.cita.fecha, inspector: w.cita.inspector }) : null, extra: w.sig ? { label: w.sig.corto, fn: () => this.abrirSiguiente(w.sig.ids, w.sig.desde) } : null };
     EE.abrir(d); return true; }
   // La cita de una visita agendada (Presencial, Virtual guiada o Documental) para el modal.
-  citaDe(v, mode) { const items = (v.riesgos || []).map(id => this.rById(id).label).join(', '), cuando = v.fecha ? this.fmtD(v.fecha) + (v.hIni ? ' · ' + v.hIni + (v.hFin ? ' a ' + v.hFin : '') : '') : '';
-    return { id: v.id, fecha: v.fecha, inspector: v.inspector || '', nota: v.inspector ? 'Notificación enviada a ' + v.inspector + ' en la aplicación' : '',
-      filas: [['Visita', v.id + (mode === 'reagendar' ? ' · reagendada' : '')], ['Modalidad', v.mod], [v.mod === 'Documental' ? 'Revisar hasta' : 'Fecha y hora', cuando], v.mod === 'Presencial' ? ['Lugar', [v.dir, v.inter].filter(Boolean).join(' y ')] : v.mod === 'Virtual guiada' ? ['Videollamada', v.enlace || ''] : null, [items.indexOf(',') >= 0 ? 'Riesgos' : 'Riesgo', items]].filter(Boolean) }; }
+  citaDe(v, mode) { const items = (v.riesgos || []).map(id => this.rById(id).label).join(', '), cuando = v.fecha ? this.fmtD(v.fecha) + (v.hIni ? ' · ' + v.hIni + (v.hFin ? ' a ' + v.hFin : '') : '') : '', en = this.enlaceCita(v);
+    return { id: v.id, fecha: v.fecha, inspector: v.inspector || '', nota: v.inspector ? 'Notificación enviada a ' + v.inspector + ' en la aplicación' : '', enlace: en /* V-5e: «Enlace del cliente» en el modal */,
+      filas: [['Visita', v.id + (mode === 'reagendar' ? ' · reagendada' : '')], ['Modalidad', v.mod], [v.mod === 'Documental' ? 'Revisar hasta' : 'Fecha y hora', cuando], v.mod === 'Presencial' ? ['Lugar', [v.dir, v.inter].filter(Boolean).join(' y ')] : v.mod === 'Virtual guiada' && !en ? ['Videollamada', v.enlace || ''] : null, [items.indexOf(',') >= 0 ? 'Riesgos' : 'Riesgo', items]].filter(Boolean) }; }
+  // V-5e: el enlace del cliente de la cita, del mismo origen que la tarjeta (SiriusVisitaVirtual): la visita de la base (vBase o cxBase) con su enlace o el último de sus enlaces
+  // de esa modalidad, sin uno invalidado o vencido; recién agendada con la conexión, el que devolvió la base (enlaceReal). { url, tipo, estado, vence } o null.
+  enlaceCita(v) { if (!v) return null; const malo = (e) => /venc|caduc|invalid|anulad|revoc/i.test(String((e && e.estado) || '')), ok = (e) => !!(e && typeof e === 'object' && e.url && (!e.tipo || e.tipo === v.mod) && !malo(e));
+    const b = v.vBase || v.cxBase || null; let e = b && ok(b.enlace) ? b.enlace : null;
+    if (!e && b && Array.isArray(b.enlaces)) { const L = b.enlaces.filter((x) => x && x.tipo === v.mod), u = L[L.length - 1]; e = ok(u) ? u : null; }
+    if (!e && v.enlaceReal) e = { url: v.enlaceReal, tipo: v.mod, estado: '', vence: v.vence || '' };
+    return e ? { url: String(e.url), tipo: e.tipo || v.mod, estado: e.estado || '', vence: e.vence ? this.fmtDT(e.vence) : '' } : null; }
+  // V-5e · escena coordvirtualagendada: el modal «Visita V1 agendada» de la visita Virtual guiada de la base (con su enlace).
+  abrirAgendadaEscena() { const v = this.visits().find((x) => x && x.mod === 'Virtual guiada' && (x.vBase || x.cxBase)); if (!v) return; const en = this.enlaceCita(v), vm = en ? Object.assign({}, v, { enlace: en.url }) : v; this.mostrarEnviado({ titulo: 'Visita ' + v.id + ' agendada', descripcion: 'El mensaje que recibió el contacto y la cita en la Agenda.', o: v, canales: ['WhatsApp'], texto: this.waMessage(vm), cita: this.citaDe(v, 'nueva') }); }
   // Tarjeta de una visita con la conexión: cxReenviar (mismo enlace), cxNuevoEnlace y cxEnviar (enlace nuevo de la base). La base no cambia: mismos datos de enviarEnlace y reenviarEnlace.
   cxAccEnviado(v0, tipo, q) { const P = this.props, onA = P.onAction || (() => {}), ct = P.contacto || {}, v = Object.assign({}, v0, ct.nombre ? { cName: ct.nombre } : {}, ct.cel ? { cCel: String(ct.cel).replace(/\s/g, '') } : {}, ct.correo ? { cMail: ct.correo } : {}) /* la base envía al contacto del caso */, b = v.cxBase || {}, nuevo = tipo !== 'cxReenviar', prev = nuevo && b.url && (!q.tipo || q.tipo === b.tipo) ? { id: v.id, url: b.url, envio: b.enviado || '' } : null;
     return this.trasEnvio(onA(tipo, q), (r) => { r = r || {}; const url = this.cxUrlDe(r), t = r.tipoEnlace || q.tipo || b.tipo || 'Autoinspección', vv = Object.assign({}, v, { enlaceReal: url, enlaceSin: !url, enlace: url || v.enlace || '' }), bien = (v.riesgos || []).map(id => this.rById(id).label).join(', ');
