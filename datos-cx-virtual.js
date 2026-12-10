@@ -1,4 +1,9 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.6 · provisional · etapa V-5c · Fase V · DEC-181 · 10/12/2026)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.7 · provisional · etapa V-5d · Fase V · DEC-181 · 10/12/2026)
+// V-5d (maqueta V-5 · 2): config.lecturaIA { revisarBajo } (un valor leído con menos confianza queda en amarillo «Revisa»); las salas del caso 60001 traen el formulario vigente
+//   (formulario: secciones con los campos de «Se pide durante la inspección» en Virtual guiada, con su catálogo —marca, modelo según la marca, color, ciudad—, la grilla de extras
+//   de la base, la de averías con «Pieza o zona» según la ubicación y el campo de firma), los extras de la solicitud, las respuestas que ya trae el informe y las lecturas
+//   de la IA de cada paso con lector (demo.lecturas). Los pasos «Extras» y «Daños» son extras_extras y danos_danos, como en el formulario.
+//   Escenas salavirtual5extras, salavirtual5averias, salavirtual5datos, salavirtual5firma y salavirtual5cierre (?ffirma=0: sin firma).
 // V-5c (SQL 173 y 174, celular V28.0): config.semaforo { verde, amarillo } (cronómetro), orientacion { exigir }, revision { nitidezMinima, motivosRepetir } y firma { obligatoria, texto };
 //   SIRIUS_VIRTUAL.tipo(sala, riesgo, tipo) simula virtual_tipo (riesgos, pasosPorRiesgo y pasos según el tipo: la Camioneta suma «Balde»); capturas con lat, lng, prec, ancho, alto
 //   y orientacion; escenas salavirtual5 (maqueta V-5 · 1c: caso 60001, sedán GRZ3276, paso «Posterior», cronómetro en verde), salavirtual5giro (celular vertical en un paso
@@ -44,7 +49,8 @@
     semaforo: { verde: 40, amarillo: 70 },
     orientacion: { exigir: true },
     revision: { nitidezMinima: 120, motivosRepetir: ['Movida', 'Cortada o fuera de la guía', 'Con reflejo o poca luz', 'No es lo que pide el paso', 'Otro'] },
-    firma: { obligatoria: false, texto: 'Confirmo que las fotos son de mi vehículo y que se tomaron durante esta videollamada.' },
+    firma: { obligatoria: true, texto: 'Confirmo que las fotos son de mi vehículo y que se tomaron durante esta videollamada.', paso: 'firma_atiende' },
+    lecturaIA: { revisarBajo: 60 }, // V-5d: un valor leído por la IA con menos de este porcentaje (o marcado dudoso) queda en amarillo «Revisa»
     textosErrorVideo: { // V-3e: por ev.error.type de Daily; la sala agrega el detalle entre paréntesis y «· código: <tipo>». Solo connection-error reintenta.
       'exp-room': 'La sala de video ya cerró.', 'exp-token': 'Tu acceso a la sala venció: vuelve a entrar.', 'nbf-room': 'La sala de video todavía no abre.', 'nbf-token': 'Tu acceso a la sala todavía no es válido.',
       'no-room': 'La sala de video no existe: vuelve a entrar.', 'meeting-full': 'La sala de video está llena.', 'not-allowed': 'El servicio de video no dio acceso a la sala.', ejected: 'Saliste de la sala de video.',
@@ -141,11 +147,25 @@
     P5('interiores_asientos_delanteros', 'Asientos delanteros', 'Interiores', 1, 'horizontal', M('libre'), 'Abre la puerta del conductor y toma los dos asientos delanteros.'), P5('interiores_techo', 'Techo o sunroof', 'Interiores', 0, 'vertical', M('libre'), 'Apunta el celular hacia el techo del vehículo.'),
     P5('interiores_asientos_posteriores', 'Asientos posteriores', 'Interiores', 1, 'horizontal', M('libre'), 'Abre una puerta de atrás y toma los asientos posteriores.'),
     P5('llantas_neumaticos', 'Neumáticos', 'Llantas, extras y daños', 1, 'vertical', M('circulo')), P5('llantas_emergencia', 'Neumático de emergencia', 'Llantas, extras y daños', 1, 'vertical', M('circulo')),
-    P5('extras', 'Extras', 'Llantas, extras y daños', 0, 'horizontal', M('libre'), 'Muestra los accesorios que no vienen de fábrica.'), P5('danos', 'Daños', 'Llantas, extras y daños', 0, 'horizontal', M('libre'), 'Acércate a cada golpe o rayón.'),
+    P5('extras_extras', 'Extras', 'Llantas, extras y daños', 0, 'horizontal', M('libre'), 'Muestra los accesorios que no vienen de fábrica.'), P5('danos_danos', 'Daños', 'Llantas, extras y daños', 0, 'horizontal', M('libre'), 'Acércate a cada golpe o rayón.'),
     P5('documentos_matricula_frontal', 'Matrícula frontal', 'Documentos', 1, 'horizontal', M('documento')), P5('documentos_matricula_posterior', 'Matrícula posterior', 'Documentos', 1, 'horizontal', M('documento'), 'Dale la vuelta a la matrícula y tómala completa.'),
     P5('documentos_licencia_frontal', 'Licencia frontal', 'Documentos', 1, 'horizontal', M('documento')), P5('documentos_licencia_posterior', 'Licencia posterior', 'Documentos', 1, 'horizontal', M('documento'), 'Dale la vuelta a la licencia y tómala completa.')];
     if (tipo === 'camioneta') L.splice(4, 0, P5('exteriores_balde', 'Balde', 'Exteriores', 1, 'horizontal', M('libre'), 'Toma el balde completo desde atrás, con la compuerta abierta.')); return L; };
   const D5 = '2026-12-09', T5 = (hm) => D5 + 'T' + hm, RID5 = '60001-V1';
+  // V-5d: el formulario vigente como lo trae p.formulario con la conexión (aquí, sin ella): los campos clave de Virtual guiada con su catálogo, las grillas y la firma.
+  const CV5 = (key, label, type, o) => Object.assign({ key, label, type, opts: [], campo: { V: 'clave' } }, o || {});
+  const formulario5 = () => { const SG = W.SiriusGrilla, ext = SG && SG.DEF_SOLICITUD ? JSON.parse(JSON.stringify(SG.DEF_SOLICITUD.veh_extras)) : null, GA = W.SIRIUS_GRILLAS_AVERIAS, av = GA && GA.veh_averias ? JSON.parse(JSON.stringify(GA.veh_averias)) : null;
+    if (av) (av.colsT || []).forEach((c) => { if (c.k === 'veh_av_pieza') Object.assign(c, { t: 'Catálogo maestro', cat: 'piezasExtVehiculo', opts: [], catPor: { col: 'veh_av_ubicacion', valores: { Externa: 'piezasExtVehiculo', Interna: 'piezasIntVehiculo' } } }); if (c.k === 'veh_av_tipo') Object.assign(c, { t: 'Catálogo maestro', cat: 'tiposDano', opts: [] }); });
+    return { nombre: 'Vehículos livianos', version: 23, secs: [
+      { id: 'veh', label: 'Datos del vehículo', fields: [CV5('veh_placa', 'Placa', 'Texto'), CV5('veh_marca', 'Marca', 'Catálogo', { catalogo: 'marcas', opts: ['Chevrolet', 'Kia', 'Hyundai', 'Toyota', 'Mazda', 'Renault', 'Nissan'] }),
+        CV5('veh_modelo', 'Modelo', 'Catálogo', { catalogo: 'modelos', dependeDe: 'veh_marca' }), CV5('veh_anio_modelo', 'Año', 'Número'), CV5('veh_color', 'Color', 'Catálogo', { catalogo: 'colores' }), CV5('veh_kilometraje', 'Kilometraje', 'Número', { fmt: 'miles' }),
+        CV5('veh_vin', 'Chasis (VIN)', 'Texto'), CV5('veh_relacion_asegurado', 'Relación con el asegurado', 'Catálogo', { opts: ['Asegurado', 'Familiar', 'Empleado', 'Conductor', 'Otro'] }),
+        CV5('veh_ciudad_circulacion', 'Ciudad de circulación', 'Catálogo', { catalogo: 'zonas' }), CV5('veh_conductor_habitual', 'Conductor habitual', 'Opción única', { opts: ['Es el asegurado', 'Otra persona'] })] },
+      { id: 'ext', label: 'Extras', fields: ext ? [Object.assign({ type: 'Grilla' }, ext)] : [] }, { id: 'dan', label: 'Averías', fields: av ? [Object.assign({ type: 'Grilla' }, av)] : [] },
+      { id: 'cie', label: 'Cierre', fields: [{ key: 'veh_firma_atiende', label: 'Firma de quien atiende', type: 'Firma', campo: { V: 'opcional' } }] }] }; };
+  // Lo que leyó la IA de cada paso con lector (escenas): { clave: { valor, conf, documento, dudoso } }.
+  const LECT5 = { documentos_matricula_frontal: { veh_placa: { valor: 'GRZ3276', conf: 98, documento: 'matrícula' }, veh_marca: { valor: 'FORD', conf: 95, documento: 'matrícula' }, veh_modelo: { valor: 'FUSION HIBRIDO', conf: 91, documento: 'matrícula' }, veh_anio_modelo: { valor: '2010', conf: 97, documento: 'matrícula' }, veh_color: { valor: 'GRIS', conf: 64, documento: 'matrícula', dudoso: true } },
+    interiores_kilometraje: { veh_kilometraje: { valor: '154320', conf: 93, documento: 'tablero' } }, identificacion_chasis_vin: { veh_vin: { valor: '3FADP0L34AR129870', conf: 88, documento: 'grabado' } } };
   const cap5 = (paso, hm, o) => Object.assign({ id: 'cap-' + RID5 + '-' + paso, paso, riesgo: RID5, ruta: 'virtual/60001/' + RID5 + '/' + paso + '.jpg', hora: T5(hm), lectura: null, ancho: 1920, alto: 1080, orientacion: 'horizontal' }, o || {});
   const base5 = (o) => { o = o || {}; const tipo = o.sinTipo ? null : 'sedan', pasos = pasosV5(tipo);
     const r = { id: RID5, ref: 'V1', descripcion: 'Chevrolet Aveo 2019', placa: 'GRZ3276', estado: 'En inspección', tipoId: tipo, tipoNombre: tipo ? 'Sedán' : '', tipoPendiente: !tipo };
@@ -157,13 +177,26 @@
       capturas: o.sinTipo ? [] : [cap5('exteriores_frontal', '19:01:10', { sinUbicacion: 'el cliente no dio permiso de ubicación' }), cap5('exteriores_lateral_izquierdo', '19:02:05', { lat: -0.17612, lng: -78.48291, prec: 9, demoMovida: true })],
       bitacora: [bit('18:58', 'Inspector en la sala', '', 'Carlos Mena'), bit('18:59', 'Cliente en la sala', 'Celular · Chrome', 'David Mena Pavón'), bit('18:59', 'Consentimiento aceptado', 'Sin grabación de video', 'David Mena Pavón')]
         .concat(o.sinTipo ? [] : [bit('19:01', 'Foto capturada', 'Frontal', 'Carlos Mena'), bit('19:02', 'Foto capturada', 'Lateral izquierdo', 'Carlos Mena')]),
-      config, demo: { ahora: T5(o.ahora || '19:10:20'), enLlamada: true, clienteConectado: true, llamadaDesde: T5('18:58:30'), orientacion: { fisica: 'horizontal', pide: 'horizontal', ok: true, paso: 'exteriores_posterior' }, quienCompleta: 'Carlos Mena completa el informe (inspector interno)' } }; };
+      formulario: formulario5(), extras: [{ veh_extra: 'Aros de aleación', veh_marca: 'Enkei', veh_modelo: 'RPF1', veh_cantidad: 4, veh_valor_unitario: 250, extra: 'Aros de aleación' }], respuestas: { veh_ciudad_circulacion: { valor: 'Ambato', org: 'Solicitud' } },
+      config, demo: { lecturas: LECT5, ahora: T5(o.ahora || '19:10:20'), enLlamada: true, clienteConectado: true, llamadaDesde: T5('18:58:30'), orientacion: { fisica: 'horizontal', pide: 'horizontal', ok: true, paso: 'exteriores_posterior' }, quienCompleta: 'Carlos Mena completa el informe (inspector interno)' } }; };
   ESC.salavirtual5 = () => base5();
   ESC.salavirtual5giro = () => { const s = base5(); s.demo.orientacion = { fisica: 'vertical', pide: 'horizontal', ok: false, paso: 'exteriores_posterior' };
     if (qp('fok') === '1') s.demo.simular = [{ en: 3000, m: { t: 'orientacion', fisica: 'horizontal', pide: 'horizontal', ok: true, paso: 'exteriores_posterior' } }]; return s; };
   ESC.salavirtual5visor = () => { const s = base5(); s.demo.abrirVisor = 'exteriores_lateral_izquierdo'; return s; };
   ESC.salavirtual5tipo = () => { const s = base5({ sinTipo: true, ahora: '19:00:30' }); s.demo.orientacion = null; return s; };
   ESC.salavirtual5semaforo = () => base5({ ahora: qp('fsem') === 'rojo' ? '19:23:00' : '19:17:00' });
+  // V-5d · escenas de la maqueta V-5 · 2.
+  const conLecturas = (s, hm) => { [['documentos_matricula_frontal', '19:12:10'], ['interiores_kilometraje', '19:14:30'], ['identificacion_chasis_vin', '19:13:20']].forEach((x) => s.capturas.push(cap5(x[0], x[1], { lat: -0.17608, lng: -78.48296, prec: 8, lectura: { estado: 'Leído', campos: JSON.parse(JSON.stringify(LECT5[x[0]])) } }))); s.demo.ahora = T5(hm || '19:16:00'); return s; };
+  ESC.salavirtual5extras = () => { const s = base5({ ahora: '19:20:00' }); s.capturas.push(cap5('extra_aros_de_aleacio_n', '19:19:10', { lat: -0.17608, lng: -78.48296, prec: 7 }));
+    s.demo.paso = 'extras_extras'; s.demo.extras = [{ origen: 'Solicitud', fila: 0, nombre: 'Aros de aleación', marca: 'Enkei', modelo: 'RPF1', cantidad: '4', valor: '250', tiene: 'Sí', motivo: '' }, { origen: 'Agregado', n: 1, nombre: 'Barras de techo', marca: 'Thule', modelo: '', cantidad: '1', valor: '320', tiene: 'Sí', motivo: '' }]; return s; };
+  ESC.salavirtual5averias = () => { const s = base5({ ahora: '19:21:00' }); s.capturas.push(cap5('averia_1', '19:20:30', { lat: -0.17608, lng: -78.48296, prec: 7 }));
+    s.demo.paso = 'danos_danos'; s.demo.averias = [{ n: 1, ubicacion: 'Externa', pieza: 'Guardafango delantero derecho', tipo: 'Rayón', gravedad: 'Baja', profundidad: 'Superficial', superficie: '2', preexistente: 'Sí', observacion: 'Rayón de unos 10 cm' }, { n: 2, ubicacion: 'Interna', pieza: 'Volante', tipo: 'Rotura', gravedad: 'Media', profundidad: 'Media', superficie: '', preexistente: 'No', observacion: '' }]; return s; };
+  ESC.salavirtual5datos = () => { const s = conLecturas(base5()); s.demo.tab = 'datos'; s.demo.datos = { veh_relacion_asegurado: 'Asegurado' }; return s; };
+  const firmada = (s, hm) => { s.capturas.push(cap5('firma_atiende', hm, { id: 'cap-firma-60001', demoFirma: true, ancho: 800, alto: 300, orientacion: 'horizontal' })); s.demo.firma = { estado: 'recibida', id: 'cap-firma-60001', evidencia: 'cap-firma-60001', nombre: 'David Mena', hora: T5(hm) }; s.bitacora.push(bit(hm.slice(0, 5), 'Firma del cliente', 'David Mena', 'David Mena Pavón')); return s; };
+  ESC.salavirtual5firma = () => { const s = firmada(conLecturas(base5(), '19:42:00'), '19:41:00'); s.demo.tab = 'datos'; s.demo.datos = { veh_relacion_asegurado: 'Asegurado' }; s.demo.verFirma = true; return s; };
+  // salavirtual5cierre: todos los obligatorios con foto, los datos leídos y la firma (sin ella con ?ffirma=0); falta «Conductor habitual».
+  ESC.salavirtual5cierre = () => { const s = conLecturas(base5(), '19:43:00'), hechos = s.capturas.map((c) => c.paso); s.pasos.filter((q) => q.req.V && hechos.indexOf(q.id) < 0).forEach((q, i) => s.capturas.push(cap5(q.id, '19:' + String(15 + Math.floor(i / 2)).padStart(2, '0') + ':' + (i % 2 ? '40' : '05'), { lat: -0.17608, lng: -78.48296, prec: 8 })));
+    if (qp('ffirma') !== '0') firmada(s, '19:41:00'); s.demo.datos = { veh_relacion_asegurado: 'Asegurado' }; s.demo.criterio = 'Asegurable'; s.demo.abrirCierre = true; s.demo.fotoCierre = 'interiores_kilometraje'; return s; };
   // V-5c · virtual_tipo simulado: guarda el tipo del vehículo y devuelve { ok, riesgos, pasosPorRiesgo, pasos } con los pasos que aplican a ese tipo.
   function tipo(sv, rid, t) { const SL = W.SIRIUS_SILUETAS || {}, c = (SL.carrocerias || []).find((x) => x.id === t); if (!c) return { ok: false, mensaje: 'Ese tipo de vehículo no está en el catálogo.' };
     const cl = (x) => JSON.parse(JSON.stringify(x || null)), riesgos = cl(sv.riesgos || []).map((r) => (r.id === rid ? Object.assign(r, { tipoId: t, tipoNombre: c.nombre, tipoPendiente: false }) : r)), ppr = cl(sv.pasosPorRiesgo) || {}, r = riesgos.find((x) => x.id === rid) || {};

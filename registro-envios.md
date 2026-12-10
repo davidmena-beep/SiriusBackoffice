@@ -4,7 +4,107 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
-## 18/10/2026 · 20:50 — ENVÍO V-5c · Sala virtual: distribución nueva, cronómetro, tipo de vehículo, giro del celular y revisión de cada captura
+## 10/12/2026 · 05:55 — ENVÍO V-5d · Sala virtual: extras, averías, datos autocompletados por la IA, firma del cliente y cierre
+
+Publiqué la versión 606 de SIRIUS. Los archivos subieron en la 605 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: segunda parte del rediseño de la sala virtual (maqueta V-5 · 2), sobre el V-5c, con los SQL 173 y 174 y el celular V28.0. En las pruebas del 09/12:
+- la sala pedía llenar los datos a mano;
+- Marca mostraba solo 7 opciones (las del campo, no su catálogo);
+- no había extras ni averías;
+- no se pedía la firma.
+
+La sala ahora lo hace como la app del inspector y con sus formatos. `sirius-conexion.js` no se tocó (70 bytes).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v1.4):
+  - **Extras (paso extras_extras):**
+    - la grilla veh_extras (em_implementos) del formulario;
+    - filas de la solicitud con «¿Lo tiene?» Sí/No, el motivo si es No, y marca, modelo, cantidad y valor;
+    - «Agregar extra» con el catálogo extras (evento 'extra');
+    - «Tomar foto» envía el paso 'extra_' + slug(nombre).slice(0, 40), más '_n' + n si el extra no es de la solicitud ('impl_' en equipos), con «Extra: <nombre>» y guía libre horizontal;
+    - la foto la toma el inspector con «Capturar foto» y vuelve a la sección.
+  - **Averías (paso danos_danos):**
+    - «Agregar avería» con las columnas de la grilla: ubicación, pieza según la ubicación (catPor), tipo de daño (tiposDano), gravedad, profundidad, superficie, preexistente y observación;
+    - las obligatorias según la columna;
+    - evento 'averia' y «Tomar foto» con el paso 'averia_<n>'.
+  - **respuestas.grillas como grillasEnvioI** (columnas buscadas por el slug de su etiqueta):
+    - extras: { fila } o { <extra> }, <lo_tiene>, <motivo> si es No, <foto> y, si es nuevo o corregido, marca, modelo, cantidad y valor;
+    - averías: sus columnas, <estado> 'Agregado a mano' y <foto> 'averia_<n>'.
+  - **«Datos (IA)»:**
+    - los campos de columna V con su catálogo (SiriusCatalogoValores); el modelo se filtra según la marca y nunca se usan las opciones propias del campo si tiene catálogo;
+    - con más de 15 opciones, SiriusCampoBuscador;
+    - lectura de la IA:
+      - con cada capturada de un paso con lector, la sala firma la foto, la reduce a 1600 px y llama a lectura-ia;
+      - si trae campos, llama a inspector_lectura y vuelve a leer las capturas;
+      - «Este paso no tiene un lector de IA» se ignora;
+    - chips «IA · <conf> % · <documento>», «Revisa · IA N %» en amarillo, «De la solicitud», «Inspector» y «Falta»;
+    - lo que escribe el inspector manda; arriba, «IA leyó N fotos · revisa y confirma».
+  - **Firma:**
+    - «Pedir firma» registra el evento 'firma' y envía { t: 'firma', texto }; luego «Esperando la firma…» con «Cancelar» (firmaCancelar);
+    - con firmada se ve la firma (paso firma_atiende), el nombre y la hora, con «✓ Firmó» y «Pedir de nuevo»;
+    - en respuestas, el campo tipo Firma = { firmaIdc, valor: 'Firma de <nombre>', org: 'Cliente · firma en la videollamada' }.
+  - **Cierre a pantalla completa (maqueta V-5 · 2):**
+    - a la izquierda, el visor de las capturas con zoom, «Ajustar», «Repetir esta foto» y la tira;
+    - a la derecha, los mismos datos, la firma, el resumen de extras y averías, los pasos sin foto y el criterio;
+    - abajo, «Volver a la llamada», «Reagendar lo que falta», «Cerrar la inspección» y «Falta: …»;
+    - con firma.obligatoria no cierra: «Falta la firma del cliente».
+- **`datos-cx-virtual.js`** (v1.7):
+  - config.firma { obligatoria, texto, paso } y config.lecturaIA { revisarBajo: 60 };
+  - las salas del 60001 traen el formulario (campos clave con catálogo, grillas y campo Firma), los extras de la solicitud, las respuestas y las lecturas de cada paso con lector;
+  - los pasos extras_extras y danos_danos; las cinco escenas.
+- **`SIRIUS Back-office.dc.html`** y **`datos-escenas.js`:** las escenas.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | salavirtual5datos | Abrir «Marca» | ✅ Las 9 marcas del catálogo maestro (CHEVROLET … FORD, HONDA), no las 7 del campo |
+| 2 | salavirtual5datos | Cambiar la marca a TOYOTA | ✅ Modelo pasa de [FUSION HIBRIDO] a [COROLLA CROSS, HILUX, HILUX 4X4, FORTUNER]; el valor de la IA se vacía y queda «Falta» |
+| — | salavirtual5datos | Lo leído | ✅ Placa, marca, modelo y año: «IA · 98/95/91/97 % · matrícula»; kilometraje «IA · 93 % · tablero»; VIN «IA · 88 % · grabado»; color en amarillo «Revisa · IA 64 %»; «IA leyó 3 fotos · revisa y confirma». Si el inspector escribe la placa, el chip pasa a «Inspector» |
+| 3 | salavirtual5extras | «Tomar foto» de Barras de techo (agregado) | ✅ Envía { t: 'paso', paso: 'extra_barras_de_techo_n1', titulo: 'Extra: Barras de techo', orientacion: 'horizontal' }; con «Capturar foto», «Con foto» y vuelve a la sección |
+| — | salavirtual5extras | «Agregar extra» | ✅ Catálogo extras (12) → «Neblineros» → paso extra_neblineros_n2 |
+| 4 | salavirtual5averias | «Agregar avería» › Interna | ✅ Las 9 piezas internas del catálogo (Tablero … Cajuela o balde); externas: 30. Exige las columnas obligatorias. Registra «Avería registrada · 3 · Interna · Tapicería…». «Tomar foto» → averia_2 |
+| 5 | salavirtual5cierre?ffirma=0 | «Cerrar la inspección» sin firma | ✅ «Falta: Firma del cliente» y «Falta la firma del cliente.» |
+| — | salavirtual5cierre | Abrir | ✅ «Falta: Conductor habitual»; al elegirlo, cierra (veh_conductor_habitual { valor, org: 'Videollamada' }) |
+| 6 | salavirtual5cierre / extras / averías | respuestas.grillas | ✅ veh_extras: { fila: 0, veh_lo_tiene: 'No', veh_motivo: 'Lo retiré', veh_foto: 'extra_aros_de_aleacio_n' }, { veh_extra: 'Barras de techo', veh_lo_tiene: 'Sí', veh_foto: …_n1, veh_marca, veh_cantidad: 1, veh_valor_unitario: 320 }. veh_averias: { veh_av_ubicacion … veh_av_estado: 'Agregado a mano', veh_av_foto: 'averia_1' } |
+| — | salavirtual5firma | Firma | ✅ «David Mena · 19:41», «✓ Firmó». «Pedir de nuevo» envía { t: 'firma', texto } y «Cancelar» envía { t: 'firmaCancelar' }. Pedida otra vez, llega a los 2,5 s y queda en respuestas.veh_firma_atiende { firmaIdc, valor: 'Firma de David Mena Pavón', org } |
+| 7 | Base real | Capturar la matrícula en una llamada | ⏳ Sin verificar aquí (no hay base ni celular). Con la conexión: firmar → 1600 px → lectura-ia → inspector_lectura → cargar |
+| 8 | Registro | La entrada | ✅ Esta entrada. La del V-5c quedó con su fecha real (10/12/2026 · 01:22) |
+
+**Regresión contra la versión 604** (12 escenas, sin errores de consola):
+
+- **Iguales:** salavirtual5giro, salavirtual5tipo, salavirtual5semaforo, salavirtual, salavirtualvarios, salavirtualtope, salavirtualespera, coordvirtualabierta y agendavirtual.
+- **Diferencias:**
+  - salavirtual5 y salavirtual5visor: solo el segundo del cronómetro.
+  - salavirtualcierre: el cierre nuevo con el visor y los datos.
+
+### Diferencias y pendientes
+
+- **Formato de la app:** el código de la app del inspector no está en el proyecto. Los formatos siguen la especificación y lo que ya guarda la base:
+  - el slug del paso de un extra copia el de las fotos reales: «extra_aros_de_aleacio_n»;
+  - las averías van con las claves de columna, como en averiasFotos.
+  - Si grillasEnvioI usa otra clave (por ejemplo «foto» literal), es un cambio de una línea.
+- **Números:** cantidad, valor y superficie se envían como números.
+- **Datos sin guardar:** las filas de extras y averías, lo que escribe el inspector y la firma viven en la pantalla hasta el cierre. Si se recarga la página antes de cerrar, se pierden (quedan los eventos en la bitácora).
+- **Lector de IA:** se reconoce por paso.lector, lectorIA o ia y, si la base no lo declara, por el nombre del paso (matrícula, licencia, kilometraje, VIN o placa).
+- **Firma:** en la escena, config.firma.obligatoria es true. Sin campo tipo Firma en el formulario, no se envía la firma.
+- **Cierre:** ahora es una pantalla completa sobre la sala, como la maqueta. Conserva los motivos de los pasos sin foto, el criterio, la observación y «Reagendar lo que falta».
+
+### Escenas
+
+- `salavirtual5extras` (nueva)
+- `salavirtual5averias` (nueva)
+- `salavirtual5datos` (nueva)
+- `salavirtual5firma` (nueva)
+- `salavirtual5cierre` (nueva; `?ffirma=0`)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 05:33 · fin 10/12 05:55 · 22 min
+
+## 10/12/2026 · 01:22 — ENVÍO V-5c · Sala virtual: distribución nueva, cronómetro, tipo de vehículo, giro del celular y revisión de cada captura
 
 Publiqué la versión 604 de SIRIUS. Los archivos subieron en la 603 y esta versión cierra el registro con el tiempo de la etapa.
 
