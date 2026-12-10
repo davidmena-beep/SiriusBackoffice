@@ -1,4 +1,4 @@
-// SIRIUS · Un solo armado del correo (v1.1 · etapa N-2c · DEC-257 · 18/11/2026; v1.0 en N-2b)
+// SIRIUS · Un solo armado del correo (v1.2 · N-3 · formato del texto · 09/12/2026; v1.1 · etapa N-2c · DEC-257 · 18/11/2026; v1.0 en N-2b)
 // Lo usan la vista previa del editor de plantillas, «Ver correo» de la Bitácora (navegador: window.SiriusCorreoRender) y la función de envío
 // sirius-notificar de la base (module.exports o globalThis.SiriusCorreoRender). No usa el DOM ni depende de otros archivos: lo que se ve es lo que se envía.
 //   SiriusCorreoRender.html(plantilla, contexto, opciones) → HTML completo del correo (estilos en línea, ancho máximo 600 px, Mulish con respaldo Arial).
@@ -13,7 +13,7 @@
 //   logo: { src, alt }, faltante: '—' (lo que va cuando una variable no tiene dato) }.
 (function (root) {
   'use strict';
-  const R = { version: '1.0' };
+  const R = { version: '1.2' };
   const sd = (s) => (s == null ? '' : String(s));
   const esc = (s) => sd(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const color = (c, d) => (/^#[0-9a-f]{6}$/i.test(sd(c)) ? c : d);
@@ -25,6 +25,16 @@
   R.llenar = (t, ctx, op, plano) => { const f = op && op.faltante != null ? op.faltante : '—';
     return sd(t).split(/(\{\{\s*[\w.]+\s*\}\})/).map((x) => { const m = /^\{\{\s*([\w.]+)\s*\}\}$/.exec(x); if (!m) return plano ? x : esc(x); const v = R.valor(ctx, m[1]); const s = vacio(v) ? f : sd(v); return plano ? s : esc(s); }).join(''); };
   const lineas = (s) => s.replace(/\r?\n/g, '<br>');
+  // v1.2 · N-3 (09/12/2026): el formato que ofrece el editor (Negrita, Cursiva, Enlace) también sale en el correo: **negrita**, _cursiva_ y [texto](https://…).
+  // Solo en los bloques de texto y en el pie. Se aplica al texto de la plantilla; los valores de las variables entran después, escapados, y nunca se interpretan.
+  // Un enlace solo se arma con https://, http:// o mailto: (también si la dirección es una variable); si no, queda el texto.
+  R.rico = (t, ctx, op) => { const f = op && op.faltante != null ? op.faltante : '—', V = [], A = [];
+    const crudo = sd(t).replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, k) => { const v = R.valor(ctx, k); V.push(vacio(v) ? f : sd(v)); return '\u0001' + (V.length - 1) + '\u0002'; });
+    const conV = (x, escapar) => x.replace(/\u0001(\d+)\u0002/g, (_, i) => (escapar ? esc(V[+i]) : V[+i]));
+    const fmt = (x) => x.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^\w])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>');
+    let s = crudo.replace(/\[([^\]\n]+)\]\(([^)\s]+)\)/g, (m, txt, url) => { const u = conV(url, false).trim(); if (!/^(https?:\/\/|mailto:)/i.test(u)) return txt; A.push({ txt, u }); return '\u0003' + (A.length - 1) + '\u0004'; });
+    s = fmt(esc(s)).replace(/\u0003(\d+)\u0004/g, (_, i) => '<a href="' + esc(A[+i].u) + '" target="_blank" style="color:inherit;text-decoration:underline;">' + fmt(esc(A[+i].txt)) + '</a>');
+    return conV(s, true); };
   R.cuerpo = (p) => (p && p.correo ? p.correo : p) || {};
   R.asunto = (plantilla, contexto, opciones) => R.llenar(R.cuerpo(plantilla).asunto || '', contexto, opciones, true).replace(/\s+/g, ' ').trim();
   R.externo = (rol) => /cliente|asegurado|contacto|br[oó]ker|aps/i.test(sd(rol));
@@ -74,13 +84,13 @@
       if (im && !im.logo) return fila('<img src="' + esc(im.src) + '" alt="' + esc(R.llenar(im.alt, ctx, op, true)) + '" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;">', '0 0 16px');
       if (im) return fila('<div style="background:' + est.prim + ';padding:20px 24px;text-align:center;"><img src="' + esc(im.src) + '" alt="' + esc(im.alt) + '" height="48" style="height:48px;border:0;"></div>', '0 0 16px');
       return fila('<div style="background:' + est.prim + ';color:#FFFFFF;padding:' + Math.round(alto / 3) + 'px 24px;text-align:center;font-size:18px;font-weight:700;">' + R.llenar(b.alt || 'Aseguradora del Sur', ctx, op) + '</div>', '0 0 16px'); }
-    if (t === 'texto') return fila('<p style="margin:0;font-size:15px;line-height:1.55;color:' + est.texto + ';">' + lineas(R.llenar(b.contenido, ctx, op)) + '</p>');
+    if (t === 'texto') return fila('<p style="margin:0;font-size:15px;line-height:1.55;color:' + est.texto + ';">' + lineas(R.rico(b.contenido, ctx, op)) + '</p>');
     if (t === 'tabla') return fila(R.tabla(b, ctx, op, est));
     if (t === 'boton') { const sec = b.estilo === 'secundario', href = R.destino(b.destino, ctx, op, b.url); if (!href) return ''; // sin dirección para este caso: el botón no sale
       return fila('<a href="' + esc(href) + '" target="_blank" style="display:inline-block;padding:12px 22px;border-radius:6px;font-size:15px;font-weight:700;text-decoration:none;' + (sec ? 'background:#FFFFFF;color:' + est.prim + ';border:2px solid ' + est.prim + ';' : 'background:' + est.prim + ';color:#FFFFFF;border:2px solid ' + est.prim + ';') + '">' + R.llenar(b.texto || 'Abrir', ctx, op) + '</a>'); }
     if (t === 'separador') return fila('<hr style="border:0;border-top:1px solid #E4E7EC;margin:0;">');
     if (t === 'pie') { const im = R.imagen(b, op);
-      return fila((im ? '<img src="' + esc(im.src) + '" alt="' + esc(R.llenar(im.alt, ctx, op, true)) + '" height="40" style="display:block;height:40px;border:0;margin:0 0 8px;">' : '') + (b.texto ? '<p style="margin:0;font-size:12px;line-height:1.5;color:#667085;">' + lineas(R.llenar(b.texto, ctx, op)) + '</p>' : ''), '16px 24px 24px;border-top:1px solid #E4E7EC'); }
+      return fila((im ? '<img src="' + esc(im.src) + '" alt="' + esc(R.llenar(im.alt, ctx, op, true)) + '" height="40" style="display:block;height:40px;border:0;margin:0 0 8px;">' : '') + (b.texto ? '<p style="margin:0;font-size:12px;line-height:1.5;color:#667085;">' + lineas(R.rico(b.texto, ctx, op)) + '</p>' : ''), '16px 24px 24px;border-top:1px solid #E4E7EC'); }
     return ''; };
   R.html = (plantilla, contexto, opciones) => { const c = R.cuerpo(plantilla), es = c.estilo || {}, op = opciones || {}, ctx = contexto || {};
     const est = { prim: color(es.primario, '#0B5CAD'), texto: color(es.texto, '#1F2A37'), fondo: color(es.fondo, '#FFFFFF') };
