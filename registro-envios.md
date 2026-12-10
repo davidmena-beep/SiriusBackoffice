@@ -4,6 +4,118 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 10/12/2026 · 09:20 — ENVÍO V-5f · Sala virtual: video sin bordes, el marco del celular, repetir sin fallas, fotos completas, salir de la llamada y cierre compacto como la app del inspector
+
+Publiqué la versión 610 de SIRIUS. Los archivos subieron en la 609 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: sobre el V-5e, con el SQL 175 (riesgos[].solicitud, riesgos[].tipoSilueta y config.cierre) y el celular V28.2 (marco y vista en orientacion; titulo y texto en repetir). Corrige lo que salió en la prueba real del 10/12 a las 08:00 en una laptop:
+1. bordes negros a los lados del video;
+2. el marco que se guarda no se veía en la sala;
+3. la foto repetida quedaba en «Cargando la foto…»;
+4. «Capturar foto» sin uso con las fotos completas;
+5. no había un botón claro para salir de la llamada;
+6. la lectura de la IA fallaba sin aviso;
+7. el cierre salía vacío aunque la solicitud y el caso traían los datos.
+
+`sirius-conexion.js` no se tocó (70 bytes).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v1.6):
+  - **Video sin bordes (maqueta V-5 · 7, cuadros 1 y 2):**
+    - la escena ya no lleva fondo; el video es la caja 16:9 con borde redondeado, del alto disponible;
+    - la columna izquierda mide min(alto × 16 / 9, ancho de la sala − PANEL_MIN − GAP);
+    - el panel toma el resto, desde PANEL_MIN (290 px) y hasta PANEL_MAX_ANCHO (520 px); el sobrante queda a los lados del video;
+    - franja y carrete miden lo que el video. Los cortes «Omitir» (CORTE_OMITIR_CORTO, 940 px) y solo ícono (CORTE_SOLO_ICONO, 860 px) se calculan con el ancho de la franja (ResizeObserver), no con el de la ventana.
+  - **Paso vertical** (fisica 'vertical' sin giroVideo): cuadro 16:9; el video 9:16 al centro (contain) y detrás otro `<video>` con el mismo srcObject (cover, blur(24px) brightness(.55)).
+  - **Chips cortos:** «Trasera» o «Frontal», «Horizontal ✓» o «Vertical ✓» («Gira a …» si no coincide), «Guía»; el texto largo va en title.
+  - **Marco del celular:**
+    - orientacion.marco y vista se guardan en ori, como giroVideo;
+    - se dibuja con un SVG evenodd: borde blanco de 2 px y el exterior con rgba(8,14,22,.55);
+    - el SVG usa el cuadro de la cámara con el mismo encaje que el video (slice = cover, meet = contain) y va dentro del envoltorio que gira con giroVideo;
+    - sin marco (V28.1 o anterior) o con la guía apagada, no se dibuja.
+  - **Repetir sin fallas:**
+    - { t: 'repetir' } lleva titulo y texto del paso, como enviarPaso;
+    - las miniaturas se firman cuando cambia la lista de ids (no la cantidad);
+    - el visor firma en ese momento la captura que abre sin url.
+  - **Fotos completas (cuadro 3):** sin pasos pendientes del vehículo, en la franja:
+    - «✓ N de N fotos · firma recibida»;
+    - «Pasar al cierre» (Enter), que abre el cierre; con config.firma.obligatoria y sin firma, «Pedir firma».
+  - **Salir:** la píldora roja «Salir» (title «Salir de la llamada») abre «¿Salir de la llamada? La inspección queda abierta y puedes volver a entrar.» con «Salir» (salirLlamada(false)) y «Cancelar».
+  - **Lectura de la IA:**
+    - si la captura aún no está en d.capturas, vuelve a llamar cargar() hasta 3 veces cada 1,5 s; ya no usa m.evidencia como ruta;
+    - cada foto con lector muestra su estado en «Datos (IA)»: «Leyendo…», «Leída · N datos» o «No se leyó: <mensaje>» con «Leer de nuevo» (hasta config.lecturaIA.intentosMax, 3);
+    - arriba, «IA leyó N de M fotos»; el mensaje va tal cual y también a console.warn.
+  - **Cierre compacto (cuadro 4; preB, camposInsp y visC de AppInspector):**
+    - «Información clave · Virtual guiada» y config.cierre.nota;
+    - los campos de la columna V agrupados por la sección del formulario;
+    - valor inicial: lo del inspector › config.cierre.precarga ('firma', 'caso.contacto', 'solicitud.<dato>') › las respuestas del informe › la IA con confianza ≥ config.cierre.iaConfMinima;
+    - con menos confianza o dudosa, el campo queda vacío con la sugerencia «IA <conf> % · Revisa»; un clic la aplica y el chip pasa a «IA <conf> %»;
+    - chips «Solicitud», «Firma», «Contacto», «IA <conf> % · <documento>» y «IA <conf> % ✓» si la IA coincide con lo precargado;
+    - lo precargado se ve como texto (un clic lo vuelve control);
+    - config.cierre.dependientes oculta cédula, nombre y licencia del conductor mientras «Conductor habitual» no diga «Otra», con la nota en gris;
+    - firma, extras y averías en tres tarjetas cortas;
+    - «Falta: …» y «Cerrar la inspección» cuentan los Clave visibles y vacíos, la firma obligatoria y la «Decisión del inspector»; lo Opcional no bloquea;
+    - se mantienen «Volver a la llamada» y «Reagendar lo que falta»; respuestas sigue con el formato de inspector_terminar.
+  - **Constantes (DIST):** PANEL_MIN, PANEL_MAX_ANCHO, PANEL_PLEGADO, VIDEO_MIN_PLEGAR, CORTE_OMITIR_CORTO, CORTE_SOLO_ICONO, DIFUMINADO, VELO, BORDE_MARCO, CAMARA_H y CAMARA_V.
+- **`datos-cx-virtual.js`** (v1.9):
+  - config.cierre { precarga, dependientes, iaConfMinima: 60, nota }, lecturaIA.intentosMax: 3 y textos.decision;
+  - riesgos[].solicitud y tipoSilueta;
+  - el formulario del 60001 por secciones (Quién atiende, Vehículo, Conductor; Uso con el catálogo usosVehiculo; Kilometraje Opcional; el VIN fuera de la columna V);
+  - las siete escenas.
+- **`SIRIUS Back-office.dc.html`** y **`datos-escenas.js`:** las escenas.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | salavirtual5sinbordes en 1366 × 657 y 1920 × 960 | Mirar el video | ✅ Sin franjas negras y la página no se desplaza. 1366: video 716 × 403 y panel de 498 px. 1920 × 960: video 1255 × 706 y panel de 513 px. 1093 × 525: video 503 × 283 y panel de 438 px |
+| 2 | Misma escena | Mirar el marco | ✅ Rectángulo blanco con el exterior oscurecido en x 214–758, y 145–467: exactamente 0,12 / 0,10 / 0,76 / 0,80 del video de 716 × 403 |
+| 3 | salavirtual5vertical | Mirar el video | ✅ Cuadro 16:9; la matrícula vertical al centro (contain) con su copia difuminada detrás; el marco cae en sus fracciones (x 391–581, y 225–386); chips «Trasera», «Vertical ✓» y «Guía» |
+| 4 | salavirtual5repetir | Abrir la nueva foto del Parabrisas con «Ver» | ✅ La foto nueva reemplaza a la anterior (5 capturas antes y después); la miniatura tiene imagen y el visor la muestra, sin «Cargando la foto…». El paso sigue en «Foto del motor» |
+| 5 | salavirtual5completas | Pulsar Enter | ✅ «✓ 22 de 22 fotos · firma recibida» y «Pasar al cierre»; Enter abre el cierre |
+| 6 | salavirtual5salir | «Salir» › «Cancelar» y luego «Salir» | ✅ «Cancelar» cierra la confirmación y sigue en la llamada; «Salir» deja la sala en «Entrar a la llamada», con «Cerrar la inspección…» disponible (no la cierra) |
+| 7 | salavirtual5lecturaerror | Mirar «Datos (IA)» | ✅ «IA leyó 0 de 1 foto» y «No se leyó: Solo usuarios internos de SIRIUS» con «Leer de nuevo». En la escena, «Leer de nuevo» → «Leyendo…» → «Leída · 6 datos» |
+| 8 | salavirtual5cierrecompacto | Elegir «Otra persona» en Conductor habitual | ✅ Aparecen cédula, nombre y licencia; la cédula y el nombre (Clave) entran en «Falta» |
+| — | Misma escena | Al abrir | ✅ Placa, marca, modelo y año «Solicitud» + «IA ✓»; persona que atiende «DAVID MENA · Firma»; color y uso «IA 91/88 % · Matrícula»; conductor «El asegurado» sin cédula ni nombre; «Falta: Relación con el asegurado, Ciudad de circulación, Decisión del inspector» |
+| 9 | Misma escena | Aplicar «IA 58 % · Revisa» del kilometraje | ✅ Se llena con 152.340 y el chip pasa a «IA 58 %»; en respuestas: { valor: '152340', org: 'foto:interiores_kilometraje', conf: 58 } |
+| 10 | Escenas de antes | Regresión | ✅ Sin errores de consola (detalle abajo) |
+| 11 | Registro | La entrada | ✅ Esta entrada |
+| — | Celular V28.2 y base real | Marco, lectura y repetir en una llamada | ⏳ Sin verificar aquí (no hay celular ni base). Se probó con las escenas |
+
+**Regresión contra la versión 608** (1440 × 1000, 8 escenas, sin errores de consola):
+
+- **Iguales:** coordvirtualagendada y coordvirtualabierta.
+- **Diferencias:**
+  - salavirtual5laptop, salavirtual5giro90 y salavirtual5: los chips cortos («Trasera», «Horizontal ✓», «Guía») y la píldora «Salir».
+  - salavirtual5datos: el estado de cada foto con lector («Leída · 6 datos»…), «IA leyó 3 de 3 fotos», los campos por sección y los chips de origen.
+  - salavirtual5cierre y salavirtualcierre: el cierre compacto («Información clave · Virtual guiada», tarjetas cortas y «Decisión del inspector»).
+
+### Diferencias y pendientes
+
+- **Panel más ancho:** en 1366 × 657 el panel mide 498 px; antes, 328.
+- **Plegado:** el panel se pliega en el riel solo si al video le quedan menos de 480 px (DIST.VIDEO_MIN_PLEGAR).
+- **Video limitado por el ancho:** cuando el ancho limita al video (por ejemplo, 1440 × 900), el video queda abajo de su espacio, junto a la franja, y arriba queda un espacio sin fondo.
+- **Una sola regla de valores:** «Datos (IA)» del panel usa el mismo orden que el cierre. Una lectura bajo el mínimo ya no llena el campo en amarillo: queda vacía con la sugerencia.
+- **Formulario del 60001:** ahora va por secciones; en salavirtual5cierre faltan «Color» (lectura dudosa) y «Conductor habitual». La matrícula de ejemplo trae también el uso.
+- **«Decisión del inspector»:** antes, «Criterio del inspector» (textos.decision).
+- **Escenas con demo.firmar:** firman las miniaturas como la conexión (250 ms), para probar el caso real de la foto repetida.
+- **No usado:** riesgos[].tipoSilueta llega en los datos pero la sala aún no lo usa. orientacion.vista se guarda y no se dibuja.
+
+### Escenas
+
+- `salavirtual5sinbordes` (nueva)
+- `salavirtual5vertical` (nueva)
+- `salavirtual5completas` (nueva)
+- `salavirtual5repetir` (nueva)
+- `salavirtual5salir` (nueva)
+- `salavirtual5cierrecompacto` (nueva)
+- `salavirtual5lecturaerror` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 09:01 · fin 10/12 09:20 · 19 min
+
 ## 10/12/2026 · 06:54 — ENVÍO V-5e · Sala virtual: ajustada a la pantalla de una laptop, video girado según el celular y enlace en el modal de la visita agendada
 
 Publiqué la versión 608 de SIRIUS. Los archivos subieron en la 607 y esta versión cierra el registro con el tiempo de la etapa.
