@@ -91,6 +91,7 @@
     return h('article', { className: 'cc-carta', tabIndex: 0, 'data-cc-carta': c.id, 'aria-label': 'Visita ' + c.id + ' · ' + c.mod + ' · ' + est + (c.origen ? ' · ' + c.origen : '') + (c.grande ? ' · ' + c.grande : '') },
       h('div', { className: 'cc-cab' }, h('span', { className: 'cc-n' }, c.id), h('span', { className: 'cc-mod' }, c.mod), Estado(est, (pr && pr.tone) || c.tone), c.sinPunto ? h('span', { 'data-cc-sinpunto': c.id, style: { display: 'contents' } }, Estado(c.sinPunto.etiqueta, 'warning')) : null, c.origen ? h('span', { className: 'cc-ori' }, c.origen) : null), // UB-2
       c.grande ? h('p', { className: 'cc-grande' }, c.grande) : null,
+      c.durEtq ? h('p', { 'data-cc-dur': c.id, style: { margin: '-4px 0 0', fontSize: 13.5, fontWeight: 600, color: 'var(--text-muted)' } }, c.durEtq) : null, // etapa D: la duración calculada
       Filas(filas),
       c.virtual && window.SiriusVisitaVirtual ? h(window.SiriusVisitaVirtual, c.virtual) : c.enlace && ET ? h(ET, c.enlace) : null, // V-3: visita «Virtual guiada» (entrada a la sala y ciclo del enlace)
       c.sinPunto ? h('span', { className: 'cc-nota', 'data-cc-sinpunto-txt': c.id }, c.sinPunto.texto) : null, // UB-2
@@ -150,6 +151,20 @@
       g.titulo = g.top ? g.top.id + ' · ' + g.top.mod + ' · ' + nombres : 'Sin visita · ' + nombres; g.corto = g.top ? g.top.id + ' · ' + g.riesgos.map((id) => lbl(id).split(' · ')[0]).join(' y ') : nombres; });
     return out; }
 
+  // N-b · SQL 172: aviso de la visita devuelta por el inspector (sin otra visita activa en el caso): quién, cuándo, el motivo o la espera, las llamadas y la nota;
+  // «Ver foto del lugar» firma la ruta con CX.firmar([ruta]) → { ruta: url } (o usa foto.url sin la conexión).
+  function FotoLugar(p) { const f = p.foto || {}, [st, setSt] = R().useState({ url: '', cargando: false, err: '' });
+    const ver = () => { if (st.url) { setSt(Object.assign({}, st, { url: '' })); return; } const C = window.SIRIUS_CONEXION, ruta = f.ruta || ''; setSt({ url: '', cargando: true, err: '' });
+      const listo = (u) => setSt(u ? { url: u, cargando: false, err: '' } : { url: '', cargando: false, err: 'No se pudo abrir la foto del lugar.' });
+      if (C && C.activo === true && typeof C.firmar === 'function' && ruta) { Promise.resolve().then(() => C.firmar([ruta])).then((m) => { m = m && typeof m === 'object' && 'data' in m && !(ruta in m) ? m.data : m; const x = Array.isArray(m) ? m[0] : m && m[ruta]; listo(typeof x === 'string' ? x : (x && (x.signedUrl || x.url)) || f.url || ''); }, () => listo(f.url || '')); }
+      else listo(f.url || ''); };
+    return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } }, h('button', { type: 'button', className: 'cc-ul', 'data-cc-foto-lugar': '1', onClick: ver, style: { alignSelf: 'flex-start', fontSize: 14 } }, st.cargando ? 'Abriendo la foto…' : st.url ? 'Ocultar la foto del lugar' : 'Ver foto del lugar'),
+      st.err ? h('span', { role: 'alert', style: { fontSize: 13, color: 'var(--color-danger,#B3261E)' } }, st.err) : null,
+      st.url ? h('img', { src: st.url, alt: 'Foto del lugar tomada por el inspector', 'data-cc-foto-img': '1', style: { maxWidth: 'min(420px,100%)', borderRadius: 8, border: '1px solid var(--border-subtle,#E2E8EF)' } }) : null); }
+  function Devuelta(p) { const d = p.d, t = TONO.warning;
+    return h('section', { 'data-cc-devuelta': d.tipo, 'aria-label': d.titulo, style: { display: 'flex', flexDirection: 'column', gap: 8, padding: '14px 16px', borderRadius: 12, background: t[0], color: t[1], maxWidth: 900 } },
+      h('strong', { style: { fontSize: 15 } }, d.titulo), h('dl', { className: 'cc-dl', style: { margin: 0 } }, d.filas.map((f, i) => [h('dt', { key: 'dt' + i }, f[0]), h('dd', { key: 'dd' + i, 'data-cc-dev-campo': f[0] }, f[1])])),
+      d.foto ? h(FotoLugar, { foto: d.foto }) : null, d.nota ? h('span', { style: { fontSize: 13.5 } }, d.nota) : null); }
   function SiriusCoordCartas(props) { css(); const D = props.datos || {}, ini = D.inicial || {}, RS = D.riesgos || [];
     const [agrupar, setAgrupar] = R().useState(ini.agrupar === 'visita' ? 'visita' : 'riesgo'), [filtro, setFiltro] = R().useState(ini.filtro || ''), [abierto, setAbierto] = R().useState(ini.abierto || ''), [foco, setFoco] = R().useState(false);
     const todas = pilas(D, agrupar), ver = todas.filter((g) => !filtro || g.riesgos.includes(filtro));
@@ -166,6 +181,7 @@
           RS.map((r) => h('button', { key: r.id, type: 'button', className: 'cc-chip', 'aria-pressed': filtro === r.id ? 'true' : 'false', 'data-cc-filtro': r.id, onClick: () => setFiltro(filtro === r.id ? '' : r.id) }, r.chip || r.label))) : null,
         D.coordinar && !D.ro ? h('span', { style: { marginLeft: 'auto' } }, Boton({ label: 'Coordinar visita', tipo: 'pri', fn: D.coordinar.fn, why: D.coordinar.why || '' }, 'cv')) : null),
       D.coordinar && D.coordinar.why && !D.ro ? h('span', { className: 'cc-vacio', style: { marginTop: -12, textAlign: 'right' } }, D.coordinar.why) : null,
+      (D.devueltas || []).map((d) => h(Devuelta, { key: 'dv' + d.id, d })), // N-b
       ver.length ? h('div', { className: 'cc-grid' }, ver.map((g) => g.key === keyIni ? h(Historia, { key: 'h' + g.key, g, foco, sel: ini.sel && abierto === ini.abierto ? ini.sel : '', cerrar: () => volver(g.key) })
         : h(Pila, { key: g.key, g, ro: D.ro, whyCoord: D.coordinar && D.coordinar.why, abrir: (k) => { setAbierto(k); setFoco(true); } })))
         : h('p', { className: 'cc-vacio' }, RS.length ? 'Ninguna visita con ese filtro.' : 'Aún no hay visitas.'));

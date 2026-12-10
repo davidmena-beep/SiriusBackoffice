@@ -1,4 +1,4 @@
-// SIRIUS · PDF de la liquidación aprobada y Liquidaciones con conceptos, con la conexión simulada (v1.0 · provisional · etapa P-1d + H-3 · DEC-277 y DEC-275 · 22/11/2026)
+// SIRIUS · PDF de la liquidación aprobada y Liquidaciones con conceptos, con la conexión simulada (v1.1 · provisional · etapa N-b: honorariovisitafallida; v1.0 en P-1d + H-3 · DEC-277 y DEC-275 · 22/11/2026)
 // Contrato de la base (SQL 83 y 84): liquidaciones[].aprobada { por, fecha (hora de Ecuador, ISO con -05:00), version } y .periodo ('2026-11'); versiones[].enviada
 // en hora de Ecuador; honorarios[].calificacion por el veredicto del vehículo; honorarios[].servicio ('inspeccion' | 'completado'); honorarios[].calculo.modelo
 // ('fija' | 'horaHombre' | 'completado') y calculo.lineas [{ concepto, nombre, cantidad, unidad, unitario, valor, origen ('general' | 'contrato'), aprobacion,
@@ -11,9 +11,11 @@
 //   liqdesglose     el cálculo por conceptos: Ramos Generales (2,5 h × 50 del general + 1,5 h × 14 del contrato + 3 equipos × 15 del general = 191) y un
 //                   vehículo con km (inspección 16,50 del contrato + 150 km × 0,20 del general = 46,50).
 //   liqpordefinir   Inspecciones Andinas: un completado «Por definir» (sin tarifa en el contrato) junto a una inspección por liquidar.
+//   honorariovisitafallida (N-b · SQL 172) Carla Ponce (Eurosurvey): la visita fallida del caso 50076 (Diana Cárdenas, el cliente no se presentó; servicio 'visitaFallida',
+//                   sin riesgo, calculo.modelo 'visitaFallida') «Por definir» porque el tarifario no tiene el valor, junto a una inspección por liquidar.
 (function () {
   const CC = window.SIRIUS_CX_COORD; if (!CC || !CC.cxUsuarios || !CC.cxSim) return;
-  const ESC = ['pdfliq1416', 'pdfliqsinlineas', 'liqcompletado', 'liqdesglose', 'liqpordefinir'];
+  const ESC = ['pdfliq1416', 'pdfliqsinlineas', 'liqcompletado', 'liqdesglose', 'liqpordefinir', 'honorariovisitafallida'];
   ESC.forEach((k) => { CC.cxEscenas[k] = ['', 'ninguna']; });
   const clon = (x) => JSON.parse(JSON.stringify(x)), EUR = '1791456320001', AND = '1792788441001', CONTRATO = 'Contrato Eurosurvey 2026';
   const pEur = { tipo: 'agencia', nombre: 'Eurosurvey', identificacion: EUR }, pAnd = { tipo: 'agencia', nombre: 'Inspecciones Andinas', identificacion: AND };
@@ -53,7 +55,12 @@
     calculo: calc({ tarifario: 'Contrato Inspecciones Andinas 2026', modelo: 'completado', clase: 'liviano', base: null, subtotal: null, ciudadBase: '1801', ciudadVisita: '1801', lineas: [L('completado', 'Completado de autoinspección', 1, '', null, null, 'contrato', true)] }) });
   const HAV = () => hon({ id: 'HON-50071-V1', caso: '50071', orden: 'EMI-2026-150071', riesgo: '50071-V1', placa: 'TBC7171', bien: 'Hyundai Tucson 2020', asegurado: 'Gabriel Sánchez 7070', ramo: 'Vehículos', modalidad: 'Presencial', sucursal: 'Ambato', fecha: '2026-11-22', inspector: 'Sofía Arteaga', proveedor: clon(pAnd),
     aprobacion: 'Liquidación', calificacion: 'Pendiente de calificación', subtotal: 15, estado: 'Por liquidar', calculo: calc({ tarifario: 'Contrato Inspecciones Andinas 2026', modelo: 'fija', clase: 'liviano', ciudadBase: '1801', ciudadVisita: '1801', base: 15, subtotal: 15, lineas: [L('inspeccion', 'Inspección presencial liviano', 1, '', 15, 15, 'contrato')] }) });
-  const base = (e) => e === 'pdfliq1416' ? { honorarios: [H1(), H2()], liquidaciones: [l1416()] } : e === 'pdfliqsinlineas' ? { honorarios: [], liquidaciones: [l1417()] } : e === 'liqcompletado' ? { honorarios: [HC(), HV()], liquidaciones: [] }
+  // N-b · SQL 172: honorario de visita fallida (sin riesgo ni placa; una línea «visita_fallida» por definir).
+  const HVF = () => hon({ id: 'HON-50076-VF', caso: '50076', orden: 'EMI-2026-150076', riesgo: null, placa: '', bien: '', asegurado: 'Gabriela Torres Mena', ramo: 'Vehículos', modalidad: 'Presencial', fecha: '2026-12-09', inspector: 'Diana Cárdenas', proveedor: clon(pEur),
+    aprobacion: 'Liquidación', calificacion: '', servicio: 'visitaFallida', subtotal: null, estado: 'Por definir', calculo: calc({ modelo: 'visitaFallida', base: null, subtotal: null, lineas: [L('visita_fallida', 'Visita fallida (el cliente no se presentó)', 1, 'visita', null, null, 'contrato', true)] }) });
+  const HEI = () => hon({ id: 'HON-50072-V1', caso: '50072', orden: 'EMI-2026-150072', riesgo: '50072-V1', placa: 'PDB7272', bien: 'Mazda CX-5 2021', asegurado: 'Rodrigo Almeida', ramo: 'Vehículos', modalidad: 'Presencial', fecha: '2026-12-08', inspector: 'Mauricio Endara', proveedor: clon(pEur),
+    aprobacion: 'Liquidación', calificacion: 'Asegurable', subtotal: 16.5, estado: 'Por liquidar', calculo: calc({ modelo: 'fija', clase: 'liviano', base: 16.5, subtotal: 16.5, lineas: [L('inspeccion', 'Inspección presencial liviano', 1, '', 16.5, 16.5, 'contrato')] }) });
+  const base = (e) => e === 'honorariovisitafallida' ? { honorarios: [HVF(), HEI()], liquidaciones: [] } : e === 'pdfliq1416' ? { honorarios: [H1(), H2()], liquidaciones: [l1416()] } : e === 'pdfliqsinlineas' ? { honorarios: [], liquidaciones: [l1417()] } : e === 'liqcompletado' ? { honorarios: [HC(), HV()], liquidaciones: [] }
     : e === 'liqdesglose' ? { honorarios: [HRG(), HKM()], liquidaciones: [] } : { honorarios: [HPD(), HAV()], liquidaciones: [] };
   const baseCC = CC.cxSim.bind(CC);
   CC.cxSim = function (escena) { registrar(); /* también las escenas de liquidaciones con ?cx=1 (liqpdf, liqpdfrg…) */ if (ESC.indexOf(escena) < 0) return baseCC(escena); const LP = window.SiriusLiqProceso; if (LP) { LP.borr = []; LP._cc = null; } registrar();
@@ -69,6 +76,6 @@
     return Promise.resolve({ ok: true, codigo: cod, mostrar: 'LQ-' + n6 + '-v' + (l.version || 1) + '-' + cod, generadoEn: '2026-11-22T21:26:00-05:00', por: ((X.usuario || {}).nombre) || '' }); }; CC.documentoRegistrar.liq1416 = true; };
   // Vistas de Liquidaciones (pestaña, panel del cálculo).
   const V = (window.SIRIUS_LIQ_PROCESO || {}).vistas; if (V) Object.assign(V, { pdfliq1416: { tab: 'Seguimiento' }, pdfliqsinlineas: { tab: 'Seguimiento' }, liqcompletado: { tab: 'Por facturar', calc: ['HON-50009-V1-C'] },
-    liqdesglose: { tab: 'Por liquidar', calc: ['HON-50061-B1', 'HON-50062-V1'] }, liqpordefinir: { tab: 'Por liquidar' } });
+    liqdesglose: { tab: 'Por liquidar', calc: ['HON-50061-B1', 'HON-50062-V1'] }, liqpordefinir: { tab: 'Por liquidar' }, honorariovisitafallida: { tab: 'Por liquidar' } });
   CC.cxLiq1416 = { escenas: ESC, datos: { hon, calc, L, H1, H2, l1416, comp, CP, VL, pEur } }; // F-1: datos de la #001416 para las escenas de facturación
 })();

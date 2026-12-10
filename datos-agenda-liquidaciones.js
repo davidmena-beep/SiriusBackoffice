@@ -1,4 +1,5 @@
-// SIRIUS · Agenda de inspecciones y liquidación de honorarios (v1.6 · provisional · etapa UB-2 · 09/12/2026: SIRIUS_AGENDA.puntoObligatorio)
+// SIRIUS · Agenda de inspecciones y liquidación de honorarios (v1.7 · provisional · etapa D · 09/12/2026: SIRIUS_AGENDA.duracion, tablero y horarioCinta)
+// v1.6 · etapa UB-2 · 09/12/2026: SIRIUS_AGENDA.puntoObligatorio
 // v1.5 · etapa 15-1 · 06/11/2026
 // R-5a (21/11/2026): SIRIUS_AGENDA 1.2 sin disponibilidad, red ni bloqueos (DEC-266 y DEC-268: los lee SiriusRedFuente desde la Red de inspectores).
 // v1.5: Mauricio Endara es de Eurosurvey (SIRIUS_APP_INSPECTOR.ejemplo) y atiende Vehículos y Ramos Generales; ubicación base de la red y de Marco Tapia
@@ -27,6 +28,21 @@ window.SIRIUS_AGENDA = {
   // viven solo en Red de inspectores (SIRIUS_RED o SIRIUS_CONEXION.red) y se leen con SiriusRedFuente (sirius-red-fuente.js).
   // Etapa C2-2 · DEC-178: duración de la visita virtual guiada (videollamada) cuando el enlace de autoagendamiento es de esa modalidad; la presencial sigue la del grupo o el ramo.
   autoagendamiento: { duracionPorRamo: {}, duracionPorModalidad: { 'Virtual guiada': { 'Vehículos': 30 } }, historial: [] },
+  // Etapa D · una sola duración de las visitas (la leen Coordinación, la Agenda, el arrastre, el portal y el autoagendamiento con SiriusDuracion.de):
+  // porModalidad = minutos por riesgo según grupo y modalidad; porRiesgo = multiplica por la cantidad de riesgos de la visita (en los demás grupos la visita dura lo mismo);
+  // porRamo = la excepción de un ramo (reemplaza la del grupo; un número vale para Presencial); minima = la visita más corta que se acepta al escribir la hora de fin.
+  // Se edita en Agenda › «Duración de las visitas» (motivo e historial). Si falta, se arma desde duracionPorGrupo (Portal del cliente) y autoagendamiento.duracionPorModalidad.
+  duracion: {
+    porModalidad: { 'Vehículos': { Presencial: 45, 'Virtual guiada': 30, 'Autoinspección': 15 }, 'Ramos Generales': { Presencial: 120, 'Virtual guiada': 90 }, 'Equipo y maquinaria': { Presencial: 90, 'Virtual guiada': 60 } },
+    porRiesgo: { 'Vehículos': true },
+    porRamo: {},
+    minima: 15,
+  },
+  // Etapa D · tablero de «Inspector y horario» y de la Agenda: pasoMinutos = dónde cae la tarjeta al soltarla (1 = al minuto); pasoPropuesta = cada cuánto se busca el primer horario libre.
+  tablero: { pasoMinutos: 1, pasoPropuesta: 15 },
+  // Etapa D · horario de las cintas (Coordinación › Inspector y horario y Agenda › Día). Se amplía solo hasta la jornada más temprana y la más tardía de los inspectores
+  // que muestra y hasta cualquier visita fuera del rango; «Ampliar horario» lo lleva a ampliadoDesde–ampliadoHasta durante la sesión.
+  horarioCinta: { desde: '07:00', hasta: '19:00', ampliadoDesde: '05:00', ampliadoHasta: '23:00' },
   // Etapa 15-1 · hora estimada del «Avisar voy en camino» en la app del inspector (distancia en línea recta desde su ubicación base o la visita anterior).
   traslado: { velocidadKmH: 25 },
   // La autoinspección no ocupa agenda de un inspector: se muestra como franja «Enlace vigente» hasta su vencimiento.

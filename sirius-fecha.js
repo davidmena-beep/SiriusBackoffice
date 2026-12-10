@@ -146,10 +146,11 @@
     try { var f = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(d), o = {}; f.forEach(function (x) { o[x.type] = x.value; }); p = { y: o.year, m: o.month, d: o.day, h: o.hour === '24' ? '00' : o.hour, mi: o.minute }; } catch (e) { p = null; }
     if (!p) { var u = new Date(d.getTime() - 5 * 3600000); p = { y: String(u.getUTCFullYear()), m: z(u.getUTCMonth() + 1), d: z(u.getUTCDate()), h: z(u.getUTCHours()), mi: z(u.getUTCMinutes()) }; }
     return { hoy: p.y + '-' + p.m + '-' + p.d, hora: p.h + ':' + p.mi, min: Number(p.h) * 60 + Number(p.mi) }; };
-  // Hora mínima para agendar hoy: la actual redondeada a los 15 minutos siguientes. «HH:MM» → minutos y al revés.
+  // Hora mínima para agendar hoy: la actual redondeada al paso siguiente (etapa D: SIRIUS_AGENDA.tablero.pasoPropuesta). «HH:MM» → minutos y al revés.
   SiriusFecha.aMin = function (t) { var q = String(t || '').split(':').map(Number); return (q[0] || 0) * 60 + (q[1] || 0); };
   SiriusFecha.aHora = function (m) { m = Math.max(0, Math.min(23 * 60 + 59, m)); return z(Math.floor(m / 60)) + ':' + z(m % 60); };
-  SiriusFecha.minimaHoy = function (r) { return SiriusFecha.aHora(Math.ceil(((r && r.min) || 0) / 15) * 15 + (((r && r.min) || 0) % 15 === 0 ? 15 : 0)); };
+  // Etapa D: el paso es SIRIUS_AGENDA.tablero.pasoPropuesta (SiriusCinta); antes, 15 minutos fijos.
+  SiriusFecha.minimaHoy = function (r, paso) { var q = paso || (window.SiriusCinta ? window.SiriusCinta.pasoPropuesta() : 1), m = (r && r.min) || 0; return SiriusFecha.aHora(Math.ceil(m / q) * q + (m % q === 0 ? q : 0)); };
   // Jornada por defecto de las visitas (DEC-232 · P-6f-0f2): la que se usa cuando el inspector no tiene jornada propia en la Red de inspectores (R-5a; antes SIRIUS_AGENDA.disponibilidad).
   // Se lee de SiriusJornada.valor (lo editado en la sesión), de SIRIUS_AGENDA.jornadaDefecto o, si no existe o no es válida, del valor inicial: lunes a sábado, de 08:30 a 17:30.
   // dias: 1 = lunes … 7 = domingo (0 también vale como domingo). Es el único lugar de esas horas fuera de los datos.
@@ -165,7 +166,7 @@
   SiriusFecha.diaSemana = function (iso) { var t = new Date(iso + 'T12:00:00Z'); return ((t.getUTCDay() + 6) % 7) + 1; };
   // Propuesta de visita (DEC-230 y DEC-232): hoy a la hora mínima si es día de la jornada por defecto y la visita termina antes de su hora de fin; si no, el siguiente día de la jornada a su hora de inicio.
   // Nunca antes del inicio de la jornada. Duración por defecto: 45 minutos.
-  SiriusFecha.propuestaVisita = function (r, dur, jor) { dur = dur || 45; var J = SiriusFecha.jornadaValida(jor) || SiriusFecha.jornadaDefecto(), d0 = SiriusFecha.aMin(J.desde), d1 = SiriusFecha.aMin(J.hasta), ini = Math.max(SiriusFecha.aMin(SiriusFecha.minimaHoy(r)), d0), fecha = r.hoy, t = new Date(r.hoy + 'T12:00:00Z');
+  SiriusFecha.propuestaVisita = function (r, dur, jor) { dur = dur || (window.SiriusDuracion ? window.SiriusDuracion.de({}) : 60); /* etapa D */ var J = SiriusFecha.jornadaValida(jor) || SiriusFecha.jornadaDefecto(), d0 = SiriusFecha.aMin(J.desde), d1 = SiriusFecha.aMin(J.hasta), ini = Math.max(SiriusFecha.aMin(SiriusFecha.minimaHoy(r)), d0), fecha = r.hoy, t = new Date(r.hoy + 'T12:00:00Z');
     if (J.dias.indexOf(SiriusFecha.diaSemana(fecha)) < 0 || ini + dur > d1) { for (var k = 0; k < 8; k++) { t.setUTCDate(t.getUTCDate() + 1); fecha = t.getUTCFullYear() + '-' + z(t.getUTCMonth() + 1) + '-' + z(t.getUTCDate()); if (J.dias.indexOf(SiriusFecha.diaSemana(fecha)) >= 0) break; } ini = d0; }
     return { fecha: fecha, hIni: SiriusFecha.aHora(ini), hFin: SiriusFecha.aHora(ini + dur) }; };
   window.SiriusFecha = SiriusFecha;

@@ -43,6 +43,9 @@
   const DET_CANC = 'La empresa decidió asegurar la flota con otra compañía; lo confirmó Fernanda Prueba por teléfono.';
   // escena → [con la visita V1, configuración de la vista por fases (la lee Coordinación en base.escena.fases)]
   const ESC = {
+    // Etapa D: coord2veh (Inspector y horario con 2 vehículos: la visita dura 2 × 45 = 90 min) y coordampliado (Diana Cárdenas con jornada hasta las 21:00: la cinta llega sola a las 21:00).
+    coord2veh: [true, () => ({ fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], diaVista: 3 })],
+    coordampliado: [true, () => ({ fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], diaVista: 3 }), { jornada21: true }],
     coordfases: [true, () => { const f = qp('ffase'); return f === 'horario' ? { fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], diaVista: 3 } : { fase: f === 'lugar' ? 'lugar' : 'contacto', riesgos: ['PRB1212', 'PR121A'] }; }],
     coordmodalidades: [false, () => (qp('fveh') === '3' ? { fase: 'contacto', riesgos: ['PRB1212', 'PR121A', 'PRB1213'] } : { fase: 'contacto', mod: 'Autoinspección', riesgos: ['PRB1212', 'PR121A'] })],
     coordfechahora: [true, () => { const v = qp('fh'); return Object.assign({ fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'] }, v === 'manana' ? { fecha: 1, hIni: '14:00', hFin: '15:00', inspector: 'Diana Cárdenas' } : v === 'choque' ? { fecha: 1, hIni: '10:30', hFin: '11:15', inspector: 'Luis Andrade' } : { fecha: 0, hIni: '09:00', hFin: '09:45', inspector: 'Diana Cárdenas' }); }],
@@ -223,7 +226,7 @@
     const cfg = e[1](); if (cfg.ofertaIns) cfg.ofertaIns = cfg.ofertaIns.slice();
     const X = { usuario: U, casos: casos, detalles: {}, eventos: {}, evidencias: {}, controles: {}, informes: {}, calificaciones: {}, inspectores: JSON.parse(JSON.stringify(INSPECTORES)),
       coordEscena: { inspector: '', motivo: '', rechazar: '', dir: '', hIni: '00:00', hFin: '00:45', lugar: {}, fases: cfg } };
-    if (window.SiriusRedFuente) X.red = window.SiriusRedFuente.conJornadas(DISP);
+    if (window.SiriusRedFuente) X.red = window.SiriusRedFuente.conJornadas(e[2] && e[2].jornada21 ? DISP.map((d) => (d.inspector === 'Diana Cárdenas' ? Object.assign({}, d, { jornada: [d.jornada[0], '21:00'] }) : d)) : DISP); // etapa D · coordampliado
     if (e[2] && e[2].virt && X.red) X.red.inspectores.forEach((i) => { if (qp('fvirt') === '0' || ['Diana Cárdenas', 'Luis Andrade'].indexOf(i.nombre) >= 0) i.operacion = Object.assign({}, i.operacion || {}, { modalidades: ['Presencial'] }); }); // CO-2 // R-5a · DEC-266: la jornada de estas escenas va en la Red de la escena (antes coordEscena.disponibilidad)
     casos.forEach((k) => { X.eventos[k.id] = [{ hora: '2026-10-13T09:02', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión', actor: 'BPM de Emisión', rol: 'Sistema' }]; X.evidencias[k.id] = []; X.controles[k.id] = []; X.informes[k.id] = []; X.calificaciones[k.id] = []; });
     // G-2c3: historial del caso 50012 con la asignación, los intentos y la visita V1 (filtros Contacto, Visitas y Estado del cajón «Historial del caso»).

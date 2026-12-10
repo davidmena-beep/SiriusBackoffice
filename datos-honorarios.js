@@ -1,4 +1,4 @@
-// SIRIUS · Calculadora de honorarios y su flujo de aprobación (v1.1 · provisional · etapa 11-c · 03/11/2026)
+// SIRIUS · Calculadora de honorarios y su flujo de aprobación (v1.2 · provisional · etapa C · 09/12/2026: reglas.contratoObligatorio y reglas.estadosCerrados; v1.1 · etapa 11-c · 03/11/2026)
 // v1.1: moneda e IVA desde SIRIUS_COMPANIA; momento y responsable de liquidar por tarifario; facultad de aprobar del
 //       calificador configurable por usuario; aprobar después.
 // Fuente única de: tarifario hora-hombre (Tarifario_Inspecciones_RTG_2025), niveles de inspector, tramos de equipos,
@@ -8,6 +8,9 @@
 // Decisiones: DEC-137 (calculadora) y DEC-138 (flujo del honorario y de la factura).
 window.SIRIUS_HONORARIOS = {
   version: '1.1', vigencia: 'Provisional', moneda: 'SIRIUS_COMPANIA.moneda', iva: 'SIRIUS_COMPANIA.impuestos (tasa vigente en la fecha de la factura)',
+  // Etapa C · reglas de los contratos (Liquidaciones › Tarifarios y Red de inspectores): contratoObligatorio = un independiente o una agencia activos deben tener contrato
+  // (aviso en Tarifarios, confirmación al publicar, paso «Contrato» del alta y marca «Sin contrato»); estadosCerrados = los estados de un honorario que ya no impiden eliminar el contrato.
+  reglas: { contratoObligatorio: true, estadosCerrados: ['Pagado', 'Liquidado', 'Facturado', 'Anulado'] },
   // ---------- Modelo de cálculo ----------
   // Etapa 8a (DEC-141): se resuelve primero por ramo, luego por composición y por último por grupo (SIRIUS_FLUJO.resolver).
   // «Equipo y maquinaria» es un ramo del grupo Ramos Generales (composición Equipo móvil): ya no es una clave de grupo.

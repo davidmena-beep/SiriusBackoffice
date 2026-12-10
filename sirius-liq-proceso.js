@@ -398,9 +398,12 @@
   // H-3 · DEC-275: el completado del informe (tarifa fija, sin «Ajustar») y los honorarios «Por definir» (el concepto aplica y el contrato no tiene tarifa).
   LP.completado = (h) => !!h && (h.servicio === 'completado' || (h.calculo || {}).modelo === 'completado');
   LP.SERVICIO_COMPLETADO = 'Completado de informe';
+  // N-b · SQL 172: honorario de visita fallida (servicio 'visitaFallida', concepto «Visita fallida · caso N», sin riesgo). Sin valor en el tarifario queda «Por definir» con monto 0.
+  LP.visitaFallida = (h) => !!h && (h.servicio === 'visitaFallida' || (h.calculo || {}).modelo === 'visitaFallida');
+  LP.SERVICIO_VF = 'Visita fallida';
   LP.lineasCalc = (h) => { const L = ((h && h.calculo) || {}).lineas; return Array.isArray(L) && L.length ? L : null; };
   LP.porDefinir = (h) => !!h && (h.estado === 'Por definir' || (LP.lineasCalc(h) || []).some((x) => x && x.porDefinir));
-  LP.porDefinirTxt = (h) => { const x = (LP.lineasCalc(h) || []).find((y) => y && y.porDefinir), n = sd((x && (x.nombre || x.concepto)) || (LP.completado(h) ? 'Completado de informe' : 'este servicio')); return 'La aseguradora aún no define la tarifa de ' + n.charAt(0).toLowerCase() + n.slice(1) + ' en tu contrato'; };
+  LP.porDefinirTxt = (h) => { if (LP.visitaFallida(h)) return 'Falta el valor de visita fallida en el tarifario'; const x = (LP.lineasCalc(h) || []).find((y) => y && y.porDefinir), n = sd((x && (x.nombre || x.concepto)) || (LP.completado(h) ? 'Completado de informe' : 'este servicio')); return 'La aseguradora aún no define la tarifa de ' + n.charAt(0).toLowerCase() + n.slice(1) + ' en tu contrato'; };
   LP.porDefinirDe = (p) => LP.honorarios().filter((h) => h.estado === 'Por definir' && libre(h) && LP.deProv(p)(h));
   // Una línea del desglose: «2,5 h × USD 50,00 = USD 125,00 · del contrato Contrato Eurosurvey 2026» (o «Por definir: sin tarifa en el contrato»).
   LP.lineaCalcTxt = (x, h) => { if (x.porDefinir) return 'Por definir: sin tarifa en el contrato'; const u = sd(x.unidad), q = x.cantidad == null ? '' : LP.num(x.cantidad) + (u ? ' ' + u : ''), tn = sd(((h && h.calculo) || {}).tarifario).replace(/^contrato\s+/i, ''), o = x.origen === 'contrato' ? 'del contrato' + (tn ? ' ' + tn : '') : x.origen === 'general' ? 'del general' : ''; /* «del contrato Eurosurvey 2026» (sin repetir «Contrato») */

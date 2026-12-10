@@ -1,4 +1,4 @@
-// SIRIUS · Coordinar visita por fases (v1.5 · etapa P-6g-2e · DEC-252 · 18/11/2026: «Agrupar por dirección» en la barra de vehículos (propuestas por dirección con «Usar esta agrupación») y «Coordinar la siguiente» con la oferta enviada; v1.4 · etapa P-6g-2d · DEC-252 · 18/11/2026: pie según el estado —oferta abierta, visita agendada o edición—, «Anular oferta…» con confirmación y «Salir» sin preguntar si no hay nada sin guardar; v1.3 · etapa G-2c6 · DEC-237 · 15/11/2026; v1.2 en G-2c4 · 18/10/2026; v1.1 en G-2c3; v1.0 en G-2c2). G-2c4: vehículos que ya están en otra visita abierta (deshabilitados, «PRB1212 · en V1»), «Marcar todos» y «Desmarcar todos» en la oferta, y el aviso de visita en curso al cancelar la solicitud. Reemplaza la columna larga de «Coordinar inspección» (maqueta G-1f).
+// SIRIUS · Coordinar visita por fases (v1.6 · etapa D · 09/12/2026: duración con SiriusDuracion (x.durDe), tablero al minuto (SiriusCinta.paso), cinta con SIRIUS_AGENDA.horarioCinta, «Ampliar horario» y marcas según el ancho; v1.5 · etapa P-6g-2e · DEC-252 · 18/11/2026: «Agrupar por dirección» en la barra de vehículos (propuestas por dirección con «Usar esta agrupación») y «Coordinar la siguiente» con la oferta enviada; v1.4 · etapa P-6g-2d · DEC-252 · 18/11/2026: pie según el estado —oferta abierta, visita agendada o edición—, «Anular oferta…» con confirmación y «Salir» sin preguntar si no hay nada sin guardar; v1.3 · etapa G-2c6 · DEC-237 · 15/11/2026; v1.2 en G-2c4 · 18/10/2026; v1.1 en G-2c3; v1.0 en G-2c2). G-2c4: vehículos que ya están en otra visita abierta (deshabilitados, «PRB1212 · en V1»), «Marcar todos» y «Desmarcar todos» en la oferta, y el aviso de visita en curso al cancelar la solicitud. Reemplaza la columna larga de «Coordinar inspección» (maqueta G-1f).
 // G-2c3 · fase Contacto como la maqueta: «Llamada» (Llamar a: contacto para la coordinación con «Editar contacto», contacto en sitio u otro número; Llamar/Colgar «vía Genesis»
 // con cronómetro y guion; nota del intento y 6 resultados de un clic, teclas 1 a 6; «Cancelar la solicitud…») y, a la derecha, «Intentos de contacto (N)», «Historial del caso»
 // y el enlace de autoagendamiento (destacado con N intentos sin respuesta o «Prefiere agendar solo»). Atajos de Contacto fuera de los campos: L llama o cuelga; 1 a 6, el resultado.
@@ -27,7 +27,8 @@
   const ddmm = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '';
   const diaTxt = (iso) => iso ? NOMD[dow(iso)] + ' ' + ddmm(iso) : '';
   const ddmmaaaa = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '';
-  const T0 = 7 * 60, T1 = 19 * 60, SPAN = T1 - T0;
+  // Etapa D: la cinta ya no tiene horario fijo; T0, T1 y SPAN salen de SiriusCinta.rango (SIRIUS_AGENDA.horarioCinta) en cada dibujo de «Inspector y horario».
+  const CIN = () => W.SiriusCinta, DUR = () => W.SiriusDuracion;
   let css = false;
   const ponerCss = () => { if (css) return; css = true; const s = document.createElement('style');
     s.textContent = '.scv{position:fixed;top:var(--scv-t,0px);left:var(--scv-l,0px);right:0;bottom:0;z-index:1501;display:flex;flex-direction:column;background:var(--surface-subtle,#F5F6F8);font-family:var(--font-brand);color:var(--text-body)}' +
@@ -213,7 +214,16 @@
       if (E.historial) setTimeout(() => F().abrirHist(), 1100); }, []);
     // ---------- tiempo ----------
     const hoy = x.hoy, ahoraMin = x.ahoraMin || 0, ult = sumaDias(hoy, 60);
-    const dur = (() => { const a = aMin(p.hIni), b = aMin(p.hFin); return a != null && b != null && b > a ? b - a : (x.durDef || 45); })();
+    // Etapa D: la duración calculada (SIRIUS_AGENDA.duracion por grupo, modalidad y riesgos que se agendan juntos); con inicio y fin escritos, la que queda entre ellos.
+    const durCalc = x.durDe ? x.durDe(p) : DUR() ? DUR().de({ modalidad: p.mod, riesgos: (p.riesgos || []).length }) : null;
+    const dur = (() => { const a = aMin(p.hIni), b = aMin(p.hFin); return a != null && b != null && b > a ? b - a : durCalc; })();
+    const durEtq = x.durEtq ? x.durEtq(p, dur) : DUR() ? DUR().etiqueta({ modalidad: p.mod, riesgos: (p.riesgos || []).length, minutos: dur }) : dur + ' min';
+    const PASO = CIN() ? CIN().paso() : 1, PASOP = CIN() ? CIN().pasoPropuesta() : PASO, MINIMA = DUR() ? DUR().minima() : 1;
+    const [ampl, setAmpl] = React.useState(() => (CIN() ? CIN().ampliado() : false)); let T0 = 0, T1 = 24 * 60, SPAN = T1;
+    const horasRef = React.useRef(null), obsRef = React.useRef(null), [anchoH, setAnchoH] = React.useState(0);
+    React.useEffect(() => { const el = horasRef.current; if (!el || (obsRef.current && obsRef.current.el === el)) return; if (obsRef.current) obsRef.current.ro.disconnect(); if (!W.ResizeObserver) { setAnchoH(el.clientWidth); return; }
+      const ro = new W.ResizeObserver(() => setAnchoH(el.clientWidth)); ro.observe(el); obsRef.current = { el, ro }; setAnchoH(el.clientWidth); });
+    React.useEffect(() => () => { if (obsRef.current) obsRef.current.ro.disconnect(); }, []);
     const LG = p.mod === 'Presencial' ? (p.lugar || null) : null, SLm = SL();
     // ---------- inspectores, cobertura y agenda ----------
     const carga = (n, f) => x.slots(n, f, p.visitId).length;
@@ -228,13 +238,13 @@
       const c = x.slots(n, f, p.visitId).find((s) => aMin(s.a) < t + d && t < aMin(s.b)); if (c) return 'Choca con su visita de ' + c.a + ' a ' + c.b + (c.caso ? ' (caso ' + c.caso + ')' : '') + '.';
       return ''; };
     const libreDesde = (n, f, d) => { const J = x.jornada(n); if (J.dias.indexOf(dow(f)) < 0) return null; const ji = aMin(J.ini), jf = aMin(J.fin), oc = x.slots(n, f, p.visitId).map((s) => [aMin(s.a), aMin(s.b)]);
-      for (let t = ji; t + d <= jf; t += 15) { if (f === hoy && t < ahoraMin) continue; if (!oc.some((o) => t < o[1] && t + d > o[0])) return t; } return null; };
+      for (let t = ji; t + d <= jf; t += PASOP) { if (f === hoy && t < ahoraMin) continue; if (!oc.some((o) => t < o[1] && t + d > o[0])) return t; } return null; };
     // Validación de fecha y hora (la misma del tablero), con lo aplicado.
     const validaFH = (q) => { q = q || p; if (!q.fecha && !q.hIni) return ''; if (!q.fecha) return 'Escribe la fecha (DD/MM/AAAA).';
       if (q.fecha < hoy) return 'La fecha ya pasó.'; if (q.fecha > ult) return 'La fecha debe estar entre hoy y el ' + ddmmaaaa(ult) + '.';
       if (!q.hIni) return 'Escribe la hora de inicio (HH:MM).'; const t = aMin(q.hIni); if (t == null) return 'Hora de inicio no válida (HH:MM).';
       if (q.fecha === hoy && t < ahoraMin) return 'La hora ya pasó: hoy son las ' + aHora(ahoraMin) + '.';
-      const f = aMin(q.hFin); if (q.hFin && f == null) return 'Hora de fin no válida (HH:MM).'; if (f != null && f <= t) return 'La hora de fin debe ser posterior a la de inicio.'; if (f != null && f - t < 15) return 'La visita debe durar al menos 15 minutos.';
+      const f = aMin(q.hFin); if (q.hFin && f == null) return 'Hora de fin no válida (HH:MM).'; if (f != null && f <= t) return 'La hora de fin debe ser posterior a la de inicio.'; if (f != null && f - t < MINIMA) return 'La visita debe durar al menos ' + MINIMA + ' minutos.';
       return q.inspector ? valida(q.inspector, q.fecha, t, f != null ? f - t : dur) : ''; };
     // ---------- borrador de los campos de fecha y hora (se aplica al salir del grupo, con Enter o al elegir en el calendario o el selector) ----------
     const deP = () => ({ fecha: p.fecha || '', hIni: p.hIni || '', hFin: p.hFin || '', ins: p.inspector || '' });
@@ -260,7 +270,7 @@
     const resumenFase = (f) => { const e = x.errs || {};
       if (f === 'contacto') { const u = (x.intentos || [])[0]; const okC = !['cName', 'cCel', 'cMail'].some((k) => e[k]) && !Object.keys(e).some((k) => /^cp_/.test(k)); if (cancelado) return ['Solicitud cancelada', true]; return [ultRes ? ultRes + ' · ahora' : u ? 'Último: ' + u.resultado + ' · ' + u.when : (okC ? 'Sin registrar' : 'Revisa el contacto'), okC && !!ultRes]; } // G-2c3: ✓ con el resultado registrado aquí
       if (f === 'lugar') return [lugarTxt() + (LG && LG.origen === 'Solicitud' && !lugarVisto ? ' · de la solicitud, por revisar' : ''), !!(LG && (SLm && puntoObl() ? conPunto(LG) : (LG.punto || LG.zona)) && String(LG.direccion || '').trim() && lugarVisto)]; /* UB-2: con puntoObligatorio, solo con el punto */
-      if (f === 'horario') { if (x.oferta) return ['Oferta enviada a ' + x.oferta.inspectores.length, true]; const ok = p.inspector && p.fecha && p.hIni && !validaFH(); return [p.inspector && p.fecha && p.hIni ? diaTxt(p.fecha) + ' · ' + p.hIni + ' · ' + p.inspector.split(' ')[0] : 'Sin elegir', !!ok]; }
+      if (f === 'horario') { if (x.oferta) return ['Oferta enviada a ' + x.oferta.inspectores.length, true]; const ok = p.inspector && p.fecha && p.hIni && !validaFH(); return [p.inspector && p.fecha && p.hIni ? diaTxt(p.fecha) + ' · ' + p.hIni + ' · ' + p.inspector.split(' ')[0] + ' · ' + (DUR() ? DUR().txt(dur) : dur + ' min') : 'Sin elegir', !!ok]; } // etapa D: con la duración
       if (f === 'enlace') return ['Por ' + (p.canal || 'WhatsApp') + ' · ' + (p.validez || '48 horas'), false];
       if (f === 'documental') return [p.fecha ? 'Hasta el ' + ddmm(p.fecha) + (p.inspector ? ' · ' + p.inspector.split(' ')[0] : '') : 'Sin fecha', !!(p.fecha && p.inspector)];
       if (f === 'nri') return [p.motivo || 'Sin motivo', !!(p.motivo && String(p.nrObs || '').trim())];
@@ -470,9 +480,13 @@
     // ---------- Inspector y horario ----------
     const [verFuera, setVerFuera] = React.useState(!!pre.verFuera), [panelOf, setPanelOf] = React.useState(!!pre.panelOferta), [ofB, setOfB] = React.useState(null), [fant, setFant] = React.useState(null);
     const opciones = () => { const G = gruposDe(dia), cands = G.zona.map((y) => [1, y.ins]).concat(G.ciudad.map((y) => [2, y.ins])), out = [];
-      for (let k = 0; k <= 60 && out.length < 3; k++) { const f = sumaDias(dia, k); for (let t = T0; t + dur <= T1 && out.length < 3; t += 15) { const u = out[out.length - 1]; if (u && u.f === f && t - u.t < 90) continue;
+      for (let k = 0; k <= 60 && out.length < 3; k++) { const f = sumaDias(dia, k); for (let t = T0; t + dur <= T1 && out.length < 3; t += PASOP) { const u = out[out.length - 1]; if (u && u.f === f && t - u.t < 90) continue;
           const libres = cands.filter((c) => !valida(c[1].n, f, t, dur)).sort((a, b) => a[0] - b[0] || carga(a[1].n, f) - carga(b[1].n, f)); if (libres.length) out.push({ f, t, n: libres[0][1].n }); } } return out; };
-    const vHorario = () => { const G = gruposDe(dia), filas = G.zona.map((y) => ({ y, g: 1 })).concat(G.ciudad.map((y) => ({ y, g: 2 })), G.fuera.map((y) => ({ y, g: 3 }))), ops = x.modo === 'inspector' ? [] : opciones(), errFH = validaFH({ fecha: dr.fecha, hIni: dr.hIni, hFin: dr.hFin, inspector: dr.ins });
+    const vHorario = () => { const G = gruposDe(dia), filas = G.zona.map((y) => ({ y, g: 1 })).concat(G.ciudad.map((y) => ({ y, g: 2 })), G.fuera.map((y) => ({ y, g: 3 })));
+      { // Etapa D: rango de la cinta (SIRIUS_AGENDA.horarioCinta), ampliado solo hasta las jornadas de los inspectores que muestra y las visitas del día fuera del rango.
+        const jor = [], vis = []; filas.filter(({ y, g }) => g < 3 || verFuera || y.ins.n === p.inspector).forEach(({ y }) => { const J = x.jornada(y.ins.n); if (J.dias.indexOf(dow(dia)) >= 0) jor.push([J.ini, J.fin]); x.slots(y.ins.n, dia, p.visitId).forEach((s) => vis.push([s.a, s.b])); });
+        if (p.fecha === dia && p.hIni) vis.push([p.hIni, p.hFin || p.hIni]); const RG = CIN() ? CIN().rango({ jornadas: jor, visitas: vis, ampliado: ampl }) : { t0: 0, t1: 24 * 60 }; T0 = RG.t0; T1 = RG.t1; SPAN = Math.max(60, T1 - T0); }
+      const ops = x.modo === 'inspector' ? [] : opciones(), errFH = validaFH({ fecha: dr.fecha, hIni: dr.hIni, hFin: dr.hFin, inspector: dr.ins });
       const dias = []; for (let k = 0; k < 6; k++) dias.push(sumaDias(hoy, k)); if (dias.indexOf(dia) < 0) dias.push(dia);
       const fijaHora = x.modo === 'inspector';
       const onFH = (k) => (e) => { const v = e.target.value, a = document.activeElement, tecleando = a && a.tagName === 'INPUT' && raiz.current && raiz.current.querySelector('.scv-man') && raiz.current.querySelector('.scv-man').contains(a);
@@ -481,9 +495,9 @@
       const fh = (k, lab, modo, req, mal) => h('div', { key: k }, h('label', { className: 'scv-lb', htmlFor: 'scv-' + k }, lab, req ? h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, ' *') : null),
         SF() ? h(SF(), { id: 'scv-' + k, value: dr[k], onChange: onFH(k), modo, formato: 'iso', min: modo === 'fecha' ? hoy : undefined, max: modo === 'fecha' ? ult : undefined, height: 38, fontSize: 14, width: modo === 'fecha' ? 158 : 110, invalid: mal ? 'true' : undefined, hideError: true, disabled: fijaHora, ariaDescribedby: errFH ? 'scv-fh-err' : undefined }) : null);
       const marcaErr = (re) => !!errFH && re.test(errFH);
-      const horas = []; for (let t = T0; t <= T1; t += 60) horas.push(h('span', { key: t, style: { left: ((t - T0) / SPAN * 100) + '%' } }, aHora(t)));
+      const horas = (CIN() ? CIN().marcas(T0, T1, anchoH) : []).map((t) => h('span', { key: t, 'data-scv-hora': aHora(t), style: { left: ((t - T0) / SPAN * 100) + '%', transform: t === T0 ? 'none' : t === T1 ? 'translateX(-100%)' : 'translateX(-50%)' } }, aHora(t))); // etapa D: según el ancho, sin encimarse
       const tit = { 1: 'Cubren la zona' + (LG && LG.zona ? ' ' + LG.zona.nombre : ''), 2: p.mod === 'Virtual guiada' ? 'Inspectores habilitados para Virtual guiada' : p.mod !== 'Presencial' ? 'Inspectores' : (LG && LG.estadoZona === 'Sin zonas' ? 'Cubren la ciudad' : 'Cubren toda la ciudad o la sucursal'), 3: 'Fuera de cobertura' };
-      const tabla = [h('div', { key: 'esc', className: 'scv-esc' }, h('span'), h('div', { className: 'scv-horas' }, horas))];
+      const tabla = [h('div', { key: 'esc', className: 'scv-esc' }, h('span'), h('div', { className: 'scv-horas', ref: horasRef, 'data-scv-t0': aHora(T0), 'data-scv-t1': aHora(T1) }, horas))];
       if (!filas.length && p.mod === 'Virtual guiada') tabla.push(h('div', { key: 'sinv', role: 'note', className: 'scv-aviso', 'data-scv-sin-virtual': '', style: { margin: '10px 0' } }, 'No hay inspectores habilitados para Virtual guiada. Habilítalos en Red de inspectores › Operación.')); // CO-2
       [1, 2, 3].forEach((g) => { const fs = filas.filter((y) => y.g === g); if (!fs.length) return; const abierto = g < 3 || verFuera || fs.some((y) => y.y.ins.n === p.inspector);
         tabla.push(h('div', { key: 'g' + g, className: 'scv-gt', 'data-scv-grupo': tit[g] }, tit[g] + ' (' + fs.length + ')', g === 3 ? h('button', { type: 'button', id: 'scv-verfuera', 'aria-expanded': abierto ? 'true' : 'false', onClick: () => setVerFuera(!abierto) }, abierto ? 'Ocultar' : 'Mostrar') : null));
@@ -494,9 +508,9 @@
           else { if (ji > T0) lin.push(h('span', { key: 'fj0', className: 'fj', title: 'Fuera de jornada', style: { left: 0, width: ((ji - T0) / SPAN * 100) + '%' } })); if (jf < T1) lin.push(h('span', { key: 'fj1', className: 'fj', title: 'Fuera de jornada', style: { left: ((jf - T0) / SPAN * 100) + '%', right: 0 } })); }
           if (dia === hoy && ahoraMin > T0) { const am = Math.min(ahoraMin, T1); lin.push(h('span', { key: 'pas', className: 'pas', title: 'Ya pasó', style: { width: ((am - T0) / SPAN * 100) + '%' } })); if (ahoraMin < T1) lin.push(h('span', { key: 'ah', className: 'ah', title: 'Ahora · ' + aHora(ahoraMin), style: { left: ((ahoraMin - T0) / SPAN * 100) + '%' } })); }
           ocs.forEach((s, k) => { const a = Math.max(T0, aMin(s.a)), b = Math.min(T1, aMin(s.b)); if (b <= a) return; lin.push(h('span', { key: 'oc' + k, className: 'oc', title: 'Ocupado ' + s.a + '–' + s.b + (s.caso ? ' · caso ' + s.caso : ''), style: { left: ((a - T0) / SPAN * 100) + '%', width: ((b - a) / SPAN * 100) + '%' } }, s.a + '–' + s.b + (s.caso ? ' · ' + s.caso : ''))); });
-          if (sel) { const a = aMin(p.hIni), b = aMin(p.hFin) || a + dur; if (a != null) lin.push(h('span', { key: 'el', className: 'el', 'data-scv-elegido': '', title: p.hIni + '–' + aHora(b), style: { left: ((a - T0) / SPAN * 100) + '%', width: (Math.max(15, b - a) / SPAN * 100) + '%' } }, p.hIni + '–' + aHora(b))); }
+          if (sel) { const a = aMin(p.hIni), b = aMin(p.hFin) || a + dur; if (a != null) lin.push(h('span', { key: 'el', className: 'el', 'data-scv-elegido': '', title: p.hIni + '–' + aHora(b), style: { left: ((a - T0) / SPAN * 100) + '%', width: (Math.max(MINIMA, b - a) / SPAN * 100) + '%' } }, p.hIni + '–' + aHora(b))); }
           if (fant && fant.n === n) lin.push(h('span', { key: 'fa', className: 'fa' + (fant.err ? ' mal' : ''), style: { left: ((fant.t - T0) / SPAN * 100) + '%', width: (dur / SPAN * 100) + '%' } }, fant.err ? '✕ ' + fant.err : aHora(fant.t) + '–' + aHora(fant.t + dur)));
-          const tDe = (e, el) => { const r = el.getBoundingClientRect(); if (fijaHora) return aMin(p.hIni); const t = T0 + Math.round(((e.clientX - r.left) / r.width * SPAN - dur / 2) / 15) * 15; return Math.max(T0, Math.min(T1 - dur, t)); };
+          const tDe = (e, el) => { const r = el.getBoundingClientRect(); if (fijaHora) return aMin(p.hIni); const t = T0 + Math.round(((e.clientX - r.left) / r.width * SPAN - dur / 2) / PASO) * PASO; return Math.max(T0, Math.min(T1 - dur, t)); }; // etapa D: SIRIUS_AGENDA.tablero.pasoMinutos (1 = al minuto)
           tabla.push(h('div', { key: n, className: 'scv-fi' + (sel ? ' sel' : '') + (y.c && !y.c.nivel ? ' fuera' : ''), 'data-scv-ins': n },
             h('div', { className: 'scv-q' }, h('div', { className: 'n' }, h('span', null, n), h('span', { className: 'scv-chip' + (cap && ocs.length >= cap ? ' warn' : ''), style: { height: 20, fontSize: 11.5, padding: '0 7px' }, title: ocs.length + ' visitas el ' + ddmm(dia) }, cap ? ocs.length + '/' + cap : String(ocs.length))),
               h('div', { className: 'm', title: (i.tipo || '') + ' · ' + (y.c ? (y.c.nivel ? y.c.por : 'No cubre este lugar. ' + (CB() ? CB().resumen(n) : '')) : '') }, (i.tipo || '') + ' · ' + (y.c ? (y.c.nivel ? y.c.por : 'No cubre este lugar') : '')),
@@ -521,7 +535,8 @@
       return h('div', { className: 'scv-vista' }, h('section', { className: 'scv-h', 'aria-label': 'Inspector y horario' },
         h('div', { className: 'scv-hcab' }, h('h3', null, 'Inspector y horario'),
           h('div', { role: 'group', 'aria-label': 'Día', style: { display: 'flex', gap: 5, flexWrap: 'wrap' } }, dias.map((f) => h('button', { key: f, type: 'button', className: 'scv-dia', 'aria-pressed': f === dia ? 'true' : 'false', 'data-scv-dia': f, disabled: fijaHora && f !== dia, onClick: () => { setDia(f); if (!fijaHora) { const nd = Object.assign({}, drRef.current, { fecha: f }); drRef.current = nd; setDr(nd); } } }, f === hoy ? 'hoy' : NOMD[dow(f)], h('small', null, ddmm(f))))),
-          h('span', { className: 'scv-nota', 'data-scv-dur': String(dur) }, 'Duración: ' + dur + ' min'),
+          h('span', { className: 'scv-nota', 'data-scv-dur': String(dur) }, 'Duración: ' + durEtq),
+          CIN() ? btn('secondary', ampl ? 'Horario normal' : 'Ampliar horario', () => { const b = !ampl; CIN().ampliar(b); setAmpl(b); }, { size: 'sm', id: 'scv-ampliar', title: ampl ? 'Volver a ' + CIN().horario().txt : 'Ver de ' + CIN().horario().txtAmpliado }) : null, // etapa D
           p.mod === 'Virtual guiada' && x.modo !== 'inspector' ? h('div', { style: { flex: '1 1 300px', display: 'flex', alignItems: 'center', gap: 8, minWidth: 260 } }, h('label', { className: 'scv-lb', htmlFor: 'scv-obs', style: { margin: 0, whiteSpace: 'nowrap' } }, 'Observaciones para el inspector'), h('input', { id: 'scv-obs', className: 'scv-in', style: { height: 34 }, value: p.obs || '', placeholder: 'Opcional', onChange: (e) => x.patch({ obs: e.target.value }) })) : null), // G-2c3: Virtual guiada no tiene fase Lugar
         h('div', { className: 'scv-man', role: 'group', 'aria-label': 'Fecha, hora e inspector', onBlur: (e) => { const g = e.currentTarget; setTimeout(() => { if (!g.isConnected) return; const a = document.activeElement; if (!g.contains(a)) aplicarDr(); }, 0); }, onKeyDown: (e) => { if (e.key === 'Enter' && !e.ctrlKey && /INPUT|SELECT/.test(e.target.tagName)) { e.preventDefault(); aplicarDr(); } } },
           fh('fecha', 'Fecha', 'fecha', true, marcaErr(/fecha/i)), fh('hIni', 'Hora de inicio', 'hora', true, marcaErr(/inicio|ya pasó|jornada|choca|trabaja/i)), fh('hFin', 'Hora de fin', 'hora', false, marcaErr(/fin|durar/i)),

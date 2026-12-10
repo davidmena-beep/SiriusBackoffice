@@ -4,6 +4,286 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/10/2026 · 20:50 — ENVÍO C · Contratos: eliminar los que sobran y exigirlos a los proveedores activos
+
+Publiqué la versión 600 de SIRIUS. Los archivos subieron en la 599 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en las pruebas del 09/12 no se podía eliminar un contrato. Además, un independiente o una agencia activos podían quedar sin contrato. `sirius-conexion.js` no se tocó (70 bytes) y no hizo falta SQL.
+
+### Mapa de impacto
+
+- **`datos-honorarios.js`** (v1.2): `reglas` { contratoObligatorio: true, estadosCerrados: Pagado, Liquidado, Facturado, Anulado }.
+- **`sirius-tarifarios.js`** (v1.3):
+  - **Ficha del contrato:** se abre con clic en la columna del contrato.
+  - **«Eliminar contrato»:** se deshabilita con «Tiene N honorarios sin cerrar: desactívalo». Pide motivo y, si el proveedor sigue activo, avisa «<Proveedor> quedará sin contrato…».
+  - **«Asignar proveedor»:** para los contratos con proveedor.sinResolver.
+  - **Filtros:** «Proveedor desactivado» y «Proveedor sin identificar».
+  - **Eliminación en bloque:** de los contratos de proveedores desactivados, con lista y un solo motivo.
+  - **Aviso:** «N proveedores activos sin contrato», con «Agregar contrato» en cada uno.
+  - **«Publicar cambios»:** pide confirmar si alguno queda sin contrato y lleva los motivos de los contratos eliminados a la publicación.
+  - **«Historial de publicaciones»:** nuevo enlace bajo la matriz.
+  - **`SiriusTarifas.contratos`:** expone los contratos a la Red y a Liquidaciones.
+- **`datos-tarifas-base.js`** (v1.2) y **`datos-cx-tarifas.js`** (v1.2): estado de los proveedores, Renata Cobo desactivada y las escenas.
+- **`Usuarios.dc.html`** y **`sirius-usuarios-ficha.js`:**
+  - **Paso «Contrato»:** opciones «Usar el tarifario general por ahora» o «Crear contrato» (precargado con el General).
+  - **Cuándo aparece:** al invitar un independiente, al guardar una agencia nueva y al reactivar un proveedor sin contrato.
+  - **Marca «Sin contrato»:** en la lista, en Agencias y en la ficha.
+- **`Liquidaciones.dc.html`:** un honorario «Por definir» de un proveedor sin contrato lleva «Agregar contrato». El proveedor ve «Sin contrato: lo agrega la aseguradora…».
+- **`datos-escenas.js`** y **`SIRIUS Back-office.dc.html`:** las cinco escenas.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | tarifarioseliminar: «Eliminar contrato» con motivo y «Publicar cambios» | ✅ La columna TAR-REN-2026 desaparece. La versión 6 queda en el «Historial de publicaciones» con «Contratos eliminados: Renata Cobo (Renata Cobo fue desactivada: el contrato ya no se usa)» |
+| 2 | tarifarioseliminar con un honorario «Por liquidar» | ✅ Botón deshabilitado con «Tiene 1 honorario sin cerrar: desactívalo» |
+| 3 | tarifariossincontrato › «Agregar contrato» (Gabriel Torres) | ✅ Abre «Agregar contrato» con el proveedor elegido; el contrato nace del General; el aviso baja a 1 |
+| 4 | tarifariossincontrato › «Publicar cambios» | ✅ Aviso «1 proveedor activo queda sin contrato: Peritajes del Pacífico S.A.»; el botón se habilita solo al marcar «Publicar igual…» |
+| 5 | tarifariossinproveedor › «Asignar proveedor» (Luis Andrade) | ✅ El contrato queda a nombre de Luis Andrade, con su identificación 1709991119, y sin la marca «Proveedor sin identificar» |
+| 6 | redaltacontrato › «Crear contrato» › «Terminar» | ✅ «Contrato Esteban Villacís 2026» (TAR-EST-2026) en el borrador de Tarifarios; la marca «Sin contrato» desaparece |
+| 7 | redsincontrato | ✅ Esteban Villacís «Sin contrato» (Luis Andrade tiene contrato; Renata Cobo está inactiva); ?fvista=agencias: «Sin contrato · …» en Peritajes del Pacífico |
+| 8 | Liquidaciones «Por definir» de un proveedor sin contrato | ✅ (liqpordefinir sin el contrato de Inspecciones Andinas) «Sin contrato: lo agrega la aseguradora en Liquidaciones › Tarifarios.» |
+| 9 | Eliminar en bloque (tarifarioseliminar) | ✅ El filtro «Proveedor desactivado» muestra TAR-REN-2026; la eliminación en bloque muestra la lista antes de confirmar |
+| 10 | Registro | ✅ Esta entrada |
+
+**Regresión contra la versión 598:**
+
+- **Iguales:** tarifconcepto, tarifprobar, liqpordefinir, honorariovisitafallida, usuarios, usuarioinvitar, usrlista, usrficha y cxagencianueva.
+- **Diferencias esperadas** (sin errores de consola):
+  - **Tarifarios** (tarifmatriz, tarifpublicar, tarifcontrato, tarifnuevo y tarifariovisitafallida):
+    - el aviso «1 proveedor activo sin contrato» (Peritajes del Pacífico);
+    - los filtros nuevos;
+    - las columnas de los contratos ahora son botones;
+    - el enlace «Historial de publicaciones»;
+    - en tarifpublicar, la confirmación de proveedores sin contrato.
+  - **Agencias:** «Sin contrato · …» en Peritajes del Pacífico.
+
+### Diferencias y pendientes
+
+- **Estados cerrados:** además de Pagado, Liquidado y Facturado, puse Anulado, porque un honorario anulado ya no está abierto. Es configurable.
+- **Estado del proveedor:** sale de agencias[] e independientes[] de honorariosConfig. Si la base no lo envía, se toma como activo y el filtro «Proveedor desactivado» queda vacío.
+- **Agencias sin etiqueta:** la columna de Agencias no admite una etiqueta, así que la marca va como texto: «Sin contrato · …».
+- **«Crear contrato» desde la Red:** lo deja en el borrador de Liquidaciones › Tarifarios, que se aplica con «Publicar cambios», como todo cambio de tarifas.
+- **Nueva agencia sin conexión:** sin la conexión no existe «Nueva agencia»; el paso «Contrato» de la agencia corre en «Guardar agencia» con la conexión.
+- **«Agregar contrato» en Liquidaciones:** solo lo ve quien abre Tarifarios. El «Por definir» está en «Por liquidar», que es del proveedor, así que el proveedor ve el texto.
+
+### Escenas
+
+- `tarifarioseliminar` (nueva)
+- `tarifariossincontrato` (nueva)
+- `tarifariossinproveedor` (nueva)
+- `redaltacontrato` (nueva)
+- `redsincontrato` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 22:09 · fin 09/12 22:32 · 23 min
+
+## 18/10/2026 · 20:50 — ENVÍO D · Duración por vehículo y modalidad, tablero al minuto y horario ampliado
+
+Publiqué la versión 598 de SIRIUS. Los archivos subieron en la 597 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: pruebas del 09/12. La duración tiene que ser por vehículo y por modalidad. El tablero solo caía en pasos de 15 minutos. Las cintas llegaban solo hasta las 19:00. `sirius-conexion.js` no se tocó (70 bytes). No hizo falta SQL: SIRIUS_AGENDA se publica como hoy.
+
+### Mapa de impacto
+
+- **`sirius-duracion.js`** (nuevo):
+  - **`SiriusDuracion.de({ grupo, ramo, modalidad, riesgos })`:** devuelve los minutos (base × riesgos donde porRiesgo aplica).
+  - **Apoyo:** `etiqueta` («2 vehículos · 90 min»), `cfg`, `guardar` (motivo, historial y SiriusPublicar) e `historial`.
+  - **`SiriusCinta`:** `paso`, `pasoPropuesta`, `rango`, `marcas` y la opción de ampliar, que dura la sesión.
+- **`datos-agenda-liquidaciones.js`** (v1.7): `SIRIUS_AGENDA.duracion` (porModalidad, porRiesgo, porRamo, minima), `tablero` (pasoMinutos 1, pasoPropuesta 15) y `horarioCinta` (07:00–19:00; ampliado 05:00–23:00). Sin `duracion` (una base que aún no la publicó), se arma desde duracionPorGrupo y duracionPorModalidad sin multiplicar.
+- **`sirius-coordinar.js`:**
+  - **Sin horario fijo:** ya no tiene T0/T1 fijos; el rango sale por día con las jornadas y visitas que muestra.
+  - **Marcas:** se ajustan al ancho.
+  - **Botón:** «Ampliar horario» / «Horario normal».
+  - **Tablero al minuto:** tDe usa pasoMinutos.
+  - **Duración:** sale de x.durDe y se muestra como «Duración: 2 vehículos · 90 min».
+  - **Propuestas y mínima:** con pasoPropuesta y la mínima de la configuración.
+- **`Coordinacion.dc.html`:**
+  - **Duración:** prop `ramo` y durDe/durEtq en lugar de durDef 45.
+  - **Propuestas y fin calculado:** con la duración de la visita.
+  - **Recálculo:** el fin se recalcula al cambiar los vehículos o la modalidad.
+  - **Tarjeta:** muestra la duración (con `sirius-coordcartas.js`).
+- **`Agenda.dc.html` y `sirius-agenda.js`:**
+  - **Cinta:** sin 7 ni 19 fijos; marcas según el ancho.
+  - **Botón:** «Ampliar horario» junto al selector del día.
+  - **Arrastre:** soltar al minuto.
+  - **Duración:** A.dur con SiriusDuracion cuando la visita no tiene hora de fin.
+- **`sirius-portal-caso.js`:**
+  - **Duración:** duracion() con SiriusDuracion.de, con los riesgos del enlace.
+  - **«Duración de las visitas»:** tabla grupo × modalidad, «Por cada vehículo» y excepción por ramo, con el mismo motivo e historial.
+- **`sirius-fecha.js`:** minimaHoy con pasoPropuesta y propuestaVisita con la duración configurada.
+- **`Portal.dc.html`, `Formularios.dc.html`, `datos-cx-fases.js`, `datos-escenas.js` y `SIRIUS Back-office.dc.html`:**
+  - **Carga:** cargan `sirius-duracion.js`.
+  - **Ramo:** `coordRamo` llega a Coordinación.
+  - **Escenas:** las cuatro escenas nuevas.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | durvisitas: Vehículos › Autoinspección a 20, con motivo | ✅ Historial «Vehículos › Autoinspección: 15 min → 20 min · Motivo: …»; SiriusDuracion.de(Autoinspección, 2 vehículos) = 40 |
+| 2 | coord2veh: soltar en Diana Cárdenas a las 10:07 | ✅ 10:07–11:37 («Duración: 2 vehículos · 90 min») |
+| 3 | coord2veh: un solo vehículo (quitar PR121A de la barra) | ✅ 10:07–10:52, «1 vehículo · 45 min»; Inspector y horario «lun 19/10 · 10:07 · Diana · 45 min» |
+| 4 | coordampliado al abrir | ✅ Cinta 07:00–21:00 sin tocar nada |
+| 5 | coordampliado › «Ampliar horario» | ✅ 05:00–23:00 y el botón dice «Horario normal» |
+| 6 | agendaampliada › arrastrar 20145 a las 20:30 | ✅ «Mover la visita»: 20:30–21:30 con Jorge Pazmiño, las 6 validaciones de siempre y el motivo. Con un inspector fuera de su jornada o de su cobertura no se mueve (probado con Marco Tapia) |
+| 7 | Portal: enlace de 20152 con 2 vehículos | ✅ duración 90 (45 con 1); la franja ofrecida es 10:30–12:00 |
+| 8 | Búsqueda de «7 * 60», «19 * 60», «/ 15) * 15» y «durDef: 45» en .js y .html | ✅ Ya no aparecen |
+| 9 | Registro | ✅ Esta entrada |
+
+**Regresión contra la versión 596:**
+
+- **Iguales:** agendasemana, agendamas, cxagenda, portalagenda, portalapartado, portalhoras, portalred, confgeneral y agendajornada.
+- **Diferencias esperadas** (sin errores de consola):
+  - **Botón nuevo:** «Ampliar horario» en agendadia, agendamover y redfuentejornada.
+  - **Duración en la fase Horario y en las tarjetas:** «Duración: 2 vehículos · 90 min» y «1 vehículo · 45 min» en coordfases, coordmodalidades, coordfechahora, coordoferta, cxcoordfases, coordcartas y coordcartascx.
+  - **Propuestas:** coordoferta propone a Luis en lugar de Cristian porque la visita ahora dura 90 min.
+  - **Token aleatorio:** enlaceagenda cambia solo en su token.
+
+### Diferencias y pendientes
+
+- **Respaldo en código:** `sirius-duracion.js` tiene un solo objeto de respaldo (60 min, mínima 15, paso 1 y 15, horario 07–19 y 05–23). Se usa solo si SIRIUS_AGENDA no trae el dato.
+- **Excepción por ramo:** un número vale para Presencial. Para otra modalidad se escribe `{ modalidad: minutos }`.
+- **Riesgos del portal:** el portal cuenta los riesgos que trae el enlace (`riesgos`). Sin esa lista cuenta 1, como hoy.
+- **Ramos Generales y Equipo y maquinaria:** no tienen Autoinspección en la tabla.
+- **Paso del arrastre en la Agenda:** el arrastre de la Agenda también usa `tablero.pasoMinutos`; antes caía cada 30 min. Las horas del formulario «Mover» van cada `franjaMinima`, dentro del rango de la cinta.
+- **Escena agendaampliada:** usa a Jorge Pazmiño (hasta las 22:00) para que 20145 quepa a las 20:30.
+
+### Escenas
+
+- `durvisitas` (nueva)
+- `coord2veh` (nueva)
+- `coordampliado` (nueva)
+- `agendaampliada` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 21:33 · fin 09/12 22:01 · 28 min
+
+## 18/10/2026 · 20:50 — ENVÍO N-3 · Negrita, cursiva y enlaces en el correo (sirius-correo-render v1.2)
+
+Publiqué la versión 596 de SIRIUS. Los archivos subieron en la 595 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: el editor de plantillas ofrece «Negrita», «Cursiva» y «Enlace», pero sirius-correo-render.js no los interpretaba, así que en el correo salían los asteriscos. David lo vio editando «Visita asignada al inspector». La asesoría corrigió el archivo (v1.2) y David lo sube a GitHub, de donde lo lee sirius-notificar. `sirius-conexion.js` no se tocó (70 bytes).
+
+### Mapa de impacto
+
+- **`sirius-correo-render.js`** (v1.2, reemplazado por el adjunto, sin cambios):
+  - **`R.rico(t, ctx, op)`:** aplica **negrita**, _cursiva_ y [texto](https / http / mailto) al texto de la plantilla. Los valores de las variables entran después, escapados.
+  - **Bloques:** «texto» y «pie» usan `R.rico` en lugar de `R.llenar`.
+  - **Versión:** `version: '1.2'`.
+- **`EditorPlantilla.dc.html`:**
+  - **`fmtTxt()`:** una sola ayuda del formato, que comparten el bloque de texto y el pie.
+  - **Pie:** bajo «Texto del pie» dice «Negrita: **texto** · Cursiva: _texto_ · Enlace: [texto](https://…). Escríbelo en el texto del pie.».
+  - **`rico()`:** el del editor no se tocó.
+  - **Escena:** plantillanegrita.
+- **`Notificaciones.dc.html`, `SIRIUS Back-office.dc.html` y `datos-escenas.js`:** la escena plantillanegrita.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | plantillanegrita | ✅ La vista previa muestra «- <strong>Cuándo:</strong> 11/10/26», «<em>Caso 20137</em>» y el enlace «portal», sin asteriscos |
+| 2 | Seleccionar «Caso» y pulsar «Negrita» | ✅ El texto queda «_**Caso** {{caso.numero}}_» y la vista previa muestra «<em><strong>Caso</strong> 20137</em>» |
+| 3 | Bitácora › «Ver correo» con negrita | ✅ Con «**Importante:**» y «_Caso {{caso.numero}}_» en la plantilla, el correo sale con <strong> y <em>, sin asteriscos, igual que en la vista previa |
+| 4 | Comparar archivos | ✅ sirius-correo-render.js del proyecto = el adjunto (cmp sin diferencias; 15.501 bytes) |
+| 5 | Ayuda del pie | ✅ La misma ayuda de formato bajo «Texto del pie» |
+| 6 | Seguridad | ✅ Un valor «<b>1</b>» sale escapado; «**no**» dentro de una variable no se interpreta; [mal](javascript:…) queda como texto |
+| 7 | Registro | ✅ Esta entrada |
+
+**Regresión contra la versión 594:**
+
+- **Iguales:** notifeditor, notifeditmovil, notifvarlopdp, notiftablagrid, notifcompleta, notifbitacora, notifplant, correoigual, botondestino, vistapreviabase y notifsindato.
+- **Hora real:** vercorreobase solo cambia en la hora real.
+- **Las 16 plantillas de correo:** el HTML es idéntico con la v1.1 y con la v1.2, porque ninguna usa el formato.
+
+### Diferencias y pendientes
+
+- **Mi copia frente a la v1.1 de GitHub:** no tenía cambios propios. Solo difería en las tres cosas de la v1.2. La copia anterior decía `version: '1.0'` aunque su encabezado decía v1.1; ahora dice '1.2'.
+- **Portal de la escena:** sin portal en Notificaciones › Canales, la escena plantillanegrita usa «https://sirius-prueba.asur.ec/portal» para que el enlace se vea. Sin dirección https, el enlace queda como texto.
+- **Pie sin botones:** el pie no tiene botones de formato. Solo lleva la ayuda, como se pidió.
+
+### Escenas
+
+- `plantillanegrita` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 21:03 · fin 09/12 21:13 · 10 min
+
+## 18/10/2026 · 20:50 — ENVÍO N-b · Visitas devueltas por el inspector y visita fallida en Tarifarios
+
+Publiqué la versión 594 de SIRIUS. Los archivos subieron en la 593 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: SQL 172 y app del inspector V7g. El inspector devuelve una visita desde la app con «No llegaré a esta visita» (con un motivo) o «El cliente no se presentó» (después de esperar y llamar). `sirius-conexion.js` no se tocó (70 bytes).
+
+### Mapa de impacto
+
+- **`datos-app-inspector.js`** (v1.6): `devolucion` { minutosEspera 15, llamadasMinimas 2, fotoObligatoria true, repetirAvisoMin 5, motivosNoLlegare [5 motivos] } y la forma de `visitasBase[].devolucion`.
+- **`sirius-devolucion.js`** (nuevo, `SiriusDevolucion`): `valor`, `validar` y `guardar` con motivo e historial. Con la conexión publica `SIRIUS_APP_INSPECTOR` con SiriusPublicar.
+- **`ConfiguracionGeneral.dc.html`:** pestaña «App del inspector» › «Devolución de visitas». Tiene minutos de espera, llamadas mínimas, foto del lugar obligatoria, repetir el aviso y los motivos de «No llegaré» (agregar, quitar y editar). Pide motivo, guarda con «Guardar cambios» y deja historial. Solo la edita el Administrador.
+- **`SIRIUS Back-office.dc.html`:**
+  - `visitasDevueltas()` alimenta `inicioCtx` y `cxVisitasBase` pasa `devolucion`.
+  - `cxSimBoot` pasa `firmar`.
+  - La visita devuelta y cerrada sale de la Agenda.
+  - Escenas y `cfgEscena`.
+- **`sirius-inicio.js` y `datos-inicio.js`:** una fila de Para hoy del Coordinador por caso con visita devuelta y sin otra visita activa. Reemplaza la fila genérica y abre Coordinación. Es «Urgente» si la cita era hoy o antes.
+- **`Coordinacion.dc.html` y `sirius-coordcartas.js`:** aviso en la pestaña Coordinación con el respaldo de la visita devuelta:
+  - **«No llegaré»:** quién, cuándo, motivo y detalle.
+  - **«El cliente no se presentó»:** llegada, espera, llamadas y nota.
+  - **Foto:** «Ver foto del lugar» firma la ruta con `SIRIUS_CONEXION.firmar([ruta])`.
+- **`datos-tarifas-base.js`, `sirius-tarifarios.js` (v1.2), `sirius-liq-proceso.js` y `Liquidaciones.dc.html`:**
+  - **Concepto `visita_fallida`:** se guarda como `{ modo: 'porcentaje' | 'fijo', valor }`, con el selector «Igual que el General», «Porcentaje de la inspección» o «Monto fijo».
+  - **Validación:** porcentaje de 0 a 100, monto ≥ 0, hasta dos decimales.
+  - **Por liquidar:** el honorario se muestra como «Visita fallida · Caso N», con el aviso «Falta el valor de visita fallida en el tarifario.».
+- **`datos-notificaciones.js`** (v1.14): R25 a R28 con sus eventos y 4 plantillas. El WhatsApp de R28 queda «Pendiente de proveedor».
+- **`datos-cx-devoluciones.js`** (nuevo), **`datos-cx-tarifas.js`**, **`datos-cx-liq1416.js`** y **`datos-escenas.js`:** las escenas.
+
+### Verificación
+
+| # | Prueba | Resultado |
+|---|---|---|
+| 1 | parahoydevueltas › Para hoy | ✅ 50076 «Cliente no se presentó» con «Reagendar» y 50077 «Inspector no asistirá: Vehículo o transporte» con «Reasignar», ambas «Urgente»; «Reasignar» abre la ficha 50077 › Coordinación |
+| 2 | coorddevuelta › Coordinación | ✅ «El cliente no se presentó · V1 del 09/12 15:00»: Diana Cárdenas, llegó 09/12 15:02, esperó 15 min, 2 llamadas (15:05 y 15:12, No contesta), «Portón cerrado»; «Ver foto del lugar» firma la ruta y muestra la foto; «Coordinar visita» sigue igual |
+| 3 | coorddevuelta › Historial | ✅ «El cliente no se presentó» y «Visita devuelta a Coordinación» con su detalle |
+| 4 | tarifariovisitafallida | ✅ General «50 % de la inspección», Eurosurvey «USD 6,50», Inspecciones Andinas y Luis Andrade heredan «50 % de la inspección»; el editor del contrato abre en «Igual que el General (50 % de la inspección)» |
+| 5 | Validación del editor | ✅ Monto -1 → «El monto debe ser mayor o igual a 0.»; 4.555 → «Usa hasta dos decimales.»; 7,25 → celda «USD 7,25», borrador `{ modo: 'fijo', valor: 7.25 }` y «Publicar cambios (1)» |
+| 6 | honorariovisitafallida | ✅ «Visita fallida · Caso 50076» «Por definir» con «Falta el valor de visita fallida en el tarifario.» y, para el proveedor, «Lo define la aseguradora en Liquidaciones › Tarifarios.» (ver Diferencias) |
+| 7 | confappinspector | ✅ 0 min → «Los minutos de espera van de 1 a 120.»; motivo vacío → «Ningún motivo puede quedar vacío.»; 20 min con motivo → `SIRIUS_APP_INSPECTOR.devolucion.minutosEspera` = 20 y la fila en el historial |
+| 8 | Notificaciones | ✅ R25 a R28 en Reglas (página 2 para R27 y R28); plantillas `visita_inspector_asignada`, `visita_devuelta` y `cliente_ausente`; WhatsApp de R28 «Pendiente de proveedor» |
+| 9 | Base real: devolver desde la app V7g → Para hoy y R27 | ⏳ No verificado: depende de la base real con el SQL 172 |
+| 10 | Registro | ✅ Esta entrada |
+
+**Regresión contra la versión 592:**
+
+- **Iguales:** liqpordefinir, liqcompletado, liqporliquidar, honorcalculo, cxliqproceso, liqdesglose, tarifprobar, iniciocoo, inicio, coordcartascx, coordcartas, coordfases, coordsinpunto, coordvisitasinpunto, coordvirtualespera, iniciovirtual, agendavirtual, agendacx e historialreloj.
+- **Con diferencias esperadas:**
+  - tarifmatriz, tarifconcepto y tarifpublicar: el concepto «Visita fallida» y su opción de filtro;
+  - confgeneral y agendajornada: la pestaña «App del inspector»;
+  - notifplant y notifregla: las reglas y plantillas R25 a R28.
+- Sin errores de consola.
+
+### Diferencias y pendientes
+
+- **«Ir a Tarifarios»:** solo lo ve quien puede abrir Tarifarios. Los honorarios «Por definir» salen en «Por liquidar», que es del proveedor, y el proveedor no tiene Tarifarios. Por eso ve el texto «Lo define la aseguradora en Liquidaciones › Tarifarios.» en lugar del enlace. Queda pendiente decidir si la aseguradora debe ver estos honorarios en su propia lista.
+- **Entrada a liquidación:** un honorario de visita fallida con valor pasa a «Por liquidar» y se liquida como los demás. No se cambió la lógica de liquidación y no hay escena con su valor ya definido.
+- **Foto de ejemplo:** sin la conexión, `CC.firmar` devuelve un dibujo de ejemplo, porque no hay fotos reales en el prototipo.
+- **Escena extra:** `confappinspector`, que no estaba pedida, para ver la pestaña nueva.
+- **Datos de ejemplo:** no se agregó un caso de R24.
+
+### Escenas
+
+- `parahoydevueltas` (nueva)
+- `coorddevuelta` (nueva)
+- `tarifariovisitafallida` (nueva)
+- `honorariovisitafallida` (nueva)
+- `confappinspector` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 09/12 20:18 · fin 09/12 20:51 · 33 min
+
 ## 18/10/2026 · 20:50 — ENVÍO UB-2 · Coordinación · Una visita presencial no se agenda sin punto en el mapa
 
 Publiqué la versión 592 de SIRIUS. Los archivos subieron en la 591 y esta versión cierra el registro con el tiempo de la etapa.

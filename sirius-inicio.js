@@ -109,6 +109,10 @@
     // Etapa 13 · lo que el cliente pidió desde el portal («Pedir un enlace nuevo», «No soy yo»): una fila por caso con el detalle; reemplaza la fila genérica del mismo caso y conserva su SLA.
     (ctx.tareasEnlace || []).forEach(function (t) { var c = ctx.caso(t.caso); if (!c) return; filas = filas.filter(function (f) { return f.caso !== t.caso; });
       var f = filaCaso(c, t.titulo + ' · ' + t.detalle + ' (' + (t.por || 'el cliente') + ', ' + conHora(t.at) + ')', t.accion, irCaso(c.id, 1), ctx); f.id = 'te-' + t.id; f.rango = Math.min(f.rango, 1); filas.push(f); });
+    // N-b · SQL 172: visitas devueltas por el inspector (sin otra visita activa en su caso): una fila por caso que reemplaza la genérica; urgencia alta si la cita era hoy o ya pasó.
+    (ctx.devueltas || []).forEach(function (d) { var c = ctx.caso(d.caso); if (!c || !enSuc(c)) return; filas = filas.filter(function (f) { return f.caso !== d.caso; });
+      var aus = d.tipo === 'clienteAusente', f = filaCaso(c, aus ? 'Cliente no se presentó' : 'Inspector no asistirá: ' + (d.motivo || 'sin motivo'), aus ? 'Reagendar' : 'Reasignar', irCaso(c.id, 1), ctx);
+      f.id = 'dv-' + d.caso; if (d.fecha && d.fecha <= hoy) { f.urg = { label: 'Urgente', tono: 'danger', title: d.visita + ' · la cita era ' + (d.fecha === hoy ? 'hoy' : 'el ' + diaLargo(d.fecha)) + (d.hIni ? ' a las ' + d.hIni : '') + (d.inspector ? ' · ' + d.inspector : '') }; f.rango = 0; } filas.push(f); });
     // Etapa 15-1 · DEC-173: cambios de alcance que un inspector pide desde su app (amplían zonas o modalidades): el Coordinador los aprueba en la Agenda.
     (ctx.tareasPerfil || []).forEach(function (t) { filas.push(filaOtra('Alcance', t.inspector, 'Pidió desde la app del inspector ampliar ' + (t.campo === 'zonas' ? 'sus zonas' : 'sus modalidades') + ': ' + t.agrega.join(', '), { label: 'Por aprobar', tono: 'warning' }, 'Revisar el pedido', { k: 'agenda', pedidos: true }, 1, t.at)); });
     // Etapa C2-3 · DEC-180: un informe por completar con el plazo de 24 h hábiles vencido pasa como tarea al Coordinador de la sucursal.

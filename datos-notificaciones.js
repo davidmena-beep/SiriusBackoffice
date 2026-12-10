@@ -1,4 +1,7 @@
-// SIRIUS · Módulo de Notificaciones (v1.13 · provisional · etapa C2-5 · 09/11/2026)
+// SIRIUS · Módulo de Notificaciones (v1.14 · provisional · etapa N-b · 09/12/2026)
+// v1.14 (etapa N-b · SQL 172): reglas R25 «Visita asignada al inspector», R26 «Visita retirada al inspector», R27 «Visita devuelta a Coordinación» y R28 «El cliente no se presentó»,
+//       con sus plantillas y eventos; el WhatsApp de R28 queda «Pendiente de proveedor».
+// v1.13 · etapa C2-5 · 09/11/2026
 // v1.13 (etapa C2-5): canalesPosibles y canalPorDefecto para el envío de enlaces (datos de contacto y consentimientos; sin canal, «Falta un dato de contacto del cliente»).
 // v1.12: recordatorios por tipo de enlace (DEC-178): R13 a R15 son del enlace de autoinspección y R20 a R22 del de autoagendamiento («Agenda tu inspección»),
 //       con su plantilla; cada regla dice a qué tipo aplica (tipoEnlace). La plantilla del autoagendamiento menciona la modalidad elegida.
@@ -62,7 +65,7 @@
       regla: 'Condición de tiempo: N días u horas antes o después de una fecha (fecha límite de garantías, visita, vencimiento del enlace, SLA)',
       evento: 'Hecho del sistema: enlace enviado, endoso rechazado, solicitud de ampliación, respuesta del BPM, informe recibido',
     },
-    eventos: ['Enlace de autoagendamiento enviado', 'Enlace de autoinspección enviado', 'Endoso rechazado por el BPM', 'Endoso aplicado por el BPM', 'Solicitud de ampliación de plazo', 'Ampliación aprobada o rechazada', 'Informe recibido', 'Respaldo de garantía cargado', 'Solicitud del cliente desde el portal'],
+    eventos: ['Visita asignada al inspector', 'Visita retirada al inspector', 'Visita devuelta a Coordinación', 'El cliente no se presentó' /* N-b · SQL 172 */, 'Enlace de autoagendamiento enviado', 'Enlace de autoinspección enviado', 'Endoso rechazado por el BPM', 'Endoso aplicado por el BPM', 'Solicitud de ampliación de plazo', 'Ampliación aprobada o rechazada', 'Informe recibido', 'Respaldo de garantía cargado', 'Solicitud del cliente desde el portal'],
     destinatarios: ['Asegurado o contacto', 'Bróker (APS)', 'Ejecutivo comercial', 'Coordinador de inspecciones', 'Inspector de la visita', 'Ejecutivo de inspecciones', 'Suscriptor', 'Calificador final', 'Responsable actual (SIRIUS_FLUJO)', 'Correo fijo'],
     // ---------- Diccionario de variables (DEC-123) ----------
     // Toda variable sale del modelo de datos de SIRIUS. El Administrador decide cuáles se ofrecen al insertar (disponible) en
@@ -223,6 +226,24 @@
       { id: 'solicitud_cancelada', nombre: 'Solicitud cancelada', estado: 'Activa', actualizada: ['Andrea Salazar', '2026-11-18T12:00'],
         correo: { asunto: 'Caso {{caso.numero}}: se canceló la solicitud de inspección', estilo: { fuente: 'Mulish', primario: '#0B5CAD', texto: '#1F2A37', fondo: '#FFFFFF' },
           bloques: [{ tipo: 'texto', contenido: 'Hola:\nLa solicitud de inspección del caso {{caso.numero}} de {{asegurado.nombre}} se canceló.' }, { tipo: 'texto', contenido: '{{mensaje}}' }, { tipo: 'boton', texto: 'Ver el caso', destino: 'sirius', estilo: 'secundario' }, { tipo: 'pie', archivo: 'pie-aseguradora.png', alt: 'Logotipo de Aseguradora del Sur', texto: '{{compania.nombre}} · Este correo se envió desde SIRIUS.' }] } },
+      // Etapa N-b · SQL 172: plantillas de R25 a R28. El WhatsApp de R28 queda «Pendiente de proveedor» mientras el canal no envía (no se quita).
+      { id: 'visita_inspector_asignada', nombre: 'Visita asignada al inspector', estado: 'Activa', actualizada: ['Andrea Salazar', '2026-12-09T18:00'],
+        correo: { asunto: 'Caso {{caso.numero}}: tienes una visita el {{visita.fecha}}', estilo: { fuente: 'Mulish', primario: '#0B5CAD', texto: '#1F2A37', fondo: '#FFFFFF' },
+          bloques: [{ tipo: 'texto', contenido: 'Hola, {{visita.inspector}}:\nSe te asignó la visita del caso {{caso.numero}}.' }, { tipo: 'tabla', modo: 'libre', titulo: 'Datos de la visita', encabezadoColumnas: false, titulosFila: true, celdas: [['Fecha', '{{visita.fecha}}'], ['Horario', '{{visita.franja}}'], ['Dirección', '{{visita.direccion}}'], ['Modalidad', '{{visita.modalidad}}']], estilo: { bordes: false, cebra: true, colorEncabezado: '#0B5CAD', alineacion: ['izquierda', 'izquierda'] } }, { tipo: 'boton', texto: 'Abrir en la app', destino: 'sirius', estilo: 'primario' }] },
+        app: { texto: 'Nueva visita: caso {{caso.numero}} el {{visita.fecha}} entre {{visita.franja}}.' } },
+      { id: 'visita_inspector_retirada', nombre: 'Visita retirada al inspector', estado: 'Activa', actualizada: ['Andrea Salazar', '2026-12-09T18:00'],
+        correo: { asunto: 'Caso {{caso.numero}}: ya no tienes la visita del {{visita.fecha}}', estilo: { fuente: 'Mulish', primario: '#0B5CAD', texto: '#1F2A37', fondo: '#FFFFFF' },
+          bloques: [{ tipo: 'texto', contenido: 'Hola, {{visita.inspector}}:\nLa visita del caso {{caso.numero}} del {{visita.fecha}} ({{visita.franja}}) ya no está a tu nombre.' }, { tipo: 'texto', contenido: '{{mensaje}}' }] },
+        app: { texto: 'Se retiró la visita del caso {{caso.numero}} del {{visita.fecha}}. {{mensaje}}' } },
+      { id: 'visita_devuelta', nombre: 'Visita devuelta a Coordinación', estado: 'Activa', actualizada: ['Andrea Salazar', '2026-12-09T18:00'],
+        correo: { asunto: 'Caso {{caso.numero}}: el inspector devolvió la visita del {{visita.fecha}}', estilo: { fuente: 'Mulish', primario: '#0B5CAD', texto: '#1F2A37', fondo: '#FFFFFF' },
+          bloques: [{ tipo: 'texto', contenido: '{{visita.inspector}} devolvió la visita del caso {{caso.numero}} ({{visita.fecha}}, {{visita.franja}}).' }, { tipo: 'texto', contenido: '{{mensaje}}' }, { tipo: 'boton', texto: 'Abrir Coordinación', destino: 'sirius', estilo: 'primario' }] },
+        app: { texto: 'Visita devuelta · caso {{caso.numero}}: {{mensaje}}' } },
+      { id: 'cliente_ausente', nombre: 'El cliente no se presentó', estado: 'Activa', actualizada: ['Andrea Salazar', '2026-12-09T18:00'],
+        correo: { asunto: 'No pudimos hacer la inspección del {{visita.fecha}}', estilo: { fuente: 'Mulish', primario: '#0B5CAD', texto: '#1F2A37', fondo: '#FFFFFF' },
+          bloques: [{ tipo: 'texto', contenido: 'Hola, {{contacto.nombre}}:\nNuestro inspector llegó a {{visita.direccion}} el {{visita.fecha}} y no pudo encontrarte. Te contactaremos para agendar otra visita.' }, { tipo: 'boton', texto: 'Agendar otra visita', destino: 'sirius', estilo: 'primario' }, { tipo: 'pie', archivo: 'pie-aseguradora.png', alt: 'Logotipo de Aseguradora del Sur', texto: '{{compania.nombre}} · Este correo se envió desde SIRIUS.' }] },
+        whatsapp: { nombreMeta: 'cliente_ausente_v1', estadoMeta: 'Pendiente de proveedor', encabezado: null, cuerpo: 'Hola, {{contacto.nombre}}. Nuestro inspector llegó el {{visita.fecha}} y no pudo encontrarte. Te contactaremos para agendar otra visita.', botones: [{ texto: 'Agendar otra visita', destino: 'sirius' }] },
+        sms: { texto: 'Aseguradora del Sur: el inspector llego el {{visita.fecha}} y no te encontro. Agenda otra visita: {{enlace.portal}}' } },
       // Escena correoigual (N-2b): una plantilla con todos los bloques del correo.
       { id: 'prueba_bloques', nombre: 'Prueba de bloques (todos)', estado: 'Borrador', actualizada: ['Andrea Salazar', '2026-11-18T12:00'],
         correo: { asunto: 'Caso {{caso.numero}} · {{asegurado.nombre}}: prueba de todos los bloques', estilo: { fuente: 'Mulish', primario: '#0B5CAD', texto: '#1F2A37', fondo: '#FFFFFF' },
@@ -264,6 +285,12 @@
       { id: 'R22', nombre: 'Recordatorio: enlace por vencer (autoagendamiento)', tipoEnlace: 'Autoagendamiento', tipo: 'regla', cuando: { fecha: 'enlace.vence', dias: -2, condicion: 'Agenda tu inspección · el enlace vence pronto' }, a: ['Asegurado o contacto'], canales: ['whatsapp', 'sms'], plantilla: 'enlace_agenda_recordatorio', estado: 'Activa' },
       // Etapa N-2b · DEC-257 (SQL 59): la cancelación de la solicitud es la regla R23 con la plantilla «solicitud_cancelada».
       { id: 'R23', nombre: 'Solicitud cancelada', tipo: 'estado', cuando: { estado: 'Cancelado' }, a: ['Ejecutivo comercial', 'Bróker (APS)'], canales: ['correo'], plantilla: 'solicitud_cancelada', estado: 'Activa' },
+      // Etapa N-b · SQL 172 (app del inspector V7g): R25 y R26 las dispara t_notif_inspector al asignar o retirar una visita («Inspector de la visita» = p_extra.inspectorId);
+      // R27 avisa al Coordinador que el inspector devolvió la visita; R28 avisa al cliente que no se lo encontró y que se reagenda.
+      { id: 'R25', nombre: 'Visita asignada al inspector', tipo: 'evento', cuando: { evento: 'Visita asignada al inspector' }, a: ['Inspector de la visita'], canales: ['app', 'correo'], plantilla: 'visita_inspector_asignada', estado: 'Activa' },
+      { id: 'R26', nombre: 'Visita retirada al inspector', tipo: 'evento', cuando: { evento: 'Visita retirada al inspector' }, a: ['Inspector de la visita'], canales: ['app', 'correo'], plantilla: 'visita_inspector_retirada', estado: 'Activa' },
+      { id: 'R27', nombre: 'Visita devuelta a Coordinación', tipo: 'evento', cuando: { evento: 'Visita devuelta a Coordinación' }, a: ['Coordinador de inspecciones'], canales: ['app', 'correo'], plantilla: 'visita_devuelta', estado: 'Activa' },
+      { id: 'R28', nombre: 'El cliente no se presentó', tipo: 'evento', cuando: { evento: 'El cliente no se presentó' }, a: ['Asegurado o contacto'], canales: ['whatsapp', 'sms', 'correo'], plantilla: 'cliente_ausente', estado: 'Activa' },
     ],
     // ---------- Bitácora de envíos (ejemplo) ----------
     // estado: Enviado | Entregado | Leído | Fallido | Omitido (con motivo).

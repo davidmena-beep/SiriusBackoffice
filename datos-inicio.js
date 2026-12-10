@@ -43,7 +43,7 @@ window.SIRIUS_INICIO = {
         ['Enlaces por caducar', 'Enlaces de autoagendamiento o autoinspección que vencen en 24 h o menos', 'Bandeja › filtro enlace', 'warning'],
         ['Sin inspector asignado', 'Visitas sin inspector', 'Agenda › Sin asignar', 'danger'],
       ],
-      paraHoy: ['Casos por coordinar ordenados por SLA (Registrar contacto o Agendar)', 'Enlaces caducados (Reenviar o cambiar modalidad)', 'Visitas de mañana sin confirmar con el cliente'],
+      paraHoy: ['Casos por coordinar ordenados por SLA (Registrar contacto o Agendar)', 'Enlaces caducados (Reenviar o cambiar modalidad)', 'Visitas de mañana sin confirmar con el cliente', 'Visitas devueltas por el inspector sin otra visita activa: «Inspector no asistirá: <motivo>» (Reasignar) o «Cliente no se presentó» (Reagendar); urgentes si la cita era hoy o ya pasó (N-b)'],
       bloques: [['Carga por inspector', 'Visitas de los próximos 5 días hábiles por inspector (interno, externo y agencia), con barra y número; clic abre la Agenda de ese inspector'], ['Próximas visitas', 'Las 5 siguientes: fecha, franja, caso, inspector y modalidad']],
       accesos: ['Nueva solicitud', 'Agenda', 'Bandeja'],
     },

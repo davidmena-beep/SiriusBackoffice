@@ -34,7 +34,8 @@
     // Etapa 11-b: sin respuesta a las 17:00 del día anterior → «Sin respuesta» (SIRIUS_AGENDA.confirmacion.regla).
     if (e === 'Por confirmar' && v.fecha) { var E = window.SIRIUS_EJEMPLO, now = E && E.ahora ? E.ahora() : null, lim = A.parse(A.sumaDias(v.fecha, -1) + 'T' + ((((window.SIRIUS_APP_INSPECTOR || {}).confirmacionVisita) || {}).horaSinRespuesta || '18:00')); /* etapa 15-2: hora de SIRIUS_APP_INSPECTOR.confirmacionVisita */ if (now && now >= lim) e = 'Sin respuesta'; }
     return e; };
-  A.dur = function (v) { var i = A.min(v.hIni), f = A.min(v.hFin); return i != null && f != null && f > i ? f - i : 60; };
+  // Etapa D: sin hora de fin, la duración de SiriusDuracion (grupo, modalidad y riesgos de la visita).
+  A.dur = function (v) { var i = A.min(v.hIni), f = A.min(v.hFin), SD = window.SiriusDuracion; return i != null && f != null && f > i ? f - i : SD ? SD.de({ grupo: v.grupo, ramo: v.ramo, modalidad: v.mod, riesgos: Array.isArray(v.riesgos) && v.riesgos.length ? v.riesgos.length : 1 }) : 60; };
   A.ocupa = function (v) { return !!v.inspector && v.mod !== 'Autoinspección' && v.estado !== 'Cancelada' && v.estado !== 'Reagendada'; }; // G-4: una visita reagendada ya no ocupa al inspector
   // Valida mover la visita v a { inspector, fecha, hIni }. visitas: todas las visitas vigentes. Devuelve { ok, motivos: [{ tipo, texto }] }.
   A.validar = function (v, dst, visitas, caso) {

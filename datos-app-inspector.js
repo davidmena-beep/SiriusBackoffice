@@ -1,4 +1,6 @@
-// SIRIUS · App del inspector (v1.5 · provisional · etapa C2-7 · 09/11/2026) · DEC-173, DEC-174, DEC-180 y DEC-186
+// SIRIUS · App del inspector (v1.6 · provisional · etapa N-b · 09/12/2026) · DEC-173, DEC-174, DEC-180 y DEC-186
+// v1.6 (etapa N-b · SQL 172 y app V7g): devolucion — el inspector devuelve una visita desde la app («No llegaré a esta visita…» o «El cliente no se presentó…»);
+//       los minutos de espera, las llamadas mínimas, la foto obligatoria, cada cuánto se repite el aviso y los motivos se editan en Configuración general › App del inspector.
 // v1.5 (etapa C2-7 · DEC-186): qué se captura en campo y qué es obligatorio para terminar la visita lo define la plantilla (datos-llenado.js:
 //       «Dónde se captura» y «Obligatorio para»); `terminarVisita.informacionClave` queda solo como respaldo si la plantilla no trae esos atributos.
 // v1.4 (etapa C2-5): «Hoy» pasa a «Mis inspecciones» (por fecha, con «Atrasadas»); «Terminar la visita» con la lista de pendientes e «Ir al siguiente pendiente».
@@ -104,6 +106,13 @@ window.SIRIUS_APP_INSPECTOR = {
     contenido: ['Recibir ofertas de la red (encendido o apagado; solo externos y agencias)', 'Zonas', 'Horario disponible y bloqueos (Agenda)', 'Modalidades', 'Mis honorarios del mes (por aprobar, aprobados, visitas, fecha de liquidación; quién factura)', 'Mi calificación (nota de los clientes, devoluciones, puntualidad)'],
     edicion: 'Zonas, horario y modalidades se editan desde la app y quedan pendientes de aprobación del Coordinador si amplían el alcance.',
   },
+  // ---------- Devolución de visitas (etapa N-b · SQL 172 · app V7g) ----------
+  // «No llegaré a esta visita…»: la visita queda Cancelada con devolucion { tipo: 'noAsistire', motivo, detalle } y el caso vuelve a «En coordinación» (subestado «El inspector no asistirá: reasignar»).
+  // «El cliente no se presentó…»: la visita queda «Cerrada sin inspección» con devolucion { tipo: 'clienteAusente', llegada, esperaMin, llamadas[], nota, foto { evidencia, ruta }, lat, lng }
+  // (subestado «El cliente no se presentó: reagendar»). La app pide esperar minutosEspera desde la llegada, llamadasMinimas llamadas al cliente y, con fotoObligatoria, la foto del lugar;
+  // repetirAvisoMin: cada cuántos minutos la app recuerda al inspector que puede devolverla mientras espera.
+  devolucion: { minutosEspera: 15, llamadasMinimas: 2, fotoObligatoria: true, repetirAvisoMin: 5,
+    motivosNoLlegare: ['Vehículo o transporte', 'Salud o emergencia personal', 'Otra visita se extendió', 'Clima o vía cerrada', 'Otro'] },
   // ---------- Correcciones de 14b ----------
   correcciones: [
     'R06 (recordatorio de la visita) sale el día anterior (hora vigente en confirmacionVisita: 15:00).',
