@@ -94,6 +94,7 @@
       c.durEtq ? h('p', { 'data-cc-dur': c.id, style: { margin: '-4px 0 0', fontSize: 13.5, fontWeight: 600, color: 'var(--text-muted)' } }, c.durEtq) : null, // etapa D: la duración calculada
       Filas(filas),
       c.virtual && window.SiriusVisitaVirtual ? h(window.SiriusVisitaVirtual, c.virtual) : c.enlace && ET ? h(ET, c.enlace) : null, // V-3: visita «Virtual guiada» (entrada a la sala y ciclo del enlace)
+      c.enlaceCliente && window.SiriusEnlaceCliente ? h(window.SiriusEnlaceCliente, Object.assign({ caja: true, idCarta: c.id }, c.enlaceCliente)) : null, // CO-5: el bloque «Enlace del cliente» de la Autoinspección (la misma pieza que Virtual guiada)
       c.sinPunto ? h('span', { className: 'cc-nota', 'data-cc-sinpunto-txt': c.id }, c.sinPunto.texto) : null, // UB-2
       c.nota ? h('span', { className: 'cc-nota' }, c.nota) : null,
       (c.acciones || []).length && !p.ro ? h('div', { className: 'cc-acc' }, c.acciones.map(Boton), why.length ? h('span', { className: 'cc-why' }, why.join(' · ')) : null) : null);

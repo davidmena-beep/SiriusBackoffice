@@ -252,17 +252,19 @@
     const en = v.enlace && typeof v.enlace === 'object' && (!v.enlace.tipo || v.enlace.tipo === 'Virtual guiada') ? v.enlace : ((v.enlaces || []).filter((x) => x && x.tipo === 'Virtual guiada').slice(-1)[0] || null);
     const est = String((en && en.estado) || ''), muerto = /venc|caduc|invalid|anulad/i.test(est), k = muerto ? -1 : pasoCiclo(est), url = en && !muerto ? en.url || '' : '', cerrada = e.estado === 'cerrada';
     const copiar = () => { copiarTxt(url).then(() => { setMsg('Enlace copiado'); if (X.toast) X.toast('Enlace copiado'); setTimeout(() => setMsg(''), 2500); }); };
+    // CO-5: el bloque «Enlace del cliente» es la pieza común (SiriusEnlaceCliente, sirius-enlace-enviado.js) que usa también la tarjeta de Autoinspección; p.enlace lo da Coordinación (enlaceCita).
+    const EC = W.SiriusEnlaceCliente, pe = p.enlace || null, bloque = !cerrada && url && EC ? h(EC, { caja: true, idCarta: v.id || '', url, tipo: 'Virtual guiada', estado: (pe && pe.estado) || est, vence: (pe && pe.vence) || (en && en.vence ? dm(en.vence) + ' · ' + hm(en.vence) : ''), titulo: 'Enlace del cliente · Virtual guiada', onCopiado: () => { if (X.toast) X.toast('Enlace copiado'); } }) : null;
     const aviso = h('div', { 'data-sv-aviso': e.estado, style: { display: 'flex', flexDirection: 'column', gap: 10, padding: '12px 14px', borderRadius: 'var(--radius-sm, 8px)', background: cerrada ? T.soft : T.sel, border: '1px solid ' + (cerrada ? T.borde : 'var(--cyan-200, #B8E3F6)') } },
       h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, h(SiriusSalaBoton, { visita: v, caso: p.caso, desde: 'ficha', tam: 'sm' }),
-        !cerrada && url ? btn('Copiar enlace del cliente', copiar, { sv: 'copiar-enlace', alto: 36, ico: ico(I.copiar, 16) }) : null,
+        !cerrada && url && !bloque ? btn('Copiar enlace del cliente', copiar, { sv: 'copiar-enlace', alto: 36, ico: ico(I.copiar, 16) }) : null,
         msg ? h('span', { role: 'status', 'aria-live': 'polite', style: { fontSize: 13, fontWeight: 700, color: T.ok } }, msg) : null),
       cerrada ? null : h('p', { 'data-sv-acceso': '1', style: { margin: 0, fontSize: 14, lineHeight: 1.45, color: T.body } }, 'El inspector y el cliente entran con su propio acceso. Si se corta, vuelven a entrar a la misma sala' + (e.cierraTxt ? ' hasta las ' + e.cierraTxt : '') + '.'));
-    const ciclo = h('div', { 'data-sv-ciclo': k, style: { display: 'flex', flexDirection: 'column', gap: 8 } }, etiqueta('Enlace del cliente · Virtual guiada'),
+    const ciclo = h('div', { 'data-sv-ciclo': k, style: { display: 'flex', flexDirection: 'column', gap: 8 } }, etiqueta(bloque ? 'Ciclo del enlace' : 'Enlace del cliente · Virtual guiada'),
       h('ol', { 'aria-label': 'Estado del enlace del cliente', style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 4px' } }, CICLO.map((x, i) => { const hecho = k >= 0 && i <= k, actual = i === k;
         return h('li', { key: x, 'data-sv-ciclo-paso': x, 'aria-current': actual ? 'step' : undefined, style: { display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 13, fontWeight: actual ? 700 : 600, color: muerto ? T.muted : hecho ? (actual ? T.link : T.ok) : T.muted } },
           i ? h('span', { 'aria-hidden': 'true', style: { color: T.borde2, margin: '0 2px' } }, '→') : null, hecho && !actual ? ico(I.check, 13) : null, h('span', { style: actual ? { padding: '2px 8px', borderRadius: 999, background: '#E3EFFC' } : null }, x)); })),
       muerto ? h('p', { 'data-sv-enlace-gris': '1', style: { margin: 0, fontSize: 13, color: T.muted } }, (/invalid|anulad/i.test(est) ? 'El enlace del cliente fue invalidado' : 'El enlace del cliente venció' + (en && en.vence ? ' el ' + dm(en.vence) + ' a las ' + hm(en.vence) : '')) + '; ya no abre la sala.') : null);
-    return h('div', { 'data-sv-visita-virtual': v.id || '', style: { display: 'flex', flexDirection: 'column', gap: 12 } }, aviso, ciclo); }
+    return h('div', { 'data-sv-visita-virtual': v.id || '', style: { display: 'flex', flexDirection: 'column', gap: 12 } }, aviso, bloque, ciclo); }
 
   function SiriusSalaVirtual(p) {
     const React = R(), useS = React.useState, useE = React.useEffect, useRf = React.useRef;

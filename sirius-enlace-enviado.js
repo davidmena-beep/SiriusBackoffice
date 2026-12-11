@@ -11,6 +11,10 @@
 //    Todo · Enlaces · Contacto · Estados. Cada evento { fecha, evento, usuario, enlace } con enlace = { url, tipo, estado, vigente, vence, canales, visita, reenvio, original }
 //    muestra su enlace y su estado: «Copiar» solo si está vigente; «Reemplazado», «Vencido» o «Completado» sin copiar; un reenvío dice «Mismo enlace que el envío de las hh:mm».
 //    Sin enlace, el evento se ve como antes.
+// CO-5 (10/12/2026): 3) SiriusEnlaceCliente (componente): el bloque «Enlace del cliente» que comparten la cita del modal, la tarjeta de la visita Virtual guiada
+//    (SiriusVisitaVirtual) y la de Autoinspección en Coordinación: la dirección en monoespaciado, «Copiar enlace del cliente» (principal) con el aviso «Enlace copiado»,
+//    y tipo (si conTipo), estado (chip) y vence. props: { url, tipo, estado, vence, titulo, conTipo, pendiente, idBoton, msg, onMsg, onCopiado, caja (con borde, en las tarjetas), idCarta }. Con pendiente y sin url:
+//    «Generando el enlace…». En la cita, cita.enlacePend = true pinta ese aviso; SiriusEnlaceEnviado.actualizar(fn) cambia los datos del modal abierto sin cerrarlo.
 (function () {
   'use strict';
   var W = window; if (W.SiriusEnlaceEnviado && W.SiriusEnlaceEnviado.__v) return;
@@ -39,16 +43,31 @@
   function Insignia(p) { var B = NS().Badge, t = h('span', { style: nw }, p.children); return B ? h(B, { tone: p.tone || 'neutral' }, t) : h('span', { style: Object.assign({ padding: '2px 8px', borderRadius: 999, background: 'var(--surface-subtle)', fontSize: 12, fontWeight: 700 }, nw) }, p.children); }
   function Btn(p) { var B = NS().Button; if (B) return h(B, { variant: p.variant || 'secondary', size: p.size, onClick: p.onClick, id: p.id, 'aria-label': p.aria }, p.children);
     return h('button', { type: 'button', id: p.id, onClick: p.onClick, 'aria-label': p.aria }, p.children); }
-  var TONO = { Vigente: 'success', 'En curso': 'brand', Reemplazado: 'neutral', Invalidado: 'neutral', Vencido: 'warning', Completado: 'neutral', Usado: 'neutral', Revocado: 'danger' };
+  var TONO = { Vigente: 'success', 'En curso': 'brand', Generado: 'neutral', Enviado: 'brand', Abierto: 'brand', 'En la sala': 'brand', /* CO-5 */ Reemplazado: 'neutral', Invalidado: 'neutral', Vencido: 'warning', Completado: 'neutral', Usado: 'neutral', Revocado: 'danger' };
   function hora(s) { var t = /[T ](\d\d):(\d\d)/.exec(String(s || '')) || /· (\d\d):(\d\d)/.exec(String(s || '')) || /^(\d\d):(\d\d)$/.exec(String(s || '').trim()); return t ? t[1] + ':' + t[2] : ''; }
   function fechaCorta(s) { var m = /^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d)/.exec(String(s || '')); return m ? m[3] + '/' + m[2] + '/' + m[1].slice(2) + ' · ' + m[4] + ':' + m[5] : String(s || ''); }
+
+  // ---------- CO-5 · el bloque «Enlace del cliente» (una sola pieza para la cita del modal y las tarjetas de Virtual guiada y Autoinspección) ----------
+  function EnlaceCliente(p) {
+    var u0 = R.useState(''), msg = p.onMsg ? (p.msg || '') : u0[0], setMsg = p.onMsg || u0[1], url = p.url ? String(p.url) : '';
+    var fila = function (k, v) { return v ? h('div', { key: k, style: { display: 'grid', gridTemplateColumns: '96px minmax(0,1fr)', gap: 8, alignItems: 'baseline' } }, h('dt', { style: { fontSize: 13, color: T.muted } }, k), h('dd', { style: { margin: 0, fontSize: 14, color: T.strong, overflowWrap: 'anywhere' } }, v)) : null; };
+    var copiarUrl = function () { copiar(url).then(function (ok) { setMsg(ok ? 'Enlace copiado' : 'No se pudo copiar: selecciónalo y cópialo a mano.'); if (ok && p.onCopiado) p.onCopiado(url); }); };
+    if (!url && !p.pendiente) return null;
+    return h('div', { 'data-seenv-cita-enlace': url || 'pendiente', 'data-enlace-cliente': p.tipo || '', 'data-cc-enlace-cliente': p.idCarta || undefined, style: Object.assign({ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }, p.caja ? { padding: '12px 14px', borderRadius: 'var(--radius-md, 12px)', border: '1px solid var(--border-subtle)', background: '#fff' } : {}) }, // caja: en las tarjetas
+      h('span', { style: { fontSize: 13, fontWeight: 700, color: T.strong } }, p.titulo || 'Enlace del cliente'),
+      url ? h('code', { 'data-seenv-url': '', style: { display: 'block', padding: '10px 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: '#fff', fontFamily: MONO, fontSize: 13.5, lineHeight: 1.45, color: T.strong, overflowWrap: 'anywhere', wordBreak: 'break-all', userSelect: 'all' } }, url)
+        : h('p', { role: 'status', 'aria-live': 'polite', 'data-seenv-generando': '', style: { margin: 0, padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontSize: 14, color: T.body } }, 'Generando el enlace…'),
+      url ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } }, h(Btn, { variant: 'primary', size: 'sm', onClick: copiarUrl, id: p.idBoton || undefined }, 'Copiar enlace del cliente'),
+        h('span', { role: 'status', 'aria-live': 'polite', 'data-seenv-copiado': msg, style: { fontSize: 13.5, fontWeight: 600, color: /No se pudo/.test(msg) ? 'var(--color-danger)' : 'var(--color-success)', minHeight: 20 } }, msg)) : null,
+      url ? h('dl', { style: { margin: 0, display: 'flex', flexDirection: 'column', gap: 6 } }, p.conTipo ? fila('Tipo', p.tipo) : null, fila('Estado', p.estado ? h(Insignia, { tone: TONO[p.estado] || 'neutral' }, p.estado) : ''), fila('Vence', p.vence)) : null);
+  }
 
   // ---------- Modal «Enlace enviado» ----------
   function Modal(p) {
     var d = p.datos || {}, CAN = (d.canales || []).filter(function (c) { return c && c.canal; }), ut = R.useState(0), tab = Math.min(ut[0], Math.max(0, CAN.length - 1)), setTab = ut[1];
     var uc = R.useState(''), msg = uc[0], setMsg = uc[1], M = W.SiriusModal; css();
     if (!M) return null;
-    var c0 = CAN[tab] || { canal: '', para: '', texto: '' }, E = d.enlace || null, cita = d.cita || null, url = E && E.url ? String(E.url) : '', EC = cita && cita.enlace && cita.enlace.url ? cita.enlace : null; // V-5e
+    var c0 = CAN[tab] || { canal: '', para: '', texto: '' }, E = d.enlace || null, cita = d.cita || null, url = E && E.url ? String(E.url) : '', EC = cita && cita.enlace && cita.enlace.url ? cita.enlace : null, ECp = !!(cita && cita.enlacePend && !EC); // V-5e · CO-5: ECp = «Generando el enlace…»
     var hecho = function (q) { return function (ok) { setMsg(ok ? q : 'No se pudo copiar: selecciónalo y cópialo a mano.'); }; };
     var tabKey = function (e) { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); var n = (tab + (e.key === 'ArrowRight' ? 1 : CAN.length - 1)) % CAN.length; setTab(n); setTimeout(function () { var b = document.getElementById('seenv-t-' + n); if (b) b.focus(); }, 0); };
     var estado = h('span', { role: 'status', 'aria-live': 'polite', 'data-seenv-copiado': msg, style: { fontSize: 13.5, fontWeight: 600, color: /No se pudo/.test(msg) ? 'var(--color-danger)' : 'var(--color-success)', minHeight: 20 } }, msg);
@@ -66,11 +85,8 @@
         cita.inspector ? h('div', { 'data-seenv-inspector': '', style: { display: 'flex', flexDirection: 'column', gap: 4, padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--color-brand-wash, var(--cyan-100))' } },
           h('span', { style: { fontSize: 13, color: T.muted } }, 'Inspector'), h('b', { style: { fontSize: 15, color: T.strong } }, cita.inspector),
           cita.nota ? h('span', { style: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 13.5, color: T.body } }, h('svg', { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'none', stroke: 'var(--color-success)', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }, h('path', { d: 'M20 6 9 17l-5-5' })), cita.nota) : null) : null,
-        // V-5e: el enlace del cliente de la cita (Virtual guiada), como en la variante enlace.
-        EC ? h('div', { 'data-seenv-cita-enlace': String(EC.url), style: { display: 'flex', flexDirection: 'column', gap: 8 } }, h('span', { style: { fontSize: 13, fontWeight: 700, color: T.strong } }, 'Enlace del cliente'),
-          h('code', { 'data-seenv-url': '', style: { display: 'block', padding: '10px 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: '#fff', fontFamily: MONO, fontSize: 13.5, lineHeight: 1.45, color: T.strong, overflowWrap: 'anywhere', wordBreak: 'break-all', userSelect: 'all' } }, String(EC.url)),
-          h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' } }, h(Btn, { variant: 'primary', size: 'sm', onClick: function () { copiar(String(EC.url)).then(hecho('Enlace copiado')); }, id: 'seenv-copiar' }, 'Copiar enlace del cliente'), estado),
-          h('dl', { style: { margin: 0, display: 'flex', flexDirection: 'column', gap: 6 } }, fila('Tipo', EC.tipo), fila('Estado', EC.estado ? h(Insignia, { tone: TONO[EC.estado] || 'neutral' }, EC.estado) : ''), fila('Vence', EC.vence))) : null)
+        // V-5e · CO-5: el enlace del cliente de la cita (Virtual guiada) con la pieza común; sin enlace todavía, «Generando el enlace…».
+        EC || ECp ? h(EnlaceCliente, { url: EC ? EC.url : '', tipo: EC ? EC.tipo : '', estado: EC ? EC.estado : '', vence: EC ? EC.vence : '', conTipo: true, pendiente: ECp, idBoton: 'seenv-copiar', msg: msg, onMsg: setMsg }) : null)
       : h('section', { 'aria-label': 'Enlace', 'data-seenv-enlace': url || (d.sinUrl ? 'sin-url' : ''), style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } },
         h('span', { style: { fontSize: 13, fontWeight: 700, color: T.strong } }, 'Enlace'),
         url ? h('code', { 'data-seenv-url': '', style: { display: 'block', padding: '10px 12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: '#fff', fontFamily: MONO, fontSize: 13.5, lineHeight: 1.45, color: T.strong, overflowWrap: 'anywhere', wordBreak: 'break-all', userSelect: 'all' } }, url)
@@ -130,9 +146,12 @@
       H ? h(Historial, { key: 'h' + est.n, flotante: true, casoId: H.casoId, eventos: ev, filtro: H.filtro || 'Todo', onClose: cerrarHist }) : null)); }
   function abrir(d) { if (!d) return; est.n++; est.modal = d; pintar(); }
   function cerrar() { est.modal = null; pintar(); }
+  // CO-5: cambia los datos del modal abierto sin cerrarlo (fn(datos) → datos nuevos, o null para dejarlo igual). Devuelve true si cambió.
+  function actualizar(fn) { if (!est.modal || typeof fn !== 'function') return false; var nd = fn(est.modal); if (!nd) return false; est.modal = nd; pintar(); return true; }
   function historial(o) { volver = document.activeElement; est.n++; est.hist = o || {}; pintar(); }
   function cerrarHist() { est.hist = null; pintar(); var a = volver; volver = null; setTimeout(function () { if (a && a.isConnected && a.focus) a.focus(); }, 0); }
   W.SiriusHistorialCaso = Historial;
   W.SiriusEnlaceEnviadoModal = function (p) { return p.datos ? h(Modal, p) : null; };
-  W.SiriusEnlaceEnviado = { __v: '1.0', abrir: abrir, cerrar: cerrar, historial: historial, cerrarHistorial: cerrarHist, textoCanal: textoCanal, nomCanal: nomCanal, lista: lista, copiar: copiar, tipoDe: tipoDe, abierto: function () { return { modal: est.modal, hist: est.hist }; } };
+  W.SiriusEnlaceCliente = EnlaceCliente; // CO-5
+  W.SiriusEnlaceEnviado = { __v: '1.0', abrir: abrir, cerrar: cerrar, actualizar: actualizar, historial: historial, cerrarHistorial: cerrarHist, textoCanal: textoCanal, nomCanal: nomCanal, lista: lista, copiar: copiar, tipoDe: tipoDe, abierto: function () { return { modal: est.modal, hist: est.hist }; } };
 })();

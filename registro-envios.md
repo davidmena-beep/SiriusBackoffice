@@ -4,6 +4,76 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 10/12/2026 · 20:41 — ENVÍO CO-5 · Coordinación: el enlace del cliente igual en virtual guiada y autoinspección, en el modal de la visita agendada y en la tarjeta de visita
+
+Publiqué la versión 618 de SIRIUS. Los archivos subieron en la 617 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en la prueba real del 10/12, el modal «Visita V1 agendada» de una virtual guiada mostraba solo «Copiar mensaje». Con el SQL 180 y la conexión 180 (versión de la asesoría), la respuesta de agendar (agendarVisita y bo_accion_agendar) trae enlace, enlaceTipo y enlaceToken del enlace vigente de la visita. sirius-conexion.js no se tocó (70 bytes, igual).
+
+Además de lo que decía la conexión, encontré una segunda causa en el Back-office: con la conexión, coordAction no devolvía a Coordinación la respuesta de agendar. Coordinación abría el modal sin esperar, conCx nunca recibía el enlace y, si la base rechazaba, el modal se abría igual. Ahora la respuesta llega marcada con cx.
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - **coordAction:** con la conexión, devuelve la promesa de agendar, reagendar y dividir con { cx: true, enlace, enlaceTipo, enlaceToken }. Es el mismo camino para las tres instancias de Coordinación (onCoord → coordAction).
+  - **cxEnviar:** el aviso «Enlace enviado · …» ya no sale con agendarVisita; el enlace se ve en el modal.
+  - **cxBase de cada visita:** trae enlace y enlaces de la base, para que enlaceCita encuentre el enlace de la Autoinspección.
+  - **Escenas:** coordvirtualagendada2, coordvirtualsinenlace y coordautoenlace (pmap, apertura del caso y KNOWN_ESC); script datos-cx-enlacecliente.js.
+- **`Coordinacion.dc.html`:**
+  - **conCx:** guarda enlaceReal, enlaceTipo y enlaceToken. La vista por fases (sirius-coordinar.js) usa el mismo submit, así que no hubo que tocarla.
+  - **Mensaje de la Virtual guiada:** usa el enlace de la base (enlaceVer) en lugar de la dirección armada en pantalla.
+  - **Cita sin enlace en la respuesta:** queda con enlacePend («Generando el enlace…»). Al recargar el caso (componentDidUpdate → citaPendRevisar), si la visita de la base ya trae su enlace, el modal lo pinta sin cerrarse (SiriusEnlaceEnviado.actualizar), también en el texto del mensaje. Si la respuesta trajo la dirección pero no el estado ni el vence, se completan igual.
+  - **enlaceTarjeta(v):** el enlace vigente de enlaceCita (sin completado, usado ni reemplazado) para las tarjetas.
+  - **Tarjeta de Autoinspección:** lleva el bloque «Enlace del cliente · Autoinspección». La fila «Enlace» se queda con su texto (canales, vence) y pierde su vínculo «Copiar enlace», que ahora está en el bloque. Las acciones (reenviar, nuevo enlace, cancelar) siguen igual.
+  - **Tarjeta de Virtual guiada:** recibe el mismo enlace.
+- **`sirius-enlace-enviado.js`:**
+  - **SiriusEnlaceCliente:** la pieza común del bloque, con la dirección en monoespaciado, «Copiar enlace del cliente» (botón principal) con «Enlace copiado», tipo, estado (chip) y vence. Tiene una variante «caja» para las tarjetas y el aviso «Generando el enlace…».
+  - **La cita del modal** la usa en lugar de su bloque propio.
+  - **SiriusEnlaceEnviado.actualizar(fn)** cambia el modal abierto sin cerrarlo.
+  - **Chips:** tonos para Enviado y Abierto.
+- **`sirius-sala-virtual.js`:** SiriusVisitaVirtual usa SiriusEnlaceCliente. «Copiar enlace del cliente» pasa del aviso al bloque, y la etiqueta del ciclo dice «Ciclo del enlace».
+- **`sirius-coordcartas.js`:** pinta c.enlaceCliente con SiriusEnlaceCliente.
+- **`datos-cx-enlacecliente.js`** (nuevo): la base simulada de las escenas.
+- **`datos-escenas.js`** e **`inventario-proyecto.md`:** las escenas, los tamaños y la sección CO-5.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | coordvirtualagendada2 | Mirar el modal | ✅ «Visita V2 agendada» con «Enlace del cliente» `https://clientes.asur.ec/virtual?token=VG-50012-2K7Q2`, «Copiar enlace del cliente», tipo Virtual guiada, estado Enviado y vence 17/10/26 · 14:45. El mensaje lleva esa dirección (antes, meet.sirius.ec/…) |
+| 2 | Misma escena | «Copiar enlace del cliente» | ✅ «Enlace copiado» y la dirección en el portapapeles |
+| 3 | coordvirtualsinenlace | Esperar la recarga del caso | ✅ Primero «Generando el enlace…»; a los 2,5 s la base avisa, el caso se recarga y el modal, sin cerrarse, pinta el enlace (también en el mensaje) |
+| 4 | coordautoenlace | Mirar la tarjeta de V2 | ✅ «Enlace del cliente · Autoinspección» con la dirección, «Copiar enlace del cliente» («Enlace copiado», portapapeles con la dirección), estado Vigente y vence 18/10/26 · 10:05; el mismo bloque que la Virtual guiada |
+| 5 | Regresión | Escenas de Coordinación de antes | ✅ Sin errores de consola (detalle abajo) |
+| 6 | Registro | La entrada | ✅ Esta entrada |
+| — | SQL 180 y conexión 180 reales | enlace, enlaceTipo y enlaceToken de la base | ⏳ Sin verificar aquí (no hay base). Se probó con la base simulada, que tiene la misma forma |
+
+**Regresión contra la versión 616** (1440 × 1000, 17 escenas, sin errores de consola en ninguna): coordvirtualabierta, coordmodsolicitud, coordsinmodalidad, coordmodcambiada, coordvirtualagendada, coordvirtual, coordfases, coenlaces, coordautoinsp, enlaceagenda, cxvisitaenlace, coordcartascx, coordagendada, lugarbuscar, cxcoordjornada, cxlugar y coordfechahora.
+
+- **Iguales:** coordmodsolicitud, coordsinmodalidad, coordmodcambiada, coordvirtual, coordfases, coordautoinsp, coordagendada, lugarbuscar, cxcoordjornada, cxlugar y coordfechahora.
+- **coordvirtualabierta y coordvirtualagendada:** la tarjeta de Virtual guiada ahora muestra la dirección, el estado y el vence en el bloque, y el ciclo se titula «Ciclo del enlace».
+- **coenlaces, cxvisitaenlace y coordcartascx:** la tarjeta de Autoinspección suma el bloque, y la fila «Enlace» ya no tiene «Copiar enlace».
+- **enlaceagenda:** solo cambia el token aleatorio.
+
+### Diferencias y pendientes
+
+- **Archivos fuera de los dos pedidos:**
+  - el Back-office, para que la respuesta de agendar llegara a Coordinación;
+  - sirius-sala-virtual.js y sirius-coordcartas.js, para que las dos tarjetas usen la misma pieza.
+- **La tarjeta de Virtual guiada cambia de forma:** «Copiar enlace del cliente» ya no está junto a «Entrar a la sala», sino en el bloque con la dirección.
+- **«Generando el enlace…»:** solo cuando la conexión responde sin enlace. Si la base no lo crea nunca, el aviso queda hasta cerrar el modal.
+- **Agendar con la conexión espera la respuesta:** si la base rechaza, el modal ya no se abre.
+
+### Escenas
+
+- `coordvirtualagendada2` (nueva)
+- `coordvirtualsinenlace` (nueva)
+- `coordautoenlace` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 20:24 · fin 10/12 20:41 · 17 min
+
 ## 10/12/2026 · 19:02 — ENVÍO V-5g · Sala virtual: extras y averías como en las apps, el cliente en espera, «Pasar al cierre» sin bloqueo y el cierre con extras y averías
 
 Publiqué la versión 616 de SIRIUS. Los archivos subieron en la 615 y esta versión cierra el registro con el tiempo de la etapa.
