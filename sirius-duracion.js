@@ -1,4 +1,4 @@
-// SIRIUS · Duración de las visitas, paso del tablero y horario de las cintas (v1.1 · etapa CO-3 · 10/12/2026: paso elegido en pantalla y SIRIUS_AGENDA.tablero.pasos; v1.0 · etapa D · 09/12/2026).
+// SIRIUS · Duración de las visitas, paso del tablero y horario de las cintas (v1.2 · etapa CO-7 · 11/12/2026: «Pasadas contraídas» con SIRIUS_AGENDA.contraerPasadas; v1.1 · etapa CO-3 · 10/12/2026: paso elegido en pantalla y SIRIUS_AGENDA.tablero.pasos; v1.0 · etapa D · 09/12/2026).
 // Una sola fuente: SIRIUS_AGENDA (se publica con SiriusPublicar como hoy; no hace falta SQL).
 //   duracion = { porModalidad: { grupo: { modalidad: minutos por riesgo } }, porRiesgo: { grupo: true } (multiplica por los riesgos de la visita),
 //                porRamo: { ramo: minutos | { modalidad: minutos } } (reemplaza la del grupo; un número vale para Presencial), minima, unidades }.
@@ -122,6 +122,14 @@
   // Marcas de hora sin encimarse: cada 1, 2, 3, 4 o 6 horas según los píxeles por hora (mínimo 68 px entre marcas: los extremos van alineados al borde).
   C.marcas = (t0, t1, ancho) => { const span = Math.max(60, t1 - t0), pxH = (ancho > 0 ? ancho : 720) / (span / 60), paso = [1, 2, 3, 4, 6].find((k) => k * pxH >= 68) || 6, out = [];
     for (let t = Math.ceil(t0 / 60) * 60; t <= t1; t += 60) if ((t / 60) % paso === 0) out.push(t); return out; };
+  // Etapa CO-7 · «Pasadas contraídas» (Coordinar visita › Inspector y horario, solo hoy): SIRIUS_AGENDA.contraerPasadas { activo, antesMinutos, redondeo };
+  // sin la clave (p. ej. con la conexión), los mismos valores: contrae, sin contexto antes de ahora, a la hora en punto. La elección dura la sesión, como «Ampliar horario».
+  const CLAVE_C = 'sirius.cinta.contraer', CONTRAER0 = { activo: true, antesMinutos: 0, redondeo: 60 };
+  C.contraerCfg = () => { const c = AG().contraerPasadas || {}, n0 = (v, d) => (num(v) != null && num(v) >= 0 ? num(v) : d); return { activo: c.activo == null ? CONTRAER0.activo : !!c.activo, antesMinutos: n0(c.antesMinutos, CONTRAER0.antesMinutos), redondeo: n0(c.redondeo, CONTRAER0.redondeo) || CONTRAER0.redondeo }; };
+  C.contraido = () => { if (C.ctr === undefined) { try { const v = W.sessionStorage.getItem(CLAVE_C); C.ctr = v == null ? null : v === '1'; } catch (e) { C.ctr = null; } } return C.ctr == null ? C.contraerCfg().activo : C.ctr; };
+  C.contraer = (b) => { C.ctr = !!b; try { W.sessionStorage.setItem(CLAVE_C, b ? '1' : '0'); } catch (e) { /* nada */ } C.ON.slice().forEach((f) => { try { f(); } catch (e) { /* nada */ } }); };
+  // Hora de corte (minutos) para «ahora»: la hora redondeada hacia abajo, menos el contexto configurado.
+  C.corte = (ahora) => { const c = C.contraerCfg(); return Math.floor(Math.max(0, ahora - c.antesMinutos) / c.redondeo) * c.redondeo; };
   C.hora = aHora;
   W.SiriusCinta = C;
 })();

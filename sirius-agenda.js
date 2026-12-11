@@ -2,6 +2,8 @@
 // por SiriusRedFuente (R-5a · DEC-266: jornada, capacidad, modalidades y bloqueos de la Red de inspectores) y SIRIUS_FLUJO (feriados). Las visitas no viven aquí: las entrega el Back-office (visitas de cada caso y
 // SIRIUS_FLUJO.ingresos), sin duplicarlas. validar() revisa un reagendamiento: choque, jornada, bloqueo, zona, modalidad y capacidad.
 // Etapa G-2e: validarCx() revisa mover una visita de la base (Agenda conectada) con las reglas de Coordinar visita: jornada y días, choque, hora pasada y cobertura (con motivo).
+// Etapa AG-2: lo común de la rejilla de horas: carriles() (las visitas que se cruzan van lado a lado), huecos() (el tiempo libre de la jornada), cargaTono() (el mapa de capacidad)
+// y sugerir() (la primera hora que cumple las reglas, para soltar una visita «Por agendar» o cuando un movimiento no cumple).
 (function () {
   var A = {};
   var pad = function (n) { return String(n).padStart(2, '0'); };
@@ -78,5 +80,47 @@
     if (v.fecha === dst.fecha && v.hIni === dst.hIni && v.inspector === n) out.push({ tipo: 'igual', texto: 'Es la misma fecha, hora e inspector: no hay nada que mover.' });
     return { ok: !out.length, motivos: out, avisos: avisos, fuera: avisos.length > 0, fin: A.hhmm(fin) };
   };
+
+  // ---------- Etapa AG-2 · rejilla de horas ----------
+  // Carriles de las visitas que se cruzan. visitas: las de una columna (con hIni y su duración A.dur, o { ini, fin } en minutos). Un grupo = las que se cruzan entre sí,
+  // directa o indirectamente; cada visita recibe el primer carril libre del grupo y el total de carriles del grupo (no hay anchos mínimos: el ancho es 1 / total).
+  // Devuelve [{ v, ini, fin, carril, total, grupo, cruza: [visitas del mismo grupo que empezaron antes y se cruzan con esta] }] ordenadas por inicio.
+  A.carriles = function (visitas) {
+    var L = (visitas || []).map(function (v, i) { var a = v && v.ini != null ? v.ini : A.min(v && v.hIni), b = v && v.fin != null ? v.fin : a == null ? null : a + A.dur(v); return { v: v, ini: a, fin: b, k: i }; })
+      .filter(function (x) { return x.ini != null && x.fin != null; }).sort(function (x, y) { return x.ini - y.ini || y.fin - x.fin || x.k - y.k; });
+    var out = [], grupo = [], fins = [], finG = -1, g = -1;
+    var cierra = function () { var t = 0; grupo.forEach(function (x) { if (x.carril + 1 > t) t = x.carril + 1; }); grupo.forEach(function (x) { x.total = t; }); };
+    L.forEach(function (x) {
+      if (!grupo.length || x.ini >= finG) { if (grupo.length) cierra(); grupo = []; fins = []; finG = x.fin; g++; }
+      var c = -1; for (var j = 0; j < fins.length; j++) if (fins[j] <= x.ini) { c = j; break; }
+      if (c < 0) { c = fins.length; fins.push(x.fin); } else fins[c] = x.fin;
+      x.cruza = grupo.filter(function (y) { return y.ini < x.fin && x.ini < y.fin; }).map(function (y) { return y.v; });
+      x.carril = c; x.grupo = g; grupo.push(x); out.push(x); if (x.fin > finG) finG = x.fin; });
+    if (grupo.length) cierra();
+    return out.map(function (x) { return { v: x.v, ini: x.ini, fin: x.fin, carril: x.carril, total: x.total, grupo: x.grupo, cruza: x.cruza }; }); };
+  // Hueco mínimo que se muestra como «Libre»: SIRIUS_AGENDA.huecoMinimo o, si no está, la franja mínima de la agenda (franjaMinima).
+  A.huecoMinimo = function () { var D = A.D(), n = Number(D.huecoMinimo) || Number(D.franjaMinima); return n > 0 ? n : 30; };
+  // Huecos libres de una jornada [ini, fin] (minutos) sin los tramos ocupados [[ini, fin]] (visitas que ocupan y bloqueos). desde (minutos, p. ej. la hora actual) se redondea al paso.
+  // Devuelve [{ ini, fin }] de al menos «minimo» minutos (por defecto A.huecoMinimo()).
+  A.huecos = function (jornada, ocupados, desde, paso, minimo) {
+    if (!jornada || jornada[0] == null || jornada[1] == null) return [];
+    var j0 = jornada[0], j1 = jornada[1], p = paso > 0 ? paso : 1, m = minimo == null ? A.huecoMinimo() : minimo, t = j0, out = [];
+    if (desde != null && desde > t) t = Math.ceil(desde / p) * p;
+    (ocupados || []).filter(function (o) { return o && o[0] != null && o[1] != null && o[1] > o[0]; }).sort(function (a, b) { return a[0] - b[0]; }).forEach(function (o) {
+      var a = Math.min(o[0], j1); if (a > t && a - t >= m) out.push({ ini: t, fin: a }); if (o[1] > t) t = o[1]; });
+    if (j1 - t >= m) out.push({ ini: t, fin: j1 });
+    return out; };
+  // «2 h 15», «1 h», «45 min».
+  A.durTxt = function (m) { m = Math.max(0, Math.round(m)); var hh = Math.floor(m / 60), mm = m % 60; return hh ? hh + ' h' + (mm ? ' ' + pad(mm) : '') : mm + ' min'; };
+  // Mapa de capacidad: tono de la carga del día (visitas / capacidad). Umbrales en SIRIUS_AGENDA.carga { media, casi } (fracción de la capacidad); si faltan, un tercio y dos tercios.
+  var CARGA0 = { media: 0.34, casi: 0.66 };
+  A.umbralCarga = function () { var c = A.D().carga || {}, n = function (x, d) { return x != null && x !== '' && isFinite(+x) ? +x : d; }; return { media: n(c.media, CARGA0.media), casi: n(c.casi, CARGA0.casi) }; };
+  A.cargaTono = function (k, cap) { if (!(cap > 0)) return k > 0 ? 'lleno' : 'vacio'; var r = k / cap, u = A.umbralCarga(); return r >= 1 ? 'lleno' : r >= u.casi ? 'casi' : r >= u.media ? 'media' : 'vacio'; };
+  // Sugerencia: la primera hora del día (desde dst.hIni o el inicio de la jornada, cada «paso» minutos) en que valida(dst) cumple sin avisos. jornada [ini, fin] en minutos.
+  // valida: function (dst) → { ok, avisos }. Devuelve { inspector, fecha, hIni } o null.
+  A.sugerir = function (v, dst, jornada, valida, paso, desde) {
+    if (!jornada || !valida) return null; var p = paso > 0 ? paso : 15, d = A.dur(v), t = Math.max(jornada[0], desde != null ? Math.ceil(desde / p) * p : jornada[0]);
+    for (var k = 0; t + d <= jornada[1] && k < 200; t += p, k++) { var x = { inspector: dst.inspector, fecha: dst.fecha, hIni: A.hhmm(t) }, r = valida(x); if (r && r.ok && !(r.avisos && r.avisos.length)) return x; }
+    return null; };
   window.SiriusAgenda = A;
 })();

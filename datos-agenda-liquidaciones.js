@@ -1,4 +1,4 @@
-// SIRIUS · Agenda de inspecciones y liquidación de honorarios (v1.8 · provisional · etapa CO-3 · 10/12/2026: SIRIUS_AGENDA.mapa y tablero.pasos)
+// SIRIUS · Agenda de inspecciones y liquidación de honorarios (v1.9 · provisional · etapa CO-7 · 11/12/2026: SIRIUS_AGENDA.contraerPasadas y sugerencias; v1.8 · etapa CO-3 · 10/12/2026: SIRIUS_AGENDA.mapa y tablero.pasos)
 // v1.7 · etapa D · 09/12/2026: SIRIUS_AGENDA.duracion, tablero y horarioCinta
 // v1.6 · etapa UB-2 · 09/12/2026: SIRIUS_AGENDA.puntoObligatorio
 // v1.5 · etapa 15-1 · 06/11/2026
@@ -49,6 +49,13 @@ window.SIRIUS_AGENDA = {
   // Etapa D · horario de las cintas (Coordinación › Inspector y horario y Agenda › Día). Se amplía solo hasta la jornada más temprana y la más tardía de los inspectores
   // que muestra y hasta cualquier visita fuera del rango; «Ampliar horario» lo lleva a ampliadoDesde–ampliadoHasta durante la sesión.
   horarioCinta: { desde: '07:00', hasta: '19:00', ampliadoDesde: '05:00', ampliadoHasta: '23:00' },
+  // Etapa CO-7 · Coordinar visita › Inspector y horario: horas pasadas contraídas (solo hoy). activo = contrae por defecto; antesMinutos = contexto antes de «ahora»;
+  // redondeo = la cinta empieza en el múltiplo anterior (60: la hora en punto). Sin esta clave (p. ej. con la conexión), se usan estos mismos valores.
+  contraerPasadas: { activo: true, antesMinutos: 0, redondeo: 60 },
+  // Etapa CO-7 · «Opciones para el cliente»: orden = criterios de «Mejor opción» (zona: cubre la zona de la visita; carga: visitas / capacidad del día;
+  // proximo: el hueco más próximo) y pesos = el peso de cada posición de ese orden. dias = cuántos días con jornada se ven y se buscan a la vez.
+  // etiquetas = los textos de las tarjetas.
+  sugerencias: { orden: ['zona', 'carga', 'proximo'], pesos: [4, 1, 1], dias: 5, etiquetas: { mejor: 'Mejor', pronto: 'Más pronto', libre: 'Más libre', oferta: 'Sin hora acordada' } },
   // Etapa 15-1 · hora estimada del «Avisar voy en camino» en la app del inspector (distancia en línea recta desde su ubicación base o la visita anterior).
   traslado: { velocidadKmH: 25 },
   // La autoinspección no ocupa agenda de un inspector: se muestra como franja «Enlace vigente» hasta su vencimiento.

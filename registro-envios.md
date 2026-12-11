@@ -4,6 +4,250 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 11/12/2026 · 08:20 — ENVÍO CO-7 · Coordinar visita › Inspector y horario: compacta a tamaño real, opciones para el cliente, oferta a inspectores, horas pasadas contraídas y visita fantasma
+
+Publiqué la versión 630 de SIRIUS. Los archivos subieron en la 629 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en la prueba real del 10/12 (casos 60017 y 60023), «Inspector y horario» tenía estos problemas:
+- la cinta iba de 06:00 a 22:00 y las visitas cortas se encimaban;
+- el error de hora pasada se escribía sobre una fila;
+- no se veía dónde cabía la visita, y «Ofrecer al cliente» no decía por qué proponía cada horario;
+- en la laptop habitual (1920 × 870 útiles) se veían pocas filas de inspectores.
+
+### Mapa de impacto
+
+- **`sirius-coordinar.js`** (v1.7):
+  - **Línea 1:** «←», título, caso y asegurado, «Sucursal …», los vehículos (pasan de la barra a la cabecera, con «Agrupar por dirección») e «Historial del caso».
+  - **Línea 2:** modalidades, «De la solicitud» y la sugerida. A la derecha, las fases sin el texto pequeño, que va al title y queda para el lector de pantalla. Vale para todas las fases.
+  - **Línea 3 · «Opciones para el cliente»:**
+    - «★ Mejor», «Más pronto» y «Más libre», cada una con su motivo («En su zona · 1 de 8 · sin choques»);
+    - se calculan con el primer hueco donde cabe la duración en los días de la línea 4: jornada, bloqueos de la Red, choques, capacidad y cobertura;
+    - «Mejor» pondera con SIRIUS_AGENDA.sugerencias (orden zona, carga y hueco más próximo, con sus pesos);
+    - clic = inspector, fecha y hora, y deja su fila seleccionada.
+  - **Cuarta tarjeta, la oferta** (borde discontinuo cyan-700): «Sin hora acordada · n cubren la zona» con «Enviar oferta». Solo en visita nueva y no Documental. Abre el panel de siempre debajo, con los que cubren la zona marcados.
+  - **Línea 4:**
+    - días (los que alguien trabaja) con «›»; duración; «Jornada ▾» (Jornada o Todo el día); paso;
+    - «Pasadas contraídas · Mostrar» o «⇥ Contraer pasadas»; «Solo con espacio» (activo por defecto); «Mejor opción ▾» (Nombre, Más libre); lupa;
+    - en Virtual guiada, «✎ Nota» con las observaciones para el inspector.
+  - **Filas compactas:**
+    - avatar, nombre, «★ Mejor» o «⚠ Fuera de zona» (title «No cubre la zona de la visita») y «tipo · zona · n de capacidad»;
+    - «Habilitados (n) · m con espacio»; «+ n sin espacio hoy (ocultos)»; «Nadie tiene espacio en estos días» con «Enviar oferta» y «Ver más días».
+  - **Cinta:**
+    - SIRIUS_AGENDA.horarioCinta (07:00–19:00, sin estirarse por jornadas);
+    - fuera de jornada rayado, lo pasado sombreado y la línea roja con su hora; bloqueos con su motivo;
+    - visitas en carriles (SiriusAgenda.carriles) con su caso; huecos «Libre a–b» (SiriusAgenda.huecos) que eligen esa hora;
+    - visita fantasma «V1 · 15:00» (cyan-700) que se arrastra con el paso y se valida al soltar.
+  - **Horas pasadas contraídas** (solo hoy): la cinta empieza en la hora en punto anterior a ahora, con marcas cada 30 min y la columna rayada «n antes». «07–14 ▸» o «Mostrar» la expande. Las visitas en curso se ven cortadas a la izquierda.
+  - **Pie de una línea:**
+    - Fecha, Inicio, Fin e Inspector con el nombre adentro (los mismos campos, aplicarDr y validación; «Primer libre…» en el menú del inspector);
+    - la validación en una línea: «✓ Sin choques · en su zona» o «! motivo», con el detalle en title; si falta el motivo de fuera de cobertura o del cambio, su campo va ahí;
+    - Salir, ← fase, Agendar y siguiente, y Agendar visita (deshabilitado con un motivo).
+    - Escribir en los campos mueve la visita fantasma.
+  - **valida:** revisa también los bloqueos de la Red.
+- **`sirius-duracion.js`** (v1.2): SiriusCinta.contraerCfg, contraido, contraer y corte. La elección dura la sesión y usa SIRIUS_AGENDA.contraerPasadas o, sin la clave, { activo: true, antesMinutos: 0, redondeo: 60 }.
+- **`datos-agenda-liquidaciones.js`** (v1.9): SIRIUS_AGENDA.contraerPasadas y SIRIUS_AGENDA.sugerencias { orden, pesos, dias, etiquetas }.
+- **`Coordinacion.dc.html`**: slots() devuelve el caso de cada visita ocupada.
+- **`SIRIUS Back-office.dc.html`**: escenas nuevas; coordBase usa X.relojFijo (la hora fija de la escena).
+- **`datos-cx-coordco7.js`** (nuevo): el caso 60023, once inspectores con su Red y su agenda, y el reloj fijo.
+- **`datos-escenas.js`** e **`inventario-proyecto.md`**.
+
+### Verificación (1920 × 870, escala 100 %)
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | coordbandasugerencias | Pantalla completa | ✅ 4 líneas arriba, 8 inspectores a la vista, pie de una línea, sin desplazar la página (scroll 0) |
+| 2 | Misma escena | Nombres | ✅ «★ Mejor» junto a Carlos Freire López y «⚠ Fuera de zona» junto a Alejandro Mena, sin columna de etiquetas |
+| 3 | Misma escena | «Más pronto» | ✅ Edwin Cervantes, hoy 14:30–15:15; su fila seleccionada con el fantasma; el pie «✓ Sin choques · en su zona» |
+| 4 | Misma escena | «Libre 15:45–19:00» de Alejandro Mena | ✅ Inicio 15:45 con Alejandro; el pie «✓ Sin choques · fuera de su zona» |
+| 5 | Misma escena | Arrastrar el fantasma 30 min | ✅ Al soltar: 15:30 con el paso de 5 min, validado, el pie se actualiza |
+| 6 | Misma escena | Escribir 16:30 en Inicio | ✅ El fantasma pasa a 16:30 (fin 17:15) mientras se escribe |
+| 7 | Misma escena | «07–14 ▸» | ✅ Cinta 07:00–19:00 y «⇥ Contraer pasadas»; al tocarlo vuelve a contraer |
+| 8 | Misma escena | «vie 11/12» | ✅ Cinta completa desde 07:00, sin la columna «antes» |
+| 9 | coordbandaoferta | «Enviar oferta a 3» | ✅ Panel debajo de las opciones con Luis Andrade, Alejandro Mena y Diego Checa marcados; envía como antes (pie «Oferta enviada a 3») |
+| 10 | cxcoordmismo («Cambiar inspector · V1») | Fila de opciones | ✅ Solo Mejor, Más pronto y Más libre, sin la tarjeta de oferta |
+| 11 | coordbandapasada | Hoy 15:00 | ✅ Pie «! La hora ya pasó: hoy son las 20:26.» y «Agendar visita» deshabilitado; nada escrito sobre la cinta; opciones de mañana |
+| 12 | Misma escena | Quitar «Solo con espacio» | ✅ Aparecen los 11 |
+| 13 | Regresión | Escenas de Coordinar visita de antes | ✅ Sin errores de consola (detalle abajo) |
+| 14 | Registro | La entrada | ✅ Esta entrada |
+
+**Regresión contra la versión 628** (1440 × 1000, sin errores de consola en ninguna):
+- **Cambian, como se esperaba** (cabecera, barra y fases nuevas): coordfases (también ?ffase=horario y ?ffase=lugar), coordmodalidades, coordfechahora (?fh=choque y ?fh=manana), coordoferta (y ?fof=enviada), coordautoinsp, coordvirtual, coordpaso, coordampliado, coord2veh, cxcoordmismo, lugarzoom y coordcontacto.
+- **Iguales:** cxcoordfases, coordunvehiculo, coordvirtualagendada2 y agendaequipodia.
+
+### Diferencias y pendientes
+
+- **Fases y cabecera:** el cambio de las líneas 1 y 2 vale en todas las fases. La sugerida se recorta con «…» si no cabe.
+- **Por debajo de 1600 px:** la validación del pie pasa a una línea propia encima de los campos, para que las acciones no se salgan.
+- **Cobertura en Virtual guiada:** «Fuera de zona» se calcula con la sucursal y la ciudad del caso (sin zona: cubre quien atiende alguna zona de la ciudad).
+- **Hora pasada:** pasadas las 19:00 no se contrae (no queda cinta). La línea de «ahora» no se ve si está fuera del horario.
+- **Hover:** el resalte en la cinta ya no escribe el error; el motivo va solo en el pie.
+- **«Ver más días»** mueve la ventana de días; «‹» vuelve.
+
+### Escenas
+
+- `coordbandasugerencias` (nueva)
+- `coordbandaexpandida` (nueva)
+- `coordbandaoferta` (nueva)
+- `coordbandapasada` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 11/12 07:56 · fin 11/12 08:20 · 24 min
+
+## 11/12/2026 · 07:09 — ENVÍO AG-2 · Agenda: rejilla de horas sin tarjetas encimadas, columnas por inspector y mapa de capacidad de la semana
+
+Publiqué la versión 628 de SIRIUS. Los archivos subieron en la 627 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la Agenda mostraba Día y Semana como filas por inspector. En el Día, las tarjetas tenían 150 px de ancho mínimo y las visitas que se cruzaban se encimaban. En la Semana, cada celda apilaba tarjetas y no se veía la carga del equipo. Ahora hay una rejilla de horas para Mi agenda y para el Día del equipo, y la Semana del equipo es un mapa de capacidad.
+
+### Mapa de impacto
+
+- **`sirius-agenda.js`** (lo común de la rejilla):
+  - A.carriles(visitas): a cada visita, su carril y el total de carriles de su grupo, sin ancho mínimo. También devuelve con qué visitas anteriores se cruza;
+  - A.huecos (jornada sin visitas ni bloqueos, desde la hora actual redondeada al paso) y A.huecoMinimo (SIRIUS_AGENDA.huecoMinimo o franjaMinima);
+  - A.cargaTono y A.umbralCarga: SIRIUS_AGENDA.carga { media, casi } o, si falta, un tercio y dos tercios de la capacidad;
+  - A.sugerir (la primera hora que cumple) y A.durTxt («2 h 15»).
+- **`Agenda.dc.html`**:
+  - **Rejilla vertical:**
+    - una sola rejilla CSS para el encabezado y el cuerpo; horas de SiriusCinta.rango (07:00–19:00, «Ampliar horario»);
+    - fuera de jornada y bloqueos rayados (el bloqueo con su detalle de la Red); línea roja de la hora actual;
+    - la columna crece según sus carriles y el día sin jornada se angosta.
+  - **Tarjetas:**
+    - franja de la modalidad (Presencial blue-700, Virtual guiada cyan-700, Autoinspección neutral);
+    - «Por confirmar» con borde ámbar discontinuo, realizadas atenuadas, la elegida con contorno blue-900;
+    - choque con anillo rojo y «Choca con <caso>»; la tarjeta corta o angosta muestra «caso · hora».
+  - **Mi agenda › Semana y Día:**
+    - una columna por día de lunes a sábado (domingo solo si se trabaja); encabezado con «n de capacidad» y barra verde, ámbar o roja;
+    - panel de 300 px: Próxima visita (cuenta regresiva, caso, cliente, ventana de la sala, «Entrar a la sala» con SiriusSalaVirtual.entrada, «Ver caso»), «Hoy · día» y calendario del mes con puntos;
+    - «Todas las modalidades» (el mismo filtro fMod) y «Ocultar realizadas».
+  - **Agenda › Día:**
+    - una columna por inspector (iniciales, nombre, tipo · cobertura, carga);
+    - «+ Libre 2 h 15» después de la hora actual → «Coordinar visita» con ese inspector, día y hora. Elige la visita y la hora y revisa con validarCx;
+    - «Solo con espacio»; panel «Por agendar» (visitas y ofertas para arrastrar, con «Sugerido: inspector hora») y enlaces de autoinspección.
+  - **Agenda › Semana:**
+    - inspectores × días con una mini cinta por celda (jornada, visitas y bloqueos) y «n de capacidad · libre k» o «Choque»;
+    - fondo por la carga; al pasar el mouse, las visitas; con un clic, cada visita abre su ficha, y están «Abrir el día» y «Coordinar en un hueco»;
+    - filas «Sin asignar» y «Capacidad libre del equipo»; «Ordenar: más libre / nombre / más cargado».
+  - **Ficha flotante** (rejillas y Semana): Ver caso, Reagendar, Cambiar inspector, Mover a… (la alternativa a arrastrar), Cancelar… (en Coordinar visita) y SiriusSalaBoton («Entrar como observador»). La Lista sigue con el panel lateral.
+  - **Mover:**
+    - mismo pedirMover y las mismas reglas: validar sin la conexión, validarCx con ella;
+    - si no cumple, sugerencia «Usar 14:30 con …»; agendar una visita «Por agendar» no pide motivo (sí si queda fuera de cobertura).
+  - **Atajos:** T (o H) hoy; D, S y L las vistas; ← →.
+- **`SIRIUS Back-office.dc.html`**:
+  - escenas nuevas;
+  - agendaCx deja las realizadas de la semana en curso (antes solo las de hoy);
+  - agendaMoverCx manda accion «agendar» para una visita sin fecha.
+- **`datos-cx-agendaag2.js`** (nuevo):
+  - siete inspectores con su Red (jornada, capacidad, bloqueos) y la semana del 07/12;
+  - reloj fijo 10/12 14:20;
+  - base simulada de agendarVisita (agendar o reagendar).
+- **`datos-escenas.js`** e **`inventario-proyecto.md`**.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | agendamisemana | Miércoles 09:00 | ✅ 60014, 60015, 60016 y 60018 lado a lado en 4 carriles (A.carriles: total 4); ninguna tarjeta encima de otra |
+| 2 | Misma escena | Encabezados | ✅ «3 de 6», «4 de 6», «5 de 6»… con la barra; sábado «No trabaja» rayado; el jueves con el 10 en círculo cyan |
+| 3 | Misma escena › panel | Próxima visita | ✅ 60024 · Virtual guiada · «40 min · hoy 15:00 – 15:45», sala «Abre 14:50 · cierra 15:45», «Entrar a la sala» inactivo hasta las 14:50 y «Ver caso» |
+| 4 | agendaequipodia | Carlos Freire López 09:30 | ✅ 60034 y 60035 lado a lado; 60035 con anillo rojo y «Choca con 60034» completo (a 1440 px) |
+| 5 | Misma escena ?fhueco=1 | «+ Libre 2 h 15» de Alejandro Mena | ✅ «Coordinar visita · Alejandro Mena · Jueves 10/12 · libre de 15:45 a 18:00», hora 15:45, revisión con validarCx; al agendar, la base recibe accion «agendar» |
+| 6 | Misma escena | Soltar 60029 de «Por agendar» en Carlos a las 09:30 | ✅ validarCx: choque, hora pasada y fuera de cobertura; «Usar 14:30 con Carlos Freire López». Con el motivo se agenda en la base (fueraCobertura con el motivo) |
+| 7 | agendaequiposemana | Semana | ✅ Sin tarjetas apiladas: mini cintas, «n de capacidad · libre k» o «Choque», fondo por la carga, «Capacidad libre del equipo» por día |
+| 8 | Misma escena | Cristian Vaca · jueves | ✅ Ventanita con 4 visitas y el almuerzo; «Abrir el día» lleva al Día del 10/12; «Coordinar en un hueco» abre 14:30 |
+| 9 | Regresión | Escenas de la Agenda y de otras pantallas | ✅ 0 errores de consola en todas; mover y bloquear siguen (agendamover muestra el bloqueo, redfuentebloqueo «Gestionar en Red de inspectores») |
+| 10 | Registro | La entrada | ✅ Esta entrada |
+| — | Otras pruebas | Atajos, filtros, «Mover a…» | ✅ T, D, S, L y →; «Ocultar realizadas» deja 6 de 20; «Virtual guiada» filtra; «Mover a…» desde la ficha abre «Mover la visita»; orden por nombre y por carga |
+
+**Regresión contra la versión 626** (1440 × 1000, sin errores de consola en ninguna): agendasemana, agendadia, agendamover, agendaok, agendafiltros, agendafiltroschips, agendaleyenda, agendamas, durvisitas, agendaampliada, redfuentejornada, redfuentebloqueo, cxagenda, cxagendamover, cxagendafiltros, agendavirtual, iniciovirtual, coordunvehiculo, coordvirtualagendada, salavirtual5jequipo, red y cxcoordfases (22). Las escenas de la Agenda cambian de texto como se esperaba (rejilla y mapa nuevos). Iguales: iniciovirtual, coordunvehiculo, coordvirtualagendada, salavirtual5jequipo, red y cxcoordfases.
+
+### Diferencias y pendientes
+
+- **Tarjetas en la Semana del equipo:** ya no hay tarjetas por visita en la celda. Se ven en la ventanita (cada una abre su ficha) o en el Día. Arrastrar se hace en el Día.
+- **Columnas anchas:** a 1440 px los 7 inspectores del Día no caben con el panel. La rejilla se desplaza a lo ancho con la columna de horas fija. La columna con visitas cruzadas mide 60 px más por carril (RJ.porCarril) para que se lea «Choca con <caso>».
+- **Miércoles de Mi agenda:** con 4 carriles en 150 px, la tarjeta muestra el caso y la hora recortados. El texto completo está en su etiqueta y su ficha.
+- **«Cancelar…»:** abre Coordinar visita de esa visita, donde se cancela con su motivo. La Agenda no cancela sola.
+- **Realizadas:** agendaCx ahora deja las de la semana en curso (Mi agenda las atenúa).
+- **Sugerencia de «Por agendar»:** la primera hora del día mostrado sin choque y dentro de la cobertura, entre los inspectores visibles.
+
+### Escenas
+
+- `agendamisemana` (nueva; ?fvista=dia)
+- `agendaequipodia` (nueva; ?fhueco=1)
+- `agendaequiposemana` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 11/12 06:26 · fin 11/12 07:09 · 43 min
+
+## 11/12/2026 · 00:09 — ENVÍO V-5j · Sala virtual: varios vehículos con su propio formulario, y Equipo y maquinaria
+
+Publiqué la versión 626 de SIRIUS. Los archivos subieron en la 625 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la virtual guiada se había probado con un solo vehículo liviano. formV() tomaba el formulario de la visita para todos los vehículos, el cierre con varios dejaba __plantilla fuera de cada vehículo y los textos decían «vehículo» también para un equipo. Con el SQL 183, virtual_riesgos trae composicion, bien y formulario por vehículo, y d.pasosPorRiesgo los pasos de su formulario. sirius-conexion.js e index.html no se tocaron (iguales).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v2.0):
+  - **Formulario por vehículo:**
+    - formV(r) usa r.formulario (p.formulario(nombre, version); en las escenas, d.formularios[nombre]) y, sin él, el de la visita como antes;
+    - camposDe(r), camposForm(r), grilla(tipo, r), colsEx(r), colsAv(r), exId(x, r), obsCampos(r, tipo), grillaEA(k, r), valsR, respDe, setDato y el «Falta» del cierre usan el formulario de cada vehículo;
+    - grilla() decide veh_* o em_* por la composición del bien.
+  - **Sin campos marcados para V:**
+    - el cierre (y Datos) usa los marcados para P, tratados como V, igual que la app del inspector;
+    - si tampoco hay, usa los obligatorios para V (req.V), sin grillas, fotos ni firma;
+    - sale la nota pequeña «Campos del formulario (sin marca para virtual)», con el estilo de las notas del cierre.
+  - **Varios vehículos:** cada respuesta de __porRiesgo lleva su __plantilla { nombre, version } (plantillaDe(r)). Con uno, igual que antes.
+  - **Textos por clase de bien** (bienDe(r): r.bien { uno, varios, tipo }, si no config.bien[composicion], si no «vehículo»):
+    - la etiqueta del bien («Equipo · EQ-0042») y el selector (aria-label «Tipo de equipo»);
+    - «Elige el tipo de equipo» (opción, motivo y aviso) y la bitácora del cambio de tipo;
+    - «¿El equipo tiene averías?» (textos.tieneAverias con {bien}) y «Datos del equipo»;
+    - «Todavía no hay fotos de este equipo.»;
+    - el encabezado de la lista con varios: «Vehículos», «Equipos» o «Bienes».
+  - **Tipos:** el selector muestra el grupo de su composición (grupoTipo, si no «Equipo móvil» → Maquinaria, si no Vehículos de SIRIUS_SILUETAS). Ya era así con grupoTipo; ahora también por la composición.
+  - **Cambio de vehículo:**
+    - avanzar, sin pendientes en el vehículo, pasa solo al siguiente vehículo con pendientes y le envía su paso;
+    - «Sigue con <placa>» sale 3 s en la línea de la barra y queda en la bitácora;
+    - «Siguiente paso» (V-5i) usa el mismo camino.
+- **`datos-cx-virtual.js`** (SIRIUS_VIRTUAL):
+  - **config:** bien por composición, tipoPorDefecto, textos.tieneAverias con {bien}, y precarga de Equipo y maquinaria (em_marca, em_modelo, em_serie y em_anio) y de Motos;
+  - **formularios de escena:** Motos v2 (campos V) y Equipo y maquinaria v3 (sin V, con P; em_implementos, em_averias y «Observaciones sobre Averías»);
+  - **escenas:** las tres nuevas.
+- **`SIRIUS Back-office.dc.html`** (KNOWN_ESC), **`datos-escenas.js`** e **`inventario-proyecto.md`:** las escenas, los tamaños y la sección V-5j.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | salavirtual5jequipo | Abrir la sala | ✅ Pasos eq_* (Frontal … Horómetro, Cabina, Daños: «2 de 8 pasos»); «Equipo · EQ-0042», «Tipo de equipo: Retroexcavadora», solo tipos de Maquinaria |
+| 2 | Misma escena › Averías | Mirar la sección | ✅ «¿El equipo tiene averías?»; con Sí, «Agregar avería» con las columnas de em_averias (Ubicación, Pieza o zona: Brazos de empuje, Cabina (estructura ROPS), Chasis y articulación…) |
+| 3 | Misma escena ?fcierre=1 | El cierre | ✅ Campos del formulario marcados para P (Marca, Modelo, Número de serie, Año, Horómetro, precargados de la solicitud) y la nota «Campos del formulario (sin marca para virtual)»; «Falta» solo firma y decisión |
+| 4 | salavirtual5jmixta | Pasar por los dos | ✅ «Vehículos» en la lista; el sedán con sus pasos de Vehículos livianos; la moto con «Motocicleta» y sus 6 pasos (Frontal … Matrícula frontal); en Datos, mot_placa, mot_marca, mot_cilindraje y mot_casco |
+| 5 | Misma escena ?fcierre=1 | W.__siriusSalaDatosCierre() | ✅ __porRiesgo: 60001-V1 con __plantilla { Vehículos livianos, 6 } y 60001-V2 con { Motos, 2 }; «Información clave» de cada uno |
+| 6 | salavirtual5jcambio | Capturar la última foto del sedán | ✅ Pasa solo a «Vehículo · PBC1234», el celular recibe el paso motos_frontal (faltan 6) y «Sigue con PBC1234» se va a los 3 s |
+| 7 | Regresión | Escenas de la sala de antes | ✅ Sin errores de consola; un solo vehículo igual que antes (detalle abajo) |
+| 8 | Registro | La entrada | ✅ Esta entrada |
+| — | SQL 183 y conexión reales | r.formulario por p.formulario, virtual_tipo_riesgo de equipos | ⏳ Sin verificar aquí (no hay base). Se probó con formularios de escena que tienen la misma forma |
+
+**Regresión contra la versión 624** (1440 × 1000, 12 escenas de un vehículo, sin errores de consola en ninguna): salavirtual5isiguiente, salavirtual5hsolextras, salavirtual5hguardado, salavirtual5hobs, salavirtual5completas, salavirtual5cierre, salavirtual5cierreextras, salavirtual5, salavirtual5tipo, salavirtual5datos, salavirtual5extras y salavirtualcierre. Iguales; en algunas solo cambia el reloj.
+
+### Diferencias y pendientes
+
+- **Formulario por p.formulario:** con la conexión, el formulario de cada vehículo sale de p.formulario(nombre, version) del Back-office (la versión publicada). En las escenas sale de d.formularios.
+- **Formulario sin ninguna marca:** el cierre ahora muestra los campos de P o los obligatorios. Antes decía «El formulario no pide datos en la modalidad virtual.».
+- **Cambio automático de vehículo:** pasa al otro cuando el actual ya no tiene ningún pendiente, incluidas sus secciones. Si quedan Extras o Averías del primero, va a ellas antes.
+- **Escena del equipo:** el video simulado sigue siendo el de un auto (es la imagen de ejemplo de la sala).
+
+### Escenas
+
+- `salavirtual5jequipo` (nueva; ?fpaso=danos, ?fcierre=1)
+- `salavirtual5jmixta` (nueva; ?fcierre=1)
+- `salavirtual5jcambio` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 23:56 · fin 11/12 00:09 · 13 min
+
 ## 10/12/2026 · 23:02 — ENVÍO V-5i · Sala virtual: «Siguiente paso» al completar Extras y Averías
 
 Publiqué la versión 624 de SIRIUS. Los archivos subieron en la 623 y esta versión cierra el registro con el tiempo de la etapa.

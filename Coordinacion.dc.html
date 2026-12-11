@@ -619,8 +619,8 @@ class Component extends DCLogic {
   slots(name, fecha, exceptId) {
     const B = this.cxBase();
     if (B && Array.isArray(B.agenda)) { // DEC-231: la carga y los choques salen de las visitas de la base (todas las de los casos, sin Cancelada, Enviada ni Terminada) y de las de esta sesión que la base aún no tiene
-      const mismo = (x) => String(x.caso) === String(this.props.caseId), out = B.agenda.filter(x => x.inspector === name && x.fecha === fecha && !(mismo(x) && 'V' + x.n === exceptId)).map(x => ({ a: x.a, b: x.b }));
-      this.visits().filter(v => !['Cancelada', 'Reagendada', 'Cerrada sin inspección'].includes(v.estado) && v.inspector === name && v.fecha === fecha && v.id !== exceptId && v.hIni && !B.agenda.some(x => mismo(x) && 'V' + x.n === v.id && x.fecha === v.fecha && x.a === v.hIni && x.inspector === v.inspector)).forEach(v => out.push({ a: v.hIni, b: v.hFin || this.addH(v.hIni, v) }));
+      const mismo = (x) => String(x.caso) === String(this.props.caseId), out = B.agenda.filter(x => x.inspector === name && x.fecha === fecha && !(mismo(x) && 'V' + x.n === exceptId)).map(x => ({ a: x.a, b: x.b, caso: x.caso })); /* CO-7: la cinta muestra el caso */
+      this.visits().filter(v => !['Cancelada', 'Reagendada', 'Cerrada sin inspección'].includes(v.estado) && v.inspector === name && v.fecha === fecha && v.id !== exceptId && v.hIni && !B.agenda.some(x => mismo(x) && 'V' + x.n === v.id && x.fecha === v.fecha && x.a === v.hIni && x.inspector === v.inspector)).forEach(v => out.push({ a: v.hIni, b: v.hFin || this.addH(v.hIni, v), caso: String(this.props.caseId || '') }));
       return out; }
     const i = this.INS.find(x => x.n === name); const out = ((i && i.agenda[fecha]) || []).map(s => ({ a: s[0], b: s[1] }));
     this.visits().filter(v => !['Cancelada', 'Reagendada', 'Cerrada sin inspección'].includes(v.estado) && v.inspector === name && v.fecha === fecha && v.id !== exceptId && v.hIni).forEach(v => out.push({ a: v.hIni, b: v.hFin || this.addH(v.hIni, v) }));
