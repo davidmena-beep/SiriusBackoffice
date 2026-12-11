@@ -1,4 +1,11 @@
-// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v2.0 · etapa V-5j · 11/12/2026; v1.9 · etapa V-5i; v1.8 · etapa V-5h; v1.7 · etapa V-5g; v1.6 · etapa V-5f; v1.5 · etapa V-5e; v1.4 · etapa V-5d; v1.3 · etapa V-5c; v1.2 · etapas V-3 y V-3b · Fase V · DEC-181).
+// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v2.1 · etapa V-5k · 11/12/2026; v2.0 · etapa V-5j; v1.9 · etapa V-5i; v1.8 · etapa V-5h; v1.7 · etapa V-5g; v1.6 · etapa V-5f; v1.5 · etapa V-5e; v1.4 · etapa V-5d; v1.3 · etapa V-5c; v1.2 · etapas V-3 y V-3b · Fase V · DEC-181).
+// V-5k (SQL 186, página de la virtual V28.7): documentos que el cliente subió antes de la cita. virtual_sala devuelve documentosCliente [{ id, riesgo, paso, hora, ruta, canal }]
+//   (los que el inspector aún no revisó) y config.documentosAntes { titulo, usar, nueva, nota } (de respaldo, SIRIUS_VIRTUAL.documentosAntes.sala, con subido y bitacora).
+//   El paso con un documento lleva «Documento del cliente» en la lista (tono de aviso); como paso en curso, sobre la barra de «Capturar foto», una tarjeta de una fila con la
+//   miniatura (abre el visor), el título con la hora en que lo subió, la nota y «Usar este documento» / «Tomar de nuevo»: CX.rpc('virtual_documento_decidir', { p_visita,
+//   p_evidencia, p_decision: 'usar' | 'nueva' }) y cargar. Con 'usar' la sala lo lee con la IA (leerIA forzado), pasa al siguiente pendiente (avanzar) y deja en la bitácora
+//   «Usó el documento del cliente» (virtual_evento 'documento'); con 'nueva' la tarjeta se va y se captura como siempre. Sin documentosCliente, nada cambia.
+//   Además: el cierre con un solo vehículo guarda respuestas.__plantilla = plantillaDe(r0) (antes quedaba dentro de un comentario) y el encabezado dice «Visita N» (textos.visitaN).
 // V-5j (SQL 183): cada bien con su formulario (r.formulario { nombre, version } → p.formulario; sin él, el de la visita): formV(r), camposDe(r), grilla(tipo, r), colsEx(r), colsAv(r),
 //   obsCampos y las reglas «Mostrar si» por vehículo; sin campos marcados para V, los de P (y si no, los obligatorios para V) con la nota «Campos del formulario (sin marca para virtual)».
 //   Con varios vehículos, cada respuesta de __porRiesgo lleva su __plantilla. Textos por clase de bien (r.bien { uno, varios, tipo }, config.bien por composición; sin nada, «vehículo»):
@@ -117,6 +124,7 @@
   const TXT_V5H = { noGuardo: 'No se guardó: reintentando' };
   const uc1 = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1), lc1 = (t) => String(t || '').charAt(0).toLowerCase() + String(t || '').slice(1); // V-5j
   const TXT_V5J = { sigueCon: 'Sigue con {placa}', sinMarca: 'Campos del formulario (sin marca para virtual)' }; // V-5j
+  const TXT_V5K = { visitaN: 'Visita {n}' }; // V-5k: el número de la visita en el encabezado (config.textos.visitaN manda)
   const TXT_V5I = { siguiente: 'Siguiente paso', completaSigue: '✓ Sección completa · «Siguiente paso» para seguir' }; // V-5i
   const ICO_SIG = 'M5 12h14 M13 6l6 6-6 6'; // V-5i: el ícono de avanzar del botón «Siguiente paso» // V-5h: el aviso de la sección (o config.textos.noGuardo)
   const GUARDAR_MS = 800; // V-5h: la espera antes de guardar las secciones
@@ -307,6 +315,7 @@
     const [seccSt, setSeccSt] = useS(() => (escena && demo.secc && d && d.riesgos && d.riesgos[0] ? { [d.riesgos[0].id]: Object.assign({}, demo.secc) } : {})), esperaRef = useRf(false), [guardErr, setGuardErr] = useS({}), guardT = useRf({}), guardFn = useRf(null); // V-5h: secciones guardadas (virtual_guardar_secciones) · V-5g: «¿Tiene otros extras?» y «¿El vehículo tiene averías?»; la espera enviada
     const [lecEst, setLecEst] = useS({}), [iaAplic, setIaAplic] = useS({}), [editC, setEditC] = useS({}), [vidSize, setVidSize] = useS({ w: 0, h: 0 }), vidFondo = useRf(null), visFirma = useRf({}), franjaRef = useRf(null), lecEstRef = useRf({});
     dref.current = d; firmaRef.current = firma; lecEstRef.current = lecEst;
+    const [docBusy, setDocBusy] = useS(''); // V-5k: el documento del cliente que se está decidiendo (id)
     // V-5f: las escenas con demo.firmar firman como la conexión (con una demora), para probar las miniaturas y el visor de una foto repetida.
     const firmable = real || !!(escena && demo.firmar), firmarX = real ? firmar : (rutas) => new Promise((res) => setTimeout(() => { const m = {}; (rutas || []).forEach((ru) => { const c = (((dref.current || {}).capturas) || []).find((x) => x.ruta === ru); m[ru] = c ? fotoDemo(c) : ''; }); res(m); }, 250));
     const idsCap = d ? (d.capturas || []).map((c) => c.id).join('|') : '';
@@ -363,13 +372,17 @@
     // Miniaturas firmadas (con la conexión). V-5f: se firman cuando cambia la lista de ids (una foto repetida reemplaza a la anterior sin cambiar la cantidad).
     useE(() => { if (!firmable || !d) return; const nuevas = (d.capturas || []).filter((c) => c.ruta && thumbs[c.id] === undefined); if (!nuevas.length) return; const vac = {}; nuevas.forEach((c) => { vac[c.id] = ''; }); setThumbs((x) => Object.assign({}, x, vac));
       firmarX(nuevas.map((c) => c.ruta)).then((m) => { const o = {}; nuevas.forEach((c) => { o[c.id] = m[c.ruta] || ''; }); setThumbs((x) => Object.assign({}, x, o)); }); }, [idsCap]); // V-3: una sola firma para las nuevas
+    // V-5k: las miniaturas de los documentos del cliente (d.documentosCliente), firmadas como las capturas y guardadas por su id.
+    const idsDoc = d && Array.isArray(d.documentosCliente) ? d.documentosCliente.map((x) => x.id).join('|') : '';
+    useE(() => { if (!firmable || !d || !idsDoc) return; const nuevas = (d.documentosCliente || []).filter((x) => x.ruta && thumbs[x.id] === undefined); if (!nuevas.length) return; const vac = {}; nuevas.forEach((x) => { vac[x.id] = ''; }); setThumbs((o) => Object.assign({}, vac, o));
+      firmarX(nuevas.map((x) => x.ruta)).then((m) => { const o = {}; nuevas.forEach((x) => { if (m[x.ruta]) o[x.id] = m[x.ruta]; }); setThumbs((t) => Object.assign({}, t, o)); }); }, [idsDoc]);
     // V-5f: el visor firma en ese momento la captura que abre sin url (la firma anterior falló o aún no llegó).
     const visorId = visor && visor.lista && visor.lista.length ? visor.lista[Math.max(0, Math.min(visor.lista.length - 1, visor.i || 0))] : '';
     useE(() => { if (!firmable || !d || !visorId) return; const c = (d.capturas || []).find((x) => x.id === visorId); if (!c || !c.ruta || thumbs[c.id] || visFirma.current[c.id]) return; visFirma.current[c.id] = 1;
       firmarX([c.ruta]).then((m) => { delete visFirma.current[c.id]; if (m[c.ruta]) setThumbs((x) => Object.assign({}, x, { [c.id]: m[c.ruta] })); }); }, [visorId, idsCap, visorId ? thumbs[visorId] || '' : '']);
     const mutar = (fn) => setD((x) => { const y = clon(x); fn(y); return y; });
     const bit = (accion, detalle, quien) => { if (!real) mutar((y) => { y.bitacora = (y.bitacora || []).concat([{ hora: isoDe(ahora()), accion, detalle: detalle || '', quien: quien || p.usuario || '' }]); }); };
-    const NOM_EV = { entro: 'Inspector en la llamada', salio: 'Inspector salió de la llamada', repetir: 'Pidió repetir la foto', pidio: 'Volvió a pedir el paso', girar: 'Pidió girar el celular', extra: 'Extra agregado', averia: 'Avería registrada', firma: 'Pidió la firma del cliente', omitio: 'Paso omitido', nota: 'Nota' };
+    const NOM_EV = { entro: 'Inspector en la llamada', salio: 'Inspector salió de la llamada', repetir: 'Pidió repetir la foto', pidio: 'Volvió a pedir el paso', girar: 'Pidió girar el celular', extra: 'Extra agregado', averia: 'Avería registrada', firma: 'Pidió la firma del cliente', omitio: 'Paso omitido', nota: 'Nota', documento: (((V0().documentosAntes || {}).sala) || {}).bitacora || 'documento' /* V-5k */ };
     const evento = (tipo, detalle) => { if (!real) { bit(NOM_EV[tipo] || tipo, detalle); return Promise.resolve({ ok: true }); } return rpc('virtual_evento', { p_visita: visita, p_tipo: tipo, p_detalle: detalle || '', p_id_cliente: uuid() }).then((r) => { cargar(); return r; }); };
     const enviar = (m) => { try { const LE = W.__siriusSalaEnviados = W.__siriusSalaEnviados || []; LE.push(m); if (LE.length > 80) LE.shift(); } catch (e) { /* nada */ } /* V-5c: los mensajes enviados quedan en window.__siriusSalaEnviados (pruebas) */ const c = call.current; if (c && typeof c.sendAppMessage === 'function') { try { c.sendAppMessage(m, '*'); } catch (e) { /* sin llamada */ } } };
     // ----- Llamada (Daily, solo con la conexión) -----
@@ -550,7 +563,7 @@
       rpc('virtual_ampliar', { p_visita: visita }).then((r) => { if (r && r.ok === false) setErr(r.mensaje || 'No se pudo ampliar.'); else { cargar(); if (p.toast) p.toast('Sala ampliada ' + minAmpl + ' min.'); } }); };
     const copiar = () => { const u = (d.enlace || {}).url || ''; const ok = () => p.toast && p.toast('Enlace del cliente copiado.'); try { if (navigator.clipboard) navigator.clipboard.writeText(u).then(ok, ok); else ok(); } catch (e) { ok(); } };
     // ----- Cabecera (V-5c · maqueta V-5 · 1c: una línea con «‹ Volver», título, caso, cronómetro y estado del cliente) -----
-    const r0 = riesgos[0] || {}, sub = ['Caso ' + d.caso.numero, d.caso.asegurado, riesgos.length > 1 ? riesgos.length + ' vehículos' : r0.placa, 'V' + (d.visita.n || 1), hm(d.visita.inicio) + '–' + hm(d.visita.fin)].filter(Boolean).join(' · ');
+    const r0 = riesgos[0] || {}, sub = ['Caso ' + d.caso.numero, d.caso.asegurado, riesgos.length > 1 ? riesgos.length + ' vehículos' : r0.placa, tpl((cfg.textos || {}).visitaN || TXT_V5K.visitaN, { n: d.visita.n || 1 }) /* V-5k: «Visita 1», no «V1» */, hm(d.visita.inicio) + '–' + hm(d.visita.fin)].filter(Boolean).join(' · ');
     // Cronómetro: desde que el cliente entró a la llamada (bitácora) o, si no entró, desde que se abrió la sala. Tiempo estimado: SiriusDuracion.de (Virtual guiada × vehículos).
     // Verde hasta config.semaforo.verde %, amarillo hasta config.semaforo.amarillo % y rojo desde ahí.
     const BIT = d.bitacora || [], hBit = (re) => BIT.filter((b) => re.test(String(b.accion || '') + ' · ' + String(b.detalle || ''))).map((b) => ms(b.hora)).filter((x) => x != null).sort((a, b) => a - b)[0];
@@ -580,6 +593,20 @@
     const esSeccion = (pid) => /^(extra|impl)_|^averia_\d+$/.test(String(pid || '')), capsV = (d.capturas || []).filter((c) => (c.riesgo || r0.id) === rSel.id && !excl(c) && c.paso !== ((cfg.firma && cfg.firma.paso) || 'firma_atiende')).slice().sort((a, b) => String(a.hora).localeCompare(String(b.hora)));
     const ult = capsV[capsV.length - 1] || null, srcDe = (c) => (real ? thumbs[c.id] || '' : fotoDemo(c));
     const abrirVisor = (id) => { const lista = capsV.map((c) => c.id), i = lista.indexOf(id); setVisor({ lista, i: i < 0 ? 0 : i, z: 1 }); };
+    // ----- V-5k · documentos que el cliente subió antes de la cita (d.documentosCliente, SQL 186); textos de config.documentosAntes y, de respaldo, SIRIUS_VIRTUAL.documentosAntes.sala -----
+    const DA = Object.assign({}, ((V.documentosAntes || {}).sala) || {}, cfg.documentosAntes || {}), docsCli = Array.isArray(d.documentosCliente) ? d.documentosCliente : [];
+    const docDe = (rid, pid) => docsCli.find((x) => (x.riesgo || r0.id) === rid && x.paso === pid) || null;
+    const abrirDoc = (x) => { if (x) setVisor({ lista: [x.id], i: 0, z: 1, doc: x }); }; // el mismo visor de las capturas
+    // «Usar este documento» ('usar'): pasa a ser la captura del paso; la sala lo lee con la IA (como «Leer de nuevo»), avanza al siguiente pendiente y lo deja en la bitácora.
+    // «Tomar de nuevo» ('nueva'): queda descartado y el paso se captura como siempre. Con la conexión, virtual_documento_decidir y cargar; en las escenas, lo mismo simulado.
+    function decidirDoc(x, dec) { if (!x || !conduce || docBusy || cerrada) return; setDocBusy(x.id); setAviso(''); const nombre = nomPaso(x.paso), rid = x.riesgo || r0.id;
+      if (!real) { try { (W.__siriusSalaRpc = W.__siriusSalaRpc || []).push({ n: 'virtual_documento_decidir', p: { p_visita: visita, p_evidencia: x.id, p_decision: dec } }); } catch (e) { /* nada */ }
+        mutar((y) => { y.documentosCliente = (y.documentosCliente || []).filter((q) => q.id !== x.id); if (dec !== 'usar') return;
+          (y.capturas || []).forEach((c) => { if ((c.riesgo || (y.riesgos[0] || {}).id) === rid && c.paso === x.paso && !c.excluida) { c.excluida = true; c.motivoExclusion = 'Reemplazada por el documento del cliente'; } });
+          y.capturas = (y.capturas || []).concat([{ id: x.id, paso: x.paso, riesgo: rid, ruta: x.ruta || '', hora: x.hora, origen: 'Cliente', canal: x.canal || '', lectura: null, ancho: 1920, alto: 1080, orientacion: 'horizontal' }]); });
+        setDocBusy(''); if (dec === 'usar') setTimeout(() => { leerDeNuevo({ id: x.id, paso: x.paso, riesgo: rid }); const f = fx.current; if (f.avanzar) f.avanzar(rid, x.paso); evento('documento', nombre); }, 0); return; }
+      rpc('virtual_documento_decidir', { p_visita: visita, p_evidencia: x.id, p_decision: dec }).then((r) => { if (!r || r.ok === false) { setDocBusy(''); setAviso((r && r.mensaje) || 'La base no registró la decisión del documento.'); return null; }
+        return cargar().then((nd) => { setDocBusy(''); if (dec !== 'usar') return; const m = { id: r.id || x.id, paso: r.paso || x.paso, riesgo: r.riesgo || rid }, f = fx.current; if (f.leerIA) f.leerIA(m, nd, 0, true); if (f.avanzar) f.avanzar(m.riesgo, m.paso, nd); evento('documento', nombre); }); }); }
     // ----- Giro del celular, tipo de vehículo y por qué no se captura -----
     const oriPaso = sel ? String(sel.p.orientacion || (ori && ori.paso === sel.paso ? ori.pide || '' : '')) : '';
     const giroMal = !!(ori && ori.ok === false), exigeGiro = !!(cfg.orientacion && cfg.orientacion.exigir), vertical = !!(ori && /vert/i.test(String(ori.fisica || '')));
@@ -668,6 +695,16 @@
       h('div', { style: { display: 'flex', gap: 6, flex: '0 0 auto' } }, btn(frag('Ver', kbd('V')), () => abrirVisor(ult.id), { sv: 'ver-ultima', alto: 34, title: 'Ver en grande (V)', style: { padding: '0 10px', fontSize: 14, color: T.link } }),
         conduce && !porRep[ult.id] && !cerrada ? btn(soloIco ? '' : 'Repetir', () => abrirRepetir(ult), { sv: 'repetir-ultima', alto: 34, v: 'peligro', ico: soloIco ? ico(I.repetir, 16) : null, aria: 'Repetir esta foto', title: 'Pedir al cliente que repita esta foto', style: { padding: soloIco ? '0 9px' : '0 10px', fontSize: 14 } }) : null))
       : h('div', { key: 'ult', 'data-sv-ultima': '', style: { flex: '1 1 auto', fontSize: 14, color: T.muted } }, 'Todavía no hay fotos de este ' + bienDe(rSel).uno + '.');
+    // V-5k: con el paso en curso que tiene un documento del cliente, una tarjeta de una fila sobre la barra (el estilo de «Última: …»: miniatura, texto y botones a la derecha).
+    const docSel = conduce && sel && !pasoX && !SECC_PASO[sel.paso] && !hechoSel && !fuera && !cerrada && !interrumpida ? docDe(sel.rid, sel.paso) : null;
+    const docNode = docSel ? h('div', { key: 'doc', 'data-sv-doc-cliente': docSel.paso, 'data-sv-doc-id': docSel.id, style: { display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, padding: '0 10px 0 0', border: '1px solid ' + T.borde, borderRadius: 10, background: '#FFFFFF', overflow: 'hidden' } },
+      h('button', { type: 'button', onClick: () => abrirDoc(docSel), 'data-sv-doc-mini': '1', title: 'Ver en grande', 'aria-label': 'Ver en grande: ' + (DA.titulo || '') + ' · ' + nomPaso(docSel.paso), style: { flex: '0 0 auto', width: soloIco ? 56 : 82, height: 56, padding: 0, border: 'none', background: '#8C9BAD', cursor: 'pointer' } }, srcDe(docSel) ? h('img', { src: srcDe(docSel), alt: '', style: { width: '100%', height: '100%', objectFit: 'cover', display: 'block' } }) : null),
+      h('div', { style: { minWidth: 44, flex: '1 1 auto', display: 'flex', flexDirection: 'column', gap: 3, overflow: 'hidden' } },
+        h('div', { 'data-sv-doc-titulo': '1', style: { fontSize: 14, fontWeight: 700, color: T.strong, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, (DA.titulo || '') + ' · ' + tpl(DA.subido || '{hora}', { hora: hm(docSel.hora) })),
+        DA.nota ? h('div', { 'data-sv-doc-nota': '1', title: DA.nota, style: { fontSize: 12.5, color: T.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, DA.nota) : null),
+      h('div', { style: { display: 'flex', gap: 6, flex: '0 0 auto' } },
+        btn(DA.usar || '', () => decidirDoc(docSel, 'usar'), { sv: 'doc-usar', v: 'pri', alto: 34, dis: !!docBusy, style: { padding: '0 12px', fontSize: 14 } }),
+        btn(DA.nueva || '', () => decidirDoc(docSel, 'nueva'), { sv: 'doc-nueva', alto: 34, dis: !!docBusy, style: { padding: '0 12px', fontSize: 14, color: docBusy ? T.muted : T.link } }))) : null;
     const motivoTxt = aviso || avisoAm || sigueCon || porQue;
     // V-5f · fotos completas (maqueta V-5 · 7, cuadro 3): sin pasos pendientes del vehículo, el aviso verde y «Pasar al cierre» (Enter); con la firma obligatoria aún sin firma, «Pedir firma».
     const avF = avance(rSel), nOm = L.filter((x) => omDe(rSel.id, x.id) && !hecho(rSel.id, x.id)).length, completas = conduce && !fuera && !cerrada && !interrumpida && !pasoX && L.length > 0 && pend(rSel.id).length === 0;
@@ -961,11 +998,12 @@
     const circulo = (tipo) => (tipo === 'ok' ? h('span', { style: { width: 20, height: 20, borderRadius: '50%', background: T.ok, display: 'grid', placeItems: 'center', flex: '0 0 auto' } }, ico(I.check, 13, '#FFFFFF'))
       : h('span', { style: { width: 18, height: 18, boxSizing: 'border-box', borderRadius: '50%', flex: '0 0 auto', border: tipo === 'act' ? '5px solid ' + T.brand : tipo === 'rep' ? '2.5px solid #E0A245' : tipo === 'om' ? '2px dashed ' + T.muted : '1.5px solid ' + T.borde2, background: '#FFFFFF' } }));
     const filaPaso = (x) => { const sc = !!SECC_PASO[x.id], c = sc ? null : capDe(rSel.id, x.id), rp = !!(c && porRep[c.id]), ok = sc ? hecho(rSel.id, x.id) : !!c && !rp, /* V-5g: la sección, por sus respuestas */ om = omDe(rSel.id, x.id), act = !!sel && sel.paso === x.id, req = x.req && x.req.V, lt = ok && c && esDoc(x) ? lecturaTxt(c) : '', km = ok && c && c.lectura && c.lectura.campos && c.lectura.campos.veh_kilometraje ? miles(c.lectura.campos.veh_kilometraje.valor || c.lectura.campos.veh_kilometraje) + ' km' : '';
-      const der = rp ? 'Por repetir' : ok && sc ? 'Respondida' : !ok && sc && !om ? 'Por responder' : ok ? hm(c.hora) + (km ? ' · ' + km : lt === 'Leído' ? ' · leído' : lt ? ' · ' + lt.toLowerCase() : '') : om ? 'Omitido' : req ? '' : 'Opcional';
+      const dcl = !ok && !sc && !om ? docDe(rSel.id, x.id) : null; // V-5k: el paso con un documento del cliente sin revisar
+      const der = rp ? 'Por repetir' : dcl ? DA.titulo || '' : ok && sc ? 'Respondida' : !ok && sc && !om ? 'Por responder' : ok ? hm(c.hora) + (km ? ' · ' + km : lt === 'Leído' ? ' · leído' : lt ? ' · ' + lt.toLowerCase() : '') : om ? 'Omitido' : req ? '' : 'Opcional';
       return h('li', { key: x.id }, h('button', { type: 'button', 'data-sv-p': x.id, 'data-sv-estado': rp ? 'por-repetir' : ok ? 'capturado' : om ? 'omitido' : act ? 'actual' : 'pendiente', 'aria-current': act ? 'step' : undefined, disabled: !conduce, onClick: () => elegir(rSel.id, x.id), title: om ? 'Omitido: ' + om : rp ? 'Por repetir: ' + porRep[c.id] : undefined,
         style: { width: '100%', display: 'flex', alignItems: 'center', gap: 9, minHeight: 30, padding: '3px 8px', border: 'none', borderRadius: 6, background: act ? T.sel : 'transparent', cursor: conduce ? 'pointer' : 'default', textAlign: 'left', fontFamily: 'var(--font-brand)' } },
         circulo(ok ? 'ok' : rp ? 'rep' : act ? 'act' : om ? 'om' : ''), h('span', { style: { flex: 1, minWidth: 0, fontSize: 14, fontWeight: act ? 700 : 500, color: om ? T.muted : T.strong, textDecoration: om ? 'line-through' : 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, x.name),
-        der ? h('span', { style: { fontSize: 12, fontWeight: rp ? 700 : 400, color: rp ? T.warn : T.muted, whiteSpace: 'nowrap' } }, der) : null)); };
+        der ? h('span', { 'data-sv-p-doc': dcl ? dcl.id : undefined, style: { fontSize: 12, fontWeight: rp || dcl ? 700 : 400, color: rp || dcl ? T.warn : T.muted, whiteSpace: 'nowrap' } }, der) : null)); };
     const tabs = [['pasos', 'Pasos'], ['datos', 'Datos (IA)'], ['bitacora', 'Bitácora'], ['notas', 'Notas']];
     const grupoTipo = rSel.grupoTipo || (/equipo|maquinaria/i.test(String(rSel.composicion || '')) ? 'Maquinaria' : 'Vehículos') /* V-5j: los tipos del grupo de su composición */, B0 = bienDe(rSel),
       cabLista = (() => { const L0 = riesgos.map((r) => bienDe(r).varios); return L0.every((x) => x === L0[0]) ? uc1(L0[0] || 'vehículos') : (cfg.textos || {}).bienes || 'Bienes'; })() /* V-5j: «Vehículos», «Equipos» o «Bienes» */, tipos = (((W.SIRIUS_SILUETAS || {}).carrocerias) || []).filter((c) => c.grupo === grupoTipo && (c.estado || 'Vigente') === 'Vigente');
@@ -1009,7 +1047,7 @@
     const escena0 = h('div', { key: 'esc', ref: escRef, 'data-sv-escena': '1', style: { position: 'relative', minHeight: 0, minWidth: 0, containerType: 'size', display: 'grid', placeItems: 'end center' } }, video);
     const fila = h('div', { key: 'fila', style: { position: 'relative', display: 'flex', gap: GAP, alignItems: 'stretch', flex: '1 1 auto', minHeight: 0 } },
       h('div', { key: 'colw', style: { flex: '1 1 0', minWidth: 0, minHeight: 0, display: 'flex', justifyContent: 'center' } },
-        h('div', { 'data-sv-columna': '1', 'data-sv-ancho-video': vidW ? String(vidW) : '', style: { flex: '0 0 auto', width: vidW || '100%', maxWidth: '100%', minWidth: 0, minHeight: 0, display: 'grid', gridTemplateRows: 'minmax(0, 1fr) auto ' + carH + 'px', gap: 8 } }, escena0, franja, carrete)),
+        h('div', { 'data-sv-columna': '1', 'data-sv-ancho-video': vidW ? String(vidW) : '', style: { flex: '0 0 auto', width: vidW || '100%', maxWidth: '100%', minWidth: 0, minHeight: 0, display: 'grid', gridTemplateRows: 'minmax(0, 1fr) auto ' + (docNode ? 'auto ' : '') + carH + 'px', gap: 8 } }, escena0, docNode /* V-5k */, franja, carrete)),
       plegado ? (panelAb ? panel : riel) : h('div', { key: 'pc', 'data-sv-panel-ancho': panelW ? String(panelW) : '', style: { position: 'relative', flex: '0 0 auto', width: panelW || 'clamp(' + DIST.PANEL_MIN + 'px, 24vw, 360px)' } }, panel)); // el panel toma el alto de la sala; solo su lista se desplaza
     // V-5c: teclas (sin escribir en un campo ni con un diálogo abierto): Espacio captura, R pide de nuevo, O omite, V ve la última, ← y → cambian de paso.
     kRef.current = { capturar: () => { if (capRef.current) capRef.current(); }, pedir: pedirDeNuevo, omitir: omitirSel, ver: () => { if (ult) abrirVisor(ult.id); }, ant: () => mover(-1), sig: () => mover(1), visor: !!visor, dialogo: !!(dlg || cie), teclaVisor: (e) => teclaVisor(e), pasar: completas ? () => pasarCierre() : null };
@@ -1044,7 +1082,7 @@
           e ? h('span', { role: 'alert', style: { fontSize: 13, fontWeight: 700, color: T.mal } }, e) : null,
           h('div', { style: { display: 'flex', justifyContent: 'flex-end', gap: 10 } }, btn('Cancelar', () => setDlg(null), { sv: 'rp-cancelar' }), btn('Pedir que la repita', ok, { sv: 'rp-ok', v: 'pri' })))); })() : null;
     // ----- V-5c · visor: −/+, «Ajustar», flechas, hora, ubicación, orientación y proporción, nitidez y la lectura de la IA; «Repetir» desde aquí -----
-    const vLista = visor ? visor.lista.map((id) => (d.capturas || []).find((c) => c.id === id)).filter(Boolean) : [];
+    const vLista = visor ? (visor.doc ? [Object.assign({ __doc: true }, visor.doc)] /* V-5k: el documento del cliente */ : visor.lista.map((id) => (d.capturas || []).find((c) => c.id === id)).filter(Boolean)) : [];
     const vI = visor ? Math.max(0, Math.min(vLista.length - 1, visor.i)) : 0, vZ = visor ? visor.z || 1 : 1;
     const vIr = (k) => setVisor((o) => (o ? Object.assign({}, o, { i: Math.max(0, Math.min(vLista.length - 1, k)), z: 1 }) : o));
     const vZoom = (f) => setVisor((o) => (o ? Object.assign({}, o, { z: Math.max(0.5, Math.min(4, Math.round((o.z || 1) * f * 100) / 100)) }) : o));
@@ -1054,8 +1092,8 @@
       const dato = (k, v, sv) => h('div', { key: k, 'data-sv-visor-dato': sv, style: { display: 'flex', flexDirection: 'column', gap: 2 } }, h('span', { style: { fontSize: 11.5, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: '#9FB0C4' } }, k), h('span', { style: { fontSize: 14.5, color: '#FFFFFF', lineHeight: 1.4 } }, v));
       const bV = (txt, on, o) => { o = o || {}; return h('button', { key: o.sv, type: 'button', onClick: o.dis ? undefined : on, disabled: !!o.dis, 'aria-label': o.aria, title: o.title || o.aria, 'data-sv-visor-btn': o.sv, style: { minWidth: 40, height: 38, padding: '0 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,.35)', background: 'rgba(255,255,255,.08)', color: '#FFFFFF', fontFamily: 'var(--font-brand)', fontSize: 14, fontWeight: 700, cursor: o.dis ? 'default' : 'pointer', opacity: o.dis ? .4 : 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 } }, txt); };
       const flecha = (lado) => { const dis = lado < 0 ? vI === 0 : vI === vLista.length - 1; return h('button', { key: 'f' + lado, type: 'button', disabled: dis, onClick: () => vIr(vI + lado), 'aria-label': lado < 0 ? 'Captura anterior' : 'Captura siguiente', style: { position: 'absolute', top: '50%', transform: 'translateY(-50%)', [lado < 0 ? 'left' : 'right']: 12, width: 44, height: 44, borderRadius: '50%', border: 'none', background: 'rgba(0,0,0,.55)', color: '#FFFFFF', cursor: dis ? 'default' : 'pointer', opacity: dis ? .3 : 1, display: 'grid', placeItems: 'center' } }, ico(lado < 0 ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6', 22)); };
-      return h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Visor de capturas', 'data-sv-visor': c.paso, style: { position: 'fixed', inset: 0, zIndex: 1000 /* sobre el menú lateral (900) */, background: '#0B121C', display: 'flex', flexDirection: 'column' } },
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', color: '#FFFFFF' } }, h('strong', { style: { flex: 1, fontSize: 17 } }, nomPaso(c.paso) + ' · ' + hm(c.hora), h('span', { style: { marginLeft: 10, fontSize: 13, fontWeight: 400, opacity: .75 } }, (vI + 1) + ' de ' + vLista.length)),
+      return h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Visor de capturas', 'data-sv-visor': c.paso, 'data-sv-visor-doc': c.__doc ? c.id : undefined, style: { position: 'fixed', inset: 0, zIndex: 1000 /* sobre el menú lateral (900) */, background: '#0B121C', display: 'flex', flexDirection: 'column' } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '10px 16px', color: '#FFFFFF' } }, h('strong', { style: { flex: 1, fontSize: 17 } }, nomPaso(c.paso) + ' · ' + (c.__doc ? (DA.titulo || '') + ' · ' : '') + hm(c.hora), h('span', { style: { marginLeft: 10, fontSize: 13, fontWeight: 400, opacity: .75 } }, (vI + 1) + ' de ' + vLista.length)),
           bV('−', () => vZoom(1 / 1.25), { sv: 'menos', aria: 'Alejar (−)' }), h('span', { 'data-sv-visor-zoom': String(Math.round(vZ * 100)), style: { minWidth: 56, textAlign: 'center', fontSize: 14, fontWeight: 700 } }, Math.round(vZ * 100) + ' %'), bV('+', () => vZoom(1.25), { sv: 'mas', aria: 'Acercar (+)' }),
           bV('Ajustar', () => setVisor((o) => (o ? Object.assign({}, o, { z: 1 }) : o)), { sv: 'ajustar', title: 'Ajustar a la pantalla (0)' }), bV(ico(I.x, 20), () => setVisor(null), { sv: 'cerrar', aria: 'Cerrar el visor (Esc)' })),
         h('div', { style: { flex: 1, minHeight: 0, display: 'flex', gap: 16, padding: '0 16px 16px' } },
@@ -1064,11 +1102,12 @@
           h('aside', { style: { flex: '0 0 300px', display: 'flex', flexDirection: 'column', gap: 14, padding: '14px 16px', borderRadius: 10, background: 'rgba(255,255,255,.06)', overflowY: 'auto' } },
             h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } }, repChip(c, true), nitChip(c, true)),
             rp ? dato('Por repetir', rp, 'repetir') : null,
-            dato('Hora', dm(c.hora) + ' · ' + hm(c.hora), 'hora'), dato('Ubicación', ubicTxt(c), 'ubicacion'), dato('Orientación', orientTxt(c) || '—', 'orientacion'),
-            dato('Proporción', (proporcion(c) || '—') + (c.ancho && c.alto ? ' · ' + c.ancho + ' × ' + c.alto + ' px' : ''), 'proporcion'),
+            c.__doc ? [dato(DA.titulo || '', tpl(DA.subido || '{hora}', { hora: dm(c.hora) + ' · ' + hm(c.hora) }) + (c.canal ? ' · ' + c.canal : ''), 'doc-subido'), DA.nota ? dato('', DA.nota, 'doc-nota') : null] : null, // V-5k
+            c.__doc ? null : [dato('Hora', dm(c.hora) + ' · ' + hm(c.hora), 'hora'), dato('Ubicación', ubicTxt(c), 'ubicacion'), dato('Orientación', orientTxt(c) || '—', 'orientacion'),
+            dato('Proporción', (proporcion(c) || '—') + (c.ancho && c.alto ? ' · ' + c.ancho + ' × ' + c.alto + ' px' : ''), 'proporcion')],
             campos0.length ? dato('Lectura de la IA', campos0.map((k) => { const v = c.lectura.campos[k], val = v && typeof v === 'object' ? v.valor : v, cf = v && typeof v === 'object' && v.conf != null ? ' (' + v.conf + ' %)' : ''; return k.replace(/^veh_/, '').replace(/_/g, ' ') + ': ' + val + cf; }).join(' · '), 'lectura')
               : c.lectura && c.lectura.error ? dato('Lectura de la IA', 'No se pudo leer: ' + c.lectura.error, 'lectura') : lecturaTxt(c) === 'Leyendo…' ? dato('Lectura de la IA', 'Leyendo…', 'lectura') : null,
-            conduce && !rp && !cerrada ? bV('Repetir', () => abrirRepetir(c), { sv: 'repetir', title: 'Pedir al cliente que repita esta foto' }) : null,
+            conduce && !rp && !cerrada && !c.__doc ? bV('Repetir', () => abrirRepetir(c), { sv: 'repetir', title: 'Pedir al cliente que repita esta foto' }) : null,
             h('span', { style: { marginTop: 'auto', fontSize: 12, color: '#9FB0C4' } }, '← → cambian de foto · + − acercan · 0 ajusta · Esc cierra')))); })() : null;
     // ----- Cierre (V-5d · maqueta V-5 · 2): a la izquierda el visor de las capturas; a la derecha los datos de «Datos (IA)», la firma, extras y averías,
     // los pasos sin foto y el criterio; abajo «Volver a la llamada», «Reagendar lo que falta», «Cerrar la inspección» y «Falta: …» -----
@@ -1102,7 +1141,8 @@
       const nFotos = (d.capturas || []).filter((c) => !excl(c)).length, B = d.bitacora || [], hb = (re) => { const b = B.find((x) => re.test(String(x.accion || ''))); return b ? hm(b.hora) : ''; }, nRec = B.filter((x) => /reconex/i.test(String(x.accion || ''))).length;
       const resumen = ['ingreso del cliente ' + (hb(/cliente en la sala|cliente entr/i) || '—'), cons && cons.hora ? 'consentimiento ' + hm(cons.hora) : null, nRec ? nRec + (nRec === 1 ? ' reconexión' : ' reconexiones') : null, nFotos + (nFotos === 1 ? ' foto' : ' fotos'), 'cierre ' + hm(isoDe(now))].filter(Boolean).join(' · ') + '. Sin grabación de video.';
       const datosCierre = () => { const omitidos = ob.concat(op).filter((q) => mtx(q.k)).map((q) => ({ paso: q.x.id, riesgo: q.r.id, motivo: mtx(q.k) }));
-        const respuestas = riesgos.length > 1 ? { __porRiesgo: riesgos.reduce((o, r) => Object.assign(o, { [r.id]: Object.assign(respDe(r), { __plantilla: plantillaDe(r) }) }), {}) } : respDe(r0); // V-5j: cada vehículo con su __plantilla respuestas.__plantilla = { nombre: (d.plantilla || {}).nombre || '', version: (d.plantilla || {}).version || null };
+        const respuestas = riesgos.length > 1 ? { __porRiesgo: riesgos.reduce((o, r) => Object.assign(o, { [r.id]: Object.assign(respDe(r), { __plantilla: plantillaDe(r) }) }), {}) } : respDe(r0); // V-5j: cada vehículo con su __plantilla
+        if (riesgos.length <= 1) respuestas.__plantilla = plantillaDe(r0); // V-5k: un solo vehículo (antes esta asignación quedaba dentro del comentario y no se ejecutaba)
         return { omitidos, respuestas, criterio: C.criterio, comentario: String(C.obs).trim() }; };
       W.__siriusSalaDatosCierre = datosCierre; // V-5d: para revisar lo que se enviaría (pruebas)
       const cerrar = () => { if (C.busy) return; const t = Object.assign({}, C, { tried: true, err: '' }); if (faltan.length) { setCie(t); return; }

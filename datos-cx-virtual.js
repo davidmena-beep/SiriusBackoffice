@@ -1,4 +1,8 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.1 · provisional · etapa V-5h · Fase V · DEC-181 · 10/12/2026; v2.0 · etapa V-5g)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.2 · provisional · etapa V-5k · Fase V · DEC-181 · 11/12/2026; v2.1 · etapa V-5h; v2.0 · etapa V-5g)
+// V-5k (SQL 186, página de la virtual V28.7): SIRIUS_VIRTUAL.documentosAntes.sala { titulo, usar, nueva, nota, subido, bitacora }: los textos de respaldo de los documentos que el
+//   cliente sube antes de la cita (con la conexión mandan virtual_sala.config.documentosAntes { titulo, usar, nueva, nota }). Qué documentos se pueden adelantar lo decide la base
+//   (los grupos de pasos del formulario) y la versión del informe también (visita_version). Escenas del caso 60035 (PATRICIA PANTOJA FLORES, PDC9853, Visita 1 de 12:35 a 13:20):
+//   salavirtual5kdocs (documentosCliente en Matrícula frontal y Licencia frontal; el paso en curso, Matrícula frontal) y salavirtual5kcierre (un vehículo, el cierre abierto).
 // V-5h (SQL 182, celular V28.4): cierre.precarga del conductor (veh_conductor_habitual, veh_nombre_conductor y veh_cedula_conductor desde solicitud.conductorHabitual,
 //   conductorNombre y conductorCedula), cliente { porTerminarPasos, textos } para el celular y textos.noGuardo; las secciones guardadas en d.sala.secciones[riesgo].
 //   Escenas salavirtual5hsolextras (r.extras de la solicitud: Aros de aleación y Llantas), salavirtual5hguardado (d.sala.secciones con un extra agregado y una avería, con sus
@@ -89,6 +93,9 @@
       'no-room': 'La sala de video no existe: vuelve a entrar.', 'meeting-full': 'La sala de video está llena.', 'not-allowed': 'El servicio de video no dio acceso a la sala.', ejected: 'Saliste de la sala de video.',
       'end-of-life': 'El servicio de video pide actualizar la página.', 'connection-error': 'No se pudo conectar con el servicio de video.', otro: 'No se pudo entrar a la sala de video.' }
   };
+  // V-5k: los textos de los documentos que el cliente subió antes de la cita, en la sala (config.documentosAntes de virtual_sala manda; subido lleva {hora}).
+  const documentosAntes = { sala: { titulo: 'Documento del cliente', usar: 'Usar este documento', nueva: 'Tomar de nuevo', nota: 'Revísalo con el cliente: si se lee completo y vigente, úsalo; si no, tómalo de nuevo en la llamada.',
+    subido: 'Subido {hora}', bitacora: 'Usó el documento del cliente' } };
   // Pasos como los trae virtual_sala: guia del formulario ({ tipo: 'silueta', vista } o { tipo: 'marco', marco }) y textoGuia resuelto por la base: el texto propio
   // del paso (propio) o el de config.textosGuia según la guía. sinTexto: el paso llega sin textoGuia (una base sin el SQL 170) y la sala usa su respaldo.
   const claveGuia = (g) => (g.tipo === 'silueta' ? (/^lateral/.test(g.vista) ? 'lateral' : g.vista) : g.marco || 'libre');
@@ -329,6 +336,17 @@
     s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: 'documentos_licencia_posterior' }); return s; };
   ESC.salavirtual5lecturaerror = () => { const s = base5({ ahora: '19:13:00' }); s.capturas.push(cap5('documentos_matricula_frontal', '19:12:10', { lat: -0.17608, lng: -78.48296, prec: 8, lectura: { estado: 'Error', error: 'Solo usuarios internos de SIRIUS', intentos: 1 } }));
     s.bitacora.push(bit('19:12', 'Foto capturada', 'Matrícula frontal', 'Carlos Mena')); s.demo.tab = 'datos'; return s; };
+  // V-5k · el caso 60035 de la prueba: la sala de base5 con los nombres del caso y las horas corridas (la visita de 18:58–19:43 pasa a 12:35–13:20).
+  const C60035 = { cambios: [['60001', '60035'], ['GRZ3276', 'PDC9853'], ['DAVID MENA PAVÓN', 'PATRICIA PANTOJA FLORES'], ['David Mena Pavón', 'Patricia Pantoja Flores'], ['DAVID MENA', 'PATRICIA PANTOJA']], corrimientoMin: (12 * 60 + 35) - (18 * 60 + 58) };
+  const a60035 = (s0) => { let t = JSON.stringify(s0); C60035.cambios.forEach((c) => { t = t.split(c[0]).join(c[1]); }); const s = JSON.parse(t);
+    const mover = (v) => { const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(:\d{2})?$/.exec(v); if (!m) return v; const n = +m[2] * 60 + +m[3] + C60035.corrimientoMin; return m[1] + 'T' + String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0') + (m[4] || ''); };
+    const rec = (o) => Object.keys(o).forEach((k) => { const v = o[k]; if (typeof v === 'string') o[k] = mover(v); else if (v && typeof v === 'object') rec(v); }); rec(s); return s; };
+  // Lo que devuelve virtual_sala con el SQL 186: config.documentosAntes y documentosCliente [{ id, riesgo, paso, hora, ruta, canal }] (los que el inspector aún no revisó).
+  const conDocs = (s) => { const t = documentosAntes.sala; s.config = Object.assign({}, s.config, { documentosAntes: { titulo: t.titulo, usar: t.usar, nueva: t.nueva, nota: t.nota } }); return s; };
+  const docCli = (rid, paso, hm) => ({ id: 'doc-' + rid + '-' + paso, riesgo: rid, paso, hora: T5(hm), ruta: 'virtual/60035/' + rid + '/cliente/' + paso + '.jpg', canal: 'Página de la virtual' });
+  ESC.salavirtual5kdocs = () => { const s = conDocs(a60035(base5({ ahora: '19:08:00' }))), rid = s.riesgos[0].id, q = 'documentos_matricula_frontal';
+    s.demo.paso = q; s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: q }); s.documentosCliente = [docCli(rid, q, '11:52'), docCli(rid, 'documentos_licencia_frontal', '11:54')]; return s; };
+  ESC.salavirtual5kcierre = () => conDocs(a60035(ESC.salavirtual5cierrecompacto()));
   // V-5c · virtual_tipo simulado: guarda el tipo del vehículo y devuelve { ok, riesgos, pasosPorRiesgo, pasos } con los pasos que aplican a ese tipo.
   function tipo(sv, rid, t) { const SL = W.SIRIUS_SILUETAS || {}, c = (SL.carrocerias || []).find((x) => x.id === t); if (!c) return { ok: false, mensaje: 'Ese tipo de vehículo no está en el catálogo.' };
     const cl = (x) => JSON.parse(JSON.stringify(x || null)), riesgos = cl(sv.riesgos || []).map((r) => (r.id === rid ? Object.assign(r, { tipoId: t, tipoNombre: c.nombre, tipoPendiente: false }) : r)), ppr = cl(sv.pasosPorRiesgo) || {}, r = riesgos.find((x) => x.id === rid) || {};
@@ -336,7 +354,7 @@
   function sala(escena) { const f = ESC[escena]; if (!f) return null; return f(JSON.parse(JSON.stringify(base()))); }
   // El caso del ejemplo, para abrir su ficha al cerrar la inspección (solo sin la conexión).
   const casoDemo = (n) => ({ id: n || '50124', orden: 'EMI-2026-150124', ramo: 'Vehículos', broker: 'Andes Brokers', asegurado: 'María José Andrade', ident: '1717283940', placa: 'PCX4512', bien: 'Toyota RAV4 2022 · PCX-4512', fecha: '2026-12-08', sucursal: 'Quito', backoffice: 'Daniela Ruiz', estado: 'Informe por completar', responsable: 'Carlos Mena', comercial: 'Santiago Ortiz' });
-  W.SIRIUS_VIRTUAL = { version: '1.0', config, topeVideo, sala, tipo, escenas: Object.keys(ESC), casoDemo };
+  W.SIRIUS_VIRTUAL = { version: '1.0', config, topeVideo, documentosAntes /* V-5k */, sala, tipo, escenas: Object.keys(ESC), casoDemo };
 })();
 // V-3 · Entradas a la sala con la conexión simulada: el caso 50124 (María José Andrade, Toyota RAV4 2022 · PCX4512) con su visita «Virtual guiada» del 09/12 a las 10:00
 // (Carlos Mena) y, para la Agenda y el Inicio del inspector, dos visitas presenciales del mismo día (50131 a las 08:30 y 50132 a las 11:30).

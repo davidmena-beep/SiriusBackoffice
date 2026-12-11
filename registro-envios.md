@@ -4,6 +4,125 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 11/12/2026 · 16:20 — ENVÍO V-5l · Informe: canal de origen de la virtual guiada
+
+Publiqué la versión 637 de SIRIUS. Los archivos subieron en la 636 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en el caso 60035 (virtual guiada), la cabecera del Informe decía «Canal de origen: App del inspector». La conexión no trae el canal del informe, y el Back-office caía a ese valor fijo. La línea con el respaldo fijo está en `cxInfCab`; el pedido la ubicaba en `cxAutoEnvio`, que solo da la hora del envío de una autoinspección.
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`** (el único archivo de lógica tocado):
+  - Un solo mapa: `CANAL_POR_MODALIDAD = { 'Virtual guiada': 'Sala virtual (videollamada)', 'Autoinspección': 'Portal del cliente (autoinspección)' }`, con `CANAL_POR_DEFECTO = 'App del inspector'` y `cxCanalDe(mod)`.
+  - **Con la conexión (`cxInfCab`):** primero `inf.canal`; si no viene, el de la modalidad de la visita (`VI.modalidad`) en el mapa; si no está en el mapa, `CANAL_POR_DEFECTO` cuando el informe se envió, como hoy; si no, «—».
+  - **La otra cabecera, sin la conexión:** `['Canal de origen', inf.canal || (vis ? cxCanalDe(mod) : '—')]`, con el mismo mapa cuando el canal viene vacío y hay visita.
+  - La escena `informevirtualcanal` en `KNOWN_ESC` y en las escenas del Informe de `SIRIUS_CX_AUTO`, y el script `datos-cx-informecanal.js`.
+  - No toqué la versión del formulario ni la línea «Plantilla» (SQL 186 y C2-21).
+- **`datos-cx-informecanal.js`** (nuevo, v1.0, solo datos de escena):
+  - El 60035 con la conexión simulada: PATRICIA PANTOJA FLORES, PDC9853, «Pendiente calificación», para que el Informe se vea en solo lectura con su cabecera.
+  - La visita es «Virtual guiada» y el informe enviado viene sin `canal`, con la plantilla «Vehículos livianos · Virtual guiada» v27, que solo en esta escena es la vigente.
+  - `?fmod=auto` (Autoinspección) y `?fmod=presencial` (Presencial) arman lo mismo con otra modalidad.
+- **`datos-escenas.js`**: la entrada de la escena.
+- **`inventario-proyecto.md`**: tamaños, la fila del archivo nuevo, la escena y la sección «Informe: canal de origen por la modalidad de la visita (etapa V-5l)».
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | `informevirtualcanal` › Informe | ✔ «Canal de origen: Sala virtual (videollamada)». Visita «V1 · Virtual guiada · 09/12/26 · 13:20», registrado por Carlos Mena, sin errores de consola. |
+| 2 | «Versión del formulario» y «Plantilla» | ✔ Las dos dicen «Vehículos livianos · Virtual guiada · v27 (vigente)», sin la modalidad repetida. |
+| 3 | Informe presencial | ✔ «App del inspector» como antes: `eminforme` (sin conexión) igual en la versión 635 y en esta, e `informevirtualcanal&fmod=presencial` (con la conexión y sin `inf.canal`). |
+| 4 | Autoinspección | ✔ `informevirtualcanal&fmod=auto`: «Portal del cliente (autoinspección)», con versión «Vehículos livianos · Autoinspección · v27 (vigente)». |
+| 5 | Entrada en el registro | ✔ Esta entrada. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base (versión 635) con el trabajo, a 1440 × 1000, en 20 escenas: infrgev, infrgdoc, infrgrev, infrgenviado, infrgpun, vfsec, infcxfotos, eminforme, emvrnsin, eminsp, inspbo, informeautomaticos, infcompletar, ctrllista, autonoaplica, autodecision, rcindep, pdfhoraec, ctrevisadosok y calcxcalif. Resultado: 20 de 20 iguales, 0 errores en las dos versiones (TOTAL 0).
+
+### Diferencias y pendientes
+
+- **Dónde estaba la línea:** el respaldo fijo estaba en `cxInfCab`, no en `cxAutoEnvio`. Ahí lo cambié.
+- **Cambio sin la conexión:** sin conexión, un informe sin `canal` y con visita ahora muestra el canal de su modalidad en lugar de «—». En los datos de ejemplo solo el informe de Ramos Generales del 20195 viene sin canal, y en las escenas de la regresión no cambió nada.
+- **«Documental»:** no está en el mapa, así que cae en «App del inspector» (antes era lo mismo con la conexión).
+- **Sin probar con la base real:** la escena usa la conexión simulada armada sobre la de autoinspección del 50007. Por eso la insignia del caso sigue diciendo «Autoinspección recibida», que es de esa base.
+- **«Plantilla» en presencial:** con `?fmod=presencial` dice «Vehículos livianos · v27 (vigente) · Presencial». Así lo hace C2-21 cuando la clave no trae la modalidad, y no lo toqué.
+
+### Escenas
+
+- `informevirtualcanal`: Informe del 60035 (virtual guiada) con «Canal de origen: Sala virtual (videollamada)» y «Vehículos livianos · Virtual guiada · v27 (vigente)».
+- `?fmod=auto` da «Portal del cliente (autoinspección)» y `?fmod=presencial` da «App del inspector».
+
+### Tiempo
+
+Inicio 16:02 · fin 16:20 · 18 min.
+
+## 11/12/2026 · 15:23 — ENVÍO V-5k · Sala virtual: documentos que el cliente subió antes de la cita, versión vigente del informe y «Visita 1»
+
+Publiqué la versión 635 de SIRIUS. Los archivos subieron en la 634 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en la prueba del caso 60035 aparecieron tres cosas en `sirius-sala-virtual.js`:
+- Con un solo vehículo, la asignación de `__plantilla` en `datosCierre` había quedado dentro de un comentario, así que el informe se guardaba con la plantilla v1 y «· Presencial».
+- El encabezado decía «V1», que se lee como «versión 1».
+- Pedido de David: el cliente sube la matrícula y la licencia antes de la cita, desde la página de la virtual (V28.7), y el inspector decide en la sala si usa cada documento o lo toma de nuevo.
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v2.1):
+  - **Cierre con un vehículo:** `respuestas.__plantilla = plantillaDe(r0)` queda en su propia línea. Con varios vehículos sigue igual: cada respuesta de `__porRiesgo` lleva la suya.
+  - **Encabezado:** «Visita N», con `config.textos.visitaN` o, si no viene, la constante del módulo `TXT_V5K.visitaN`.
+  - **Lista de pasos:** el paso con un documento en `d.documentosCliente` (mismo riesgo y paso) muestra a la derecha `config.documentosAntes.titulo` en tono de aviso, con el estilo de «Por repetir».
+  - **Tarjeta:** con ese paso en curso, aparece una tarjeta de una fila sobre la barra de «Capturar foto». Usa el estilo de «Última: …»: miniatura (abre el visor), «Documento del cliente · Subido 11:52», la nota y los botones «Usar este documento» (principal) y «Tomar de nuevo».
+  - **Visor:** es el mismo de las capturas. Para el documento muestra la hora en que se subió, el canal y la nota, sin «Repetir».
+  - **«Usar este documento»:** llama a `virtual_documento_decidir(…, 'usar')` y vuelve a leer la sala. Después lee el documento con la IA (`leerIA({ id, paso, riesgo }, …, 0, true)`), pasa al siguiente pendiente y se lo envía al cliente (`avanzar`). En la bitácora queda «Usó el documento del cliente» (`virtual_evento` 'documento').
+  - **«Tomar de nuevo»:** llama a `virtual_documento_decidir(…, 'nueva')` y vuelve a leer la sala; la tarjeta se va.
+  - **Sin `documentosCliente`** no cambia nada.
+  - Las miniaturas de los documentos se firman como las de las capturas.
+- **`datos-cx-virtual.js`** (v2.2):
+  - `SIRIUS_VIRTUAL.documentosAntes.sala` con `{ titulo, usar, nueva, nota, subido, bitacora }`. Es la única fuente de los textos; con la conexión manda `config.documentosAntes`.
+  - El caso 60035 de la prueba (`a60035`: nombres del caso y horas corridas a 12:35–13:20).
+  - Escenas `salavirtual5kdocs` y `salavirtual5kcierre`.
+- **`SIRIUS Back-office.dc.html`**: las dos escenas en `KNOWN_ESC` y la sala `V-60035-1` del caso 60035.
+- **`datos-escenas.js`**: las dos escenas.
+- **`inventario-proyecto.md`**: tamaños, filas de escenas y la sección «Sala virtual: documentos que el cliente subió antes de la cita (etapa V-5k)».
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación (1920 × 1080)
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | `salavirtual5kdocs`: encabezado y etiquetas | ✔ «Caso 60035 · PATRICIA PANTOJA FLORES · PDC9853 · Visita 1 · 12:35–13:20». «Matrícula frontal» y «Licencia frontal» con «Documento del cliente». |
+| 2 | Tarjeta sobre «Capturar foto» | ✔ Una fila de 58 px justo encima de la barra: miniatura, «Documento del cliente · Subido 11:52», la nota, «Usar este documento» y «Tomar de nuevo». A 1440 × 900 también queda en una fila. |
+| 3 | Tocar la miniatura | ✔ Se abre en el visor: «Matrícula frontal · Documento del cliente · 11:52», «Subido 09/12 · 11:52 · Página de la virtual» y la nota. Esc lo cierra. |
+| 4 | «Usar este documento» | ✔ Matrícula frontal queda capturada con «11:52 · leído» (la lectura simulada de la IA). Pasa a «Matrícula posterior» y la tarjeta se va. La bitácora dice «Usó el documento del cliente · Matrícula frontal». Llamadas: `virtual_documento_decidir:usar` y `lectura-ia`. |
+| 5 | Licencia frontal › «Tomar de nuevo» | ✔ Desaparecen la tarjeta y la etiqueta. «Capturar foto» queda habilitado y captura como siempre: Licencia frontal capturada, pasa a Licencia posterior. |
+| 6 | `salavirtual5kcierre`: `W.__siriusSalaDatosCierre()` | ✔ `respuestas.__plantilla = { nombre: 'Vehículos livianos', version: 6 }`. En la versión anterior, `salavirtual5cierrecompacto` daba `__plantilla` vacío, que era el error de la prueba. Con dos vehículos (`salavirtual5jmixta&fcierre=1`) sigue la plantilla en cada respuesta de `__porRiesgo`, sin una de más arriba. |
+| 7 | Escenas anteriores de la sala | ✔ Sin errores de consola. La única diferencia es el encabezado «V1» → «Visita 1». Ver Regresión. |
+| 8 | Entrada en el registro | ✔ Esta entrada. |
+
+### Regresión
+
+Comparé el texto y los errores de consola de la base (versión 632) con el trabajo, a 1440 × 1000, en 18 escenas: salavirtual5jmixta, salavirtual5jequipo, salavirtual5isiguiente, salavirtual5completas, salavirtual5, salavirtual5cierre, salavirtual5cierrecompacto, salavirtual5extras, salavirtual5visor, salavirtual5repetir, salavirtual5jcambio, salavirtual5lecturaerror, salavirtual5hguardado, salavirtual5vertical, salavirtual, salavirtualcierre, salavirtualvarios y coordvirtualagendada. Resultado: 18 de 18 sin errores de consola en la base y en el trabajo (0/0). Mismo número de líneas en cada escena. 17 escenas difieren solo en el encabezado, «V1» → «Visita 1», y en 5 de ellas también se movió un segundo el cronómetro (por ejemplo 23:10 → 23:11). coordvirtualagendada quedó igual. TOTAL 44: 34 por el encabezado y 10 por el cronómetro.
+
+### Diferencias y pendientes
+
+- **Bitácora con la conexión:** la sala registra «Usó el documento del cliente» con `virtual_evento` tipo 'documento'. El SQL 186 no lo menciona. Si la base no acepta ese tipo, la decisión se guarda igual, pero la línea no aparece; habría que sumarlo a `virtual_evento`, o que `virtual_documento_decidir` la escriba.
+- **Sin probar con la base real:** `virtual_documento_decidir`, `documentosCliente` y la versión que completa `virtual_cerrar` solo los probé con datos de escena.
+- **La versión del informe:** con un vehículo, la sala manda la del formulario del vehículo o la de `d.plantilla`. Si no la manda, la completa la base (`visita_version`, clave «<formulario> · Virtual guiada»).
+- **Lo que no hace la sala:** qué documentos puede adelantar el cliente lo decide la base, por los grupos de pasos del formulario. La página del cliente (V28.7) no está en este proyecto.
+- **Escenas:** la miniatura del documento es la imagen de ejemplo de cada paso, no una matrícula. El 60035 sale de la sala de ejemplo del 60001, con los nombres del caso y las horas corridas.
+- **Encabezado:** «Visita 1» aparece en todas las salas, también en las de antes.
+- La versión 633 la publicó otro proceso entre la 632 y la 634. Los archivos de esta etapa estaban iguales a la base antes de publicar.
+
+### Escenas
+
+- `salavirtual5kdocs`: la sala del 60035 en «Matrícula frontal», con documentos del cliente en Matrícula frontal (subido 11:52) y Licencia frontal (11:54).
+- `salavirtual5kcierre`: un vehículo, con el cierre abierto; `W.__siriusSalaDatosCierre()` devuelve `respuestas.__plantilla { nombre, version }`.
+
+### Tiempo
+
+Inicio 15:08 · fin 15:23 · 15 min.
+
 ## 11/12/2026 · 11:23 — ENVÍO HF-1 · Corrección urgente: «SCx.decisionPendiente is not a function» al abrir el Informe
 
 Publiqué la versión 632 de SIRIUS. Los archivos subieron en la 631 y esta versión cierra el registro con el tiempo de la etapa.
