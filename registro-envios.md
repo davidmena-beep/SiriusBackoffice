@@ -4,6 +4,78 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 11/12/2026 · 11:23 — ENVÍO HF-1 · Corrección urgente: «SCx.decisionPendiente is not a function» al abrir el Informe
+
+Publiqué la versión 632 de SIRIUS. Los archivos subieron en la 631 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: support.js carga React desde la CDN de forma asíncrona. Cuando React llegaba tarde, `sirius-completar.js` y `sirius-completado.js` fallaban en la primera línea que creaba un componente (`class … extends R().Component`). El módulo quedaba a medias: `SiriusCompletar` existía, pero sin `decisionPendiente`. Al abrir el Informe aparecía «No se pudo mostrar esta parte («Informe») · SCx.decisionPendiente is not a function».
+
+### Mapa de impacto
+
+- **`sirius-completar.js`**: no toca React al cargar.
+  - Primero define toda la lógica: `decisionPendiente`, `MOTIVO_MIN`, `motivoPide`, `motivoFalta` y `motivoAviso`, que ahora quedan antes de publicar `window.SiriusCompletar`.
+  - Los componentes se crean en `crear()`, igual que en `sirius-tarifarios.js`.
+  - `crear()` corre una sola vez: enseguida si React ya está, o cuando `cuandoReact` lo detecta.
+  - Al terminar publica `SiriusCompletarBandeja`, `SiriusCompletarBarra`, `SiriusCompletarOperacion` y las demás piezas.
+- **`sirius-completado.js`**: tiene el mismo patrón. `SCo.Vista`, `SCo.Linea` y `SCo.Reasignar` se publican dentro de `crear()`.
+- **Constante en cada módulo:** `ESPERA_REACT = { cadaMs: 30, maxMs: 30000 }`, con su comentario.
+  - Revisa cada 30 ms durante 30 s como máximo.
+  - Si se agota el tiempo, lo deja escrito en la consola con el nombre del módulo.
+- **`sirius-enlace-enviado.js`**: ya no guarda `W.React` al cargar; lee React cuando lo usa (`R()` y `h()`).
+- **`SIRIUS Back-office.dc.html`**: defensa en `cpRelevante` y `cpVista`.
+  - Si `SiriusCompletar.decisionPendiente` todavía no es una función, muestra «Cargando…» (`data-cp-cargando`) en lugar del error y reintenta a los 300 ms (`cpEsperar`).
+  - Suma la escena `informereactlento` y carga `datos-hf1-reactlento.js` antes de los dos módulos.
+- **`datos-completado.js`**: `informereactlento` en `cxEscenas`.
+  - Como inspector: caso 30013, Cristian Vaca.
+  - Con `?fcomo=interno`: caso 30012 de Daniela Ruiz, interna, en modo completar.
+- **`datos-escenas.js`**: entrada de la escena `informereactlento` (área Informe).
+- **`datos-hf1-reactlento.js`** (nuevo, v1.0): solo actúa en la escena `informereactlento`.
+  - Durante 2 s esconde `window.React` a los dos módulos (lo reconoce por la pila de llamadas). Después lo devuelve.
+  - Deja el tiempo real en `window.__sirReactLento.devueltoMs`.
+
+### Barrido: módulos que tocaban React al cargar
+
+Probé los 189 archivos `sirius-*.js` y `datos-*.js` cargándolos sin React, en el orden del Back-office más el resto. Solo tres fallaban:
+
+| Archivo | Error al cargar sin React | Corrección |
+|---|---|---|
+| `sirius-completar.js` | `Cannot read properties of undefined (reading 'Component')` | `crear()` y `cuandoReact` |
+| `sirius-completado.js` | `Cannot read properties of undefined (reading 'Component')` | `crear()` y `cuandoReact` |
+| `sirius-enlace-enviado.js` | `Cannot read properties of undefined (reading 'createElement')` | Lee React al usarlo |
+
+Después de la corrección, el mismo barrido no da errores de ningún módulo. Solo queda el aviso de support.js porque la prueba bloquea la CDN a propósito.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | El Informe abre como inspector sin el error (`informereactlento`) | ✔ React vuelve a los 2001 ms. Se ven «Criterio y decisión» y el Informe sin «No se pudo mostrar», con 0 errores de consola. Base 8767 con la misma trampa: reproduce el error original. |
+| 2 | Como interno completa igual que antes | ✔ `informereactlento&fcomo=interno` contra la base `rcindep`: idénticos. Son 3 opciones y «29 pendientes · 12 de 71»; al elegir Asegurable pasa a «28 pendientes». |
+| 3 | `W.SiriusCompletar.decisionPendiente` y `W.SiriusCompletarBandeja` son funciones | ✔ Ambas son `function`, y también `SiriusCompletarBarra` y `SiriusCompletado.Linea`. |
+| 4 | La bandeja «Informes por completar» se ve igual | ✔ `rcbandeja`, `ctrllista` y `ctrlindep` iguales en la regresión. |
+| 5 | Escenas de completar anteriores sin errores de consola | ✔ Regresión de 22 escenas: todas iguales, con 0 errores. |
+| 6 | Entrada en el registro | ✔ Esta entrada. |
+
+### Regresión
+
+Comparé texto y errores de la base (versión 630) con el trabajo, a 1440 × 1000. Escenas: infcompletar, infcompletarcx, infcompletarcaso, infcompletarcambiar, infprimerpendiente, infpasoinforme, infcompletarind, infcompletarrg, ctrllista, ctrlindep, rcbandeja, rcindep, rcinterno, autointerno, reasignar, complprobar, pdfhoraec, ctrevisadosok, agenciaopcion, coordautoenlace, coordvirtualagendada2 y salavirtual5extras. Resultado: 22 de 22 iguales en texto, con 0 errores en la base y 0 en el trabajo (TOTAL 0).
+
+### Diferencias y pendientes
+
+- No hay cambios visuales. «Cargando…» solo aparece si el módulo llega incompleto; en el uso normal no se ve.
+- La validación 2 llegó hasta la decisión (Asegurable). No llené los 28 campos hasta «Completar y enviar»; ese flujo no cambió y la regresión lo cubre.
+- La escena simula React lento escondiéndolo solo a los dos módulos por la pila de llamadas. No retrasa la CDN real.
+- Con `?fcomo=interno` la escena usa a Daniela Ruiz (30012), porque Edwin Cervantes no está en esos datos.
+
+### Escenas
+
+- `informereactlento`: React llega 2 s tarde; abre «Por completar» › Informe como inspector (caso 30013).
+- `informereactlento&fcomo=interno`: lo mismo como interna (caso 30012).
+
+### Tiempo
+
+Inicio 11:06 · fin 11:23 · 17 min.
+
 ## 11/12/2026 · 08:20 — ENVÍO CO-7 · Coordinar visita › Inspector y horario: compacta a tamaño real, opciones para el cliente, oferta a inspectores, horas pasadas contraídas y visita fantasma
 
 Publiqué la versión 630 de SIRIUS. Los archivos subieron en la 629 y esta versión cierra el registro con el tiempo de la etapa.

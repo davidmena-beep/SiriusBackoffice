@@ -18,7 +18,8 @@
 (function () {
   'use strict';
   var W = window; if (W.SiriusEnlaceEnviado && W.SiriusEnlaceEnviado.__v) return;
-  var R = W.React, h = R.createElement;
+  // HF-1: React se lee al usarlo (support.js lo carga de forma asíncrona); el módulo no lo toca al cargar.
+  var R = function () { return W.React; }, h = function () { var r = W.React; return r.createElement.apply(r, arguments); };
   var NS = function () { return W.AseguradoraDelSurDesignSystem_4fbf29 || {}; };
   var T = { strong: 'var(--text-strong)', body: 'var(--text-body)', muted: 'var(--text-muted)' }, nw = { whiteSpace: 'nowrap' };
   var MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
@@ -49,7 +50,7 @@
 
   // ---------- CO-5 · el bloque «Enlace del cliente» (una sola pieza para la cita del modal y las tarjetas de Virtual guiada y Autoinspección) ----------
   function EnlaceCliente(p) {
-    var u0 = R.useState(''), msg = p.onMsg ? (p.msg || '') : u0[0], setMsg = p.onMsg || u0[1], url = p.url ? String(p.url) : '';
+    var u0 = R().useState(''), msg = p.onMsg ? (p.msg || '') : u0[0], setMsg = p.onMsg || u0[1], url = p.url ? String(p.url) : '';
     var fila = function (k, v) { return v ? h('div', { key: k, style: { display: 'grid', gridTemplateColumns: '96px minmax(0,1fr)', gap: 8, alignItems: 'baseline' } }, h('dt', { style: { fontSize: 13, color: T.muted } }, k), h('dd', { style: { margin: 0, fontSize: 14, color: T.strong, overflowWrap: 'anywhere' } }, v)) : null; };
     var copiarUrl = function () { copiar(url).then(function (ok) { setMsg(ok ? 'Enlace copiado' : 'No se pudo copiar: selecciónalo y cópialo a mano.'); if (ok && p.onCopiado) p.onCopiado(url); }); };
     if (!url && !p.pendiente) return null;
@@ -64,8 +65,8 @@
 
   // ---------- Modal «Enlace enviado» ----------
   function Modal(p) {
-    var d = p.datos || {}, CAN = (d.canales || []).filter(function (c) { return c && c.canal; }), ut = R.useState(0), tab = Math.min(ut[0], Math.max(0, CAN.length - 1)), setTab = ut[1];
-    var uc = R.useState(''), msg = uc[0], setMsg = uc[1], M = W.SiriusModal; css();
+    var d = p.datos || {}, CAN = (d.canales || []).filter(function (c) { return c && c.canal; }), ut = R().useState(0), tab = Math.min(ut[0], Math.max(0, CAN.length - 1)), setTab = ut[1];
+    var uc = R().useState(''), msg = uc[0], setMsg = uc[1], M = W.SiriusModal; css();
     if (!M) return null;
     var c0 = CAN[tab] || { canal: '', para: '', texto: '' }, E = d.enlace || null, cita = d.cita || null, url = E && E.url ? String(E.url) : '', EC = cita && cita.enlace && cita.enlace.url ? cita.enlace : null, ECp = !!(cita && cita.enlacePend && !EC); // V-5e · CO-5: ECp = «Generando el enlace…»
     var hecho = function (q) { return function (ok) { setMsg(ok ? q : 'No se pudo copiar: selecciónalo y cópialo a mano.'); }; };
@@ -96,7 +97,7 @@
           h(Btn, { variant: 'secondary', size: 'sm', onClick: copiarMsg, id: 'seenv-copiar-msg' }, 'Copiar mensaje')), estado,
         E ? h('dl', { style: { margin: 0, display: 'flex', flexDirection: 'column', gap: 6, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' } },
           fila('Tipo', E.tipo), fila('Estado', E.estado ? h(Insignia, { tone: TONO[E.estado] || 'neutral' }, E.estado) : ''), fila('Vence', E.vence), fila('Canales', E.canales), fila('Reemplazó', E.reemplazo, { 'data-seenv-reemplazo': '' })) : null);
-    var pie = h(R.Fragment, null,
+    var pie = h(R().Fragment, null,
       d.onHistorial ? h(Btn, { variant: 'ghost', onClick: function () { var f = d.onHistorial; p.onClose(); setTimeout(f, 0); }, id: 'seenv-historial' }, 'Ver en el historial') : null,
       cita && d.onAgenda ? h(Btn, { variant: 'secondary', onClick: function () { var f = d.onAgenda; p.onClose(); setTimeout(f, 0); }, id: 'seenv-agenda' }, 'Ver en la Agenda') : null,
       d.extra ? h(Btn, { variant: 'secondary', onClick: function () { var f = d.extra.fn; p.onClose(); setTimeout(f, 0); }, id: 'seenv-extra' }, d.extra.label) : null,
@@ -109,7 +110,7 @@
   function tipoDe(e) { var t = String(e.evento || ''); if (e.enlace && typeof e.enlace === 'object') return 'Enlaces'; if (/enlace/i.test(t) && /envi|reenvi|gener|nuevo/i.test(t)) return 'Enlaces'; if (/intento de contacto|llamad|contacto/i.test(t)) return 'Contacto'; return 'Estados'; }
   var FILTROS = ['Todo', 'Enlaces', 'Contacto', 'Estados'];
   function CajaEnlace(p) { var E = p.enlace, vig = E.vigente === true || (E.vigente !== false && /^vigente$/i.test(String(E.estado || ''))), est = E.estado ? String(E.estado) : (vig ? 'Vigente' : ''), url = E.url ? String(E.url) : '';
-    var uc = R.useState(''), msg = uc[0], setMsg = uc[1];
+    var uc = R().useState(''), msg = uc[0], setMsg = uc[1];
     var orig = E.reenvio ? hora(E.original) : '';
     return h('div', { 'data-scv-henlace': est || 'sin estado', 'data-scv-hvigente': vig ? '1' : '0', style: { marginTop: 4, padding: '8px 10px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', background: vig ? '#fff' : 'var(--surface-subtle)', display: 'flex', flexDirection: 'column', gap: 6 } },
       h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }, est ? h(Insignia, { tone: vig ? 'success' : (TONO[est] || 'neutral') }, est) : null,
@@ -120,10 +121,10 @@
         h('span', { role: 'status', 'aria-live': 'polite', style: { fontSize: 12.5, fontWeight: 600, color: 'var(--color-success)' } }, msg)) : null);
   }
   function Historial(p) {
-    var ui = R.useState(p.filtro || 'Todo'), f0 = ui[0], setF0 = ui[1], fil = p.onFiltro ? (p.filtroActual || 'Todo') : f0, setFil = p.onFiltro || setF0;
-    var ref = R.useRef(null); css();
-    R.useEffect(function () { var b = document.getElementById('scv-hist-cerrar'); if (b) b.focus(); }, []);
-    R.useEffect(function () { if (!p.flotante) return undefined; var k = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); p.onClose(); } }; document.addEventListener('keydown', k, true); return function () { document.removeEventListener('keydown', k, true); }; }, []);
+    var ui = R().useState(p.filtro || 'Todo'), f0 = ui[0], setF0 = ui[1], fil = p.onFiltro ? (p.filtroActual || 'Todo') : f0, setFil = p.onFiltro || setF0;
+    var ref = R().useRef(null); css();
+    R().useEffect(function () { var b = document.getElementById('scv-hist-cerrar'); if (b) b.focus(); }, []);
+    R().useEffect(function () { if (!p.flotante) return undefined; var k = function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); p.onClose(); } }; document.addEventListener('keydown', k, true); return function () { document.removeEventListener('keydown', k, true); }; }, []);
     var L = (p.eventos || []).map(function (e) { return Object.assign({ tipo: tipoDe(e) }, e); }), V = L.filter(function (e) { return fil === 'Todo' || e.tipo === fil; });
     var base = { position: p.flotante ? 'fixed' : 'absolute', top: 0, right: 0, bottom: 0, width: 440, maxWidth: p.flotante ? '100vw' : '92vw', zIndex: p.flotante ? 'var(--z-modal, 1000)' : 30, background: '#fff', boxShadow: '-8px 0 24px rgba(1,30,65,.18)', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-body, var(--font-brand))' };
     return h('aside', { ref: ref, className: 'scv-hist', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'scv-hist-t', 'data-scv-hist': '', 'data-scv-hfiltro': fil, style: base },
@@ -142,7 +143,7 @@
   var host = null, root = null, est = { modal: null, hist: null, n: 0 }, volver = null;
   function pintar() { if (!W.ReactDOM || !W.ReactDOM.createRoot) return; if (!host) { host = document.createElement('div'); host.setAttribute('data-seenv-host', ''); document.body.appendChild(host); root = W.ReactDOM.createRoot(host); } try { host.inert = false; } catch (e) {}
     var H = est.hist, ev = H ? (typeof H.eventos === 'function' ? H.eventos() : H.eventos) || [] : [];
-    root.render(h(R.Fragment, null, est.modal ? h(Modal, { key: 'm' + est.n, datos: est.modal, onClose: cerrar }) : null,
+    root.render(h(R().Fragment, null, est.modal ? h(Modal, { key: 'm' + est.n, datos: est.modal, onClose: cerrar }) : null,
       H ? h(Historial, { key: 'h' + est.n, flotante: true, casoId: H.casoId, eventos: ev, filtro: H.filtro || 'Todo', onClose: cerrarHist }) : null)); }
   function abrir(d) { if (!d) return; est.n++; est.modal = d; pintar(); }
   function cerrar() { est.modal = null; pintar(); }

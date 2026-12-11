@@ -1,4 +1,5 @@
-// SIRIUS · Completar el informe y Control de calidad de la agencia (etapa C2-3 · DEC-180).
+// SIRIUS · Completar el informe y Control de calidad de la agencia (etapa C2-3 · DEC-180). HF-1 (11/12/2026): no toca React al cargar; la lógica (SC.*) se define
+// completa antes de los componentes, que se crean en crear() cuando llega React (sirius-tarifarios.js hace lo mismo).
 // Lee SIRIUS_COMPLETAR (datos-completar-informe.js), SIRIUS_FLUJO (plazo) y SiriusUsuarios (agencia, opción y facultad). Piezas:
 // AV-2 (04/12/2026): «Criterio y decisión» avisa del motivo («Escribe al menos 10 caracteres (te faltan N)») y el botón principal lo dice al pasar el cursor (SC.motivoPide, SC.motivoFalta, SC.motivoAviso).
 // - SiriusCompletar: quién completa, facultad, resultado de cada decisión y lo que pasó en la sesión (guardados, devoluciones y completados).
@@ -116,8 +117,32 @@
   SC.terminada = (id, at) => { const s = SC.ses(id); s.visitaFin = at || ahoraIso(); delete s.devuelto; avisar(); }; // etapa C2-4: fin de la visita en la app
   SC.reenviado = (id) => { const s = SC.ses(id); s.visitaFin = ahoraIso(); delete s.devuelto; avisar(); };
   SC.completadoReciente = (info) => { if (!info || !info.completado) return false; const d = (D().bandeja || {}).diasCompletados || 30, a = new Date(info.completado.at), n = EJ().ahora ? EJ().ahora() : new Date(); return (n - a) / 86400000 <= d; };
+  // Pendientes de la sección «Criterio y decisión» según el rol (lo usa el back-office para la barra de acción).
+  SC.decisionPendiente = (modo, v, ci, eq) => { v = v || {}; const m = String(v.motivo || '').trim().length >= 10;
+    if (eq && (modo === 'interno' || modo === 'tercero' || modo === 'determinar') && v.decision !== 'devolverCoord') { const L = eq.opciones || []; if (!v.criterio) return 'Elige la decisión: ' + L.join(', '); if (L.indexOf(v.criterio) < 0) return 'Elige una decisión permitida: ' + L.join(', '); return ''; } // AS-1 · DEC-315: Equipo y maquinaria (los motivos van en «Asegurabilidad»)
+    if (modo === 'cc') { if (!v.decision) return 'Elige tu decisión'; if (v.decision === 'cambiar' && !v.criterio) return 'Elige el nuevo criterio'; if ((v.decision === 'cambiar' || v.decision === 'devolver') && !m) return 'Escribe el motivo en las observaciones'; return ''; }
+    if ((modo === 'interno' || modo === 'tercero') && v.decision === 'devolverCoord') return m ? '' : 'Escribe el motivo para devolver a coordinación'; // P-6e-4 · DEC-211
+    if (modo === 'tercero' && v.criterio === 'Enviar a calificación') return m ? '' : 'Escribe la observación para enviar a calificación (al menos 10 caracteres)'; // P-6f-0 · DEC-215
+    if (modo === 'interno' || modo === 'tercero') { if (v.criterio !== 'Asegurable' && v.criterio !== 'No asegurable') return modo === 'tercero' ? 'Elige Asegurable, No asegurable o Enviar a calificación' : 'Elige Asegurable o No asegurable'; if (v.criterio === 'No asegurable' && !m) return 'Escribe el motivo en las observaciones'; return ''; } // P-6e-2 · DEC-207
+    if (modo === 'determinar') { if (!v.criterio) return 'Elige tu determinación'; if (v.criterio === 'No asegurable' && !m) return 'Escribe el motivo en las observaciones'; return ''; }
+    return ''; };
+  // AV-2: ¿la opción elegida exige motivo? (Cambiar el criterio y Devolver al inspector del Control de calidad, Devolver a coordinación, Enviar a calificación y No asegurable) y cuántos caracteres le faltan (mínimo 10).
+  SC.MOTIVO_MIN = 10;
+  SC.motivoPide = (modo, v, eq) => { v = v || {}; if (modo === 'lectura') return false; const cc = modo === 'cc', devC = (modo === 'tercero' || modo === 'interno') && v.decision === 'devolverCoord';
+    return (cc && (v.decision === 'cambiar' || v.decision === 'devolver')) || devC || (modo === 'tercero' && !eq && !devC && v.criterio === 'Enviar a calificación') || (!cc && !eq && !devC && v.criterio === 'No asegurable'); };
+  SC.motivoFalta = (modo, v, eq) => SC.motivoPide(modo, v, eq) ? Math.max(0, SC.MOTIVO_MIN - String((v || {}).motivo || '').trim().length) : 0;
+  SC.motivoAviso = 'Falta el motivo: al menos ' + SC.MOTIVO_MIN + ' caracteres';
   window.SiriusCompletar = SC;
 
+  // HF-1 · support.js (dc-runtime) carga React desde el CDN de forma asíncrona mientras el navegador ejecuta los scripts del Back-office: este módulo no toca React al cargar.
+  // La lógica queda completa arriba; los componentes se crean en crear(), una sola vez, en cuanto existe window.React. Si todavía no llegó, se revisa cada
+  // ESPERA_REACT.cadaMs durante ESPERA_REACT.maxMs como máximo, igual que el runtime espera los globales de x-import (que esperan a que el componente exista).
+  const ESPERA_REACT = { cadaMs: 30, maxMs: 30000 };
+  const cuandoReact = (fn, nombre) => { if (window.React) { fn(); return; } const t0 = Date.now(), iv = setInterval(() => { if (window.React) { clearInterval(iv); fn(); } else if (Date.now() - t0 >= ESPERA_REACT.maxMs) { clearInterval(iv); try { console.error('SIRIUS · ' + nombre + ': React no llegó en ' + (ESPERA_REACT.maxMs / 1000) + ' s; los componentes no se crearon.'); } catch (e) { /* nada */ } } }, ESPERA_REACT.cadaMs); };
+
+  // HF-1: los componentes, al llegar React (ver cuandoReact).
+  let creado = false;
+  const crear = () => { if (creado) return; creado = true;
   // ---------- Piezas visuales ----------
   const chip = (txt, tone) => { const B = NS().Badge; const sp = h('span', { style: { whiteSpace: 'nowrap' } }, txt); return B ? h(B, { tone }, sp) : sp; };
   const tonoCriterio = (v) => v === 'Asegurable' ? 'success' : v === 'No asegurable' ? 'danger' : 'warning';
@@ -157,21 +182,6 @@
   }
 
   // ---------- Etapa C2-3b · disposición de completar el informe (ajuste de DEC-180) ----------
-  // Pendientes de la sección «Criterio y decisión» según el rol (lo usa el back-office para la barra de acción).
-  SC.decisionPendiente = (modo, v, ci, eq) => { v = v || {}; const m = String(v.motivo || '').trim().length >= 10;
-    if (eq && (modo === 'interno' || modo === 'tercero' || modo === 'determinar') && v.decision !== 'devolverCoord') { const L = eq.opciones || []; if (!v.criterio) return 'Elige la decisión: ' + L.join(', '); if (L.indexOf(v.criterio) < 0) return 'Elige una decisión permitida: ' + L.join(', '); return ''; } // AS-1 · DEC-315: Equipo y maquinaria (los motivos van en «Asegurabilidad»)
-    if (modo === 'cc') { if (!v.decision) return 'Elige tu decisión'; if (v.decision === 'cambiar' && !v.criterio) return 'Elige el nuevo criterio'; if ((v.decision === 'cambiar' || v.decision === 'devolver') && !m) return 'Escribe el motivo en las observaciones'; return ''; }
-    if ((modo === 'interno' || modo === 'tercero') && v.decision === 'devolverCoord') return m ? '' : 'Escribe el motivo para devolver a coordinación'; // P-6e-4 · DEC-211
-    if (modo === 'tercero' && v.criterio === 'Enviar a calificación') return m ? '' : 'Escribe la observación para enviar a calificación (al menos 10 caracteres)'; // P-6f-0 · DEC-215
-    if (modo === 'interno' || modo === 'tercero') { if (v.criterio !== 'Asegurable' && v.criterio !== 'No asegurable') return modo === 'tercero' ? 'Elige Asegurable, No asegurable o Enviar a calificación' : 'Elige Asegurable o No asegurable'; if (v.criterio === 'No asegurable' && !m) return 'Escribe el motivo en las observaciones'; return ''; } // P-6e-2 · DEC-207
-    if (modo === 'determinar') { if (!v.criterio) return 'Elige tu determinación'; if (v.criterio === 'No asegurable' && !m) return 'Escribe el motivo en las observaciones'; return ''; }
-    return ''; };
-  // AV-2: ¿la opción elegida exige motivo? (Cambiar el criterio y Devolver al inspector del Control de calidad, Devolver a coordinación, Enviar a calificación y No asegurable) y cuántos caracteres le faltan (mínimo 10).
-  SC.MOTIVO_MIN = 10;
-  SC.motivoPide = (modo, v, eq) => { v = v || {}; if (modo === 'lectura') return false; const cc = modo === 'cc', devC = (modo === 'tercero' || modo === 'interno') && v.decision === 'devolverCoord';
-    return (cc && (v.decision === 'cambiar' || v.decision === 'devolver')) || devC || (modo === 'tercero' && !eq && !devC && v.criterio === 'Enviar a calificación') || (!cc && !eq && !devC && v.criterio === 'No asegurable'); };
-  SC.motivoFalta = (modo, v, eq) => SC.motivoPide(modo, v, eq) ? Math.max(0, SC.MOTIVO_MIN - String((v || {}).motivo || '').trim().length) : 0;
-  SC.motivoAviso = 'Falta el motivo: al menos ' + SC.MOTIVO_MIN + ' caracteres';
   // Sección «Criterio y decisión» (última del centro). Controlada: valor { decision, criterio, motivo } y onCambio(parche).
   // modo: 'cc' (Control de calidad) · 'determinar' (inspector interno o independiente) · 'lectura' (devuelto, completado o sin permiso).
   class Decision extends R().Component {
@@ -425,4 +435,6 @@
   window.SiriusCompletarBarra = Barra;
   window.SiriusCompletarCabecera = Cabecera; window.SiriusCompletarPasoDecision = PasoDecision; window.SiriusCompletarFotosSeccion = FotosSeccion; window.SiriusCompletarValores = Valores; window.SiriusCompletarSiNo = SiNo; window.SiriusCompletarTestigo = Testigo; window.SiriusCompletarChips = Chips; window.SiriusCompletarFotoTablero = FotoTablero; // etapa C2-14; L-5 · DEC-300
   window.SiriusCompletarOperacion = Operacion;
+  };
+  cuandoReact(crear, 'sirius-completar.js');
 })();

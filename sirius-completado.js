@@ -1,4 +1,5 @@
-// SIRIUS · Completado del informe por responsable (etapa P-6e-2 · DEC-207).
+// SIRIUS · Completado del informe por responsable (etapa P-6e-2 · DEC-207). HF-1 (11/12/2026): no toca React al cargar; Vista, Linea y Reasignar se crean en crear()
+// cuando llega React; SCo.* (reglas, responsable, reasignación, publicación) no depende de React.
 // Lee SIRIUS_COMPLETADO (datos-completado.js), SIRIUS_HONORARIOS (tarifa «Completado de informe»), SiriusUsuarios (agencias e independientes) y SiriusPublicar.
 // · window.SiriusCompletado: reglas ordenadas (ramo, modalidad, sucursal, suma hasta → destino), el destino por defecto, el probador, el responsable de
 //   cada caso (reglas, reasignación o lo que trae la base en informes[].responsable), la reasignación con motivo, la publicación y el honorario «Completado de informe».
@@ -155,6 +156,15 @@
 
   W.SiriusCompletado = SCo;
 
+  // HF-1 · support.js (dc-runtime) carga React desde el CDN de forma asíncrona mientras el navegador ejecuta los scripts del Back-office: este módulo no toca React al cargar.
+  // La lógica queda completa arriba; los componentes se crean en crear(), una sola vez, en cuanto existe W.React. Si todavía no llegó, se revisa cada
+  // ESPERA_REACT.cadaMs durante ESPERA_REACT.maxMs como máximo, igual que el runtime espera los globales de x-import (que esperan a que el componente exista).
+  const ESPERA_REACT = { cadaMs: 30, maxMs: 30000 };
+  const cuandoReact = (fn, nombre) => { if (W.React) { fn(); return; } const t0 = Date.now(), iv = setInterval(() => { if (W.React) { clearInterval(iv); fn(); } else if (Date.now() - t0 >= ESPERA_REACT.maxMs) { clearInterval(iv); try { console.error('SIRIUS · ' + nombre + ': React no llegó en ' + (ESPERA_REACT.maxMs / 1000) + ' s; los componentes no se crearon.'); } catch (e) { /* nada */ } } }, ESPERA_REACT.cadaMs); };
+
+  // HF-1: los componentes (Vista, Linea y Reasignar), al llegar React (ver cuandoReact).
+  let creado = false;
+  const crear = () => { if (creado) return; creado = true;
   // ---------- Piezas visuales ----------
   const T = { strong: 'var(--text-strong)', body: 'var(--text-body)', muted: 'var(--text-muted)', borde: 'var(--border-subtle)', bordeD: 'var(--border-default)', brand: 'var(--color-brand)' };
   const inS = { height: 40, boxSizing: 'border-box', padding: '0 8px', border: '1.5px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: '#FFFFFF', fontFamily: 'var(--font-brand)', fontSize: 14, color: T.strong, width: '100%', minWidth: 0 };
@@ -278,4 +288,6 @@
             campo('comp-motivo', 'Motivo del cambio ', h('textarea', { id: 'comp-motivo', rows: 3, value: s.motivo, onChange: (e) => this.setState({ motivo: e.target.value }), 'aria-invalid': s.tried && eMot ? 'true' : 'false', placeholder: D().motivoEjemplo, style: Object.assign({}, inS, { height: 'auto', padding: '8px 10px', lineHeight: 1.45, resize: 'vertical' }) }), s.tried && eMot ? 'Escribe el motivo (al menos 10 caracteres).' : 'Obligatorio · queda en el historial de versiones.'))) : null); }
   }
   SCo.Vista = Vista; SCo.Linea = Linea; SCo.Reasignar = Reasignar;
+  };
+  cuandoReact(crear, 'sirius-completado.js');
 })();

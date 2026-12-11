@@ -52,7 +52,9 @@ window.SIRIUS_COMPLETADO = {
   // (con tipoArchivo y canal «Autoinspección») e informes con responsable. Momentos: enlace · curso · recibida · completado · calificado.
   cxEscenas: { autorecibida: ['recibida', 'interno', 'ejecutivo'], autointerno: ['recibida', 'interno', 'ejecutivo'], autotercero: ['recibida', 'agencia', 'cc'], reasignar: ['recibida', 'interno', 'coordinador'],
     // RC-1 · DEC-353: [momento, —, usuario, 'tipos'] → tres casos presenciales en «Informe por completar», uno por tipo de inspector, con su responsable de la base.
-    rcbandeja: ['recibida', '', 'admin', 'tipos'], rcindep: ['recibida', '', 'ejecutivo', 'tipos'], rcagencia: ['recibida', '', 'coordinador', 'tipos'], rcinterno: ['recibida', '', 'interno', 'tipos'] },
+    rcbandeja: ['recibida', '', 'admin', 'tipos'], rcindep: ['recibida', '', 'ejecutivo', 'tipos'], rcagencia: ['recibida', '', 'coordinador', 'tipos'], rcinterno: ['recibida', '', 'interno', 'tipos'],
+    // HF-1 · informereactlento: como rcinterno (Cristian Vaca, inspector interno, completa su 30013) o, con ?fcomo=interno, como rcindep (Daniela Ruiz, interna, completa 30012).
+    informereactlento: ['recibida', '', (function () { try { return new URLSearchParams(location.search).get('fcomo') === 'interno' ? 'ejecutivo' : 'interno'; } catch (e) { return 'interno'; } })(), 'tipos'] },
   cxSim: function (momento, quien, rol, tipos) {
     if (tipos === 'tipos') return this.cxTipos(rol);
     momento = momento || 'recibida'; quien = quien || 'interno'; rol = rol || 'ejecutivo';
