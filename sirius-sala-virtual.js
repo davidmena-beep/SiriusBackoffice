@@ -1,4 +1,6 @@
-// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v1.8 · etapa V-5h · 10/12/2026; v1.7 · etapa V-5g; v1.6 · etapa V-5f; v1.5 · etapa V-5e; v1.4 · etapa V-5d; v1.3 · etapa V-5c; v1.2 · etapas V-3 y V-3b · Fase V · DEC-181).
+// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v1.9 · etapa V-5i · 10/12/2026; v1.8 · etapa V-5h; v1.7 · etapa V-5g; v1.6 · etapa V-5f; v1.5 · etapa V-5e; v1.4 · etapa V-5d; v1.3 · etapa V-5c; v1.2 · etapas V-3 y V-3b · Fase V · DEC-181).
+// V-5i: en una sección (Extras, Implementos o Averías) sin un «Tomar foto» en curso, el botón principal es «Siguiente paso» (Espacio): con la sección completa (seccOk) avanza
+//   al siguiente pendiente (avanzar, al celular con faltan), si no al siguiente vehículo con pendientes, y si no queda nada sale «Pasar al cierre»; incompleta, deshabilitado con «Falta: …» (seccFalta).
 // V-5h (SQL 182, celular V28.4): lo respondido en Extras y Averías (con sus observaciones) se guarda con CX.rpc('virtual_guardar_secciones', { p_visita, p_riesgo, p_datos:
 //   { extras, otros, averias, tieneAverias, obs } }) 800 ms después del último cambio (sin espera al pasar al cierre); al cargar manda d.sala.secciones[riesgo]; si falla,
 //   «No se guardó: reintentando» y se reintenta al siguiente cambio. Las observaciones (campos no grilla de la sección de la grilla en el formulario) van en su sección y
@@ -86,7 +88,7 @@
 //   onCaso(numero) (ruta «Agenda › Sala virtual · Caso N»), onAbrirCaso(numero), toast(mensaje), onVolver() y volverTxt (V-3: el botón «Volver» regresa a la ficha, la Agenda o el Inicio).
 (function () {
   'use strict';
-  const W = window; if (W.SiriusSalaVirtual && W.SiriusSalaVirtual.__v >= 1.8) return;
+  const W = window; if (W.SiriusSalaVirtual && W.SiriusSalaVirtual.__v >= 1.9) return;
   const R = () => W.React, h = function () { return R().createElement.apply(null, arguments); };
   const V0 = () => W.SIRIUS_VIRTUAL || {};
   const T = { strong: 'var(--text-strong)', body: 'var(--text-body)', muted: 'var(--text-muted)', borde: 'var(--border-subtle, #e2e8ef)', borde2: 'var(--border-default, #C9D2DC)', brand: 'var(--color-brand, #00A6E6)', link: 'var(--text-link, #0B5CAD)', ok: 'var(--color-success, #1f7a5c)', okBg: 'var(--alert-success-bg, #e7f4ee)', mal: 'var(--color-danger, #b42318)', malBg: 'var(--alert-danger-bg, #fdecea)', warn: '#B4570B', warnBg: 'var(--alert-warning-bg, #fdf3dc)', soft: 'var(--surface-subtle, #f6f8fb)', sel: 'var(--color-brand-wash, #E3F4FC)' };
@@ -107,7 +109,9 @@
   // V-5g · los pasos de sección (los agrega virtual_pasos, SQL 177, con la grilla del formulario y config.secciones): su ✓ sale de las respuestas, no de una foto.
   const SECC_PASO = { extras_extras: 'extras', implementos_implementos: 'extras', danos_danos: 'averias' };
   const TXT_V5G = { extraFoto: 'Muestra el {nombre} en el recuadro', espera: 'Espera las indicaciones de {inspector}. Puedes hablar con él o ella; no cierres esta pantalla.', otrosExtras: '¿Tiene otros extras?', tieneAverias: '¿El vehículo tiene averías?', loTiene: '¿Lo tiene?' };
-  const TXT_V5H = { noGuardo: 'No se guardó: reintentando' }; // V-5h: el aviso de la sección (o config.textos.noGuardo)
+  const TXT_V5H = { noGuardo: 'No se guardó: reintentando' };
+  const TXT_V5I = { siguiente: 'Siguiente paso', completaSigue: '✓ Sección completa · «Siguiente paso» para seguir' }; // V-5i
+  const ICO_SIG = 'M5 12h14 M13 6l6 6-6 6'; // V-5i: el ícono de avanzar del botón «Siguiente paso» // V-5h: el aviso de la sección (o config.textos.noGuardo)
   const GUARDAR_MS = 800; // V-5h: la espera antes de guardar las secciones
   const tpl = (t, o) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (o && o[k] != null ? o[k] : ''));
   // V-5f · marco del celular: { x, y, w, h } (también [x, y, w, h] o { x0, y0, x1, y1 }) en fracciones 0 a 1 del cuadro de la cámara; null si no es válido.
@@ -514,7 +518,13 @@
         setTimeout(() => { const f = fx.current; if (f.esPasoX(s.paso)) f.finX(); else f.avanzar(s.rid, s.paso); }, 0); }, 1500); return; }
       if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => { setCapt((c) => (c && c.id === id ? null : c)); setAviso('El celular no respondió: vuelve a intentar.'); }, (cfg.capturaSeg || 20) * 1000); };
     // V-5c: «Pedir de nuevo» ya no captura (antes: repetir → capturar()); ver pedirDeNuevo y abrirRepetir. La foto nueva la toma el inspector con «Capturar foto».
-    capRef.current = () => { if (!dlg && !cie && !visor) capturar(); };
+    capRef.current = () => { if (!dlg && !cie && !visor) { if (enSeccion()) siguientePaso(); else capturar(); } }; // V-5i: en una sección, Espacio = «Siguiente paso»
+    // V-5i · «Siguiente paso»: en una sección (extras_extras, implementos_implementos, danos_danos) sin un «Tomar foto» en curso, el botón principal avanza cuando la sección está completa:
+    // al siguiente pendiente del vehículo (avanzar, que se lo envía al celular); si el vehículo no tiene más, al siguiente vehículo con pendientes; si no queda nada, sale «Pasar al cierre».
+    function enSeccion() { return !!(sel && SECC_PASO[sel.paso] && !pasoX); }
+    function siguientePaso() { if (!conduce || !enSeccion() || capt || ll.estado !== 'en' || !ll.cliente || seccFalta(sel.rid, sel.paso).length) return; const r = sel.rid;
+      if (pend(r).some((x) => x.id !== sel.paso)) { avanzar(r, sel.paso); return; }
+      const otro = riesgos.find((x) => x.id !== r && pend(x.id).length); if (otro) { const q = pend(otro.id)[0]; setRid(otro.id); setSelP((o) => Object.assign({}, o, { [otro.id]: q.id })); setVerTodos(false); enviarPaso(otro.id, q.id); } }
     // ----- Estado de la sala -----
     const now = ahora(), est = (d.sala || {}).estado || 'Abierta', cerrada = est === 'Cerrada', interrumpida = est === 'Interrumpida', ven = d.ventana || {}, abre = ms(ven.abre), cierra = ms(ven.cierra);
     const fuera = !cerrada && (ven.abierta === false || (abre != null && now < abre)), enLl = ll.estado === 'en' || ll.estado === 'reconectando', faltaMin = cierra != null ? (cierra - now) / 60000 : null;
@@ -556,9 +566,9 @@
     // ----- Giro del celular, tipo de vehículo y por qué no se captura -----
     const oriPaso = sel ? String(sel.p.orientacion || (ori && ori.paso === sel.paso ? ori.pide || '' : '')) : '';
     const giroMal = !!(ori && ori.ok === false), exigeGiro = !!(cfg.orientacion && cfg.orientacion.exigir), vertical = !!(ori && /vert/i.test(String(ori.fisica || '')));
-    const tipoFalta = !!(rSel.tipoPendiente && !rSel.tipoId), hechoSel = !!(sel && hecho(sel.rid, sel.paso));
+    const tipoFalta = !!(rSel.tipoPendiente && !rSel.tipoId), hechoSel = !!(sel && hecho(sel.rid, sel.paso)), faltaSel = sel && SECC_PASO[sel.paso] && !pasoX ? seccFalta(sel.rid, sel.paso) : [];
     const porQue = !conduce ? '' : ll.estado !== 'en' ? 'Entra a la llamada para capturar' : !ll.cliente ? 'El cliente no está en la llamada' : tipoFalta ? 'Elige el tipo de vehículo' : giroMal && exigeGiro ? 'Pide al cliente que gire el celular'
-      : capt ? 'Esperando la foto del celular…' : !sel ? 'No quedan pasos pendientes' : SECC_PASO[sel.paso] && !pasoX ? 'Responde la sección en el panel: cada fila tiene su «Tomar foto»' /* V-5g */ : hechoSel ? 'El paso ya tiene foto: «Pedir de nuevo» para repetirla' : '';
+      : capt ? 'Esperando la foto del celular…' : !sel ? 'No quedan pasos pendientes' : SECC_PASO[sel.paso] && !pasoX ? (faltaSel.length ? 'Falta: ' + faltaSel.join(' · ') : '') /* V-5i: lo que falta en la sección (seccFalta); completa, «Siguiente paso» */ : hechoSel ? 'El paso ya tiene foto: «Pedir de nuevo» para repetirla' : '';
     const puedePedir = conduce && !!sel && enLl && ll.cliente && !capt;
     const pedirDeNuevo = () => { if (!puedePedir) return; const c = capDe(sel.rid, sel.paso); if (c && !porRep[c.id]) { abrirRepetir(c); return; }
       evento('pidio', sel.p.name); enviarPaso(sel.rid, sel.paso, { sinFaltan: true }); /* V-5h: «Pedir de nuevo» no manda faltan */ enviar({ t: 'guia', visible: ll.guia !== false }); setAviso(''); if (p.toast) p.toast('Se volvió a enviar la indicación de «' + sel.p.name + '».'); };
@@ -667,7 +677,8 @@
         giroMal && enLl && ll.cliente && sel ? btn('Pedir que gire', pedirGiro, { sv: 'pedir-giro', alto: 42, title: 'Vuelve a enviar el paso y le pide al cliente que gire el celular', style: { borderColor: '#E0A245', color: T.warn, padding: '0 14px' } }) : null,
         btn(soloIco ? frag(kbd('O')) : frag(omCorto ? 'Omitir' : 'Omitir con motivo', kbd('O')), omitirSel, { sv: 'omitir', alto: 42, ico: soloIco ? ico(I.omitir, 17) : null, aria: 'Omitir con motivo (O)', dis: !sel || hechoSel, title: hechoSel ? 'El paso ya tiene foto' : 'Omitir con motivo · atajo: O', style: { padding: soloIco ? '0 10px' : '0 14px', color: !sel || hechoSel ? T.muted : T.link, borderColor: !sel || hechoSel ? T.borde2 : T.brand } }),
         btn(soloIco ? frag(kbd('R')) : frag('Pedir de nuevo', kbd('R')), pedirDeNuevo, { sv: 'repetir', alto: 42, ico: soloIco ? ico(I.repetir, 17) : null, aria: 'Pedir de nuevo (R)', dis: !puedePedir, title: !puedePedir ? porQue || 'Pedir de nuevo' : hechoSel ? 'Pedir de nuevo: que repita la foto (con motivo) · R' : 'Pedir de nuevo: volver a enviarle al cliente la indicación y la guía · R', style: { padding: soloIco ? '0 10px' : '0 14px', color: !puedePedir ? T.muted : T.link, borderColor: !puedePedir ? T.borde2 : T.brand } }),
-        btn(frag(capt ? 'Esperando la foto…' : 'Capturar foto', kbd('Espacio')), capturar, { sv: 'capturar', v: 'pri', dis: !!porQue, title: porQue || 'Atajo: barra espaciadora', ico: ico(I.cam, 19), alto: 42, style: { flex: '0 0 auto' } })),
+        enSeccion() ? btn(frag((cfg.textos || {}).siguientePaso || TXT_V5I.siguiente, kbd('Espacio')), siguientePaso, { sv: 'siguiente-paso', v: 'pri', dis: !!porQue, title: porQue || 'Pasa al siguiente paso pendiente · atajo: barra espaciadora', ico: ico(ICO_SIG, 19), alto: 42, style: { flex: '0 0 auto' } }) // V-5i
+          : btn(frag(capt ? 'Esperando la foto…' : 'Capturar foto', kbd('Espacio')), capturar, { sv: 'capturar', v: 'pri', dis: !!porQue, title: porQue || 'Atajo: barra espaciadora', ico: ico(I.cam, 19), alto: 42, style: { flex: '0 0 auto' } })),
       h('div', Object.assign({ 'data-sv-motivo': porQue ? porQue : '', style: { minHeight: 14, maxWidth: 560, fontSize: 12.5, lineHeight: '14px', fontWeight: 600, color: aviso ? T.mal : avisoAm ? T.warn : T.muted, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, aviso ? { role: 'alert', 'data-sv-aviso': '1' } : avisoAm ? { role: 'status', 'data-sv-aviso-giro': '1' } : {}), motivoTxt))
       : null);
     const franja = h('div', { key: 'franja', ref: franjaRef, 'data-sv-franja': '1', 'data-sv-franja-ancho': String(frW), style: { display: 'flex', alignItems: 'center', gap: 12, minHeight: 58, minWidth: 0 } }, ultNode, accionesNode);
@@ -740,7 +751,7 @@
           : h('span', { role: 'group', 'aria-label': etq, style: { display: 'inline-flex', gap: 6 } }, ['Sí', 'No'].map((v) => h('button', { key: v, type: 'button', 'aria-pressed': val === v ? 'true' : 'false', disabled: !!mot, title: mot || undefined, onClick: () => on(v), style: { minWidth: 44, height: 30, borderRadius: 8, border: val === v ? '2px solid ' + T.brand : '1px solid ' + T.borde2, background: val === v ? T.sel : '#FFFFFF', fontFamily: 'var(--font-brand)', fontSize: 13, fontWeight: 700, color: T.strong, cursor: mot ? 'not-allowed' : 'pointer' } }, v)))); };
     const setSecc = (r, o) => { setSeccSt((x) => Object.assign({}, x, { [r.id]: Object.assign({}, seccDe(r.id), o) })); marcarGuardar(r.id); };
     const pasoSecc = (r, tipo) => (pasosDe(r).find((x) => SECC_PASO[x.id] === tipo) || {}).id || (tipo === 'extras' ? 'extras_extras' : 'danos_danos');
-    const estadoSecc = (r, tipo) => { const F = seccFalta(r.id, pasoSecc(r, tipo)); return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } }, h('div', { 'data-sv-secc-estado': F.length ? 'falta' : 'ok', role: 'status', style: { padding: '6px 10px', borderRadius: 8, fontSize: 12.5, fontWeight: 700, lineHeight: 1.4, background: F.length ? T.warnBg : T.okBg, color: F.length ? T.warn : T.ok } }, F.length ? 'Falta: ' + F.join(' · ') : '✓ Sección completa'),
+    const estadoSecc = (r, tipo) => { const F = seccFalta(r.id, pasoSecc(r, tipo)); return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } }, h('div', { 'data-sv-secc-estado': F.length ? 'falta' : 'ok', role: 'status', style: { padding: '6px 10px', borderRadius: 8, fontSize: 12.5, fontWeight: 700, lineHeight: 1.4, background: F.length ? T.warnBg : T.okBg, color: F.length ? T.warn : T.ok } }, F.length ? 'Falta: ' + F.join(' · ') : !completas && enSeccion() && SECC_PASO[sel.paso] === tipo && sel.rid === r.id ? TXT_V5I.completaSigue : '✓ Sección completa'), // V-5i
       guardErr[r.id] ? h('div', { 'data-sv-secc-noguardo': r.id, role: 'alert', style: { padding: '6px 10px', borderRadius: 8, fontSize: 12.5, fontWeight: 700, background: T.warnBg, color: T.warn, border: '1px solid #E0A245' } }, (cfg.textos || {}).noGuardo || TXT_V5H.noGuardo) : null); };
     // ----- V-5h · observaciones de la sección: los campos (no grilla) de la sección del formulario donde está la grilla de extras o de averías, con su «Mostrar si» y su campo.V -----
     function obsNode(r, tipo) { const L0 = obsCampos(r, tipo); if (!L0.length) return null; const vals = valsR(r), Lv = L0.filter((f) => visible(f, vals, r)); if (!Lv.length) return null;
@@ -1177,7 +1188,7 @@
       err ? h('div', { key: 'er', role: 'alert', 'data-sv-error': '1', style: { padding: '8px 14px', borderRadius: 8, background: T.malBg, color: T.mal, fontSize: 14, fontWeight: 700 } }, err) : null].filter(Boolean);
     return h('div', { ref: raiz, 'data-sala-virtual': visita, 'data-sv-modo': real ? 'conexion' : 'escena', 'data-sv-alto': altoSala || '', style: { display: 'flex', flexDirection: 'column', gap: 8, height: altoSala || undefined, minHeight: 0, overflow: 'hidden' } },
       cabecera, avisos, fila, dlgNode, repNode, salirNode, visorNode, cierreNode); }
-  W.SiriusSalaVirtual = SiriusSalaVirtual; SiriusSalaVirtual.__v = 1.8; SiriusSalaVirtual.entrada = entrada; SiriusSalaVirtual.textoGuia = textoGuia; SiriusSalaVirtual.textoErrorVideo = textoErrorVideo; SiriusSalaVirtual.hm = hm; SiriusSalaVirtual.ctx = SiriusSalaVirtual.ctx || null;
+  W.SiriusSalaVirtual = SiriusSalaVirtual; SiriusSalaVirtual.__v = 1.9; SiriusSalaVirtual.entrada = entrada; SiriusSalaVirtual.textoGuia = textoGuia; SiriusSalaVirtual.textoErrorVideo = textoErrorVideo; SiriusSalaVirtual.hm = hm; SiriusSalaVirtual.ctx = SiriusSalaVirtual.ctx || null;
   W.SiriusSalaBoton = SiriusSalaBoton; W.SiriusVisitaVirtual = SiriusVisitaVirtual;
   W.SiriusSalaVirtualMensajes = { aCliente: ['paso', 'capturar', 'guia', 'linterna', 'camara', 'fin', 'repetir', 'pasos', 'estado', 'firma', 'firmaCancelar', 'espera'], delCliente: ['capturada', 'error', 'listo', 'orientacion', 'firmada'], orientacion: ['fisica', 'pide', 'ok', 'paso', 'giroVideo', 'camara', 'marco', 'vista'], repetir: ['riesgo', 'paso', 'motivo', 'titulo', 'texto'] }; // V-5c: celular V28.0; V-5e: giroVideo y camara (V28.1); V-5f: marco, vista y repetir con titulo y texto (V28.2)
 })();

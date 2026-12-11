@@ -4,6 +4,7 @@
 //   Escenas salavirtual5hsolextras (r.extras de la solicitud: Aros de aleación y Llantas), salavirtual5hguardado (d.sala.secciones con un extra agregado y una avería, con sus
 //   fotos; ?fguardar=0 en salavirtual5hsolextras: la base no guarda), salavirtual5hobs («Observaciones sobre Extras» en la sección; ?fobs=1: llena), salavirtual5hespera (falta el último paso de foto con las secciones sin responder)
 //   y coordvirtualencurso (la tarjeta de la Virtual guiada «En curso» con «Cancelar visita…»).
+// V-5i: escena salavirtual5isiguiente («Siguiente paso» al completar Extras; ?fultima=1: Extras es lo último y sale «Pasar al cierre»).
 // V-5g (SQL 177, celular V28.3): config.secciones { extras, averias: 'obligatorio' | 'opcional' | 'no' } (los pasos extras_extras y danos_danos con req.V; 'no' los quita),
 //   textos.extraFoto ({nombre}), textos.espera ({inspector}), textos.otrosExtras y textos.tieneAverias; config.cierre.dependientes vacío: la visibilidad va en la regla «Mostrar si»
 //   de cada campo (vis { k, v, op: '=' | '≠' | 'conFilas', texto }); «Observaciones sobre Extras» y «Observaciones sobre Averías» (conFilas de su grilla). Escenas salavirtual5extras
@@ -282,6 +283,11 @@
   ESC.salavirtual5hobs = () => { const s = firmada(todas(base5(), LECT5), '19:38:00'); s.demo.ahora = T5('19:39:10'); s.demo.paso = 'extras_extras'; s.demo.datos = qp('fobs') === '1' ? { veh_obs_extras: 'Aros originales en buen estado' } : {}; return s; };
   ESC.salavirtual5hespera = () => { const s = todas(base5(), LECT5); s.capturas = s.capturas.filter((c) => c.paso !== 'documentos_licencia_posterior' && c.paso !== 'extra_aros_de_aleacio_n'); delete s.demo.extras; delete s.demo.secc; delete s.demo.datos;
     s.demo.ahora = T5('19:36:00'); s.demo.paso = 'documentos_licencia_posterior'; s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: 'documentos_licencia_posterior' }); return s; };
+  // V-5i · «Siguiente paso»: Extras con Aros de aleación (Sí, con foto) y Llantas (No, sin motivo), la observación llena y «¿Tiene otros extras?» sin responder.
+  // ?fultima=1: todas las fotos y Averías respondida (No): Extras es lo último pendiente y, al completarla, sale «Pasar al cierre».
+  ESC.salavirtual5isiguiente = () => { const ult = qp('fultima') === '1', s = ult ? todas(base5(), LECT5) : capAros(base5({ ahora: '19:22:00' })); s.extras.push({ veh_extra: 'Llantas', extra: 'Llantas' });
+    s.demo.paso = 'extras_extras'; s.demo.extras = [AROS5(), { origen: 'Solicitud', fila: 1, nombre: 'Llantas', marca: '', modelo: '', cantidad: '', valor: '', tiene: 'No', motivo: '' }];
+    s.demo.secc = ult ? { averias: 'No' } : {}; s.demo.datos = { veh_obs_extras: 'Aros originales en buen estado' }; if (ult) { s.demo.ahora = T5('19:39:10'); s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: 'documentos_licencia_posterior' }); } return s; };
   ESC.salavirtual5lecturaerror = () => { const s = base5({ ahora: '19:13:00' }); s.capturas.push(cap5('documentos_matricula_frontal', '19:12:10', { lat: -0.17608, lng: -78.48296, prec: 8, lectura: { estado: 'Error', error: 'Solo usuarios internos de SIRIUS', intentos: 1 } }));
     s.bitacora.push(bit('19:12', 'Foto capturada', 'Matrícula frontal', 'Carlos Mena')); s.demo.tab = 'datos'; return s; };
   // V-5c · virtual_tipo simulado: guarda el tipo del vehículo y devuelve { ok, riesgos, pasosPorRiesgo, pasos } con los pasos que aplican a ese tipo.

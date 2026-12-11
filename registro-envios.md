@@ -4,6 +4,59 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 10/12/2026 · 23:02 — ENVÍO V-5i · Sala virtual: «Siguiente paso» al completar Extras y Averías
+
+Publiqué la versión 624 de SIRIUS. Los archivos subieron en la 623 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en la prueba real del 10/12 (22:30), la sección Extras quedó completa pero no había cómo seguir. El botón principal era «Capturar foto», deshabilitado en las secciones, y nada llamaba a avanzar, así que el inspector tuvo que volver a la lista de pasos. sirius-conexion.js e index.html no se tocaron (iguales).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v1.9):
+  - **«Siguiente paso»:** en una sección (extras_extras, implementos_implementos o danos_danos) y sin un «Tomar foto» en curso (pasoX), el botón principal es «Siguiente paso» en lugar de «Capturar foto». Es el mismo botón de la barra (tamaño, color, atajo Espacio), con el ícono de avanzar.
+  - **Sección completa (seccOk):** llama a avanzar(rid, paso), que pasa al siguiente pendiente y se lo envía al celular con faltan. Si al vehículo no le quedan pendientes, pasa al siguiente vehículo con pendientes y le envía su paso. Si no queda nada, sale «Pasar al cierre» (completas).
+  - **Sección incompleta:** el botón queda deshabilitado y la línea de motivo dice «Falta: …» con lo de seccFalta (antes: «Responde la sección en el panel…»).
+  - **Sin avance automático:** al completarse, el estado de la sección dice «✓ Sección completa · «Siguiente paso» para seguir».
+  - **Espacio:** en una sección hace «Siguiente paso»; durante un «Tomar foto», «Capturar foto».
+  - **Revisado:**
+    - «No lo tiene» sin motivo deja la fila respondida (el motivo es opcional);
+    - «¿Tiene otros extras?» No cierra la sección sin pedir nada más, salvo lo que exija el formulario (la observación obligatoria).
+- **`datos-cx-virtual.js`:** escena salavirtual5isiguiente (?fultima=1).
+- **`SIRIUS Back-office.dc.html`** (KNOWN_ESC), **`datos-escenas.js`** e **`inventario-proyecto.md`:** la escena, los tamaños y la sección V-5i.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | salavirtual5isiguiente | Mirar la barra con Extras | ✅ «Siguiente paso» deshabilitado y «Falta: ¿Tiene otros extras?» (Llantas «No» sin motivo cuenta como respondida) |
+| 2 | Misma escena | «¿Tiene otros extras?» No | ✅ «✓ Sección completa · «Siguiente paso» para seguir» y el botón habilitado |
+| 3 | Misma escena | Espacio | ✅ Pasa a Averías («Falta: ¿El vehículo tiene averías?») y el celular recibe { t: 'paso', paso: 'danos_danos', faltan: 17 } |
+| 4 | Misma escena | Llantas Sí y «Tomar foto» | ✅ El botón principal vuelve a «Capturar foto» (habilitado); al llegar la foto, otra vez «Siguiente paso» |
+| 5 | salavirtual5isiguiente?fultima=1 | Completar Extras (lo último pendiente) | ✅ Sale «Pasar al cierre» (con «Pedir firma») |
+| 6 | Regresión | Escenas de la sala de antes | ✅ Sin errores de consola (detalle abajo) |
+| 7 | Registro | La entrada | ✅ Esta entrada |
+
+**Regresión contra la versión 622** (1440 × 1000, 11 escenas, sin errores de consola en ninguna): salavirtual5hsolextras, salavirtual5hguardado, salavirtual5hobs, salavirtual5hespera, salavirtual5extras, salavirtual5averias, salavirtual5, salavirtual5completas, salavirtual5cierre, salavirtual5espera y salavirtual5repetir.
+
+- **Con una sección seleccionada** (salavirtual5hsolextras, salavirtual5hguardado, salavirtual5hobs, salavirtual5extras y salavirtual5averias):
+  - «Capturar foto» pasa a «Siguiente paso»;
+  - el motivo pasa a «Falta: …»;
+  - la sección completa dice «· «Siguiente paso» para seguir».
+- **Las demás:** iguales o solo cambia el reloj.
+
+### Diferencias y pendientes
+
+- **Cuando la sección es lo último pendiente del caso:** «Pasar al cierre» aparece en cuanto se completa, sin pulsar «Siguiente paso», porque no hay a dónde avanzar.
+- **Avance entre vehículos:** «Siguiente paso» cambia de vehículo cuando el actual ya no tiene pendientes. Al capturar el último paso de foto de un vehículo, la sala sigue sin cambiar sola; eso no lo toqué.
+
+### Escenas
+
+- `salavirtual5isiguiente` (nueva; ?fultima=1)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 22:55 · fin 10/12 23:02 · 8 min
+
 ## 10/12/2026 · 22:54 — ENVÍO CO-6 · Coordinación: un solo «Coordinar visita» por nivel y sin la sección Contacto
 
 Publiqué la versión 622 de SIRIUS. Los archivos subieron en la 621 y esta versión cierra el registro con el tiempo de la etapa.
