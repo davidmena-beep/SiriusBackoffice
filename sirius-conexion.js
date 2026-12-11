@@ -1,4 +1,5 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 10/12/2026 · SQL 180: al agendar, la base devuelve el enlace del cliente (enlaceTipo y enlaceToken) y la conexión arma su dirección en «enlace», para el modal «Visita V… agendada».
 // 10/12/2026 · SQL 179: un vehículo con enlace de autoinspección vigente queda «Agendado» (antes «Enlace enviado»); el autoagendamiento sigue «Enlace enviado».
 // 10/12/2026 · CO-4: casos[].modalidadSolicitud (casos.datos.modalidadSugerida, la que se eligió al crear la solicitud) y riesgos[].recMod sin «Presencial» por defecto:
 //   la modalidad de la solicitud del riesgo, si no la del caso, si no vacía (Coordinación pide elegirla).
@@ -538,7 +539,7 @@
       // 29/11/2026 · SQL 117: se publica sobre la versión que cargó esta pantalla («base»); si en la base ya hay otra vigente, no se pisa
       if (tipo === 'publicarConfiguracion' && datos && datos.clave && ORIGEN[datos.clave] && ORIGEN[datos.clave].version) datos = Object.assign({}, datos, { base: String(ORIGEN[datos.clave].version) });
       var tAcc = Date.now();   // CX-2
-      return rpc('bo_accion', { p_tipo: tipo, p_datos: datos || {} }).then(function (r) { r = r || { ok: false, mensaje: 'Sin respuesta de la base' }; var msBase = Date.now() - tAcc;
+      return rpc('bo_accion', { p_tipo: tipo, p_datos: datos || {} }).then(function (r) { r = r || { ok: false, mensaje: 'Sin respuesta de la base' }; if (r.ok && r.enlaceToken && !r.enlace) r.enlace = urlEnlace({ tipo: r.enlaceTipo, token: r.enlaceToken });   /* SQL 180 */ var msBase = Date.now() - tAcc;
   // N-2c: la versión vigente de cada configuración, para publicar «vigente + 1» y mostrarla en los editores: { clave: { version, fecha, por, datos } }
   try { Object.defineProperty(CX, 'configuracion', { configurable: true, enumerable: true, get: function () { var o = {};
     Object.keys(CONFIG || {}).forEach(function (k) { var g = ORIGEN[k] || {}; o[k] = { version: String(g.version || (CONFIG[k] && CONFIG[k].version) || ''), fecha: g.creado || null, por: g.origen || '', datos: CONFIG[k] }; });
