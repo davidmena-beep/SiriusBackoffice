@@ -1,4 +1,5 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 10/12/2026 · SQL 179: un vehículo con enlace de autoinspección vigente queda «Agendado» (antes «Enlace enviado»); el autoagendamiento sigue «Enlace enviado».
 // 10/12/2026 · CO-4: casos[].modalidadSolicitud (casos.datos.modalidadSugerida, la que se eligió al crear la solicitud) y riesgos[].recMod sin «Presencial» por defecto:
 //   la modalidad de la solicitud del riesgo, si no la del caso, si no vacía (Coordinación pide elegirla).
 // 09/12/2026 · V-3c: CX.rpc, CX.firmar y CX.funcion para todos los roles con sesión (el Inspector abría la Sala virtual sin la base).
@@ -277,7 +278,7 @@
       if (v.modalidad === 'Autoinspección' && Array.isArray(v.riesgos_en_curso) && v.riesgos_en_curso.indexOf(r.id) >= 0) return { estado: 'En curso', visita: vis };   // SQL 65: el cliente ya subió fotos de este vehículo
       if (/en curso|por sincronizar/i.test(e)) return { estado: 'En curso', visita: vis };
       if (/agendada|en camino/i.test(e)) return { estado: 'Agendado', visita: vis };
-      if (v.modalidad === 'Autoinspección' && (v.enlaces || []).some(function (en) { return vig(en, 'Autoinspección'); })) return { estado: 'Enlace enviado', visita: vis };
+      if (v.modalidad === 'Autoinspección' && (v.enlaces || []).some(function (en) { return vig(en, 'Autoinspección'); })) return { estado: 'Agendado', visita: vis };   // SQL 179: autoinspección enviada = Agendado (por vehículo)
       if ((v.ofertas_red || []).some(function (o) { return o.estado === 'Abierta' && new Date(o.vence) > ahora; }) || /buscando/i.test(e)) return { estado: 'Oferta enviada', visita: vis };
       if ((v.enlaces || []).some(function (en) { return vig(en, 'Autoagendamiento'); })) return { estado: 'Enlace enviado', visita: vis };
       return { estado: 'Por coordinar', visita: vis };
