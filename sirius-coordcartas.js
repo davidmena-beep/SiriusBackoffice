@@ -3,7 +3,9 @@
 // visitas anteriores del mismo riesgo. «N visitas anteriores» las despliega en una línea de tiempo (de la más nueva a la más
 // antigua); cada una es un botón que abre su resumen, sin acciones ni enlaces; «Volver a apilar» las recoge.
 // El estado de cada carta es el de la visita (G-3e): lo arma Coordinacion.dc.html (cartas[].c) con las mismas acciones de siempre.
-// Props: datos = { visitas: [carta], riesgos: [{ id, label }], ro, coordinar: { fn, why } | null, coordinarRiesgo(id) | null,
+// Props: datos = { visitas: [carta], riesgos: [{ id, label }], ro, coordinarRiesgo(id) | null, porCoordinar: [ids], coordinarRiesgoTxt,
+//   CO-6: sin «Coordinar visita» junto a «Agrupar por» (la única entrada para todo el caso es la cabecera); la tarjeta «Sin visita» tiene «Coordinar este vehículo»
+//   solo si hay dos o más por coordinar y ese es uno de ellos (abre Coordinar visita con ese solo); con uno, sin botón.
 //                  inicial: { agrupar: 'riesgo' | 'visita', abierto: clave de pila | null, filtro: id de riesgo | '' } }
 // carta = { id, n, mod, estado, estadoTxt, tone, origen, grande, filas: [{ label, value, link: { label, fn } }],
 //           acciones: [{ label, tipo: 'sec' | 'pri' | 'link' | 'peligro', fn, why }], enlace: props de SiriusEnlaceTarjeta | null,
@@ -103,14 +105,14 @@
   function SinVisita(p) { return h('article', { className: 'cc-sin', tabIndex: 0, 'data-cc-sinvisita': p.rid || '', 'aria-label': 'Sin visita' + (p.titulo ? ' · ' + p.titulo : '') },
     h('div', { className: 'cc-cab' }, Estado('Sin visita', 'neutral')),
     h('span', { style: { fontSize: 15, color: 'var(--text-body)' } }, p.anteriores ? 'Ninguna visita abierta: las anteriores terminaron.' : 'Todavía no tiene una visita.'),
-    p.fn && !p.ro ? h('div', { className: 'cc-acc' }, Boton({ label: 'Coordinar visita', tipo: 'pri', fn: p.fn, why: p.why || '' }, 'cv')) : null); }
+    p.fn && !p.ro ? h('div', { className: 'cc-acc' }, Boton({ label: p.fnTxt || 'Coordinar este vehículo', tipo: 'pri', fn: p.fn, why: '' }, 'cv')) : null); } // CO-6
 
   // Una pila: carta vigente (o «Sin visita»), capas detrás y el botón «N visitas anteriores».
   function Pila(p) { const g = p.g, n = g.anteriores.length, capas = Math.min(2, n);
     return h('section', { className: 'cc-pila', 'aria-labelledby': 'cc-t-' + g.key, 'data-cc-pila': g.key },
       h('h3', { id: 'cc-t-' + g.key, className: 'cc-tit' }, g.titulo),
       h('div', { className: 'cc-mazo' },
-        g.top ? h(Carta, { c: g.top, ro: p.ro, rid: g.rid }) : h(SinVisita, { rid: g.rid, titulo: g.titulo, anteriores: n > 0, fn: g.coordinar, why: p.whyCoord, ro: p.ro }),
+        g.top ? h(Carta, { c: g.top, ro: p.ro, rid: g.rid }) : h(SinVisita, { rid: g.rid, titulo: g.titulo, anteriores: n > 0, fn: g.coordinar, fnTxt: g.coordinarTxt, ro: p.ro }),
         capas >= 1 ? h('div', { className: 'cc-capa c1', 'aria-hidden': 'true' }) : null, capas >= 2 ? h('div', { className: 'cc-capa c2', 'aria-hidden': 'true' }) : null,
         n ? h('button', { type: 'button', className: 'cc-mas', 'aria-expanded': 'false', 'aria-controls': 'cc-h-' + g.key, 'data-cc-desplegar': g.key, onClick: () => p.abrir(g.key) },
           n === 1 ? '1 visita anterior' : n + ' visitas anteriores', h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.5, 'aria-hidden': 'true' }, h('path', { d: 'M6 9l6 6 6-6' }))) : null),
@@ -135,7 +137,7 @@
       h('p', { className: 'cc-vacio' }, 'Elige una visita anterior para ver su resumen. Las visitas anteriores no tienen acciones ni enlaces.')); }
 
   // Arma las pilas: por riesgo (una por riesgo, en el orden del caso) o por visita (los riesgos con la misma visita vigente van juntos).
-  function pilas(D, agrupar) { const V = (D.visitas || []).slice().sort((a, b) => (b.n || 0) - (a.n || 0)), RS = D.riesgos || [], lbl = (id) => (RS.find((r) => r.id === id) || { label: id }).label;
+  function pilas(D, agrupar) { const PC = Array.isArray(D.porCoordinar) ? D.porCoordinar : [], unoDe = (id) => (D.coordinarRiesgo && PC.length > 1 && PC.indexOf(id) >= 0 ? () => D.coordinarRiesgo(id) : null) /* CO-6 */, V = (D.visitas || []).slice().sort((a, b) => (b.n || 0) - (a.n || 0)), RS = D.riesgos || [], lbl = (id) => (RS.find((r) => r.id === id) || { label: id }).label;
     // La vigente: la visita abierta con más avance (en curso › agendada › enlace › oferta › por agendar), y entre iguales la más nueva. Un enlace caducado solo es la vigente si es la visita más nueva.
     // Si el riesgo tiene otra visita abierta (no debería: un riesgo, una visita abierta), se muestra como carta aparte debajo, con sus acciones; las cerradas van detrás.
     const rango = (v) => /^(En curso|En camino|Por sincronizar)$/.test(v.estado) ? 4 : v.estado === 'Agendada' ? 3 : /enlace enviado|autoinspecci[oó]n enviada|por el cliente|enlace abierto/i.test(v.estado) ? 2 : /oferta|buscando|sin respuesta/i.test(v.estado) ? 1 : v.estado === 'Realizada' ? -1 : 0;
@@ -143,10 +145,10 @@
       let top = null; cand.forEach((v) => { if (!top || rango(v) > rango(top)) top = v; });
       const otras = cand.filter((v) => v !== top && v.estado !== 'Realizada' && v.estado !== 'Enlace caducado');
       return { top, otras, anteriores: L.filter((v) => v !== top && !otras.includes(v)) }; };
-    if (agrupar !== 'visita') return RS.map((r) => { const x = deRiesgo(r.id); return { key: 'r-' + r.id, rid: r.id, riesgos: [r.id], titulo: r.label, corto: r.corto || r.label.split(' · ')[0], top: x.top, otras: x.otras, anteriores: x.anteriores, coordinar: D.coordinarRiesgo ? () => D.coordinarRiesgo(r.id) : null }; });
+    if (agrupar !== 'visita') return RS.map((r) => { const x = deRiesgo(r.id); return { key: 'r-' + r.id, rid: r.id, riesgos: [r.id], titulo: r.label, corto: r.corto || r.label.split(' · ')[0], top: x.top, otras: x.otras, anteriores: x.anteriores, coordinar: unoDe(r.id), coordinarTxt: D.coordinarRiesgoTxt }; });
     const out = [], idx = {};
     RS.forEach((r) => { const x = deRiesgo(r.id), k = x.top ? 'v-' + x.top.id : 'r-' + r.id;
-      if (idx[k] == null) { idx[k] = out.length; out.push({ key: k, rid: x.top ? '' : r.id, riesgos: [], top: x.top, otras: [], anteriores: [], coordinar: D.coordinarRiesgo ? () => D.coordinarRiesgo(r.id) : null }); }
+      if (idx[k] == null) { idx[k] = out.length; out.push({ key: k, rid: x.top ? '' : r.id, riesgos: [], top: x.top, otras: [], anteriores: [], coordinar: unoDe(r.id), coordinarTxt: D.coordinarRiesgoTxt }); }
       const g = out[idx[k]]; g.riesgos.push(r.id); x.otras.forEach((a) => { if (!g.otras.includes(a)) g.otras.push(a); }); x.anteriores.forEach((a) => { if (!g.anteriores.includes(a)) g.anteriores.push(a); }); });
     out.forEach((g) => { g.anteriores.sort((a, b) => (b.n || 0) - (a.n || 0)); const nombres = g.riesgos.map(lbl).join(' y ');
       g.titulo = g.top ? g.top.id + ' · ' + g.top.mod + ' · ' + nombres : 'Sin visita · ' + nombres; g.corto = g.top ? g.top.id + ' · ' + g.riesgos.map((id) => lbl(id).split(' · ')[0]).join(' y ') : nombres; });
@@ -180,11 +182,10 @@
         RS.length > 1 ? h('div', { role: 'group', 'aria-label': 'Filtrar por riesgo', style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
           h('button', { type: 'button', className: 'cc-chip', 'aria-pressed': filtro ? 'false' : 'true', 'data-cc-filtro': '', onClick: () => setFiltro('') }, 'Todos ' + RS.length),
           RS.map((r) => h('button', { key: r.id, type: 'button', className: 'cc-chip', 'aria-pressed': filtro === r.id ? 'true' : 'false', 'data-cc-filtro': r.id, onClick: () => setFiltro(filtro === r.id ? '' : r.id) }, r.chip || r.label))) : null,
-        D.coordinar && !D.ro ? h('span', { style: { marginLeft: 'auto' } }, Boton({ label: 'Coordinar visita', tipo: 'pri', fn: D.coordinar.fn, why: D.coordinar.why || '' }, 'cv')) : null),
-      D.coordinar && D.coordinar.why && !D.ro ? h('span', { className: 'cc-vacio', style: { marginTop: -12, textAlign: 'right' } }, D.coordinar.why) : null,
+        null), // CO-6: sin «Coordinar visita» aquí (la cabecera coordina todo el caso)
       (D.devueltas || []).map((d) => h(Devuelta, { key: 'dv' + d.id, d })), // N-b
       ver.length ? h('div', { className: 'cc-grid' }, ver.map((g) => g.key === keyIni ? h(Historia, { key: 'h' + g.key, g, foco, sel: ini.sel && abierto === ini.abierto ? ini.sel : '', cerrar: () => volver(g.key) })
-        : h(Pila, { key: g.key, g, ro: D.ro, whyCoord: D.coordinar && D.coordinar.why, abrir: (k) => { setAbierto(k); setFoco(true); } })))
+        : h(Pila, { key: g.key, g, ro: D.ro, abrir: (k) => { setAbierto(k); setFoco(true); } })))
         : h('p', { className: 'cc-vacio' }, RS.length ? 'Ninguna visita con ese filtro.' : 'Aún no hay visitas.'));
   }
   SiriusCoordCartas.pilas = pilas; // para las pruebas: la misma función que dibuja

@@ -23,17 +23,13 @@
 <span data-co-modrec="" tabindex="0" title="{{ rec.motivo }}" aria-label="Sugerida: {{ recModTxt }}. {{ rec.motivo }}" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:help;border-radius:6px" style-focus="outline:2px solid var(--color-brand);outline-offset:2px"><span style="color:var(--text-muted)">Sugerida</span><strong style="color:var(--text-strong)">{{ recModTxt }}</strong><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 16v-4 M12 8h.01"></path></svg></span>
 <sc-if value="{{ franja.hayAlertas }}" hint-placeholder-val="{{ false }}"><button type="button" data-co-alertas="" aria-expanded="{{ franja.alAria }}" aria-controls="co-alertas" onClick="{{ franja.alToggle }}" style="display:inline-flex;align-items:center;gap:6px;padding:0;border:none;background:transparent;cursor:pointer;font-family:var(--font-brand);font-size:14px;font-weight:700;color:var(--text-link);text-decoration:underline;text-underline-offset:3px;white-space:nowrap" style-focus="outline:2px solid var(--color-brand);outline-offset:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-warning)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3 M12 9v4 M12 17h.01"></path></svg>{{ franja.alTxt }}</button></sc-if>
 <sc-if value="{{ rec.noAlertas }}" hint-placeholder-val="{{ true }}"><span style="white-space:nowrap;color:var(--text-muted)">Sin alertas</span></sc-if>
-<span data-co-estado="" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="color:var(--text-muted)">Coordinación</span><strong style="color:var(--text-strong)">{{ franja.estado }}</strong></span>
+<span data-co-estado="" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><span style="color:var(--text-muted)">Coordinación</span><sc-if value="{{ franja.estadoLink }}" hint-placeholder-val="{{ false }}"><button type="button" data-co-estado-contacto="" onClick="{{ franja.abrirContacto }}" style="padding:0;border:none;background:transparent;cursor:pointer;font-family:var(--font-brand);font-size:14px;font-weight:700;color:var(--text-link);text-decoration:underline;text-underline-offset:3px;white-space:nowrap" style-focus="outline:2px solid var(--color-brand);outline-offset:2px">{{ franja.estado }}</button></sc-if><sc-if value="{{ franja.estadoTexto }}" hint-placeholder-val="{{ true }}"><strong style="color:var(--text-strong)">{{ franja.estado }}</strong></sc-if></span><!-- CO-6: «Sin contacto · N intentos» abre Coordinar visita › Contacto -->
 <sc-if value="{{ readOnly }}" hint-placeholder-val="{{ false }}"><span style="color:var(--text-muted)">Solo lectura · la coordinación la realiza el Coordinador de inspecciones</span></sc-if>
 </section>
 <sc-if value="{{ franja.alAbierto }}" hint-placeholder-val="{{ false }}"><ul id="co-alertas" aria-label="Alertas del caso" style="list-style:none;margin:-8px 0 0;padding:12px 20px;display:flex;flex-direction:column;gap:6px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#FFFFFF">
 <sc-for list="{{ rec.alertas }}" as="al" hint-placeholder-count="2"><li style="display:flex;flex-wrap:wrap;gap:4px 8px;font-size:14px;color:var(--text-strong)"><sc-if value="{{ al.hasRiesgo }}" hint-placeholder-val="{{ false }}"><strong style="white-space:nowrap">{{ al.riesgo }}</strong></sc-if><span>{{ al.text }}</span></li></sc-for>
 </ul></sc-if>
-<section aria-labelledby="co-int-h" style="display:flex;flex-direction:column;gap:14px;padding:24px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#FFFFFF">
-<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
-<div style="display:flex;align-items:center;gap:10px"><h2 id="co-int-h" style="margin:0;font-size:18px;font-weight:700;color:var(--text-strong)">Contacto</h2><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="neutral" hint-size="28px,22px">{{ intCount }}</x-import></div>
-<sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}"><button type="button" data-co-registrar="" onClick="{{ regContacto }}" style="padding:0;border:none;background:transparent;cursor:pointer;font-family:var(--font-brand);font-size:15px;font-weight:700;color:var(--text-link);text-decoration:underline;text-underline-offset:3px" style-focus="outline:2px solid var(--color-brand);outline-offset:2px">Registrar contacto</button></sc-if><!-- P-6g-2d: un solo enlace; llamar, enviar el enlace y cancelar la solicitud están en Coordinar visita › Contacto -->
-</div>
+<sc-if value="{{ avisosHay }}" hint-placeholder-val="{{ false }}"><section aria-label="Avisos del caso" data-co-avisos="" style="display:flex;flex-direction:column;gap:10px;padding:12px 20px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#FFFFFF"><!-- CO-6: sin la sección Contacto (los intentos están en Coordinar visita › Contacto y en el Historial); sus avisos quedan aquí, arriba de «Agrupar por» -->
 <sc-if value="{{ agHas }}" hint-placeholder-val="{{ false }}"><div data-enlace-agenda style="display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm)"><span style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="brand" hint-size="150px,22px"><span style="white-space:nowrap">Autoagendamiento</span></x-import><span style="font-size:14px;color:var(--text-body);overflow-wrap:anywhere">{{ agLinea }}</span></span><x-import component-from-global-scope="SiriusEnlaceTarjeta" from="./sirius-enlace.js" visita="{{ agRaw }}" ro="{{ agRo }}" rev="{{ agRev }}" on-reenviar="{{ agReenviar }}" on-nuevo="{{ agNuevo }}" on-accion="{{ agAccion }}" hint-size="100%,220px"></x-import></div></sc-if>
 <sc-if value="{{ hasCancelInfo }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:var(--radius-sm);background:var(--surface-subtle)">
@@ -52,19 +48,7 @@
 </dl>
 </div>
 </sc-if>
-<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--border-subtle);border-radius:var(--radius-sm)">
-<sc-for list="{{ intentos }}" as="it" hint-placeholder-count="2">
-<li style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 16px;border-top:{{ it.border }}">
-<span style="min-width:130px;font-size:14px;font-weight:700;color:var(--text-strong);white-space:nowrap">{{ it.when }}</span>
-<span style="min-width:80px;font-size:14px;color:var(--text-body)">{{ it.medio }}</span>
-<x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="{{ it.tone }}" hint-size="110px,22px"><span style="white-space:nowrap">{{ it.resultado }}</span></x-import>
-<span style="flex:1 1 220px;min-width:0;font-size:14px;color:var(--text-body)">{{ it.obs }}</span>
-<span style="font-size:13px;color:var(--text-muted);white-space:nowrap">{{ it.by }}</span>
-</li>
-</sc-for>
-<sc-if value="{{ noIntentos }}" hint-placeholder-val="{{ false }}"><li style="padding:14px 16px;font-size:14px;color:var(--text-muted)">Aún no hay intentos de contacto registrados.</li></sc-if>
-</ul>
-</section>
+</section></sc-if>
 <sc-if value="{{ showPending }}" hint-placeholder-val="{{ true }}">
 <section aria-labelledby="co-pend-h" style="display:flex;flex-direction:column;gap:14px;padding:24px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);background:#FFFFFF">
 <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
@@ -319,7 +303,7 @@ class Component extends DCLogic {
         if (q && q.mod && !st.pnl.mod && !n.hIni && !n.fecha) { const pr = this.propuestaPara(n); if (pr) Object.assign(n, { fecha: pr.fecha, hIni: pr.hIni, hFin: pr.hFin, hFinAuto: true, propAuto: true }); } /* CO-4: al elegir la modalidad, la duración y la franja propuesta */ return { pnl: n }; }), touch: (k) => this.touch(k), touched: s.touched, errs: E, errMsg: (k) => typeof E[k] === 'string' ? E[k] : k === 'riesgos' ? 'Incluye al menos un riesgo.' : 'Revisa el dato.',
       mods: this.modsLista(ids), modsPara: (q) => this.modsLista(q),
       /* CO-4: la modalidad de la solicitud (pedida y si la plantilla la permite) y la sugerida por el puntaje (solo sugerencia) */ modSol: (() => { const m = this.modSolDe(ids); return { pedida: m, ok: !!m && this.modOk(m) }; })(), sugerida: (() => { const R0 = P.rec || {}; return R0.modalidad && this.modOk(R0.modalidad) ? { mod: R0.modalidad, motivo: R0.motivo || '' } : null; })(), riesgosOpc: opc.map(x => ({ id: x.id, label: x.label, sub: x.sub, ocupado: ocup(x.id) })), enCurso: vEnc ? { id: vEnc.id, estado: vEnc.estado } : null, abiertas: vAbi.map(v => ({ id: v.id, estado: v.estado })), vehEditable: !!o.single ? false : (p.mode === 'nueva' || (p.mode === 'reagendar' && !!this.cxBase())), vehNombre: o.veh ? 'Vehículos' : 'Riesgos', vehTxt: ids.map(id => this.rById(id).label).join(', '),
-      intentos: ints, acc: { registrar: o.intVals.openInt, enviarAgenda: o.intVals.enviarAgenda, agMotivo: o.intVals.agMotivo, cancelarCaso: P.canCancel !== false && o.intVals.canCancelCase ? o.intVals.openCc : null }, cp: cpL,
+      intentos: ints, acc: { enviarAgenda: o.intVals.enviarAgenda, agMotivo: o.intVals.agMotivo } /* CO-6: sin registrar ni cancelarCaso (sin uso) */, cp: cpL,
       lugarSolicitud: SLg ? ((LC.fijo && (LC.porRiesgo || {})[ids[0]]) || SLg.desdeTexto(r0.dir || '', LC.ciudad, '')) : null, lugarAnterior: prev && SLg ? { id: prev.id, lugar: this.lugarDeVisita(prev) } : null, ciudad: LC.ciudad || '',
       INS: this.INS.filter(i => i.n !== o.actual), jornada: (n) => this.jornada(n), slots: (n, f, ex) => this.slotsInfo(n, f, ex), capacidad: (n) => this.capacidad(n), hoy: this.today, ahoraMin: nowM, durDe: (q) => this.durDe(q), durEtq: (q, min) => this.durEtq(q, min), /* etapa D: en lugar de durDef */
       fuera: fz, pideMotivoCx: this.pideMotivoCx(p),
@@ -477,7 +461,7 @@ class Component extends DCLogic {
   state = this.initial();
   initial() {
     const p = this.props, pr = p.preset || '';
-    const s = { sel: [], grouped: pr === 'agrupar', pnl: null, touched: {}, insQ: '', insOpen: false, wa: null, cancel: null, intF: null, cc: null };
+    const s = { sel: [], grouped: pr === 'agrupar', pnl: null, touched: {}, insQ: '', insOpen: false, wa: null, cancel: null };
     if (pr === 'virtualagendada') setTimeout(() => this.abrirAgendadaEscena(), 900); // V-5e · escena coordvirtualagendada
     if (/^cxcancelar(:V\d+)?$/.test(pr)) { const v0 = (p.visitas || []).find(v => v && v.cxBase && !['Cancelada', 'Reagendada', 'Realizada'].includes(v.estado) && (pr === 'cxcancelar' || v.id === pr.slice(11))); /* G-2c9: «cxcancelar:V3» abre la visita elegida */ if (v0) s.cancel = { id: v0.id, motivo: '', touched: false }; } // etapa P-6e-3 · escena cxvisitacancelar
     const rs = p.riesgos || [];
@@ -794,15 +778,11 @@ class Component extends DCLogic {
     this._submit = submit; { const E = ((this.cxBase() || {}).escena || {}).lugar || {}; if (P.preset === 'lugar' && E.enviar && p && !this._lugEnv && !window.SiriusCoordinar) { this._lugEnv = true; setTimeout(() => this._submit && this._submit(), 700); } } // G-2c: escenas que guardan solas
     const fieldN = eKeys.filter(k => k !== 'riesgos').length;
     const cancel = s.cancel;
-    const ints = P.intentos || [], nInt = ints.length, it = s.intF, cc = s.cc, onAct = P.onAction || (() => {});
-    const resTone = { 'Contestó': 'success', 'No contesta': 'warning', 'No contestó': 'warning', 'Buzón de voz': 'warning', 'Número equivocado': 'danger', 'Pidió llamar después': 'brand', 'Pidió llamar luego': 'brand', 'Prefiere agendar solo': 'brand' }; // G-2c3: resultados de la fase Contacto
+    const ints = P.intentos || [], nInt = ints.length, onAct = P.onAction || (() => {});
     const by = (x) => x.by + ' · ' + this.fmtDT(x.at);
-    const itE = it ? { fecha: !it.fecha ? 'Indica la fecha y hora.' : it.fecha > this.nowIso ? 'La fecha no puede ser posterior a ahora.' : '', medio: !it.medio, resultado: !it.resultado } : {};
-    const setI = (k) => (e) => { const v = e.target.value; this.setState(st => ({ intF: Object.assign({}, st.intF, { [k]: v }) })); };
     const ccOk = { 'Datos de contacto incompletos o incorrectos': true, 'Cliente no contesta': nInt >= 3 };
-    const ccErr = cc ? { motivo: !cc.motivo, obs: !cc.obs.trim() } : {};
     const intVals = {
-      intCount: String(nInt), noIntentos: !nInt, canCancelCase: P.canCancel !== false,
+      canCancelCase: P.canCancel !== false,
       ...(() => { // etapa C2-1 · DEC-178: enlace de autoagendamiento desde la gestión de contacto (Presencial o Virtual guiada, desde el primer intento)
         const modAg = s.pnl ? s.pnl.mod : this.recFor((P.riesgos || []).map(r => r.id)), okMod = ['Presencial', 'Virtual guiada'].includes(modAg), ct = P.contacto || {}, AG = P.enlaceAgenda || null;
         const pl0 = { modalidad: modAg, cName: (s.pnl && s.pnl.cName) || ct.nombre || '', cCel: (s.pnl && s.pnl.cCel) || ct.cel || '', cMail: (s.pnl && s.pnl.cMail) || ct.correo || '' };
@@ -826,28 +806,9 @@ class Component extends DCLogic {
           agLinea: AG ? ((AG.modalidad || 'Presencial') + ' · ' + this.enlaceVer(AG) + (AG.envio ? ' · enviado el ' + this.fmtDT(AG.envio) : '')) : '',
           agNuevo: () => { if (!mot) enviar(); },
           agReenviar: () => { if (!AG) return; const q = { cName: AG.cName, cCel: AG.cCel, cMail: AG.cMail || '' }; this.trasEnvio(onAct('reenviar', { id: 'AG', token: AG.token }), (x) => this.agMostrar(Object.assign({ enlace: this.enlaceCopia(AG), canales: AG.canales, venceTxt: AG.venceTxt, bien: AG.bien, modalidad: AG.modalidad }, x && x.cx ? { cx: true, enlace: x.enlace } : {}), q, 'Enlace de autoagendamiento reenviado')); } }; })(),
-      intentos: ints.slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1).map((x, i) => ({ when: this.fmtDT(x.fecha), medio: x.medio, resultado: x.resultado, tone: resTone[x.resultado] || 'neutral', obs: [this.destinoTxt(x.destino) ? 'A ' + this.destinoTxt(x.destino) : '', this.durTxt(x.duracionSeg), x.obs ? '«' + x.obs + '»' : ''].filter(Boolean).join(' · ') || '—', by: x.by || '', border: i === 0 ? 'none' : '1px solid var(--border-subtle)' })),
       hasCancelInfo: !!P.cancelacion, cInfo: P.cancelacion ? { motivo: P.cancelacion.motivo, obs: P.cancelacion.obs, meta: 'Cancelado por ' + by(P.cancelacion) + (ccOk[P.cancelacion.motivo] !== undefined ? ' · se notificó al Ejecutivo comercial' : '') } : { motivo: '', obs: '', meta: '' },
       hasReapInfo: !!P.reapertura, rInfo: P.reapertura ? { meta: 'por ' + by(P.reapertura) + ' · responsable: Coordinador de inspecciones', cel: P.reapertura.cel, correo: P.reapertura.correo || 'Sin correo', instr: P.reapertura.instr } : { meta: '', cel: '', correo: '', instr: '' },
-      openInt: () => this.setState({ intF: { fecha: this.nowIso, medio: '', resultado: '', obs: '', tried: false } }),
-      intOpen: !!it, closeInt: () => this.setState({ intF: null }),
-      intDesc: P.estadoCaso === 'Registrado' || P.estadoCaso === 'Reaperturado' ? 'Con el primer intento, el caso pasa a En coordinación.' : 'Queda en la lista y en el historial del caso.',
-      intF: it ? { fecha: it.fecha, medio: it.medio, resultado: it.resultado, obs: it.obs, onFecha: setI('fecha'), onMedio: setI('medio'), onRes: setI('resultado'), onObs: setI('obs'),
-        fechaErr: !!(it.tried && itE.fecha), fechaMsg: itE.fecha || '', fechaInv: it.tried && itE.fecha ? 'true' : undefined, fechaBorder: it.tried && itE.fecha ? 'var(--color-danger)' : 'var(--input-outlined-border)',
-        medioErr: !!(it.tried && itE.medio), medioBorder: it.tried && itE.medio ? 'var(--color-danger)' : 'var(--input-outlined-border)', resErr: !!(it.tried && itE.resultado), resBorder: it.tried && itE.resultado ? 'var(--color-danger)' : 'var(--input-outlined-border)',
-        medios: [{ v: '', l: 'Selecciona' }].concat(['Llamada', 'WhatsApp', 'Correo'].map(v => ({ v, l: v }))), resultados: [{ v: '', l: 'Selecciona' }].concat(['Contestó', 'No contesta', 'Número equivocado', 'Pidió llamar después'].map(v => ({ v, l: v }))) } : { medios: [], resultados: [] },
-      intFooter: React.createElement(React.Fragment, null, btn('ghost', 'Volver', () => this.setState({ intF: null })), btn('primary', 'Registrar intento', () => {
-        if (itE.fecha || itE.medio || itE.resultado) { this.setState({ intF: Object.assign({}, it, { tried: true }) }); return; }
-        onAct('intento', { intento: { fecha: it.fecha, medio: it.medio, resultado: it.resultado, obs: it.obs.trim() } }); this.setState({ intF: null }); })),
-      openCc: () => this.setState({ cc: { motivo: '', obs: '', tried: false } }),
-      ccOpen: !!cc, closeCc: () => this.setState({ cc: null }), ccTitle: 'Cancelar caso ' + P.caseId,
-      ccOpts: Object.keys(ccOk).map((label, i) => { const dis = !ccOk[label], on = !!cc && cc.motivo === label; const tip = dis ? 'Requiere al menos 3 intentos de contacto registrados (' + (nInt === 1 ? 'hay 1' : 'hay ' + nInt) + ').' : '';
-        return { label, dis, tip: tip || undefined, hasHint: dis, hintId: dis ? 'co-cc-h' + i : undefined, checked: on, fg: dis ? 'var(--text-muted)' : 'var(--text-strong)', cursor: dis ? 'not-allowed' : 'pointer', border: on ? 'var(--cyan-500)' : 'var(--border-default)', bg: dis ? 'var(--surface-subtle)' : on ? 'var(--color-brand-wash)' : '#FFFFFF', pick: () => !dis && this.setState({ cc: Object.assign({}, cc, { motivo: label }) }) }; }),
-      ccMotErr: !!(cc && cc.tried && ccErr.motivo), ccObs: cc ? cc.obs : '', onCcObs: (e) => { const v = e.target.value; this.setState(st => ({ cc: Object.assign({}, st.cc, { obs: v }) })); },
-      ccObsErr: !!(cc && cc.tried && ccErr.obs), ccObsInv: cc && cc.tried && ccErr.obs ? 'true' : undefined, ccObsBorder: cc && cc.tried && ccErr.obs ? 'var(--color-danger)' : 'var(--input-outlined-border)',
-      ccFooter: React.createElement(React.Fragment, null, btn('ghost', 'Volver', () => this.setState({ cc: null })), btn('primary', 'Cancelar caso', () => {
-        if (ccErr.motivo || ccErr.obs) { this.setState({ cc: Object.assign({}, cc, { tried: true }) }); return; }
-        onAct('cancelarCaso', { motivo: cc.motivo, obs: cc.obs.trim() }); this.setState({ cc: null }); })),
+      // CO-6: sin openInt ni openCc (registrar un intento y cancelar el caso se hacen en Coordinar visita › Contacto y en el menú de la cabecera)
     };
     // P-6g-2d · DEC-252: estado de la coordinación en una línea (franja de resumen), con las mismas fuentes que la cabecera y Coordinar visita.
     const franjaEstado = (() => { if (P.estadoCaso === 'Cancelado') return 'Caso cancelado';
@@ -857,11 +818,12 @@ class Component extends DCLogic {
       const ag = vis.filter(v => !['Cancelada', 'Reagendada', 'Realizada', 'Cerrada sin inspección'].includes(v.estado)); if (ag.length && rs.length <= 1) { const v = ag[0]; return v.estado + (v.fecha ? ' · ' + this.fmtD(v.fecha).slice(0, 5) + (v.hIni ? ' ' + v.hIni : '') : ''); }
       const nI = (P.intentos || []).length, ult = (P.intentos || []).slice().sort((a, b) => a.fecha < b.fecha ? 1 : -1)[0];
       return (ult && ult.resultado === 'Contestó' ? 'Contactado' : 'Sin contacto') + ' · ' + nI + (nI === 1 ? ' intento' : ' intentos'); })();
+    const linkCto = !ro && P.canEdit !== false && / · \d+ intentos?$/.test(franjaEstado); // CO-6: el estado de contacto («Sin contacto · N intentos») abre Coordinar visita › Contacto
     const nAl = (rec.alertas || []).length, cartasL = []; /* G-4: las cartas de la pestaña (una por visita) */
     return {
       ...intVals,
-      franja: { estado: franjaEstado, hayAlertas: nAl > 0, alTxt: nAl === 1 ? '1 alerta' : nAl + ' alertas', alAbierto: nAl > 0 && !!s.alOpen, alAria: s.alOpen ? 'true' : 'false', alToggle: () => this.setState(st => ({ alOpen: !st.alOpen })) },
-      regContacto: () => this.abrirContacto(pend, false), // P-6g-2d: «Registrar contacto» abre Coordinar visita en la fase Contacto
+      franja: { estado: franjaEstado, estadoLink: linkCto, estadoTexto: !linkCto, abrirContacto: () => this.abrirContacto(pend, false), hayAlertas: nAl > 0, alTxt: nAl === 1 ? '1 alerta' : nAl + ' alertas', alAbierto: nAl > 0 && !!s.alOpen, alAria: s.alOpen ? 'true' : 'false', alToggle: () => this.setState(st => ({ alOpen: !st.alOpen })) },
+      avisosHay: !!(P.enlaceAgenda || P.cancelacion || P.reapertura), // CO-6: la franja de avisos (autoagendamiento, cancelación, reapertura)
       noVisitsTxt: ro ? 'Aún no hay visitas.' : 'Aún no hay visitas. Usa «Coordinar visita» arriba.',
       rec: { score: String(rec.score), nivel: rec.nivel, tone: rec.score >= 75 ? 'success' : rec.score >= 55 ? 'warning' : 'danger', modalidad: rec.modalidad, motivo: rec.motivo, noAlertas: !(rec.alertas || []).length,
         alertas: (rec.alertas || []).map(a => ({ hasRiesgo: !!a.riesgo, riesgo: (a.riesgo || '') + ' ·', text: a.text })) },
@@ -938,9 +900,8 @@ class Component extends DCLogic {
         cartasL.push(this.cartaDe(v, vm, { est, ofe, when, acts: acts2, onA, cxB, tone: tone[est] || 'neutral' })); /* G-4: la carta usa el mismo estado y las mismas acciones */ return vm;
       }),
       cartas: { visitas: cartasL, devueltas: this.devueltas(), /* N-b */ ro, riesgos: rs.map(r => { const sub = veh && r.nowrap && r.sub ? String(r.sub).replace(/,\s*/g, ' ') : ''; return { id: r.id, label: r.label + (sub ? ' · ' + sub : ''), corto: r.label, chip: r.label + (sub ? ' · ' + String(sub).replace(/\s+\d{4}$/, '') : '') }; }),
-        coordinar: ro ? null : { fn: () => this.abrirContacto(pend, false), why: '' }, coordinarRiesgo: ro ? null : (id) => openNew([id]), inicial: P.cartasInicial || {} },
+        coordinarRiesgo: ro ? null : (id) => openNew([id]), porCoordinar: pend.map(r => r.id), coordinarRiesgoTxt: veh ? 'Coordinar este vehículo' : 'Coordinar este riesgo', /* CO-6: sin «Coordinar visita» junto a «Agrupar por»; la tarjeta, solo con dos o más por coordinar */ inicial: P.cartasInicial || {} },
       hasForm: !!p && !fasesOn, drawer, fasesOn, fasesKey: 'fases-' + (P.formKey || '') + '-' + (p ? p.mode + (p.visitId || '') + '-c' + (p.chain || 0) : ''), fasesCtx: fasesOn ? this.fasesCtx(p, { errs, submit, intVals, pend, nextId, single, veh, vis, actual, src }) : null,
-      openInt: () => this.abrirContacto(pend, false), openCc: () => this.abrirContacto(pend, true), // G-2c3 · DEC-237: sin formulario aparte
       ctaShow: false /* P-6g-2d: la tarjeta «Coordinar inspección» salió; la única entrada es la acción principal de la cabecera */, ctaTxt: 'Agenda la visita por fases: contacto, lugar e inspector y horario.', ctaOpen: () => openNew(pend.map(r => r.id)),
       fc: inline ? { role: 'region', modal: undefined, pos: 'relative', z: 'auto', h: 'auto', w: '100%', border: '1px solid var(--border-subtle)', radius: 'var(--radius-md)', shadow: 'none', scroll: 'visible' } : { role: 'dialog', modal: 'true', pos: 'fixed', z: '1501', h: '100vh', w: '640px', border: 'none', radius: '0', shadow: 'var(--shadow-modal)', scroll: 'auto' },
       fKicker: p ? (p.mode === 'nueva' ? 'Caso ' + P.caseId : p.mode === 'dividir' ? 'Dividir visita ' + p.visitId : 'Visita ' + p.visitId) : '',

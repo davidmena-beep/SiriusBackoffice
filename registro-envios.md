@@ -4,6 +4,71 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 10/12/2026 · 22:54 — ENVÍO CO-6 · Coordinación: un solo «Coordinar visita» por nivel y sin la sección Contacto
+
+Publiqué la versión 622 de SIRIUS. Los archivos subieron en la 621 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en la prueba real del 10/12 (caso 60024, un vehículo sin visita), la pestaña Coordinación mostraba tres «Coordinar visita» y «Registrar contacto», y cuatro de esas acciones hacían lo mismo. Los intentos de contacto ya se registran y se listan en Coordinar visita › Contacto, y quedan en el Historial. sirius-conexion.js e index.html no se tocaron (iguales).
+
+### Mapa de impacto
+
+- **`sirius-coordcartas.js`:**
+  - **«Coordinar visita» junto a «Agrupar por»:** se quitó en las vistas Riesgo y Visita. La única entrada para todo el caso es la acción principal de la cabecera, que no cambia.
+  - **Tarjeta «Sin visita»:** con dos o más vehículos por coordinar, cada uno tiene «Coordinar este vehículo» (mismo botón), que abre Coordinar visita solo con ese vehículo. Con uno solo, la tarjeta queda sin botón: «Sin visita · Todavía no tiene una visita.».
+- **`Coordinacion.dc.html`:**
+  - **Sección Contacto:** se quitó completa (título, contador, «Registrar contacto» y la lista de intentos).
+  - **Franja de avisos** arriba de «Agrupar por», con el estilo de las alertas del caso y los mismos Badge. Recibe lo que no era de contacto: «Autoagendamiento» con su línea y su enlace (agHas, agLinea), «Cancelado» (cInfo) y «Reaperturado» (rInfo). Sin ninguno de los tres, no se muestra.
+  - **Resumen:** «Coordinación Sin contacto · N intentos» es un enlace que abre Coordinar visita › Contacto (abrirContacto(pend, false)). Sin permiso de edición, queda como texto.
+  - **Cartas:** reciben porCoordinar y el texto «Coordinar este vehículo» (o «Coordinar este riesgo» fuera de Vehículos).
+  - **openInt y openCc:** ningún botón los usaba, así que los quité, junto con los formularios de intento y de cancelación que solo ellos abrían (intF, cc, itE, setI, ccErr), y acc.registrar y acc.cancelarCaso, que Coordinar visita no usa.
+  - **Cancelar la solicitud:** la regla de al menos 3 intentos no cambia; sigue en Coordinar visita › Contacto y en el menú de la cabecera.
+- **`SIRIUS Back-office.dc.html`:**
+  - **reapBlock:** ahora usa la cancelación normalizada (cancelNorm). La cancelación de la base trae hora y por, no at y by, y un caso cancelado con la conexión rompía la ficha («Cannot read properties of undefined (reading 'slice')»).
+  - **Escenas:** las CO-6 y el script datos-cx-coordco6.js.
+- **`datos-cx-coordco6.js`** (nuevo): la base simulada de las escenas.
+- **`datos-escenas.js`** e **`inventario-proyecto.md`:** las escenas, los tamaños y la sección CO-6.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | coordunvehiculo | Mirar la pestaña | ✅ Un solo «Coordinar visita» (cabecera); sin sección Contacto ni «Registrar contacto»; «Sin visita · Todavía no tiene una visita.» sin botón |
+| 2 | Misma escena | Clic en «Sin contacto · 0 intentos» | ✅ Abre Coordinar visita V1 en la fase Contacto, con PRB1212 |
+| 3 | coorddosvehiculos | «Coordinar este vehículo» en la segunda tarjeta | ✅ Las dos tarjetas lo tienen; abre Coordinar visita solo con PR121A |
+| 4 | coordavisoscaso | Mirar arriba de «Agrupar por» | ✅ «Autoagendamiento» con su línea y su enlace, y «Reaperturado» con celular, correo e instrucciones |
+| 5 | coordcasocancelado | Mirar arriba de «Agrupar por» | ✅ «Cancelado · Cliente no contesta», la observación y «Cancelado por Andrea Salazar · 16/10/26 · 09:30…»; la ficha ya no se rompe |
+| 6 | Coordinar visita › Contacto | Registrar «No contestó» | ✅ «Intentos de contacto · 1» en la fase, en el Historial y en el resumen («Sin contacto · 1 intento») |
+| 7 | Regresión | Escenas de Coordinación de antes | ✅ Sin errores de consola (detalle abajo) |
+| 8 | Registro | La entrada | ✅ Esta entrada |
+
+**Regresión contra la versión 620** (1440 × 1000, 16 escenas, sin errores de consola en ninguna): coordvirtualagendada2, coordautoenlace, coordvirtualencurso, coordmodsolicitud, coordfases, coenlaces, coordvirtual, coordcartascx, coordagendada, cxvisitaenlace, coordcancelar, coordcontacto, coordvirtualabierta, enlaceagenda, coord y coordcartas.
+
+- **En todas:** desaparecen la sección Contacto (título, contador, «Registrar contacto», la lista o «Aún no hay intentos…») y el «Coordinar visita» junto a «Agrupar por».
+- **Con dos o más por coordinar** (coordmodsolicitud, coordfases, coordvirtual, coordcontacto y coord): «Coordinar este vehículo» en sus tarjetas.
+- **enlaceagenda:** «Autoagendamiento» pasa a la franja de avisos; solo cambia su token aleatorio.
+
+### Diferencias y pendientes
+
+- **Archivos fuera de los dos pedidos:**
+  - el Back-office: la ficha de un caso cancelado con la conexión se rompía (reapBlock), y hay escenas nuevas;
+  - datos-cx-coordco6.js, para las escenas.
+- **Escena extra:** agregué coordcasocancelado para el punto 5.
+- **Autoagendamiento en coordavisoscaso:**
+  - el enlace se registra marcado como de la base (__cx), para que el aislamiento de ejemplos no lo quite;
+  - sale «Vencido» porque su vencimiento (18/10/26) ya pasó respecto del reloj real.
+- **Enlace del resumen:** se activa con el estado de contacto («Sin contacto · N intentos» o «Contactado · N intentos»), no con «Agendada · …» ni «Caso cancelado».
+
+### Escenas
+
+- `coordunvehiculo` (nueva)
+- `coorddosvehiculos` (nueva)
+- `coordavisoscaso` (nueva)
+- `coordcasocancelado` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 22:36 · fin 10/12 22:54 · 19 min
+
 ## 10/12/2026 · 21:31 — ENVÍO V-5h · Sala virtual: extras de la solicitud, secciones guardadas, observaciones en su sección, cliente en espera y «Cancelar visita…» en la virtual en curso
 
 Publiqué la versión 620 de SIRIUS. Los archivos subieron en la 619 y esta versión cierra el registro con el tiempo de la etapa.
