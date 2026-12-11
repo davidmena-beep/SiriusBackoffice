@@ -921,6 +921,7 @@ class Component extends DCLogic {
         ] : est === 'En curso' ? [
           v.mod === 'Autoinspección' && P.onAction && this.conPortal(v) && { label: 'Abrir el portal del cliente', variant: 'secondary', onClick: () => onA('portal', { id: v.id, enlace: v.enlace }) },
           v.inspector && { label: 'Cambiar inspector', variant: 'secondary', onClick: () => this.setState({ pnl: this.newForm(v.riesgos, Object.assign({}, v, { mode: 'inspector', visitId: v.id, inspector: '' })), touched: {}, insQ: '', insOpen: true }) },
+          v.mod === 'Virtual guiada' && { label: 'Cancelar visita', variant: 'ghost', onClick: () => this.setState({ cancel: { id: v.id, motivo: '', touched: false } }) }, // V-5h: la virtual en curso se cancela desde la tarjeta (la misma ventana con motivo); Presencial no cambia
         ] : est === 'Realizada' ? [
           { label: 'Ver informe', variant: 'secondary', onClick: () => onA('verInforme', { id: v.id }) },
         ] : [];

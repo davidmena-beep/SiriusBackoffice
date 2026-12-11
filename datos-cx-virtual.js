@@ -1,4 +1,9 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.0 · provisional · etapa V-5g · Fase V · DEC-181 · 10/12/2026; v1.9 · etapa V-5f)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.1 · provisional · etapa V-5h · Fase V · DEC-181 · 10/12/2026; v2.0 · etapa V-5g)
+// V-5h (SQL 182, celular V28.4): cierre.precarga del conductor (veh_conductor_habitual, veh_nombre_conductor y veh_cedula_conductor desde solicitud.conductorHabitual,
+//   conductorNombre y conductorCedula), cliente { porTerminarPasos, textos } para el celular y textos.noGuardo; las secciones guardadas en d.sala.secciones[riesgo].
+//   Escenas salavirtual5hsolextras (r.extras de la solicitud: Aros de aleación y Llantas), salavirtual5hguardado (d.sala.secciones con un extra agregado y una avería, con sus
+//   fotos; ?fguardar=0 en salavirtual5hsolextras: la base no guarda), salavirtual5hobs («Observaciones sobre Extras» en la sección; ?fobs=1: llena), salavirtual5hespera (falta el último paso de foto con las secciones sin responder)
+//   y coordvirtualencurso (la tarjeta de la Virtual guiada «En curso» con «Cancelar visita…»).
 // V-5g (SQL 177, celular V28.3): config.secciones { extras, averias: 'obligatorio' | 'opcional' | 'no' } (los pasos extras_extras y danos_danos con req.V; 'no' los quita),
 //   textos.extraFoto ({nombre}), textos.espera ({inspector}), textos.otrosExtras y textos.tieneAverias; config.cierre.dependientes vacío: la visibilidad va en la regla «Mostrar si»
 //   de cada campo (vis { k, v, op: '=' | '≠' | 'conFilas', texto }); «Observaciones sobre Extras» y «Observaciones sobre Averías» (conFilas de su grilla). Escenas salavirtual5extras
@@ -56,7 +61,9 @@
     dailyJs: 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js',
     textos: { sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ', camaraError: 'No se pudo usar tu cámara o micrófono', decision: 'Decisión del inspector',
       extraFoto: 'Muestra el {nombre} en el recuadro', espera: 'Espera las indicaciones de {inspector}. Puedes hablar con él o ella; no cierres esta pantalla.', otrosExtras: '¿Tiene otros extras?', tieneAverias: '¿El vehículo tiene averías?', // V-5g
-      extrasFalta: 'Extras sin completar', averiasFalta: 'Daños sin completar' },
+      extrasFalta: 'Extras sin completar', averiasFalta: 'Daños sin completar', noGuardo: 'No se guardó: reintentando' /* V-5h */ },
+    // V-5h (SQL 182): el celular V28.4 muestra «Estamos por terminar» con { t: 'paso', faltan } cuando faltan porTerminarPasos o menos.
+    cliente: { porTerminarPasos: 3, textos: { porTerminar: 'Estamos por terminar', faltan: 'Faltan {n} pasos', faltaUno: 'Falta 1 paso' } },
     secciones: { extras: 'obligatorio', averias: 'obligatorio' }, // V-5g (SQL 177): las secciones del recorrido; con 'obligatorio' cuentan en «Obligatorios»
     // V-5c (SQL 173 y 174; con la conexión manda virtual_sala.config): cronómetro en verde hasta verde %, amarillo hasta amarillo % y rojo desde ahí;
     // con orientacion.exigir, «Capturar foto» espera a que el celular esté en la orientación del paso; nitidez mínima (varianza del laplaciano a 320 px) y motivos de «Repetir».
@@ -68,7 +75,7 @@
     // V-5f (SQL 175): el cierre compacto. precarga: de dónde sale el valor inicial de cada campo, probando las fuentes en orden ('firma': quien firmó; 'caso.contacto': el contacto del caso;
     // 'solicitud.<dato>': riesgos[].solicitud). dependientes: los campos se ocultan mientras «si» no contenga «contiene». iaConfMinima: bajo ese %, la lectura queda como sugerencia «Revisa».
     cierre: {
-      precarga: { veh_persona_atiende: ['firma', 'caso.contacto'], veh_placa: ['solicitud.placa'], veh_marca: ['solicitud.marca'], veh_modelo: ['solicitud.modelo'], veh_anio_modelo: ['solicitud.anio'],
+      precarga: { veh_conductor_habitual: ['solicitud.conductorHabitual'], veh_nombre_conductor: ['solicitud.conductorNombre'], veh_cedula_conductor: ['solicitud.conductorCedula'] /* V-5h (SQL 182) */, veh_persona_atiende: ['firma', 'caso.contacto'], veh_placa: ['solicitud.placa'], veh_marca: ['solicitud.marca'], veh_modelo: ['solicitud.modelo'], veh_anio_modelo: ['solicitud.anio'],
         veh_color: ['solicitud.color'], veh_uso: ['solicitud.uso'], veh_motor: ['solicitud.motor'], veh_vin: ['solicitud.vin'], veh_ciudad_circulacion: ['solicitud.ciudad'] },
       dependientes: [], // V-5g (SQL 177): vacío; la visibilidad va en la regla «Mostrar si» de cada campo (formulario5)
       iaConfMinima: 60, nota: 'Solo lo que se pide durante la inspección. Lo demás lo completa la IA en el informe.' },
@@ -226,14 +233,14 @@
   const AROS5 = () => ({ origen: 'Solicitud', fila: 0, nombre: 'Aros de aleación', marca: 'Enkei', modelo: 'RPF1', cantidad: '4', valor: '250', tiene: 'Sí', motivo: '' });
   const AV1 = () => ({ n: 1, ubicacion: 'Externa', pieza: 'Guardafango delantero derecho', tipo: 'Rayón', gravedad: 'Baja', profundidad: 'Superficial', superficie: '2', preexistente: 'Sí', observacion: 'Rayón de unos 10 cm' });
   const capAros = (s, hm) => { s.capturas.push(cap5('extra_aros_de_aleacio_n', hm || '19:19:10', { lat: -0.17608, lng: -78.48296, prec: 7 })); return s; };
-  const seccHechas = (s) => { capAros(s, '19:30:10'); s.demo.extras = [AROS5()]; s.demo.secc = { otros: 'No', averias: 'No' }; return s; }; // las escenas con el recorrido completo
+  const seccHechas = (s) => { capAros(s, '19:30:10'); s.demo.extras = [AROS5()]; s.demo.secc = { otros: 'No', averias: 'No' }; s.demo.datos = Object.assign({}, s.demo.datos, { veh_obs_extras: 'Aros originales en buen estado' }); /* V-5h: la observación de la sección (obligatoria con extras) */ return s; }; // las escenas con el recorrido completo
   ESC.salavirtual5extras = () => { const s = capAros(base5({ ahora: '19:20:00' })); s.extras.push(Object.assign({}, NEBL5));
     s.demo.paso = 'extras_extras';
     // ?frecarga=1: la sala recargada; las respuestas guardadas (grillas y __secciones) dan las filas y el ✓, sin estado local.
-    if (qp('frecarga') === '1') { s.respuestas.grillas = { veh_extras: [{ fila: 0, veh_lo_tiene: 'Sí', veh_foto: 'extra_aros_de_aleacio_n' }, { fila: 1, veh_lo_tiene: 'No', veh_motivo: 'Lo retiré' }] }; s.respuestas.__secciones = { extras_extras: { otros: 'No', ok: true } }; return s; }
-    s.demo.extras = [AROS5(), { origen: 'Solicitud', fila: 1, nombre: 'Neblineros', marca: 'Hella', modelo: '', cantidad: '2', valor: '60', tiene: 'No', motivo: 'Lo retiré' }]; s.demo.secc = { otros: 'No' }; return s; };
+    if (qp('frecarga') === '1') { s.respuestas.grillas = { veh_extras: [{ fila: 0, veh_lo_tiene: 'Sí', veh_foto: 'extra_aros_de_aleacio_n' }, { fila: 1, veh_lo_tiene: 'No', veh_motivo: 'Lo retiré' }] }; s.respuestas.__secciones = { extras_extras: { otros: 'No', ok: true } }; s.respuestas.veh_obs_extras = { valor: 'Aros originales en buen estado', org: 'Videollamada' }; return s; }
+    s.demo.extras = [AROS5(), { origen: 'Solicitud', fila: 1, nombre: 'Neblineros', marca: 'Hella', modelo: '', cantidad: '2', valor: '60', tiene: 'No', motivo: 'Lo retiré' }]; s.demo.secc = { otros: 'No' }; s.demo.datos = { veh_obs_extras: 'Aros originales en buen estado' }; /* V-5h */ return s; };
   ESC.salavirtual5averias = () => { const s = base5({ ahora: '19:21:00' }); s.capturas.push(cap5('averia_1', '19:20:30', { lat: -0.17608, lng: -78.48296, prec: 7 }));
-    s.demo.paso = 'danos_danos'; s.demo.averias = [AV1()]; s.demo.secc = { averias: 'Sí' }; return s; };
+    s.demo.paso = 'danos_danos'; s.demo.averias = [AV1()]; s.demo.secc = { averias: 'Sí' }; s.demo.datos = { veh_obs_averias: 'Rayón leve, preexistente' }; /* V-5h */ return s; };
   ESC.salavirtual5datos = () => { const s = conLecturas(base5()); s.demo.tab = 'datos'; s.demo.datos = { veh_relacion_asegurado: 'Asegurado' }; return s; };
   const firmada = (s, hm) => { s.capturas.push(cap5('firma_atiende', hm, { id: 'cap-firma-60001', demoFirma: true, ancho: 800, alto: 300, orientacion: 'horizontal' })); s.demo.firma = { estado: 'recibida', id: 'cap-firma-60001', evidencia: 'cap-firma-60001', nombre: 'David Mena', hora: T5(hm) }; s.bitacora.push(bit(hm.slice(0, 5), 'Firma del cliente', 'David Mena', 'David Mena Pavón')); return s; };
   ESC.salavirtual5firma = () => { const s = firmada(conLecturas(base5(), '19:42:00'), '19:41:00'); s.demo.tab = 'datos'; s.demo.datos = { veh_relacion_asegurado: 'Asegurado' }; s.demo.verFirma = true; return s; };
@@ -262,10 +269,19 @@
     s.demo.ahora = T5('19:40:00'); s.demo.abrirCierre = true; s.demo.fotoCierre = 'documentos_matricula_frontal'; s.demo.lecturas = LECT5F; return s; };
   // V-5g: el cliente en espera (fotos y secciones completas, sin firma todavía) y el cierre con las tarjetas de extras y averías (?fextras=0: sin extras).
   ESC.salavirtual5espera = () => { const s = todas(base5(), LECT5); s.demo.ahora = T5('19:39:10'); s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: 'documentos_licencia_posterior' }); return s; };
-  ESC.salavirtual5cierreextras = () => { const s = firmada(todas(base5(), LECT5F), '19:38:00'), sinEx = qp('fextras') === '0'; s.demo.firma.nombre = 'DAVID MENA'; s.respuestas = { veh_ciudad_circulacion: { valor: 'Ambato', org: 'Solicitud' } }; s.demo.datos = { veh_conductor_habitual: 'El asegurado', veh_relacion_asegurado: 'Asegurado' };
+  ESC.salavirtual5cierreextras = () => { const s = firmada(todas(base5(), LECT5F), '19:38:00'), sinEx = qp('fextras') === '0'; s.demo.firma.nombre = 'DAVID MENA'; s.respuestas = { veh_ciudad_circulacion: { valor: 'Ambato', org: 'Solicitud' } }; s.demo.datos = { veh_conductor_habitual: 'El asegurado', veh_relacion_asegurado: 'Asegurado', veh_obs_extras: 'Neblineros retirados por el cliente', veh_obs_averias: 'Rayón leve, preexistente' }; /* V-5h: las observaciones se llenan en la sección */
     s.capturas.push(cap5('averia_1', '19:33:20', { lat: -0.17608, lng: -78.48296, prec: 7 })); s.demo.averias = [AV1()]; s.demo.secc = { otros: 'No', averias: 'Sí' };
     if (sinEx) { s.extras = []; s.demo.extras = []; s.capturas = s.capturas.filter((c) => c.paso !== 'extra_aros_de_aleacio_n'); } else { s.extras.push(Object.assign({}, NEBL5)); s.demo.extras = [AROS5(), { origen: 'Solicitud', fila: 1, nombre: 'Neblineros', marca: 'Hella', modelo: '', cantidad: '2', valor: '60', tiene: 'No', motivo: 'Lo retiré' }]; }
     s.demo.ahora = T5('19:40:00'); s.demo.abrirCierre = true; s.demo.fotoCierre = 'documentos_matricula_frontal'; s.demo.lecturas = LECT5F; s.demo.criterio = 'Asegurable'; return s; };
+  // V-5h · escenas (maqueta de la prueba del 10/12, caso 60021).
+  ESC.salavirtual5hsolextras = () => { const s = base5({ ahora: '19:20:00' }); s.extras = []; s.riesgos[0].extras = [{ veh_extra: 'Aros de aleación', extra: 'Aros de aleación', marca: 'Enkei', modelo: 'RPF1', cantidad: 4, valor_unitario: 250, fila: 0 }, { extra: 'Llantas', fila: 1 }]; s.demo.paso = 'extras_extras'; if (qp('fguardar') === '0') s.demo.guardarFalla = true; /* ?fguardar=0: la base no guarda («No se guardó: reintentando») */ return s; };
+  ESC.salavirtual5hguardado = () => { const s = capAros(base5({ ahora: '19:22:00' }), '19:18:40'); s.capturas.push(cap5('extra_barras_de_techo_n1', '19:19:30', { lat: -0.17608, lng: -78.48296, prec: 7 }), cap5('averia_1', '19:20:30', { lat: -0.17608, lng: -78.48296, prec: 7 }));
+    s.sala.secciones = { [RID5]: { extras: [{ origen: 'Solicitud', fila: 0, n: null, nombre: 'Aros de aleación', tiene: 'Sí', motivo: '', marca: 'Enkei', modelo: 'RPF1', cantidad: '4', valor: '250' }, { origen: 'Agregado', n: 1, fila: null, nombre: 'Barras de techo', tiene: 'Sí', motivo: '', marca: 'Thule', modelo: '', cantidad: '1', valor: '320' }],
+      otros: 'Sí', averias: [AV1()], tieneAverias: 'Sí', obs: { veh_obs_extras: 'Barras de techo nuevas', veh_obs_averias: 'Rayón leve' }, guardado: T5('19:21:10'), por: 'Carlos Mena' } };
+    s.demo.paso = 'extras_extras'; return s; };
+  ESC.salavirtual5hobs = () => { const s = firmada(todas(base5(), LECT5), '19:38:00'); s.demo.ahora = T5('19:39:10'); s.demo.paso = 'extras_extras'; s.demo.datos = qp('fobs') === '1' ? { veh_obs_extras: 'Aros originales en buen estado' } : {}; return s; };
+  ESC.salavirtual5hespera = () => { const s = todas(base5(), LECT5); s.capturas = s.capturas.filter((c) => c.paso !== 'documentos_licencia_posterior' && c.paso !== 'extra_aros_de_aleacio_n'); delete s.demo.extras; delete s.demo.secc; delete s.demo.datos;
+    s.demo.ahora = T5('19:36:00'); s.demo.paso = 'documentos_licencia_posterior'; s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: 'documentos_licencia_posterior' }); return s; };
   ESC.salavirtual5lecturaerror = () => { const s = base5({ ahora: '19:13:00' }); s.capturas.push(cap5('documentos_matricula_frontal', '19:12:10', { lat: -0.17608, lng: -78.48296, prec: 8, lectura: { estado: 'Error', error: 'Solo usuarios internos de SIRIUS', intentos: 1 } }));
     s.bitacora.push(bit('19:12', 'Foto capturada', 'Matrícula frontal', 'Carlos Mena')); s.demo.tab = 'datos'; return s; };
   // V-5c · virtual_tipo simulado: guarda el tipo del vehículo y devuelve { ok, riesgos, pasosPorRiesgo, pasos } con los pasos que aplican a ese tipo.
@@ -285,7 +301,7 @@
 (function () {
   const W = window, V = W.SIRIUS_VIRTUAL, CC = W.SIRIUS_CX_COORD; if (!V || !CC || !CC.cxSim || !CC.cxFases) return;
   const D = '2026-12-09', T = (hm) => D + 'T' + hm, CM = 'Carlos Mena', AS = 'Andrea Salazar';
-  const RELOJ = { coordvirtualagendada: '09:35' /* V-5e: el modal «Visita V1 agendada» con «Enlace del cliente» */, coordvirtualespera: '09:35', coordvirtualabierta: '09:55', coordvirtualcerrada: '10:45', coordvirtualobservador: '09:55', agendavirtual: '09:55', iniciovirtual: '09:55' };
+  const RELOJ = { coordvirtualencurso: '10:10' /* V-5h: la Virtual guiada «En curso» con «Cancelar visita…» */, coordvirtualagendada: '09:35' /* V-5e: el modal «Visita V1 agendada» con «Enlace del cliente» */, coordvirtualespera: '09:35', coordvirtualabierta: '09:55', coordvirtualcerrada: '10:45', coordvirtualobservador: '09:55', agendavirtual: '09:55', iniciovirtual: '09:55' };
   const ESC = Object.keys(RELOJ); V.relojes = {}; ESC.forEach((k) => { V.relojes[k] = T(RELOJ[k]); CC.cxEscenas[k] = ['50124', 'ninguna']; }); V.escenasEntrada = ESC.slice();
   const URL = 'https://sirius-prueba.asur.ec/v/50124-V1?t=7Q2KX9';
   const lugar = (dir, punto, zona) => ({ provincia: '17', ciudad: '1701', direccion: dir, referencia: '', punto, zona, estadoZona: 'Calculada', lejos: false, origen: 'Búsqueda' });
@@ -313,7 +329,8 @@
       caso('50132', 'Ferretería La Floresta', 'PCX4532', 'Hyundai, Tucson, 2021', [pres('50132', '11:30', '12:15', 'Av. 6 de Diciembre N24-253 y Wilson, Quito', [-0.2031, -78.4892], { id: 'z1701-2', nombre: 'Centro' })], '0998877665')];
     const ins = JSON.parse(JSON.stringify(CC.cxFases.inspectores)), mt = ins.find((i) => i.nombre === 'Marco Tapia');
     ins.push({ nombre: CM, tipo: 'Interno', agencia: null, zonas: ['Quito'], estado: 'Activo', coberturaFilas: mt ? JSON.parse(JSON.stringify(mt.coberturaFilas)) : [] });
-    const usuario = escena === 'coordvirtualobservador' ? { nombre: AS, email: 'andrea.salazar@asur.ec', rol: 'Coordinador de inspecciones', roles: ['Coordinador de inspecciones'] }
+    if (escena === 'coordvirtualencurso') { Object.assign(vir, { estado: 'En curso' }); vir.sala = { estado: 'En llamada', consentimiento: { hora: T('10:01'), quien: 'María José Andrade' }, ampliadoHasta: null, cierre: null }; } // V-5h
+    const usuario = escena === 'coordvirtualobservador' || escena === 'coordvirtualencurso' ? { nombre: AS, email: 'andrea.salazar@asur.ec', rol: 'Coordinador de inspecciones', roles: ['Coordinador de inspecciones'] }
       : { nombre: CM, email: 'carlos.mena@asur.ec', rol: 'Inspector', roles: ['Inspector'], tipoInspector: 'Interno' };
     const X = { usuario, casos, detalles: {}, eventos: { '50124': ev }, evidencias: {}, controles: {}, informes: {}, calificaciones: {}, inspectores: ins, notificaciones: [], virtualEscena: { escena, reloj: V.relojes[escena] } };
     casos.forEach((c) => { if (!X.eventos[c.id]) X.eventos[c.id] = [{ hora: '2026-12-08T11:00', accion: 'Visita agendada', detalle: 'V1 · Presencial · 09/12 ' + c.visitasBase[0].inicio.slice(11) + ' · ' + CM, actor: AS, rol: 'Coordinador de inspecciones' }, { hora: '2026-12-08T09:10', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión', actor: 'BPM de Emisión', rol: 'Sistema' }]; X.evidencias[c.id] = []; X.controles[c.id] = []; X.informes[c.id] = []; X.calificaciones[c.id] = []; });

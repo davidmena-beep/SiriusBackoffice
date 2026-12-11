@@ -4,6 +4,96 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 10/12/2026 · 21:31 — ENVÍO V-5h · Sala virtual: extras de la solicitud, secciones guardadas, observaciones en su sección, cliente en espera y «Cancelar visita…» en la virtual en curso
+
+Publiqué la versión 620 de SIRIUS. Los archivos subieron en la 619 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la prueba real del 10/12 (caso 60021, virtual guiada, un vehículo con dos extras en la solicitud) dejó cinco problemas:
+
+- la sección Extras decía «La solicitud no trae extras.»;
+- lo respondido en Extras y Averías se perdía al recargarse la sala y volvía a pedir las fotos;
+- las observaciones se pedían recién en el cierre;
+- la espera no salía con las secciones pendientes;
+- la virtual «En curso» solo se podía cancelar desde «Cambiar inspector».
+
+El SQL 182 agrega r.extras, virtual_guardar_secciones y d.sala.secciones. sirius-conexion.js e index.html no se tocaron (iguales).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v1.8):
+  - **Extras de la solicitud (r.extras):** solExtras ya los leía. valDe encuentra el nombre por la clave de la grilla (veh_extra), por su etiqueta o por extra o descripcion. Cada uno sale con «¿Lo tiene?», «Tomar foto» con Sí y motivo opcional con No.
+  - **Secciones guardadas:**
+    - cada cambio (¿Lo tiene?, motivo, datos del extra, agregar o quitar un extra, registrar o quitar una avería, las respuestas Sí/No y las observaciones) programa una sola llamada por vehículo, 800 ms después del último cambio: CX.rpc('virtual_guardar_secciones', { p_visita, p_riesgo, p_datos: { extras, otros, averias, tieneAverias, obs } });
+    - extras son las filas de extrasDe (origen, n, fila, nombre, tiene, motivo, marca, modelo, cantidad, valor);
+    - «Pasar al cierre» (y Enter) y «Cerrar la inspección…» guardan sin espera;
+    - al cargar, seccDe, extrasDe y averiasDe toman d.sala.secciones[riesgo] antes que las respuestas del informe y la solicitud; los «¿Lo tiene?» de la solicitud se cruzan por fila;
+    - si la llamada falla, la sección muestra «No se guardó: reintentando» (ámbar) y se reintenta al siguiente cambio;
+    - en las escenas, la llamada queda en W.__siriusSalaRpc y en d.sala.secciones.
+  - **Observaciones en su sección:**
+    - van en la sección Extras o Averías, debajo de las filas, con el control y el estilo del cierre: etiqueta, * y «Falta» en rojo;
+    - son los campos de la columna V que no son grilla y están en la sección del formulario de la grilla (veh_extras / em_implementos, o la de averías), más los que dependen de esa grilla por su «Mostrar si»;
+    - respetan «Mostrar si» y campo.V; las obligatorias cuentan en «Falta» de la sección;
+    - en el cierre ya no se piden (salen de «Información clave» y de su «Falta»): las tarjetas muestran su valor con «Editar en la llamada».
+  - **Espera:**
+    - sale cuando no quedan pasos de foto pendientes en ningún vehículo y no hay un «Tomar foto» en curso; las secciones ya no la frenan;
+    - se vuelve a mandar después de la foto de un extra o avería;
+    - «Pasar al cierre» la manda si no salió;
+    - con la firma pedida o recibida no se manda (como antes).
+  - **faltan:** cada { t: 'paso' } (también el «Tomar foto» de un extra o avería) lleva faltan: los obligatorios pendientes de todos los vehículos, cada sección uno, contando el que se envía. Se calcula con las capturas más recientes. «Pedir de nuevo» no lo manda.
+- **`SIRIUS Back-office.dc.html`:**
+  - **Por qué se remontaba la sala:** la key del x-import llevaba el rol ('sala-' + visita + '-' + rol). Cuando la conexión se activa o se reactiva, cxActivar deja el rol vacío y cxSuscribir lo corrige al llegar el usuario; ese cambio de key remontaba la sala y borraba lo de la pantalla. Ahora la key es solo la visita.
+  - **Lo que no la remonta:** el modal de cierre y la recarga de CX (setD) no la remontan; el estado de las secciones sobrevive. Aun así, con lo guardado en la base, un remonte, «Reintentar» del límite de error o volver a entrar ya no pierden nada.
+  - **Escenas:** las V-5h y coordvirtualencurso (Coordinador).
+- **`Coordinacion.dc.html`:** la Virtual guiada «En curso» ofrece «Cancelar visita…» (la misma ventana con motivo) junto a «Cambiar inspector». La Presencial «En curso» no cambia.
+- **`datos-cx-virtual.js`** (v2.1, SIRIUS_VIRTUAL):
+  - **cierre.precarga del conductor:** veh_conductor_habitual, veh_nombre_conductor y veh_cedula_conductor desde solicitud.conductorHabitual, conductorNombre y conductorCedula;
+  - **cliente:** { porTerminarPasos: 3, textos } para el V28.4, y textos.noGuardo;
+  - **escenas:** las cuatro de la sala y coordvirtualencurso;
+  - **escenas anteriores con extras o averías:** llevan su observación, para que sigan completas.
+- **`datos-escenas.js`** e **`inventario-proyecto.md`:** las escenas, los tamaños y la sección V-5h.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | salavirtual5hsolextras | Abrir Extras | ✅ Aros de aleación y Llantas con «¿Lo tiene?» Sí / No; «Falta: Aros de aleación: ¿lo tiene? · Llantas: ¿lo tiene? · ¿Tiene otros extras?» |
+| 2 | Misma escena | Sí en Aros, «Tomar foto», «Capturar foto» | ✅ «Con foto» en su fila; la sección pide «Llantas: ¿lo tiene? · ¿Tiene otros extras? · Observaciones sobre Extras» |
+| 3 | salavirtual5hguardado | Abrir la sala | ✅ Extras ✓ (Aros Sí con foto, Barras de techo agregado con foto, observación) y Averías ✓; Obligatorios 4 de 20 |
+| 4 | salavirtual5hsolextras | Cambiar un «¿Lo tiene?» | ✅ Ninguna llamada a los 300 ms y una virtual_guardar_secciones a los 865 ms con las filas (Aros de aleación: Sí, Llantas: —). Con ?fguardar=0: «No se guardó: reintentando» |
+| 5 | salavirtual5hobs | Observación vacía y luego llena | ✅ «Falta: Observaciones sobre Extras» (con «Falta» en el campo); al llenarla, «✓ Sección completa», «Pasar al cierre» y el guardado con obs |
+| 6 | Misma escena › «Pasar al cierre» | Mirar el cierre | ✅ No se vuelve a pedir: en la tarjeta Extras, «Observaciones sobre Extras · Aros originales en buen estado · Editar en la llamada», que vuelve a la sección |
+| 7 | salavirtual5hespera | Capturar el último paso de foto | ✅ Se envía { t: 'espera' } con Extras y Averías pendientes; tras Aros Sí y su foto, otra vez { t: 'espera' } |
+| 8 | Pasos | Mirar { t: 'paso' } | ✅ faltan: 18 en el «Tomar foto» de Aros (20 obligatorios − 2 hechos, la sección cuenta); 2 al avanzar a Extras tras la última foto |
+| 9 | coordvirtualencurso | Mirar la tarjeta | ✅ «Cambiar inspector» y «Cancelar visita…»; abre «Cancelar visita V1» con el motivo |
+| 10 | Regresión | Escenas de la sala y de Coordinación | ✅ Sin errores de consola (detalle abajo) |
+| 11 | Registro | La entrada | ✅ Esta entrada |
+| — | SQL 182, conexión y celular V28.4 reales | virtual_guardar_secciones, d.sala.secciones, r.extras, «Estamos por terminar» | ⏳ Sin verificar aquí (no hay base ni celular). Se probó con la base simulada, que tiene la misma forma |
+
+**Regresión contra la versión 618** (1440 × 1000, 15 escenas, sin errores de consola en ninguna): salavirtual5, salavirtual5completas, salavirtual5cierre, salavirtual5cierrecompacto, salavirtual5cierreextras, salavirtual5espera, salavirtual5extras, salavirtual5averias, salavirtual5datos, salavirtual5firma, salavirtualcierre, salavirtual5repetir, coordvirtualabierta, coordvirtualagendada y coordautoenlace.
+
+- **Sin cambios:** coordvirtualabierta, coordvirtualagendada y coordautoenlace; en las demás solo cambia el reloj.
+- **Extras y averías:** salavirtual5extras y salavirtual5averias muestran la observación de su sección.
+- **Cierres** (salavirtual5cierre, salavirtual5cierrecompacto y salavirtual5cierreextras): la observación sale con su valor y «Editar en la llamada», en lugar del campo con * y «Falta».
+
+### Diferencias y pendientes
+
+- **Observaciones obligatorias:** con extras o averías, la sección no queda ✓ sin «Observaciones sobre…» si el formulario la marca Clave. Las escenas anteriores ahora traen esa observación.
+- **Remonte de la sala:** no pude reproducir la prueba real. Encontré y corregí la causa que se ve en el código (la key con el rol). Lo guardado en la base cubre cualquier otro remonte.
+- **Espera al avanzar:** tras la última foto, la sala avanza a la sección Extras ({ t: 'paso', faltan }) y enseguida manda la espera, que en el V28.4 queda en pantalla.
+- **Textos del celular:** cliente.textos queda en SIRIUS_VIRTUAL para el V28.4; la sala solo manda faltan.
+
+### Escenas
+
+- `salavirtual5hsolextras` (nueva; ?fguardar=0)
+- `salavirtual5hguardado` (nueva)
+- `salavirtual5hobs` (nueva; ?fobs=1)
+- `salavirtual5hespera` (nueva)
+- `coordvirtualencurso` (nueva)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 21:11 · fin 10/12 21:31 · 20 min
+
 ## 10/12/2026 · 20:41 — ENVÍO CO-5 · Coordinación: el enlace del cliente igual en virtual guiada y autoinspección, en el modal de la visita agendada y en la tarjeta de visita
 
 Publiqué la versión 618 de SIRIUS. Los archivos subieron en la 617 y esta versión cierra el registro con el tiempo de la etapa.
