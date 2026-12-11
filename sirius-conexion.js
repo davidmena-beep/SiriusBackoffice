@@ -1,4 +1,5 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 10/12/2026 · SQL 181: al cargar los casos (como máximo una vez por minuto) llama virtual_vencidas(): las virtuales guiadas con la sala ya cerrada y sin realizar pasan a «Cerrada sin inspección» y su caso vuelve a Coordinación.
 // 10/12/2026 · SQL 180: al agendar, la base devuelve el enlace del cliente (enlaceTipo y enlaceToken) y la conexión arma su dirección en «enlace», para el modal «Visita V… agendada».
 // 10/12/2026 · SQL 179: un vehículo con enlace de autoinspección vigente queda «Agendado» (antes «Enlace enviado»); el autoagendamiento sigue «Enlace enviado».
 // 10/12/2026 · CO-4: casos[].modalidadSolicitud (casos.datos.modalidadSugerida, la que se eligió al crear la solicitud) y riesgos[].recMod sin «Presencial» por defecto:
@@ -668,8 +669,10 @@
       if (fn === 'lectura_aplicar_recientes') { if (ev && ev === COLA.aplicado) return null; return rpc(fn, args).then(function (r) { COLA.aplicado = ev; return r; }); }
       if (ev && COLA.vacia && ev === COLA.ev && Date.now() - COLA.vacia < 120000) return { fotos: [], pendientes: 0 };
       return rpc(fn, args).then(function (r) { if (r && Array.isArray(r.fotos) && !r.fotos.length && !r.pendientes) { COLA.vacia = Date.now(); COLA.ev = ev; } else COLA.vacia = 0; return r; }); }); }
+  var VENCIDAS_T = 0, VENCIDAS_MS = 60000;   // SQL 181
+  function vencerVirtuales() { if (Date.now() - VENCIDAS_T < VENCIDAS_MS) return Promise.resolve(); VENCIDAS_T = Date.now(); return rpc('virtual_vencidas', {}).then(function () {}, function () {}); }
   function cargarCasos() { if (relectura) return relectura; var t0 = Date.now();
-    relectura = Promise.all([cargarCasos0(), cargarRed()]).then(function (r) { ponerRedEnUsuarios(); ponerConsentimiento(); var hr = JSON.stringify(CX.red); if (hr !== huellaRed) { huellaRed = hr; return true; } return r[0]; })
+    relectura = vencerVirtuales().then(function () { return Promise.all([cargarCasos0(), cargarRed()]); }).then(function (r) { ponerRedEnUsuarios(); ponerConsentimiento(); var hr = JSON.stringify(CX.red); if (hr !== huellaRed) { huellaRed = hr; return true; } return r[0]; })
       .then(function (x) { relectura = null; ULTIMA = { ms: Date.now() - t0, fin: new Date().toISOString() }; return x; }, function (e) { relectura = null; throw e; });
     return relectura;
   }
