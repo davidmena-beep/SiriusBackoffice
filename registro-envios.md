@@ -4,6 +4,100 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 10/12/2026 · 19:02 — ENVÍO V-5g · Sala virtual: extras y averías como en las apps, el cliente en espera, «Pasar al cierre» sin bloqueo y el cierre con extras y averías
+
+Publiqué la versión 616 de SIRIUS. Los archivos subieron en la 615 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: con el SQL 177, virtual_pasos agrega extras_extras y danos_danos con req.V según config.secciones { extras, averias: 'obligatorio' | 'opcional' | 'no' } y deja vacío config.cierre.dependientes. El celular V28.3 entiende { t: 'espera', texto }. Va después del CO-4; sirius-conexion.js no se tocó (70 bytes, igual).
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v1.7):
+  - **Extras (paso extras_extras), como gxDe y solDeV de AppInspector:**
+    - cada extra de la solicitud con «¿Lo tiene?» Sí / No (SiriusCompletarSiNo);
+    - con Sí: marca, modelo, cantidad, valor y «Tomar foto», que manda primero { t: 'paso', titulo: 'Extra: <nombre>', texto: textos.extraFoto } («Muestra el <nombre> en el recuadro»);
+    - con No: motivo opcional (las opciones de la columna Motivo);
+    - después «¿Tiene otros extras?»; con Sí, «Agregar extra» del catálogo, cada uno con su foto y «Quitar». No se puede pasar a No mientras haya agregados.
+  - **Averías (paso danos_danos):** primero «¿El vehículo tiene averías?»; con Sí, la lista con «Quitar» y «Agregar avería» (el formulario de antes), cada una con su foto.
+  - **Estado de cada sección:** arriba del panel, «✓ Sección completa» o «Falta: …» (por ejemplo «Neblineros: foto»).
+  - **✓ de la sección:**
+    - extras: todos los de la solicitud respondidos, los que tiene con foto, los agregados con foto y «otros» respondido;
+    - averías: No, o al menos una avería y todas con foto.
+  - **Obligatorios:** con req.V las dos secciones cuentan (la fila dice «Respondida» o «Por responder»).
+  - **Al guardar y al recargar:**
+    - el estado va en respuestas.__secciones { extras_extras: { otros, ok }, danos_danos: { tiene, ok } } con las grillas;
+    - al recargar, las filas salen de respuestas.grillas (extras por fila; los agregados por la foto _nN; averías por averia_N) y el ✓ se recalcula.
+  - **El cliente en espera:** sin obligatorios pendientes (fotos y secciones de todos los vehículos), una sola vez { t: 'espera', texto: textos.espera } con {inspector} (el inspector de la visita). No se manda con la firma pedida ni después de firmada; si vuelve a haber pendientes, se rearma. Se agregó 'espera' a SiriusSalaVirtualMensajes.aCliente.
+  - **Fotos completas:**
+    - «Pasar al cierre» (Enter) siempre habilitado;
+    - al lado, «Pedir firma» si la firma es obligatoria y no se pidió;
+    - si se pidió y no llegó, el chip «Firma pedida · esperando» y «Pedir de nuevo»;
+    - se quitó el botón deshabilitado «Esperando la firma…»; la firma que falta va en «Falta» del cierre.
+  - **Cierre:**
+    - «Mostrar si» de cada campo (vis { k, v, op }): '=' (por defecto) el valor está en la lista; '≠' no está; 'conFilas' la grilla tiene filas (extras: solo los que el vehículo tiene; averías: cualquiera);
+    - lo oculto no se ve ni cuenta en «Falta»;
+    - los dependientes que nombran campos que no están en el formulario se ignoran;
+    - la nota gris solo aparece si la regla trae texto (nunca claves internas);
+    - las secciones obligatorias sin completar van en «Falta» («Extras sin completar», «Daños sin completar»), ya no en «Pasos sin foto».
+  - **Tarjetas del cierre:**
+    - Extras: nombre, «Lo tiene» / «No lo tiene» (+ motivo), datos, miniatura que abre el visor del cierre y origen (Solicitud / Agregado); luego «Observaciones sobre Extras» si su regla la muestra;
+    - Averías: número, pieza, tipo, gravedad, ubicación y miniatura; luego «Observaciones sobre Averías»;
+    - sin filas: «Sin extras» / «Sin averías», sin el campo de observaciones (regla conFilas);
+    - «Corregir en la llamada» vuelve a la llamada con la sección elegida;
+    - los campos que dependen de una grilla de extras o averías salen de «Información clave» y van en su tarjeta.
+  - **Técnico:** valDe y CVv pasan a funciones (las secciones las usan antes en el render).
+- **`datos-cx-virtual.js`** (v2.0):
+  - config.secciones { extras: 'obligatorio', averias: 'obligatorio' }; pasosV5 pone req.V con ella y quita el paso con 'no';
+  - textos: extraFoto, espera, otrosExtras, tieneAverias, extrasFalta y averiasFalta;
+  - config.cierre.dependientes vacío; la regla del conductor pasa a «Mostrar si» en sus tres campos (con su texto);
+  - formulario del 60001: «Observaciones sobre Extras» y «Observaciones sobre Averías» (Clave, conFilas de su grilla);
+  - las escenas con el recorrido completo (completas, cierre, cierrecompacto) traen las secciones respondidas (Aros Sí con foto, «otros» No, averías No).
+- **`SIRIUS Back-office.dc.html`:** KNOWN_ESC con salavirtual5espera y salavirtual5cierreextras.
+- **`datos-escenas.js`:** las dos escenas nuevas y las descripciones nuevas de salavirtual5extras y salavirtual5averias.
+- **`inventario-proyecto.md`:** tamaños, filas de escenas y la sección V-5g.
+
+### Verificación
+
+| # | Dónde | Prueba | Resultado |
+|---|---|---|---|
+| 1 | salavirtual5extras | Mirar la sección | ✅ Aros de aleación Sí (con foto), Neblineros No con «Lo retiré», «¿Tiene otros extras?» No: «✓ Sección completa». Con ?frecarga=1 (sin estado local, de respuestas.grillas y __secciones) da lo mismo |
+| 2 | Misma escena | Neblineros → Sí y «Tomar foto» | ✅ El estado pasa a «Falta: Neblineros: foto» y se envía { t: 'paso', paso: 'extra_neblineros', titulo: 'Extra: Neblineros', texto: 'Muestra el Neblineros en el recuadro' } antes de capturar |
+| 3 | salavirtual5averias | Mirar la sección; quitar la avería y responder No | ✅ Sí con una avería con foto: ✓. Al quitarla: «Falta: Agrega la avería». Con No: ✓ |
+| 4 | salavirtual5espera | Abrir la escena | ✅ «22 de 22 fotos», «Pedir firma» y «Pasar al cierre» habilitado; enviado una vez { t: 'espera', texto: 'Espera las indicaciones de Carlos Mena. Puedes hablar con él o ella; no cierres esta pantalla.' }. Con «Pedir firma»: «Firma pedida · esperando» + «Pedir de nuevo» (sin otra espera). Enter abre el cierre con «Firma del cliente» en «Falta» |
+| 5 | salavirtual5cierreextras | Mirar las tarjetas | ✅ Extras: Aros (Lo tiene · Enkei · RPF1 · cant. 4 · $ 250, miniatura, Solicitud) y Neblineros (No lo tiene · Lo retiré); Averías: «Avería 1 · Guardafango delantero derecho», Rayón · gravedad baja, miniatura (abre averia_1 en el visor); las dos observaciones. Sin claves internas en el texto; la única nota gris es la del conductor. «Corregir en la llamada» vuelve a la sección Extras |
+| 6 | salavirtual5cierreextras?fextras=0 | Mirar «Falta» | ✅ «Sin extras», sin el campo de observaciones de extras; «Falta» pide solo «Observaciones sobre Averías» |
+| 7 | Regresión | Escenas de la sala de antes | ✅ Sin errores de consola (detalle abajo) |
+| 8 | Registro | La entrada | ✅ Esta entrada |
+| — | Celular V28.3 real y SQL 177 | { t: 'espera' } en pantalla; req.V desde virtual_pasos | ⏳ Sin verificar aquí (no hay base ni celular). Se probó con la base simulada, que tiene la misma forma |
+
+**Regresión contra la versión 614** (1440 × 1000, 11 escenas, sin errores de consola en ninguna): salavirtual5, salavirtual5laptop, salavirtual5completas, salavirtual5cierre, salavirtual5cierrecompacto, salavirtual5datos, salavirtual5firma, salavirtualcierre, coordvirtualabierta, salavirtual5giro y salavirtual5repetir.
+
+- **coordvirtualabierta:** igual.
+- **Obligatorios «N de 18» → «N de 20»** y la fila Extras/Daños «Opcional» → «Por responder», porque las dos secciones ahora son obligatorias.
+- **salavirtual5completas y salavirtual5cierrecompacto:** las secciones respondidas (Aros con foto), así que la última foto es «Extra: Aros de aleación» y Extras/Daños dicen «Respondida».
+- **salavirtual5cierre:**
+  - las tarjetas nuevas;
+  - «Pasos sin foto» baja de 4 a 2 opcionales: Extras y Daños ya no son pasos con foto.
+- **salavirtualcierre (V-3):** «Ninguno» / «Ninguna» → «Sin extras» / «Sin averías» y «Corregir en la llamada».
+
+### Diferencias y pendientes
+
+- **Observaciones sobre Extras y Averías:** las dejé como Clave en el formulario de ejemplo, para que se vea la regla conFilas en «Falta». En el formulario real manda su columna V.
+- **«Tomar foto» del extra:** manda el paso y deja el extra como paso actual. La captura sigue con «Capturar foto» (Espacio), como en V-5d.
+- **Cierre de las escenas V-5f (salavirtual5cierre, cierrecompacto):** traen «Observaciones sobre Extras» precargada, para que su «Falta» siga como antes.
+- **La espera:** también queda en la bitácora local de las escenas como «Cliente en espera»; con la conexión, solo el mensaje.
+
+### Escenas
+
+- `salavirtual5extras` (cambiada; ?frecarga=1 nueva)
+- `salavirtual5averias` (cambiada)
+- `salavirtual5espera` (nueva)
+- `salavirtual5cierreextras` (nueva; ?fextras=0)
+
+### Tiempo de la etapa
+
+Tiempo de la etapa: inicio 10/12 18:42 · fin 10/12 19:02 · 21 min
+
 ## 10/12/2026 · 17:20 — ENVÍO CO-4 · Coordinar visita: la modalidad viene de la solicitud, y si no la trae, el coordinador debe elegirla
 
 Publiqué la versión 614 de SIRIUS. Los archivos subieron en la 613 y esta versión cierra el registro con el tiempo de la etapa.

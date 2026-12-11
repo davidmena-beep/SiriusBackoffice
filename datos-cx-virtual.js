@@ -1,4 +1,9 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v1.9 · provisional · etapa V-5f · Fase V · DEC-181 · 10/12/2026)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.0 · provisional · etapa V-5g · Fase V · DEC-181 · 10/12/2026; v1.9 · etapa V-5f)
+// V-5g (SQL 177, celular V28.3): config.secciones { extras, averias: 'obligatorio' | 'opcional' | 'no' } (los pasos extras_extras y danos_danos con req.V; 'no' los quita),
+//   textos.extraFoto ({nombre}), textos.espera ({inspector}), textos.otrosExtras y textos.tieneAverias; config.cierre.dependientes vacío: la visibilidad va en la regla «Mostrar si»
+//   de cada campo (vis { k, v, op: '=' | '≠' | 'conFilas', texto }); «Observaciones sobre Extras» y «Observaciones sobre Averías» (conFilas de su grilla). Escenas salavirtual5extras
+//   (dos extras de la solicitud: uno Sí con foto y otro No con motivo; «otros» No), salavirtual5averias (Sí, una avería con foto), salavirtual5espera (fotos completas, el cliente
+//   en espera) y salavirtual5cierreextras (tarjetas de extras y averías; ?fextras=0: sin extras).
 // V-5f (SQL 175, maqueta V-5 · 7): config.cierre { precarga, dependientes, iaConfMinima, nota } (el cierre compacto como la app del inspector), config.lecturaIA.intentosMax
 //   y textos.decision; riesgos[].solicitud (placa, marca, modelo, anio, color, uso, motor, vin, ciudad); el formulario del 60001 por secciones (Quién atiende, Vehículo, Conductor);
 //   escenas salavirtual5sinbordes (marco del celular), salavirtual5vertical (matrícula vertical con fondo difuminado), salavirtual5completas («Pasar al cierre»), salavirtual5repetir
@@ -49,7 +54,10 @@
       placa: 'La placa completa y legible dentro del marco.', franja: 'El número completo dentro de la franja.', documento: 'El documento completo dentro del marco, sin reflejos.',
       circulo: 'La llanta completa dentro del círculo.', tablero: 'El tablero completo, con los números a la vista.', libre: 'Centra lo que se pide en la pantalla.' },
     dailyJs: 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js',
-    textos: { sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ', camaraError: 'No se pudo usar tu cámara o micrófono', decision: 'Decisión del inspector' },
+    textos: { sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ', camaraError: 'No se pudo usar tu cámara o micrófono', decision: 'Decisión del inspector',
+      extraFoto: 'Muestra el {nombre} en el recuadro', espera: 'Espera las indicaciones de {inspector}. Puedes hablar con él o ella; no cierres esta pantalla.', otrosExtras: '¿Tiene otros extras?', tieneAverias: '¿El vehículo tiene averías?', // V-5g
+      extrasFalta: 'Extras sin completar', averiasFalta: 'Daños sin completar' },
+    secciones: { extras: 'obligatorio', averias: 'obligatorio' }, // V-5g (SQL 177): las secciones del recorrido; con 'obligatorio' cuentan en «Obligatorios»
     // V-5c (SQL 173 y 174; con la conexión manda virtual_sala.config): cronómetro en verde hasta verde %, amarillo hasta amarillo % y rojo desde ahí;
     // con orientacion.exigir, «Capturar foto» espera a que el celular esté en la orientación del paso; nitidez mínima (varianza del laplaciano a 320 px) y motivos de «Repetir».
     semaforo: { verde: 40, amarillo: 70 },
@@ -62,7 +70,7 @@
     cierre: {
       precarga: { veh_persona_atiende: ['firma', 'caso.contacto'], veh_placa: ['solicitud.placa'], veh_marca: ['solicitud.marca'], veh_modelo: ['solicitud.modelo'], veh_anio_modelo: ['solicitud.anio'],
         veh_color: ['solicitud.color'], veh_uso: ['solicitud.uso'], veh_motor: ['solicitud.motor'], veh_vin: ['solicitud.vin'], veh_ciudad_circulacion: ['solicitud.ciudad'] },
-      dependientes: [{ si: 'veh_conductor_habitual', contiene: 'Otra', campos: ['veh_conductor_cedula', 'veh_conductor_nombre', 'veh_conductor_licencia'], texto: 'Cédula, nombre y licencia del conductor: solo si es otra persona' }],
+      dependientes: [], // V-5g (SQL 177): vacío; la visibilidad va en la regla «Mostrar si» de cada campo (formulario5)
       iaConfMinima: 60, nota: 'Solo lo que se pide durante la inspección. Lo demás lo completa la IA en el informe.' },
     textosErrorVideo: { // V-3e: por ev.error.type de Daily; la sala agrega el detalle entre paréntesis y «· código: <tipo>». Solo connection-error reintenta.
       'exp-room': 'La sala de video ya cerró.', 'exp-token': 'Tu acceso a la sala venció: vuelve a entrar.', 'nbf-room': 'La sala de video todavía no abre.', 'nbf-token': 'Tu acceso a la sala todavía no es válido.',
@@ -150,6 +158,8 @@
   // ---------- V-5c · maqueta V-5 · 1c: caso 60001 (DAVID MENA PAVÓN, sedán GRZ3276), pasos en el orden del formulario, con su orientación ----------
   const qp = (k) => { try { return new URLSearchParams(W.location.search).get(k) || ''; } catch (e) { return ''; } };
   const P5 = (id, name, group, req, ori, guia, propio) => Object.assign(G(id, name, group, req, guia, propio), { orientacion: ori });
+  // V-5g: config.secciones → req de los pasos de sección ('obligatorio' 1, 'opcional' 0, 'no' sin paso).
+  const SECC5 = { extras_extras: 'extras', danos_danos: 'averias' }, secReq = (k) => { const v = String((config.secciones || {})[k] || 'opcional'); return v === 'no' ? null : v === 'obligatorio' ? 1 : 0; };
   const pasosV5 = (tipo) => { const L = [
     P5('exteriores_frontal', 'Frontal', 'Exteriores', 1, 'horizontal', S('frente')), P5('exteriores_lateral_izquierdo', 'Lateral izquierdo', 'Exteriores', 1, 'horizontal', S('lateral_izquierdo')),
     P5('exteriores_posterior', 'Posterior', 'Exteriores', 1, 'horizontal', S('posterior'), 'Párate detrás del vehículo, a unos 3 pasos, con el celular horizontal.'), P5('exteriores_lateral_derecho', 'Lateral derecho', 'Exteriores', 1, 'horizontal', S('lateral_derecho')),
@@ -160,12 +170,14 @@
     P5('interiores_asientos_delanteros', 'Asientos delanteros', 'Interiores', 1, 'horizontal', M('libre'), 'Abre la puerta del conductor y toma los dos asientos delanteros.'), P5('interiores_techo', 'Techo o sunroof', 'Interiores', 0, 'vertical', M('libre'), 'Apunta el celular hacia el techo del vehículo.'),
     P5('interiores_asientos_posteriores', 'Asientos posteriores', 'Interiores', 1, 'horizontal', M('libre'), 'Abre una puerta de atrás y toma los asientos posteriores.'),
     P5('llantas_neumaticos', 'Neumáticos', 'Llantas, extras y daños', 1, 'vertical', M('circulo')), P5('llantas_emergencia', 'Neumático de emergencia', 'Llantas, extras y daños', 1, 'vertical', M('circulo')),
-    P5('extras_extras', 'Extras', 'Llantas, extras y daños', 0, 'horizontal', M('libre'), 'Muestra los accesorios que no vienen de fábrica.'), P5('danos_danos', 'Daños', 'Llantas, extras y daños', 0, 'horizontal', M('libre'), 'Acércate a cada golpe o rayón.'),
+    P5('extras_extras', 'Extras', 'Llantas, extras y daños', secReq('extras'), 'horizontal', M('libre'), 'Muestra los accesorios que no vienen de fábrica.'), P5('danos_danos', 'Daños', 'Llantas, extras y daños', secReq('averias'), 'horizontal', M('libre'), 'Acércate a cada golpe o rayón.'),
     P5('documentos_matricula_frontal', 'Matrícula frontal', 'Documentos', 1, 'horizontal', M('documento')), P5('documentos_matricula_posterior', 'Matrícula posterior', 'Documentos', 1, 'horizontal', M('documento'), 'Dale la vuelta a la matrícula y tómala completa.'),
     P5('documentos_licencia_frontal', 'Licencia frontal', 'Documentos', 1, 'horizontal', M('documento')), P5('documentos_licencia_posterior', 'Licencia posterior', 'Documentos', 1, 'horizontal', M('documento'), 'Dale la vuelta a la licencia y tómala completa.')];
+    for (let i = L.length - 1; i >= 0; i--) if (SECC5[L[i].id] && secReq(SECC5[L[i].id]) === null) L.splice(i, 1); // V-5g: la sección con 'no' no se pide
     if (tipo === 'camioneta') L.splice(4, 0, P5('exteriores_balde', 'Balde', 'Exteriores', 1, 'horizontal', M('libre'), 'Toma el balde completo desde atrás, con la compuerta abierta.')); return L; };
   const D5 = '2026-12-09', T5 = (hm) => D5 + 'T' + hm, RID5 = '60001-V1';
   // V-5d: el formulario vigente como lo trae p.formulario con la conexión (aquí, sin ella): los campos clave de Virtual guiada con su catálogo, las grillas y la firma.
+  const VIS_COND = { k: 'veh_conductor_habitual', v: ['Otra persona'], op: '=', texto: 'Cédula, nombre y licencia del conductor: solo si es otra persona' }; // V-5g: «Mostrar si» (antes config.cierre.dependientes)
   const CV5 = (key, label, type, o) => Object.assign({ key, label, type, opts: [], campo: { V: 'clave' } }, o || {});
   const formulario5 = () => { const SG = W.SiriusGrilla, ext = SG && SG.DEF_SOLICITUD ? JSON.parse(JSON.stringify(SG.DEF_SOLICITUD.veh_extras)) : null, GA = W.SIRIUS_GRILLAS_AVERIAS, av = GA && GA.veh_averias ? JSON.parse(JSON.stringify(GA.veh_averias)) : null;
     if (av) (av.colsT || []).forEach((c) => { if (c.k === 'veh_av_pieza') Object.assign(c, { t: 'Catálogo maestro', cat: 'piezasExtVehiculo', opts: [], catPor: { col: 'veh_av_ubicacion', valores: { Externa: 'piezasExtVehiculo', Interna: 'piezasIntVehiculo' } } }); if (c.k === 'veh_av_tipo') Object.assign(c, { t: 'Catálogo maestro', cat: 'tiposDano', opts: [] }); });
@@ -175,9 +187,10 @@
       { id: 'veh', label: 'Vehículo', fields: [CV5('veh_placa', 'Placa', 'Texto'), CV5('veh_marca', 'Marca', 'Catálogo', { catalogo: 'marcas', opts: ['Chevrolet', 'Kia', 'Hyundai', 'Toyota', 'Mazda', 'Renault', 'Nissan'] }),
         CV5('veh_modelo', 'Modelo o versión', 'Catálogo', { catalogo: 'modelos', dependeDe: 'veh_marca' }), CV5('veh_anio_modelo', 'Año', 'Número'), CV5('veh_color', 'Color', 'Catálogo', { catalogo: 'colores' }), CV5('veh_uso', 'Uso', 'Catálogo', { catalogo: 'usosVehiculo' }),
         CV5('veh_ciudad_circulacion', 'Ciudad de circulación', 'Catálogo', { catalogo: 'zonas' }), CV5('veh_kilometraje', 'Kilometraje', 'Número', { fmt: 'miles', campo: { V: 'opcional' } }), CV5('veh_vin', 'Chasis (VIN)', 'Texto', { campo: { V: '' } })] },
-      { id: 'con', label: 'Conductor', fields: [CV5('veh_conductor_habitual', 'Conductor habitual', 'Opción única', { opts: ['El asegurado', 'Otra persona'] }), CV5('veh_conductor_cedula', 'Cédula del conductor', 'Texto'), CV5('veh_conductor_nombre', 'Nombre del conductor', 'Texto'),
-        CV5('veh_conductor_licencia', 'Licencia del conductor', 'Texto', { campo: { V: 'opcional' } })] },
-      { id: 'ext', label: 'Extras', fields: ext ? [Object.assign({ type: 'Grilla' }, ext)] : [] }, { id: 'dan', label: 'Averías', fields: av ? [Object.assign({ type: 'Grilla' }, av)] : [] },
+      { id: 'con', label: 'Conductor', fields: [CV5('veh_conductor_habitual', 'Conductor habitual', 'Opción única', { opts: ['El asegurado', 'Otra persona'] }), CV5('veh_conductor_cedula', 'Cédula del conductor', 'Texto', { vis: VIS_COND }), CV5('veh_conductor_nombre', 'Nombre del conductor', 'Texto', { vis: VIS_COND }),
+        CV5('veh_conductor_licencia', 'Licencia del conductor', 'Texto', { campo: { V: 'opcional' }, vis: VIS_COND })] },
+      { id: 'ext', label: 'Extras', fields: (ext ? [Object.assign({ type: 'Grilla' }, ext)] : []).concat([CV5('veh_obs_extras', 'Observaciones sobre Extras', 'Texto', { vis: { k: ext ? ext.key : 'veh_extras', op: 'conFilas' } })]) },
+      { id: 'dan', label: 'Averías', fields: (av ? [Object.assign({ type: 'Grilla' }, av)] : []).concat([CV5('veh_obs_averias', 'Observaciones sobre Averías', 'Texto', { vis: { k: av ? av.key || 'veh_averias' : 'veh_averias', op: 'conFilas' } })]) }, // V-5g: con su regla «Mostrar si»
       { id: 'cie', label: 'Cierre', fields: [{ key: 'veh_firma_atiende', label: 'Firma de quien atiende', type: 'Firma', campo: { V: 'opcional' } }] }] }; };
   // Lo que leyó la IA de cada paso con lector (escenas): { clave: { valor, conf, documento, dudoso } }.
   const LECT5 = { documentos_matricula_frontal: { veh_placa: { valor: 'GRZ3276', conf: 98, documento: 'matrícula' }, veh_marca: { valor: 'FORD', conf: 95, documento: 'matrícula' }, veh_modelo: { valor: 'FUSION HIBRIDO', conf: 91, documento: 'matrícula' }, veh_anio_modelo: { valor: '2010', conf: 97, documento: 'matrícula' }, veh_color: { valor: 'GRIS', conf: 64, documento: 'matrícula', dudoso: true }, veh_uso: { valor: 'PARTICULAR', conf: 90, documento: 'matrícula' } },
@@ -208,16 +221,25 @@
   ESC.salavirtual5giro90f = () => { const s = base5(); s.demo.orientacion = { fisica: 'horizontal', pide: 'horizontal', ok: true, paso: 'exteriores_posterior', giroVideo: 90, camara: 'frontal' }; s.demo.muestraGiro = true; return s; };
   // V-5d · escenas de la maqueta V-5 · 2.
   const conLecturas = (s, hm) => { [['documentos_matricula_frontal', '19:12:10'], ['interiores_kilometraje', '19:14:30'], ['identificacion_chasis_vin', '19:13:20']].forEach((x) => s.capturas.push(cap5(x[0], x[1], { lat: -0.17608, lng: -78.48296, prec: 8, lectura: { estado: 'Leído', campos: JSON.parse(JSON.stringify(LECT5[x[0]])) } }))); s.demo.ahora = T5(hm || '19:16:00'); return s; };
-  ESC.salavirtual5extras = () => { const s = base5({ ahora: '19:20:00' }); s.capturas.push(cap5('extra_aros_de_aleacio_n', '19:19:10', { lat: -0.17608, lng: -78.48296, prec: 7 }));
-    s.demo.paso = 'extras_extras'; s.demo.extras = [{ origen: 'Solicitud', fila: 0, nombre: 'Aros de aleación', marca: 'Enkei', modelo: 'RPF1', cantidad: '4', valor: '250', tiene: 'Sí', motivo: '' }, { origen: 'Agregado', n: 1, nombre: 'Barras de techo', marca: 'Thule', modelo: '', cantidad: '1', valor: '320', tiene: 'Sí', motivo: '' }]; return s; };
+  // V-5g: los extras de la solicitud del 60001 (Aros de aleación y Neblineros) y las secciones respondidas.
+  const NEBL5 = { veh_extra: 'Neblineros', veh_marca: 'Hella', veh_modelo: '', veh_cantidad: 2, veh_valor_unitario: 60, extra: 'Neblineros' };
+  const AROS5 = () => ({ origen: 'Solicitud', fila: 0, nombre: 'Aros de aleación', marca: 'Enkei', modelo: 'RPF1', cantidad: '4', valor: '250', tiene: 'Sí', motivo: '' });
+  const AV1 = () => ({ n: 1, ubicacion: 'Externa', pieza: 'Guardafango delantero derecho', tipo: 'Rayón', gravedad: 'Baja', profundidad: 'Superficial', superficie: '2', preexistente: 'Sí', observacion: 'Rayón de unos 10 cm' });
+  const capAros = (s, hm) => { s.capturas.push(cap5('extra_aros_de_aleacio_n', hm || '19:19:10', { lat: -0.17608, lng: -78.48296, prec: 7 })); return s; };
+  const seccHechas = (s) => { capAros(s, '19:30:10'); s.demo.extras = [AROS5()]; s.demo.secc = { otros: 'No', averias: 'No' }; return s; }; // las escenas con el recorrido completo
+  ESC.salavirtual5extras = () => { const s = capAros(base5({ ahora: '19:20:00' })); s.extras.push(Object.assign({}, NEBL5));
+    s.demo.paso = 'extras_extras';
+    // ?frecarga=1: la sala recargada; las respuestas guardadas (grillas y __secciones) dan las filas y el ✓, sin estado local.
+    if (qp('frecarga') === '1') { s.respuestas.grillas = { veh_extras: [{ fila: 0, veh_lo_tiene: 'Sí', veh_foto: 'extra_aros_de_aleacio_n' }, { fila: 1, veh_lo_tiene: 'No', veh_motivo: 'Lo retiré' }] }; s.respuestas.__secciones = { extras_extras: { otros: 'No', ok: true } }; return s; }
+    s.demo.extras = [AROS5(), { origen: 'Solicitud', fila: 1, nombre: 'Neblineros', marca: 'Hella', modelo: '', cantidad: '2', valor: '60', tiene: 'No', motivo: 'Lo retiré' }]; s.demo.secc = { otros: 'No' }; return s; };
   ESC.salavirtual5averias = () => { const s = base5({ ahora: '19:21:00' }); s.capturas.push(cap5('averia_1', '19:20:30', { lat: -0.17608, lng: -78.48296, prec: 7 }));
-    s.demo.paso = 'danos_danos'; s.demo.averias = [{ n: 1, ubicacion: 'Externa', pieza: 'Guardafango delantero derecho', tipo: 'Rayón', gravedad: 'Baja', profundidad: 'Superficial', superficie: '2', preexistente: 'Sí', observacion: 'Rayón de unos 10 cm' }, { n: 2, ubicacion: 'Interna', pieza: 'Volante', tipo: 'Rotura', gravedad: 'Media', profundidad: 'Media', superficie: '', preexistente: 'No', observacion: '' }]; return s; };
+    s.demo.paso = 'danos_danos'; s.demo.averias = [AV1()]; s.demo.secc = { averias: 'Sí' }; return s; };
   ESC.salavirtual5datos = () => { const s = conLecturas(base5()); s.demo.tab = 'datos'; s.demo.datos = { veh_relacion_asegurado: 'Asegurado' }; return s; };
   const firmada = (s, hm) => { s.capturas.push(cap5('firma_atiende', hm, { id: 'cap-firma-60001', demoFirma: true, ancho: 800, alto: 300, orientacion: 'horizontal' })); s.demo.firma = { estado: 'recibida', id: 'cap-firma-60001', evidencia: 'cap-firma-60001', nombre: 'David Mena', hora: T5(hm) }; s.bitacora.push(bit(hm.slice(0, 5), 'Firma del cliente', 'David Mena', 'David Mena Pavón')); return s; };
   ESC.salavirtual5firma = () => { const s = firmada(conLecturas(base5(), '19:42:00'), '19:41:00'); s.demo.tab = 'datos'; s.demo.datos = { veh_relacion_asegurado: 'Asegurado' }; s.demo.verFirma = true; return s; };
   // salavirtual5cierre: todos los obligatorios con foto, los datos leídos y la firma (sin ella con ?ffirma=0); falta «Conductor habitual».
-  ESC.salavirtual5cierre = () => { const s = conLecturas(base5(), '19:43:00'), hechos = s.capturas.map((c) => c.paso); s.pasos.filter((q) => q.req.V && hechos.indexOf(q.id) < 0).forEach((q, i) => s.capturas.push(cap5(q.id, '19:' + String(15 + Math.floor(i / 2)).padStart(2, '0') + ':' + (i % 2 ? '40' : '05'), { lat: -0.17608, lng: -78.48296, prec: 8 })));
-    if (qp('ffirma') !== '0') firmada(s, '19:41:00'); s.demo.datos = { veh_relacion_asegurado: 'Asegurado' }; s.demo.criterio = 'Asegurable'; s.demo.abrirCierre = true; s.demo.fotoCierre = 'interiores_kilometraje'; return s; };
+  ESC.salavirtual5cierre = () => { const s = conLecturas(base5(), '19:43:00'), hechos = s.capturas.map((c) => c.paso); s.pasos.filter((q) => q.req.V && !SECC5[q.id] && hechos.indexOf(q.id) < 0).forEach((q, i) => s.capturas.push(cap5(q.id, '19:' + String(15 + Math.floor(i / 2)).padStart(2, '0') + ':' + (i % 2 ? '40' : '05'), { lat: -0.17608, lng: -78.48296, prec: 8 })));
+    seccHechas(s); if (qp('ffirma') !== '0') firmada(s, '19:41:00'); s.demo.datos = { veh_relacion_asegurado: 'Asegurado', veh_obs_extras: 'Aros originales en buen estado' }; s.demo.criterio = 'Asegurable'; s.demo.abrirCierre = true; s.demo.fotoCierre = 'interiores_kilometraje'; return s; };
   // V-5f · maqueta V-5 · 7.
   const LECT5F = { documentos_matricula_frontal: { veh_placa: { valor: 'GRZ3276', conf: 98, documento: 'matrícula' }, veh_marca: { valor: 'FORD', conf: 95, documento: 'matrícula' }, veh_modelo: { valor: 'FUSION HIBRIDO', conf: 93, documento: 'matrícula' }, veh_anio_modelo: { valor: '2010', conf: 97, documento: 'matrícula' },
       veh_color: { valor: 'NEGRO', conf: 91, documento: 'matrícula' }, veh_uso: { valor: 'PARTICULAR', conf: 88, documento: 'matrícula' } }, interiores_kilometraje: { veh_kilometraje: { valor: '152340', conf: 58, documento: 'tablero' } },
@@ -225,8 +247,8 @@
   const sinIzq = (s) => { s.capturas = s.capturas.slice(0, 1); s.bitacora = s.bitacora.filter((b) => !/Lateral izquierdo/.test(b.detalle || '')); s.demo.ahora = T5('19:03:10'); return s; };
   // Todas las fotos del recorrido (con las lecturas de lect en los pasos con lector).
   const todas = (s, lect) => { const ya = s.capturas.map((c) => c.paso); s.capturas.forEach((c) => { if (lect[c.paso]) c.lectura = { estado: 'Leído', campos: JSON.parse(JSON.stringify(lect[c.paso])) }; });
-    s.pasos.filter((q) => ya.indexOf(q.id) < 0).forEach((q, i) => s.capturas.push(cap5(q.id, '19:' + String(4 + Math.floor(i * 1.5)).padStart(2, '0') + ':' + (i % 2 ? '40' : '05'), { lat: -0.17608, lng: -78.48296, prec: 8, lectura: lect[q.id] ? { estado: 'Leído', campos: JSON.parse(JSON.stringify(lect[q.id])) } : null })));
-    s.bitacora.push(bit('19:36', 'Foto capturada', 'Documentos · licencia posterior', 'Carlos Mena')); return s; };
+    s.pasos.filter((q) => !SECC5[q.id] && ya.indexOf(q.id) < 0).forEach((q, i) => s.capturas.push(cap5(q.id, '19:' + String(4 + Math.floor(i * 1.5)).padStart(2, '0') + ':' + (i % 2 ? '40' : '05'), { lat: -0.17608, lng: -78.48296, prec: 8, lectura: lect[q.id] ? { estado: 'Leído', campos: JSON.parse(JSON.stringify(lect[q.id])) } : null })));
+    s.bitacora.push(bit('19:36', 'Foto capturada', 'Documentos · licencia posterior', 'Carlos Mena')); return seccHechas(s); }; // V-5g: con las secciones respondidas
   ESC.salavirtual5sinbordes = () => { const s = sinIzq(base5()); s.demo.orientacion = { fisica: 'horizontal', pide: 'horizontal', ok: true, paso: 'exteriores_lateral_izquierdo', giroVideo: 0, camara: 'trasera', marco: { x: 0.12, y: 0.1, w: 0.76, h: 0.8 }, vista: { x: 0, y: 0, w: 1, h: 1 } }; return s; };
   ESC.salavirtual5vertical = () => { const s = base5({ ahora: '19:12:00' }), q = s.pasos.find((x) => x.id === 'documentos_matricula_frontal'); q.orientacion = 'vertical'; s.demo.paso = q.id;
     s.demo.orientacion = { fisica: 'vertical', pide: 'vertical', ok: true, paso: q.id, giroVideo: 0, camara: 'trasera', marco: { x: 0.08, y: 0.3, w: 0.84, h: 0.4 }, vista: { x: 0, y: 0, w: 1, h: 1 } }; return s; };
@@ -236,8 +258,14 @@
     s.bitacora.push(bit('19:10', 'Pidió repetir la foto', 'Parabrisas · Movida', 'Carlos Mena')); s.demo.paso = 'motor_foto'; s.demo.firmar = true; s.demo.porRep = { [idP]: 'Movida' };
     s.demo.reemplazar = { en: 1500, paso: 'exteriores_parabrisas', nombre: 'Parabrisas', captura: { id: idP + '-2', ruta: 'virtual/60001/' + RID5 + '/exteriores_parabrisas-2.jpg', hora: T5('19:12:01'), demoMovida: false } }; return s; };
   ESC.salavirtual5salir = () => { const s = sinIzq(base5()); s.demo.dlg = 'salir'; return s; };
-  ESC.salavirtual5cierrecompacto = () => { const s = firmada(todas(base5(), LECT5F), '19:38:00'); s.demo.firma.nombre = 'DAVID MENA'; s.respuestas = {}; s.demo.datos = { veh_conductor_habitual: 'El asegurado' };
+  ESC.salavirtual5cierrecompacto = () => { const s = firmada(todas(base5(), LECT5F), '19:38:00'); s.demo.firma.nombre = 'DAVID MENA'; s.respuestas = {}; s.demo.datos = { veh_conductor_habitual: 'El asegurado', veh_obs_extras: 'Aros originales en buen estado' };
     s.demo.ahora = T5('19:40:00'); s.demo.abrirCierre = true; s.demo.fotoCierre = 'documentos_matricula_frontal'; s.demo.lecturas = LECT5F; return s; };
+  // V-5g: el cliente en espera (fotos y secciones completas, sin firma todavía) y el cierre con las tarjetas de extras y averías (?fextras=0: sin extras).
+  ESC.salavirtual5espera = () => { const s = todas(base5(), LECT5); s.demo.ahora = T5('19:39:10'); s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: 'documentos_licencia_posterior' }); return s; };
+  ESC.salavirtual5cierreextras = () => { const s = firmada(todas(base5(), LECT5F), '19:38:00'), sinEx = qp('fextras') === '0'; s.demo.firma.nombre = 'DAVID MENA'; s.respuestas = { veh_ciudad_circulacion: { valor: 'Ambato', org: 'Solicitud' } }; s.demo.datos = { veh_conductor_habitual: 'El asegurado', veh_relacion_asegurado: 'Asegurado' };
+    s.capturas.push(cap5('averia_1', '19:33:20', { lat: -0.17608, lng: -78.48296, prec: 7 })); s.demo.averias = [AV1()]; s.demo.secc = { otros: 'No', averias: 'Sí' };
+    if (sinEx) { s.extras = []; s.demo.extras = []; s.capturas = s.capturas.filter((c) => c.paso !== 'extra_aros_de_aleacio_n'); } else { s.extras.push(Object.assign({}, NEBL5)); s.demo.extras = [AROS5(), { origen: 'Solicitud', fila: 1, nombre: 'Neblineros', marca: 'Hella', modelo: '', cantidad: '2', valor: '60', tiene: 'No', motivo: 'Lo retiré' }]; }
+    s.demo.ahora = T5('19:40:00'); s.demo.abrirCierre = true; s.demo.fotoCierre = 'documentos_matricula_frontal'; s.demo.lecturas = LECT5F; s.demo.criterio = 'Asegurable'; return s; };
   ESC.salavirtual5lecturaerror = () => { const s = base5({ ahora: '19:13:00' }); s.capturas.push(cap5('documentos_matricula_frontal', '19:12:10', { lat: -0.17608, lng: -78.48296, prec: 8, lectura: { estado: 'Error', error: 'Solo usuarios internos de SIRIUS', intentos: 1 } }));
     s.bitacora.push(bit('19:12', 'Foto capturada', 'Matrícula frontal', 'Carlos Mena')); s.demo.tab = 'datos'; return s; };
   // V-5c · virtual_tipo simulado: guarda el tipo del vehículo y devuelve { ok, riesgos, pasosPorRiesgo, pasos } con los pasos que aplican a ese tipo.
