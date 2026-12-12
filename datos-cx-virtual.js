@@ -1,4 +1,7 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.3 · provisional · etapa V-5m · Fase V · DEC-181 · 11/12/2026; v2.2 · etapa V-5k; v2.1 · etapa V-5h; v2.0 · etapa V-5g)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.4 · provisional · etapa V-5n · Fase V · DEC-181 · 11/12/2026; v2.3 · etapa V-5m; v2.2 · etapa V-5k; v2.1 · etapa V-5h; v2.0 · etapa V-5g)
+// V-5n (SQL 189): config.cierre.ubicacion { campos, boton, nota, sinUbicacion } (el botón de la ubicación del cliente bajo «Ciudad de circulación») y las capturas leídas con
+//   lectura.porCampo { <clave del formulario>: { valor, leido, conf, dato, dudoso?, derivado? } }. Escena salavirtual5ncierre (60052 en el cierre: la licencia frontal con
+//   porCampo de nombre, cédula, tipo y caducidad; la foto del motor con su ubicación y demo.direccionDe en Quito).
 // V-5m (SQL 187, celular V28.8): config.refrescoSeg 8 (antes 5), refrescoCompletoSeg, refrescoMaxSeg, esperaCapturadaSeg, reintentos { veces, esperaSeg } y baseLenta;
 //   textos.baseLentaFoto y textos.reintentando. Escenas del caso 60052 (JORGE ANDRADE SALAZAR, PCQ6052): salavirtual5mlenta (en «Foto del motor»; las lecturas parciales
 //   fallan con el 57014 simulado —demo.lecturaSim— y a los 12 s llega la foto del motor) y salavirtual5mclienteerror (el celular avisa { t: 'error', lenta: true }).
@@ -94,7 +97,10 @@
       precarga: { em_marca: ['solicitud.marca'], em_modelo: ['solicitud.modelo'], em_serie: ['solicitud.serie'], em_anio: ['solicitud.anio'] /* V-5j: Equipo y maquinaria */, mot_placa: ['solicitud.placa'], mot_marca: ['solicitud.marca'] /* V-5j: Motos */, veh_conductor_habitual: ['solicitud.conductorHabitual'], veh_nombre_conductor: ['solicitud.conductorNombre'], veh_cedula_conductor: ['solicitud.conductorCedula'] /* V-5h (SQL 182) */, veh_persona_atiende: ['firma', 'caso.contacto'], veh_placa: ['solicitud.placa'], veh_marca: ['solicitud.marca'], veh_modelo: ['solicitud.modelo'], veh_anio_modelo: ['solicitud.anio'],
         veh_color: ['solicitud.color'], veh_uso: ['solicitud.uso'], veh_motor: ['solicitud.motor'], veh_vin: ['solicitud.vin'], veh_ciudad_circulacion: ['solicitud.ciudad'] },
       dependientes: [], // V-5g (SQL 177): vacío; la visibilidad va en la regla «Mostrar si» de cada campo (formulario5)
-      iaConfMinima: 60, nota: 'Solo lo que se pide durante la inspección. Lo demás lo completa la IA en el informe.' },
+      iaConfMinima: 60, nota: 'Solo lo que se pide durante la inspección. Lo demás lo completa la IA en el informe.',
+      // V-5n (SQL 189): bajo estos campos, el botón que toma el cantón de la ubicación de las fotos del cliente.
+      ubicacion: { campos: ['veh_ciudad_circulacion'], boton: 'Registrar la ubicación del dispositivo del cliente', nota: 'Toma el cantón de la ubicación de las fotos del celular del cliente; confírmalo con él.',
+        sinUbicacion: 'Ninguna foto de la visita trae la ubicación del cliente: elige la ciudad de la lista.' } },
     textosErrorVideo: { // V-3e: por ev.error.type de Daily; la sala agrega el detalle entre paréntesis y «· código: <tipo>». Solo connection-error reintenta.
       'exp-room': 'La sala de video ya cerró.', 'exp-token': 'Tu acceso a la sala venció: vuelve a entrar.', 'nbf-room': 'La sala de video todavía no abre.', 'nbf-token': 'Tu acceso a la sala todavía no es válido.',
       'no-room': 'La sala de video no existe: vuelve a entrar.', 'meeting-full': 'La sala de video está llena.', 'not-allowed': 'El servicio de video no dio acceso a la sala.', ejected: 'Saliste de la sala de video.',
@@ -363,6 +369,17 @@
     const s = aCaso(C60052, s0), rid = s.riesgos[0].id; s.demo.paso = 'motor_foto'; s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: 'motor_foto' }); s.demo.lecturaSim = { fallanParciales: 99, ms: 1500 };
     s.demo.simular = [{ en: 12000, m: { t: 'capturada', evidencia: 'cap-' + rid + '-motor_foto', paso: 'motor_foto', riesgo: rid, hora: T5('19:14:10') } }]; return s; };
   // El celular (V28.8) no pudo subir la foto tras sus reintentos: { t: 'error', mensaje: config.baseLenta, lenta: true } a los 1,5 s.
+  // V-5n · el cierre del 60052: la licencia frontal leída con lectura.porCampo (las claves del formulario; en campos, las del lector) y la foto del motor con la ubicación del cliente.
+  const PORCAMPO_LIC = { veh_nombre_conductor: { valor: 'MENA PAVON DAVID ALEJANDRO', leido: 'MENA PAVON DAVID ALEJANDRO', conf: 96, dato: 'titular' }, veh_cedula_conductor: { valor: '1721996351', leido: '1721996351', conf: 98, dato: 'identificacion' },
+    veh_tipo_licencia: { valor: 'B', leido: 'B', conf: 94, dato: 'categoria' }, veh_caducidad_licencia: { valor: '2026-12-27', leido: '27/12/2026', conf: 92, dato: 'vigencia' } };
+  const CONDUCTOR5N = () => ({ id: 'con', label: 'Conductor', fields: [CV5('veh_conductor_habitual', 'Conductor habitual', 'Opción única', { opts: ['El asegurado', 'Otra persona'] }), CV5('veh_nombre_conductor', 'Nombre del conductor', 'Texto'), CV5('veh_cedula_conductor', 'Cédula del conductor', 'Texto'),
+    CV5('veh_tipo_licencia', 'Tipo de licencia', 'Catálogo', { opts: ['A', 'B', 'C', 'D', 'E', 'F', 'G'] }), CV5('veh_caducidad_licencia', 'Caducidad de la licencia', 'Fecha')] });
+  ESC.salavirtual5ncierre = () => { const s0 = firmada(todas(base5(), LECT5F), '19:38:00'); s0.demo.firma.nombre = 'DAVID MENA'; s0.respuestas = {}; s0.demo.datos = { veh_conductor_habitual: 'Otra persona', veh_obs_extras: 'Aros originales en buen estado' };
+    s0.formulario.secs = s0.formulario.secs.map((sc) => (sc.id === 'con' ? CONDUCTOR5N() : sc)); // el formulario con las claves del SQL 189
+    s0.capturas.forEach((c) => { if (c.paso === 'motor_foto') Object.assign(c, { lat: -0.2105, lng: -78.4896, prec: 6 }); else { delete c.lat; delete c.lng; delete c.prec; }
+      if (c.paso === 'documentos_licencia_frontal') c.lectura = { estado: 'Leído', documento: 'licencia', campos: { titular: { valor: 'MENA PAVON DAVID ALEJANDRO', conf: 96 }, identificacion: { valor: '1721996351', conf: 98 }, categoria: { valor: 'B', conf: 94 }, vigencia: { valor: '27/12/2026', conf: 92 } }, porCampo: JSON.parse(JSON.stringify(PORCAMPO_LIC)) }; });
+    const s = aCaso(C60052, s0); s.demo.ahora = T5('19:40:00'); s.demo.abrirCierre = true; s.demo.fotoCierre = 'documentos_licencia_frontal'; s.demo.lecturas = LECT5F; s.demo.criterio = 'Asegurable';
+    s.demo.direccionDe = { texto: 'Av. 10 de Agosto N24-12 y Colón, Quito', canton: 'Quito', provincia: 'Pichincha', ciudad: '1701', ms: 900 }; return s; };
   ESC.salavirtual5mclienteerror = () => { const s = aCaso(C60052, base5({ ahora: '19:10:20' })); s.demo.simular = [{ en: 1500, m: { t: 'error', mensaje: config.baseLenta, lenta: true } }]; return s; };
   // V-5c · virtual_tipo simulado: guarda el tipo del vehículo y devuelve { ok, riesgos, pasosPorRiesgo, pasos } con los pasos que aplican a ese tipo.
   function tipo(sv, rid, t) { const SL = W.SIRIUS_SILUETAS || {}, c = (SL.carrocerias || []).find((x) => x.id === t); if (!c) return { ok: false, mensaje: 'Ese tipo de vehículo no está en el catálogo.' };

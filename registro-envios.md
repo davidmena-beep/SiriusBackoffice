@@ -4,6 +4,79 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 11/12/2026 · 21:25 — ENVÍO V-5n · Sala virtual: «Datos (IA)» con lo leído por campo y la ubicación del cliente · Coordinación: «Coordinar este vehículo» también con un solo vehículo
+
+Publiqué la versión 641 de SIRIUS. Los archivos subieron en la 640 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: tres fallas de la prueba de hoy.
+- La virtual guiada leyó la licencia, pero el cierre no llenó los datos del conductor. `leidoDe` buscaba la clave del formulario y la lectura trae la del lector.
+- «Ciudad de circulación» no podía tomar la ubicación del cliente.
+- Con un solo vehículo, la tarjeta «Sin visita» no tenía «Coordinar este vehículo».
+
+El SQL 189 trae `lectura.porCampo`, `p.lector` y `config.cierre.ubicacion`.
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v2.3):
+  - **`leidoDe(r, k)`:** busca primero `lectura.porCampo[k]` en la captura más reciente del bien, no excluida. Devuelve `{ v, conf, doc, dudoso, paso }`; una lista se une con «, » y una confianza entre 0 y 1 pasa a porcentaje. Si ninguna captura tiene `porCampo[k]`, usa `lectura.campos[k]`, como antes. El orden de `valorCampo` no cambió: inspector › precarga › solicitud › IA.
+  - **Botón de ubicación:** el botón secundario `config.cierre.ubicacion.boton` va 6 px bajo el control de cada campo de `config.cierre.ubicacion.campos`, en «Datos (IA)» y en el cierre, solo para quien conduce y con la sala sin cerrar.
+    - Toma la captura más reciente con `lat` y `lng` del bien; si no hay, la de cualquier bien de la visita.
+    - Pide la dirección a `SIRIUS_CONEXION.direccionDe(lat, lng)`; en las escenas, `demo.direccionDe` o `SiriusUbicacionCampo`.
+    - Busca su cantón en `opcCampo` con `nzT`, igual o que empiece igual, y lo pone con `setDato`. El campo sigue editable.
+    - Mientras busca dice «Buscando el cantón…», deshabilitado. Debajo va la nota en gris.
+    - Avisos en amarillo (`setAvisoAm`), repetidos bajo el botón porque el cierre tapa el aviso de la barra: `config.cierre.ubicacion.sinUbicacion` sin capturas con ubicación, y «No se reconoció el cantón: elígelo de la lista.» si el cantón no está en el catálogo.
+- **`sirius-coordcartas.js`**: en `pilas`, `unoDe` usa `PC.length >= 1`. Con un solo vehículo por coordinar, la tarjeta muestra «Coordinar este vehículo» (`D.coordinarRiesgo(id)`).
+- **`Coordinacion.dc.html`**:
+  - El comentario CO-6 ahora dice «la tarjeta, con uno o más por coordinar».
+  - **Corrección del punto 4:** «porcoordinar» ya no cuenta como tomado al vehículo de una visita «Cerrada sin inspección». Antes abría «Contacto del caso» en lugar de Coordinar visita.
+- **`SIRIUS Back-office.dc.html`**:
+  - **Corrección del punto 4:** en la cabecera, `libresPC` no cuenta la visita «Cerrada sin inspección» (`SiriusCoordEstado.cierreTexto`). Antes, con esa única visita, «Coordinar visita» solo bajaba a la pestaña; ahora abre Coordinar visita.
+  - Las escenas `salavirtual5ncierre` y `coordco8` y el script `datos-cx-coordco8.js`.
+- **`datos-cx-virtual.js`** (v2.4): `config.cierre.ubicacion { campos: ['veh_ciudad_circulacion'], boton, nota, sinUbicacion }` y la escena `salavirtual5ncierre`.
+- **`datos-cx-coordco8.js`** (nuevo, v1.0): la escena `coordco8`.
+- **`datos-escenas.js`**: las dos escenas.
+- **`inventario-proyecto.md`**: tamaños, la fila del archivo nuevo, las escenas y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | `salavirtual5ncierre` › cierre | ✔ Fuente «ia» con la misma marca que los demás datos leídos: Nombre del conductor «MENA PAVON DAVID ALEJANDRO» (IA 96 % · Licencia), Cédula «1721996351» (98 %), Tipo de licencia «B» (94 %) y Caducidad «2026-12-27» (92 %). |
+| 2 | «Registrar la ubicación del dispositivo del cliente» | ✔ «Buscando el cantón…» deshabilitado mientras busca; luego «Ciudad de circulación» queda en «Quito», editable (fuente inspector), con la nota en gris debajo. |
+| 3 | `coordco8` › tarjeta «Sin visita» | ✔ «Ninguna visita abierta: las anteriores terminaron.», «Coordinar este vehículo» y «1 visita anterior». El botón abre «Coordinar visita V2». |
+| 4 | Cabecera «Coordinar visita» | ✔ Abre «Coordinar visita V2». Antes de corregirla no abría nada; con la primera corrección abría «Contacto del caso»; con las dos, Coordinar visita. |
+| 5 | Regresión | ✔ Sin errores de consola; con dos vehículos (`coorddosvehiculos`) todo igual. Ver Regresión. |
+| 6 | Entrada en el registro | ✔ Esta entrada. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base (versión 639) con el trabajo, a 1440 × 1000, en 14 escenas: salavirtual5kcierre, salavirtual5mlenta, salavirtual5cierrecompacto, salavirtual5jmixta, salavirtual5datos, salavirtual5, coordunvehiculo, coorddosvehiculos, coordavisoscaso, coordbandasugerencias, coordbandaoferta, coordvirtual, coordmodalidades y coordfases. Resultado: 14 de 14 con 0 errores en las dos versiones (TOTAL 17).
+- **Iguales:** salavirtual5, coorddosvehiculos, coordvirtual, coordmodalidades y coordfases.
+- **Con el botón nuevo y su nota en «Ciudad de circulación»:** salavirtual5kcierre, salavirtual5cierrecompacto y salavirtual5datos.
+- **Con «Coordinar este vehículo» en la tarjeta de su único vehículo:** coordunvehiculo, coordavisoscaso, coordbandasugerencias y coordbandaoferta.
+- **Solo el cronómetro:** salavirtual5jmixta.
+- **salavirtual5mlenta:** además del cronómetro, el aviso de base lenta salió en el trabajo y no en la base. Es por el momento de la captura: el aviso aparece a los 11 s, justo cuando la regresión lee la pantalla.
+
+### Diferencias y pendientes
+
+- **Botón en todas las salas:** como `config.cierre.ubicacion` está en la configuración de respaldo, el botón aparece en todas las salas de ejemplo con «Ciudad de circulación», no solo en la escena nueva. Con la base, aparece donde la base lo mande.
+- **CO-6 cambia:** la escena `coordunvehiculo` decía «la tarjeta Sin visita no tiene botón»; ahora lo tiene, como pide esta etapa.
+- **La captura de la ubicación:** la sala usa la más reciente con ubicación. En la escena solo la foto del motor la trae (-0,2105, -78,4896); a las demás les quité la ubicación para que sea esa.
+- **Formulario de la escena:** la sección Conductor usa las claves del SQL 189 (`veh_nombre_conductor`, `veh_cedula_conductor`, `veh_tipo_licencia`, `veh_caducidad_licencia`), sin la regla «Mostrar si», con «Otra persona».
+- **«Caducidad»:** se muestra como la trae `porCampo` («2026-12-27»), sin formato de fecha.
+- **Sin probar con la base real:** el SQL 189 (`porCampo`, `p.lector`) ni `direccionDe`.
+- **No lo cambié:** «Cancelar la solicitud…» del menú sigue contando la visita cerrada como tomada; no era parte del pedido.
+
+### Escenas
+
+- `salavirtual5ncierre`: el cierre del 60052 con la licencia frontal leída por `porCampo`. Nombre, cédula, tipo y caducidad salen llenos con la marca de IA. «Registrar la ubicación del dispositivo del cliente» toma la ubicación de la foto del motor y elige «Quito».
+- `coordco8`: el 60023 con un vehículo y su V1 Virtual guiada «Cerrada sin inspección» (vencida). La tarjeta muestra «Coordinar este vehículo», y tanto la tarjeta como la cabecera abren «Coordinar visita V2».
+
+### Tiempo
+
+Inicio 21:11 · fin 21:25 · 13 min.
+
 ## 11/12/2026 · 19:00 — ENVÍO V-5m · Sala virtual: refresco liviano sin encimarse, la foto avanza aunque la base tarde y sin errores técnicos en pantalla
 
 Publiqué la versión 639 de SIRIUS. Los archivos subieron en la 638 y esta versión cierra el registro con el tiempo de la etapa.

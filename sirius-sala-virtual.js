@@ -1,4 +1,8 @@
-// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v2.2 · etapa V-5m · 11/12/2026; v2.1 · etapa V-5k; v2.0 · etapa V-5j; v1.9 · etapa V-5i; v1.8 · etapa V-5h; v1.7 · etapa V-5g; v1.6 · etapa V-5f; v1.5 · etapa V-5e; v1.4 · etapa V-5d; v1.3 · etapa V-5c; v1.2 · etapas V-3 y V-3b · Fase V · DEC-181).
+// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v2.3 · etapa V-5n · 11/12/2026; v2.2 · etapa V-5m; v2.1 · etapa V-5k; v2.0 · etapa V-5j; v1.9 · etapa V-5i; v1.8 · etapa V-5h; v1.7 · etapa V-5g; v1.6 · etapa V-5f; v1.5 · etapa V-5e; v1.4 · etapa V-5d; v1.3 · etapa V-5c; v1.2 · etapas V-3 y V-3b · Fase V · DEC-181).
+// V-5n (SQL 189): leidoDe(r, k) toma primero lectura.porCampo[k] (la clave del formulario, con el mapa del lector ya aplicado por la base: { valor, leido, conf, dato,
+//   dudoso, derivado }; una lista se une con ', ') de la captura más reciente del bien; sin ella, lectura.campos[k] como antes. Bajo cada campo de config.cierre.ubicacion.campos
+//   (en «Datos (IA)» y en el cierre), el botón config.cierre.ubicacion.boton: la captura más reciente con lat y lng (del bien o, si no hay, de la visita), su dirección
+//   (SIRIUS_CONEXION.direccionDe; en las escenas, demo.direccionDe o SiriusUbicacionCampo) y su cantón en las opciones del campo (nzT: igual o que empiece igual).
 // V-5m (SQL 187, celular V28.8): refresco liviano. cargar(parcial) no lanza otra lectura si hay una en curso (devuelve la misma promesa); con parcial pide
 //   virtual_sala(p_visita, p_parcial: true) y mezcla { visita, sala, ventana, enlace, capturas, bitacora, documentosCliente } sobre lo que hay. Refresco con setTimeout encadenado:
 //   la parcial cada config.refrescoSeg (8; sin él, 5), la completa cada config.refrescoCompletoSeg (60) y, si falla, la espera se duplica hasta config.refrescoMaxSeg (60);
@@ -136,6 +140,7 @@
   const TXT_V5K = { visitaN: 'Visita {n}' };
   // V-5m: los respaldos de hoy si la base no manda config (con el SQL 187 mandan config.refrescoSeg, refrescoCompletoSeg, refrescoMaxSeg, reintentos y baseLenta).
   const RESP_V5M = { refrescoSeg: 5, refrescoCompletoSeg: 60, refrescoMaxSeg: 60, esperaCapturadaSeg: 4, reintentos: { veces: 3, esperaSeg: [2, 4, 8] } };
+  const TXT_V5N = { buscando: 'Buscando el cantón…', noCanton: 'No se reconoció el cantón: elígelo de la lista.' }; // V-5n: respaldos (config.cierre.ubicacion.buscando y .noReconocido mandan)
   const TXT_V5M = { baseLenta: 'La conexión con la base está lenta. La sala vuelve a intentarlo sola en unos segundos.', baseLentaFoto: 'Vuelve a pedir la foto en unos segundos.', reintentando: 'Reintentando…' };
   // V-5m: las fallas de la base lenta o caída se reconocen por su código o su texto (nunca se muestran tal cual).
   const LENTA_RE = /57014|statement timeout|canceling statement|failed to fetch|\b(502|503|504|520)\b/i;
@@ -339,6 +344,7 @@
     const [lecEst, setLecEst] = useS({}), [iaAplic, setIaAplic] = useS({}), [editC, setEditC] = useS({}), [vidSize, setVidSize] = useS({ w: 0, h: 0 }), vidFondo = useRf(null), visFirma = useRf({}), franjaRef = useRf(null), lecEstRef = useRf({});
     dref.current = d; firmaRef.current = firma; lecEstRef.current = lecEst;
     const [docBusy, setDocBusy] = useS(''); // V-5k: el documento del cliente que se está decidiendo (id)
+    const [ubicBusy, setUbicBusy] = useS(''), [ubicMsg, setUbicMsg] = useS({}); // V-5n: el campo que busca su cantón y su aviso
     const idCierre = useRf(''); // V-5m: el mismo p_id_cliente en los reintentos del cierre
     const cargaRef = useRf(null), parcialOk = useRf(true), lentaRef = useRf(false), pendLec = useRf({}), simN = useRf(0), [reintK, setReintK] = useS(''); // V-5m: lectura en curso, parcial disponible, aviso de base lenta, IA pendiente, escenas y «Reintentando…»
     // V-5f: las escenas con demo.firmar firman como la conexión (con una demora), para probar las miniaturas y el visor de una foto repetida.
@@ -941,7 +947,12 @@
     function catCampo(f) { const LL = W.SiriusLlenado, c = LL && LL.catDe ? LL.catDe(f) : f.catalogo ? { catalogo: f.catalogo, dependeDe: f.dependeDe } : null; return c && c.catalogo ? c : null; }
     function opcCampo(f, vals) { const c = catCampo(f); if (c) { const pv = c.dependeDe ? (vals || {})[c.dependeDe] : '', L1 = pv ? CVv(c.catalogo, pv) : []; return L1.length ? L1 : CVv(c.catalogo); } return f.type === 'Sí/No' ? ['Sí', 'No'] : (f.opts || []).slice(); }
     const enCat = (f, v, vals) => { const L1 = opcCampo(f, vals); return !L1.length || L1.some((t) => nzT(t) === nzT(v)); };
-    function leidoDe(r, k) { const c = (d.capturas || []).filter((x) => (x.riesgo || r0.id) === r.id && !excl(x) && x.lectura && x.lectura.campos && x.lectura.campos[k] != null).sort((a, b) => String(b.hora).localeCompare(String(a.hora)))[0]; if (!c) return null;
+    function leidoDe(r, k) { const mio = (x) => (x.riesgo || r0.id) === r.id && !excl(x) && x.lectura, rec = (a, b) => String(b.hora).localeCompare(String(a.hora));
+      // V-5n (SQL 189): primero lectura.porCampo[k] (la clave del formulario, ya mapeada por la base); sin ella, lectura.campos[k] (lecturas guardadas antes del SQL 189).
+      const cp = (d.capturas || []).filter((x) => mio(x) && x.lectura.porCampo && x.lectura.porCampo[k] != null).sort(rec)[0];
+      if (cp) { const y = cp.lectura.porCampo[k], o = y && typeof y === 'object' && !Array.isArray(y) ? y : { valor: y }, vl = o.valor, cf = o.conf != null && o.conf !== '' ? Number(o.conf) : null;
+        return { v: Array.isArray(vl) ? vl.filter((t) => t != null && String(t) !== '').join(', ') : vl == null ? '' : String(vl), conf: cf != null && cf > 0 && cf <= 1 ? Math.round(cf * 100) : cf, doc: o.documento || cp.lectura.documento || nomPaso(cp.paso).toLowerCase(), dudoso: !!o.dudoso, paso: cp.paso, dato: o.dato || '', derivado: !!o.derivado }; }
+      const c = (d.capturas || []).filter((x) => mio(x) && x.lectura.campos && x.lectura.campos[k] != null).sort(rec)[0]; if (!c) return null;
       const x = c.lectura.campos[k], o = x && typeof x === 'object' ? x : { valor: x }; return { v: o.valor == null ? '' : String(o.valor), conf: o.conf != null ? Number(o.conf) : null, doc: o.documento || c.lectura.documento || nomPaso(c.paso).toLowerCase(), dudoso: !!(o.dudoso || o.revisar), paso: c.paso }; }
     const solDe = (r, k) => { const RQ = (d.respuestasPorRiesgo && d.respuestasPorRiesgo[r.id]) || (riesgos.length === 1 ? d.respuestas : null) || {}, s0 = RQ[k], v = s0 && typeof s0 === 'object' ? s0.valor : s0; return v != null && v !== '' ? { v: String(v), org: (s0 && s0.org) || 'Solicitud' } : null; };
     // V-5f · config.cierre (SQL 175): precarga { campo: ['firma' | 'caso.contacto' | 'solicitud.<dato>', …] }, dependientes [{ si, contiene, campos, texto }], iaConfMinima y nota.
@@ -996,6 +1007,27 @@
       return out.map((c, i) => (c.on && conduce && !cerrada ? h('button', { key: c.sv + i, type: 'button', 'data-sv-chip-dato': c.tono, 'data-sv-sugerencia': f.key, title: c.title, onClick: c.on, style: { padding: '2px 8px', borderRadius: 999, border: '1px solid #E0A245', fontFamily: 'var(--font-brand)', fontSize: 11.5, fontWeight: 700, color: TONO[c.tono][0], background: TONO[c.tono][1], whiteSpace: 'nowrap', cursor: 'pointer' } }, c.t)
         : h('span', { key: c.sv + i, 'data-sv-chip-dato': c.tono, 'data-sv-chip-origen': c.sv, title: c.title, style: { padding: '2px 8px', borderRadius: 999, fontSize: 11.5, fontWeight: 700, color: TONO[c.tono][0], background: TONO[c.tono][1], whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 220 } }, c.t))); }
     // El control de un campo (select con su catálogo, SiriusCampoBuscador con más de 15 opciones, o texto/número).
+    // V-5n · «Registrar la ubicación del dispositivo del cliente» bajo los campos de config.cierre.ubicacion.campos (solo quien conduce y sin cerrar). El cantón de la captura más
+    // reciente con ubicación (del bien o, si no hay, de cualquier bien de la visita) se busca en las opciones del campo; el campo sigue editable. Los avisos van en amarillo (avisoAm).
+    function ubicCfg() { return ((cfg.cierre || {}).ubicacion) || {}; }
+    function esUbic(f) { const L = ubicCfg().campos; return Array.isArray(L) && L.indexOf(f.key) >= 0; }
+    function dirDe(lat, lng) { const X = CXr(); if (real && X && typeof X.direccionDe === 'function') return Promise.resolve().then(() => X.direccionDe(lat, lng));
+      const sim = escena && demo.direccionDe; if (sim) return new Promise((res) => setTimeout(() => res(sim), Number(sim.ms) || 800)); // escenas: la dirección simulada
+      const U = W.SiriusUbicacionCampo; return U && U.direccionDe ? U.direccionDe([lat, lng]) : Promise.resolve(null); }
+    function ubicar(r, f, vals) { const U0 = ubicCfg(), k = r.id + '|' + f.key; if (ubicBusy || !conduce || cerrada) return; const msg = (t) => { setUbicMsg((o) => Object.assign({}, o, { [k]: t })); if (t) setAvisoAm(t); };
+      const conPt = (L) => L.filter((c) => !excl(c) && c.lat != null && c.lng != null && isFinite(Number(c.lat)) && isFinite(Number(c.lng))).sort((a, b) => String(b.hora).localeCompare(String(a.hora)))[0];
+      const c = conPt((d.capturas || []).filter((x) => (x.riesgo || r0.id) === r.id)) || conPt(d.capturas || []); if (!c) { msg(txtE(U0.sinUbicacion) || TXT_V5N.noCanton); return; }
+      msg(''); setUbicBusy(k);
+      const no = () => { setUbicBusy(''); msg(txtE(U0.noReconocido) || TXT_V5N.noCanton); };
+      dirDe(Number(c.lat), Number(c.lng)).then((x) => { const cant = nzT((x && (x.canton || x.ciudadNombre)) || ''), ops = opcCampo(f, vals);
+        const o = cant ? ops.find((t) => nzT(t) === cant) || ops.find((t) => nzT(t).indexOf(cant) === 0 || cant.indexOf(nzT(t)) === 0) : null; if (!o) { no(); return; }
+        setUbicBusy(''); setDato(r, f, o); setEditC((q) => Object.assign({}, q, { [k]: true })); }, no); }
+    function ubicNode(r, f, vals) { if (!esUbic(f) || !conduce || cerrada) return null; const U0 = ubicCfg(), k = r.id + '|' + f.key, busy = ubicBusy === k, m = ubicMsg[k];
+      return h('div', { key: 'ub', 'data-sv-ubic': f.key, style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, marginTop: 6 } },
+        btn(busy ? txtE(U0.buscando) || TXT_V5N.buscando : txtE(U0.boton), () => ubicar(r, f, vals), { sv: 'ubicar', alto: 34, dis: !!ubicBusy, title: txtE(U0.nota) || undefined, style: { padding: '0 12px', fontSize: 14, color: ubicBusy ? T.muted : T.link } }),
+        m ? h('span', { role: 'status', 'data-sv-ubic-aviso': '1', style: { fontSize: 12.5, fontWeight: 700, color: T.warn } }, m) : null,
+        txtE(U0.nota) ? h('span', { 'data-sv-ubic-nota': '1', style: { fontSize: 12.5, color: T.muted, lineHeight: 1.4 } }, U0.nota) : null); }
+    const conUbic = (r, f, vals, nodo) => { const u = ubicNode(r, f, vals); return u ? h('div', { style: { display: 'flex', flexDirection: 'column', minWidth: 0 } }, nodo, u) : nodo; };
     function ctlDato(r, f, x, vals, id, alto, marcarErr) { const opcs = opcCampo(f, vals), amar = !!x.sugerencia, dis = !conduce || cerrada, on = (v) => setDato(r, f, v), BU = W.SiriusCampoBuscador;
       const st = { width: '100%', boxSizing: 'border-box', height: alto, padding: '0 10px', borderRadius: 8, border: '1.5px solid ' + (amar ? '#E0A245' : marcarErr ? T.mal : T.borde2), background: amar ? '#FFF8E6' : marcarErr ? '#FFF6F5' : '#FFFFFF', fontFamily: 'var(--font-brand)', fontSize: alto < 40 ? 14 : 15, color: T.strong };
       if (opcs.length) { const L1 = x.v && !opcs.some((t) => nzT(t) === nzT(x.v)) ? [x.v].concat(opcs) : opcs;
@@ -1007,7 +1039,7 @@
     function campoDato(r, f, vals, modo) { const x = valorCampo(r, f, vals), req = !!(f.campo && f.campo.V === 'clave'), id = 'sv-dt-' + modo + '-' + r.id + '-' + f.key, falta = req && String(x.v || '').trim() === '', marcarErr = falta && !!(cie && cie.tried);
       return h('div', { key: f.key, 'data-sv-campo': f.key, 'data-sv-fuente': x.fuente || (x.sugerencia ? 'sugerencia' : falta ? 'falta' : ''), style: { display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 } },
         h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 } }, h('label', { htmlFor: id, style: { fontSize: 13.5, fontWeight: 700, color: T.strong } }, f.label, req ? h('span', { style: { color: T.mal } }, ' *') : null),
-          h('span', { style: { display: 'inline-flex', gap: 4, minWidth: 0, flexWrap: 'wrap', justifyContent: 'flex-end' } }, chipsDe(r, f, x, modo))), ctlDato(r, f, x, vals, id, 40, marcarErr)); }
+          h('span', { style: { display: 'inline-flex', gap: 4, minWidth: 0, flexWrap: 'wrap', justifyContent: 'flex-end' } }, chipsDe(r, f, x, modo))), ctlDato(r, f, x, vals, id, 40, marcarErr), ubicNode(r, f, vals) /* V-5n */); }
     // V-5f · lectura de la IA por foto: las capturas vigentes de pasos con lector y su estado (lecEst manda; si no, lo que trae la base en c.lectura).
     function lecturasDe(r) { const LP = pasosDe(r); return (d.capturas || []).filter((c) => !excl(c) && (c.riesgo || r0.id) === r.id && tieneLector(LP.find((x) => x.id === c.paso) || { id: c.paso })).map((c) => ({ c, e: estadoLec(c) })); }
     function estadoLec(c) { const l = lecEst[c.id]; if (l && l.estado) return l; const x = c.lectura || null, n = x && x.campos && typeof x.campos === 'object' ? Object.keys(x.campos).length : 0;
@@ -1242,8 +1274,8 @@
         const texto = String(x.v || '').trim() !== '' && x.fuente && x.fuente !== 'inspector' && !x.aplicada && !editC[ek];
         return h('div', { key: f.key, 'data-sv-campo': f.key, 'data-sv-fuente': x.fuente || (x.sugerencia ? 'sugerencia' : falta ? 'falta' : ''), style: { display: 'grid', gridTemplateColumns: 'minmax(150px, 210px) minmax(0, 1fr) auto', alignItems: 'center', gap: 12, minHeight: 36, padding: '3px 0', borderBottom: '1px solid ' + T.borde } },
           h('label', { htmlFor: texto ? undefined : id, style: { fontSize: 14, color: T.strong } }, f.label, req ? h('span', { style: { color: T.mal } }, ' *') : null),
-          texto ? h('button', { type: 'button', 'data-sv-valor': f.key, disabled: !conduce || cerrada, onClick: () => setEditC((o) => Object.assign({}, o, { [ek]: true })), title: conduce ? 'Cambiar ' + f.label : undefined, style: { justifySelf: 'start', maxWidth: '100%', padding: '2px 0', border: 'none', background: 'transparent', fontFamily: 'var(--font-brand)', fontSize: 14.5, fontWeight: 600, color: T.strong, textAlign: 'left', cursor: conduce ? 'pointer' : 'default', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, f.type === 'Número' && /miles/.test(f.fmt || '') ? miles(x.v) : String(x.v))
-            : ctlDato(r, f, x, vals, id, 34, falta),
+          conUbic(r, f, vals, texto ? h('button', { type: 'button', 'data-sv-valor': f.key, disabled: !conduce || cerrada, onClick: () => setEditC((o) => Object.assign({}, o, { [ek]: true })), title: conduce ? 'Cambiar ' + f.label : undefined, style: { justifySelf: 'start', maxWidth: '100%', padding: '2px 0', border: 'none', background: 'transparent', fontFamily: 'var(--font-brand)', fontSize: 14.5, fontWeight: 600, color: T.strong, textAlign: 'left', cursor: conduce ? 'pointer' : 'default', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, f.type === 'Número' && /miles/.test(f.fmt || '') ? miles(x.v) : String(x.v))
+            : ctlDato(r, f, x, vals, id, 34, falta)) /* V-5n: con el botón de ubicación */,
           h('span', { style: { display: 'inline-flex', gap: 4, justifyContent: 'flex-end', minWidth: 0 } }, chipsDe(r, f, x, 'cierre'))); };
       const datosCompacto = (r) => { const vals = valsR(r), secs = [], notas0 = {}; camposDe(r).forEach((f) => { if (grillaEA(f.vis && f.vis.k, r) || esObsCampo(f.key, r)) return; const sN = f.sec || ''; let g = secs.find((x) => x.s === sN); if (!g) { g = { s: sN, L: [] }; secs.push(g); } g.L.push(f); });
         const n = nLeidas(r), mod = (d.visita && d.visita.modalidad) || 'Virtual guiada';
