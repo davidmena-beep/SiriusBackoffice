@@ -4,6 +4,72 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 11/12/2026 · 23:57 — ENVÍO FM-10 · Formularios: el destino del campo (Integración BPM o Informativo) se puede cambiar en cualquier campo, y un campo de Integración BPM puede cambiar de tipo
+
+Publiqué la versión 647 de SIRIUS. Los archivos subieron en la 646 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en Formularios › Vehículos livianos › Valores, «Valor sugerido del casco» no dejaba cambiar el Tipo ni el destino («Es un campo de Integración BPM: su destino no cambia»). La marca `x.core`, fija desde la siembra, bloqueaba destino, tipo, «Mostrar solo si…» y «Eliminar». Ahora un campo es de Integración BPM porque su destino es Integración BPM y tiene código.
+
+### Mapa de impacto
+
+- **`Formularios.dc.html`**:
+  - **`core` sigue al destino:** `core` = destino Integración BPM con un código válido y único en la versión (`codeErrOf`). El candado de la lista, la tarjeta y las propiedades siguen ese valor.
+  - **Destino:** `destDis` solo con `ro` (versión publicada).
+    - «Informativo» en un campo de Integración BPM con usos abre la advertencia de siempre (`kind: 'dest'`, con motivo): «Deja de viajar al BPM de Emisión con el código <code>. Los cálculos que lo usan siguen igual.».
+    - Al confirmar queda `dest: 'Informativo', core: false`, y el código se conserva en el campo.
+    - «Integración BPM» recupera el código guardado o, si no hay, muestra «Código de integración» editable donde hoy va el código. Solo admite mayúsculas, dígitos y _, y debe ser único en la versión; muestra «Falta el código de integración» hasta que lo tenga.
+  - **Tipo:** `typeDis` solo con `ro`. En un campo de Integración BPM el cambio pasa por la advertencia de siempre (`kind: 'type'`), porque su uso «Envío del informe a BPM de Emisión · <code>» ya cuenta.
+  - **Bloqueos:** mientras el destino sea Integración BPM, «Mostrar solo si…» y «Eliminar» siguen bloqueados. Nota nueva: «Los campos de Integración BPM se pueden mover, renombrar y cambiar de tipo. Para ocultarlos o eliminarlos, pásalos a Informativo.».
+  - **`destNote`:** «Viaja al BPM de Emisión con el código <code>.», o «No viaja al BPM.» más « Código guardado: <code>.» si lo conserva.
+  - **Publicar:** el botón y `publish()` no siguen si hay un campo de Integración BPM sin código válido. Seleccionan el campo, llevan a «Código de integración» y avisan «No se puede publicar: «<campo>» · Falta el código de integración».
+  - **«Partir de: núcleo»:** usa los campos con destino Integración BPM y código.
+  - **Historial:** cada cambio de destino y de tipo queda en el historial de la versión (`v.log`), también el cambio de tipo sin usos, que antes no se anotaba.
+  - La escena `formulariosfm10`.
+- **`SIRIUS Back-office.dc.html`**: la escena `formulariosfm10` pasa entera a Formularios.
+- **`datos-escenas.js`**: la escena.
+- **`inventario-proyecto.md`**: tamaños, la fila de la escena y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación (escena `formulariosfm10`, 1600 × 1000)
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Tipo a «Cálculo» en «Valor sugerido del casco» | ✔ El Tipo ya no está deshabilitado. Aparece la advertencia «¿Cambiar el tipo de «Valor sugerido del casco» a Cálculo?» con «Usado en BPM · también lo usa 3 cálculos» y «Tipo: Moneda → Cálculo». Al confirmar con motivo queda en Cálculo con la Fórmula editable, el candado y VAL_SUG_CASCO. |
+| 2 | «Informativo» | ✔ Pide confirmar: «¿Pasar «Valor sugerido del casco» a Informativo?», «Deja de viajar al BPM de Emisión con el código VAL_SUG_CASCO. Los cálculos que lo usan siguen igual.». Al confirmar se quita el candado en la tarjeta y las propiedades (la marca dice «Informativo»), aparece «No viaja al BPM. Código guardado: VAL_SUG_CASCO.» y «Mostrar solo si…» y «Eliminar» quedan habilitados. |
+| 3 | «Integración BPM» | ✔ Sin advertencia vuelve el candado con «Viaja al BPM de Emisión con el código VAL_SUG_CASCO.». «Mostrar solo si…» y «Eliminar», bloqueados otra vez. |
+| 4 | «Valor comercial de referencia» (informativo, sin código) a «Integración BPM» | ✔ Aparece «Código de integración» editable en rojo con «Falta el código de integración». Al escribir «val_com_ref» queda «VAL_COM_REF», sin error y con el candado. |
+| 5 | «Publicar» con ese campo sin código | ✔ No abre el modal de publicar: selecciona el campo, deja el foco en «Código de integración» y avisa «No se puede publicar: «Valor comercial de referencia» · Falta el código de integración». Con el código puesto, «Publicar» abre su modal. |
+| 6 | Historial de cambios | ✔ Quedaron las 4 líneas: «Cambió el tipo de «Valor sugerido del casco» de Moneda a Cálculo», «Cambió el destino … de Integración BPM a Informativo (código VAL_SUG_CASCO guardado)», «… de Informativo a Integración BPM con el código VAL_SUG_CASCO» y «Cambió el destino de «Valor comercial de referencia» de Informativo a Integración BPM». |
+| 7 | Regresión de Formularios | ✔ Sin errores de consola (ver Regresión). |
+| 8 | Entrada en el registro | ✔ Esta entrada. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base (versión 645) con el trabajo, a 1440 × 1000, en 15 escenas: form, formencampo, formpub, formkm, formkmdel, formeliminar, formeliminarbloq, formbase, formcolumnas, formvisfilas, formmostrarsilista, fmclave, fmprecarga, formpci y formnucleo. Resultado: 15 de 15 con 0 errores.
+- 8 escenas quedaron iguales.
+- Las otras 7 (formkm, formkmdel, formcolumnas, formvisfilas, formmostrarsilista, fmclave y fmprecarga) solo cambian la nota del destino de un campo informativo abierto: «Los campos nuevos con destino Integración BPM requieren un código de integración asignado por TI.» → «No viaja al BPM.», como pide el punto 4.
+- `formnucleo` no es una escena del proyecto (abrió la vista por defecto); no la cuento como prueba de «Partir de: núcleo».
+
+### Diferencias y pendientes
+
+- **Nota del destino:** la de un campo informativo cambia en todas las pantallas («No viaja al BPM.»). La nota «…requieren un código de integración asignado por TI.» queda solo para un campo con destino Integración BPM todavía sin código.
+- **«Partir de: núcleo»:** no lo probé en pantalla. Cambié el filtro a destino Integración BPM con código; con los datos de ejemplo da los mismos campos que antes.
+- **Escritura del código:** se pasa a mayúsculas y los espacios se cambian por «_» mientras se escribe. La unicidad se revisa contra todos los campos de la versión, también los informativos que conservan su código.
+- **Cálculo sin fórmula:** tras pasar a Cálculo, el campo queda «Sin fórmula» hasta escribirla. El ejemplo `{veh_valor_comercial_referencia}` del pedido se escribe a mano.
+
+### Escena
+
+- `formulariosfm10`: Vehículos livianos v5 en borrador, sección Valores, «Valor sugerido del casco» abierto.
+  - El Tipo pasa a «Cálculo» tras la advertencia y deja escribir la fórmula; sigue con el candado y VAL_SUG_CASCO.
+  - «Informativo» pide confirmar; luego el candado desaparece y «Mostrar solo si…» y «Eliminar» quedan habilitados.
+  - «Integración BPM» de nuevo recupera VAL_SUG_CASCO.
+  - «Valor comercial de referencia», informativo sin código, pasado a «Integración BPM» muestra «Código de integración» y «Falta el código de integración» hasta escribirlo.
+  - «Publicar» no sigue mientras falte ese código.
+
+### Tiempo
+
+Inicio 23:45 · fin 23:57 · 11 min.
+
 ## 11/12/2026 · 23:42 — ENVÍO V-5o · Sala virtual: la lectura de la IA se guarda en la base y, si no se guarda, la sala lo dice
 
 Publiqué la versión 645 de SIRIUS. Los archivos subieron en la 644 y esta versión cierra el registro con el tiempo de la etapa.
