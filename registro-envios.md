@@ -4,6 +4,60 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 11/12/2026 · 23:07 — ENVÍO HF-2 · Consola limpia: los íconos SVG con trazo calculado ya no dan «attribute d: Expected number»
+
+Publiqué la versión 643 de SIRIUS. Los archivos subieron en la 642 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: al abrir el Back-office, la consola mostraba 10 errores del tipo `<path> attribute d: Expected moveto path command …, "{{ n.d }}"`. El navegador lee la plantilla antes de enlazar los datos, y un `d="{{ … }}"` no es un trazo válido. No rompían nada, pero tapaban los errores reales en las pruebas.
+
+### Mapa de impacto
+
+- **`sirius-trazo.js`** (nuevo, v1.0): el componente global `SiriusTrazo`.
+  - Recibe `d`, `size` (18 por defecto), `stroke-width` (2), `color` (currentColor) y `css` (el `style` que tenía el `<svg>`, como texto).
+  - Pinta el mismo `<svg viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={d}/></svg>`. Sin `d` (o si todavía llega con «{{»), no pinta nada.
+  - Como en HF-1, no toca React al cargar.
+- **24 sitios** pasan de `<svg …><path d="{{ x }}"></path></svg>` a `<x-import component-from-global-scope="SiriusTrazo" from="./sirius-trazo.js" d="{{ x }}" size stroke-width color css hint-size>`. Llevan el mismo tamaño, grosor, color y estilo, con el patrón de x-import del archivo:
+  - `SIRIUS Back-office.dc.html` (10): `n.d` (avisos de la campana), `dt.asegD` (cabecera del caso), `m.d` (menú «Más acciones del caso»), `s.markD` (línea de fases), `q.vehAsegD` (calificaciones), `vv.d`, `dt.vehDoneD` (vehículo calificado), `es.d` (pasos de evidencias), `ph.markD` (marca de la foto o «Sin GPS») y `or.d` (crear orden).
+  - Los demás `.dc.html` con el mismo caso (punto 4):
+    - `Calificacion.dc.html` (2): `e.icon` y `vw.icon`.
+    - `DataTable.dc.html` (3): `cell.noteD` dos veces y `a.d`.
+    - `DocumentoPdf.dc.html` (3): `estrIco`, `s.ico` y `pr.ico`.
+    - `EditorPlantilla.dc.html` (4): `estrIco`, `it.ico`, `ed.tb.encIco` y `ct.icon`.
+    - `InformeRG.dc.html` (1): `it.d`.
+    - `Niveles.dc.html` (1): `r.icon`.
+  - Coordinacion.dc.html no tenía ninguno.
+  - Después del cambio ningún `.dc.html` tiene un atributo de SVG con «{{ … }}»: revisé `d`, `points`, `cx`, `cy`, `r`, `x`, `y`, `width`, `height`, `viewBox` y `transform`.
+- **Punto 3 (sc-for):** el x-import enlazó bien en todos los sitios, también dentro de `sc-for` (campana, menú, fases, pasos y tablas); no hizo falta otra forma.
+  - Sin atributo `style`, el x-import no agrega contenedor, así que el `<svg>` queda en el mismo lugar del flujo. El estilo viaja en `css`.
+- **`inventario-proyecto.md`**: tamaños, la fila de `sirius-trazo.js` y la sección «Corrección HF-2».
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+Comparé la versión 641 con el trabajo, a 1440 × 1000, con capturas píxel a píxel y los errores de consola.
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Back-office › Bandeja (sin escena y `rcbandeja`) | ✔ «attribute d» pasa de 10 a 0. Sin otros errores. Capturas idénticas. |
+| 2 | Detalle y línea de fases | ✔ 0 errores e íconos idénticos al píxel: `cabeceraver` (detalle), su menú «Más acciones del caso» (`m.d`, 4 íconos), `coordcasocancelado` (`s.markD`), `riesgosestados` › Calificación (`dt.asegD`, `vv.d`, `dt.vehDoneD`) y la campana (`n.d`, 7). En `coordcasocancelado` solo difiere una franja de 3 px en el borde derecho, lejos del ícono. |
+| 3 | Visor de fotos | ✔ 0 errores en `infcxfotos` y su pestaña Evidencias, con capturas idénticas. No encontré una escena que muestre la marca «Sin GPS» o «galería» (`ph.markD`), ver «No verificado». |
+| 4 | Regresión | ✔ `coordco8`, `salavirtual5ncierre` y `coorddosvehiculos`: 0 errores y capturas idénticas. También idénticas `calcxcalif`, `calrapida`, `estadofasecurso` (DataTable), `pdfvehborrador` (`es.d`, 42), `infrgev`, `plantillasubirimagen` (EditorPlantilla) y `pdfvehcx`. |
+| 5 | Entrada en el registro | ✔ Esta entrada. |
+
+### Diferencias y pendientes
+
+- **No verificado en pantalla:** `ph.markD`, `q.vehAsegD`, `or.d`, y los íconos de Calificacion (`vw.icon`), DocumentoPdf, InformeRG y Niveles, porque no encontré una escena que los muestre. Usan el mismo componente con los mismos atributos del `<svg>` de antes, y las otras 14 variantes dieron capturas idénticas.
+- **Atributos nuevos en el `<svg>`:** `focusable="false"` y `data-trazo="1"` (para las pruebas), y `aria-hidden="true"` en los dos que no lo tenían (`n.d`, `s.markD`). No se ven.
+- **Antes de cargar:** mientras carga `sirius-trazo.js`, cada x-import ocupa su `hint-size`, del mismo tamaño que el ícono.
+
+### Escenas revisadas
+
+`rcbandeja` y el Back-office sin escena (bandeja y campana), `cabeceraver` (detalle y menú), `coordcasocancelado` (línea de fases), `riesgosestados` (calificación del vehículo), `calcxcalif` y `calrapida`, `estadofasecurso` (DataTable), `infcxfotos` (fotos y Evidencias), `pdfvehborrador` y `pdfvehcx`, `infrgev`, `plantillasubirimagen`, `coordco8`, `salavirtual5ncierre` y `coorddosvehiculos`.
+
+### Tiempo
+
+Inicio 22:53 · fin 23:07 · 14 min.
+
 ## 11/12/2026 · 21:25 — ENVÍO V-5n · Sala virtual: «Datos (IA)» con lo leído por campo y la ubicación del cliente · Coordinación: «Coordinar este vehículo» también con un solo vehículo
 
 Publiqué la versión 641 de SIRIUS. Los archivos subieron en la 640 y esta versión cierra el registro con el tiempo de la etapa.
