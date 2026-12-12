@@ -1,4 +1,13 @@
-// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v2.1 · etapa V-5k · 11/12/2026; v2.0 · etapa V-5j; v1.9 · etapa V-5i; v1.8 · etapa V-5h; v1.7 · etapa V-5g; v1.6 · etapa V-5f; v1.5 · etapa V-5e; v1.4 · etapa V-5d; v1.3 · etapa V-5c; v1.2 · etapas V-3 y V-3b · Fase V · DEC-181).
+// SIRIUS · Sala virtual: la inspección virtual guiada conducida por el inspector desde el Back-office (v2.2 · etapa V-5m · 11/12/2026; v2.1 · etapa V-5k; v2.0 · etapa V-5j; v1.9 · etapa V-5i; v1.8 · etapa V-5h; v1.7 · etapa V-5g; v1.6 · etapa V-5f; v1.5 · etapa V-5e; v1.4 · etapa V-5d; v1.3 · etapa V-5c; v1.2 · etapas V-3 y V-3b · Fase V · DEC-181).
+// V-5m (SQL 187, celular V28.8): refresco liviano. cargar(parcial) no lanza otra lectura si hay una en curso (devuelve la misma promesa); con parcial pide
+//   virtual_sala(p_visita, p_parcial: true) y mezcla { visita, sala, ventana, enlace, capturas, bitacora, documentosCliente } sobre lo que hay. Refresco con setTimeout encadenado:
+//   la parcial cada config.refrescoSeg (8; sin él, 5), la completa cada config.refrescoCompletoSeg (60) y, si falla, la espera se duplica hasta config.refrescoMaxSeg (60);
+//   con la pestaña oculta no pide nada. Al abrir, la completa; al llegar { t: 'capturada' }, la parcial. Si esa lectura falla o tarda más de config.esperaCapturadaSeg (4),
+//   la captura del mensaje se agrega a la lista (local hasta que la base la traiga), la sala avanza igual y la lectura de la IA queda para el siguiente refresco.
+//   Fallas de la base (57014, «statement timeout», «canceling statement», «Failed to fetch», 502, 503, 504, 520): aviso amarillo con config.baseLenta, nunca el JSON;
+//   { t: 'error', lenta: true } del celular: amarillo con su mensaje y textos.baseLentaFoto; los demás errores, en rojo con su message. virtual_evento,
+//   virtual_guardar_secciones y virtual_cerrar se reintentan con config.reintentos { veces, esperaSeg } («Reintentando…» en su botón). Sin el SQL 187 (PGRST202), solo la completa.
+//   En las escenas, la lectura se simula (demo.lecturaSim { fallanParciales, ms }) y cada lectura queda en window.__siriusSalaLecturas y en console.debug.
 // V-5k (SQL 186, página de la virtual V28.7): documentos que el cliente subió antes de la cita. virtual_sala devuelve documentosCliente [{ id, riesgo, paso, hora, ruta, canal }]
 //   (los que el inspector aún no revisó) y config.documentosAntes { titulo, usar, nueva, nota } (de respaldo, SIRIUS_VIRTUAL.documentosAntes.sala, con subido y bitacora).
 //   El paso con un documento lleva «Documento del cliente» en la lista (tono de aviso); como paso en curso, sobre la barra de «Capturar foto», una tarjeta de una fila con la
@@ -124,7 +133,13 @@
   const TXT_V5H = { noGuardo: 'No se guardó: reintentando' };
   const uc1 = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1), lc1 = (t) => String(t || '').charAt(0).toLowerCase() + String(t || '').slice(1); // V-5j
   const TXT_V5J = { sigueCon: 'Sigue con {placa}', sinMarca: 'Campos del formulario (sin marca para virtual)' }; // V-5j
-  const TXT_V5K = { visitaN: 'Visita {n}' }; // V-5k: el número de la visita en el encabezado (config.textos.visitaN manda)
+  const TXT_V5K = { visitaN: 'Visita {n}' };
+  // V-5m: los respaldos de hoy si la base no manda config (con el SQL 187 mandan config.refrescoSeg, refrescoCompletoSeg, refrescoMaxSeg, reintentos y baseLenta).
+  const RESP_V5M = { refrescoSeg: 5, refrescoCompletoSeg: 60, refrescoMaxSeg: 60, esperaCapturadaSeg: 4, reintentos: { veces: 3, esperaSeg: [2, 4, 8] } };
+  const TXT_V5M = { baseLenta: 'La conexión con la base está lenta. La sala vuelve a intentarlo sola en unos segundos.', baseLentaFoto: 'Vuelve a pedir la foto en unos segundos.', reintentando: 'Reintentando…' };
+  // V-5m: las fallas de la base lenta o caída se reconocen por su código o su texto (nunca se muestran tal cual).
+  const LENTA_RE = /57014|statement timeout|canceling statement|failed to fetch|\b(502|503|504|520)\b/i;
+  const CFG_VIVA = { c: null }; // la config vigente de la sala abierta (para el texto de config.baseLenta en rpc) // V-5k: el número de la visita en el encabezado (config.textos.visitaN manda)
   const TXT_V5I = { siguiente: 'Siguiente paso', completaSigue: '✓ Sección completa · «Siguiente paso» para seguir' }; // V-5i
   const ICO_SIG = 'M5 12h14 M13 6l6 6-6 6'; // V-5i: el ícono de avanzar del botón «Siguiente paso» // V-5h: el aviso de la sección (o config.textos.noGuardo)
   const GUARDAR_MS = 800; // V-5h: la espera antes de guardar las secciones
@@ -149,9 +164,17 @@
   const CXr = () => { const c = W.SIRIUS_CONEXION; return c && c.activo !== false && !c.simulada && typeof c.rpc === 'function' ? c : null; };
   // V-3d: 'escena' (sin conexión: SIRIUS_CONEXION ausente, activo === false o simulada) · 'real' (activa con rpc) · 'conectando' (activa, sus herramientas aún no están).
   const modoCx = () => { const c = W.SIRIUS_CONEXION; if (!c || c.activo === false || c.simulada) return 'escena'; return typeof c.rpc === 'function' ? 'real' : 'conectando'; };
-  const datos = (r) => (r && typeof r === 'object' && ('data' in r || 'error' in r) && !('ok' in r) ? (r.error ? { ok: false, mensaje: r.error.message || String(r.error) } : r.data) : r);
-  const falla = (e) => ({ ok: false, mensaje: (e && e.message) || 'La base no respondió.' });
-  const rpc = (n, p) => { const c = CXr(); if (!c) return Promise.resolve({ ok: false, mensaje: 'Sin conexión con la base.' }); return Promise.resolve().then(() => c.rpc(n, p)).then(datos, falla); };
+  const datos = (r) => (r && typeof r === 'object' && ('data' in r || 'error' in r) && !('ok' in r) ? (r.error ? { ok: false, mensaje: r.error.message || String(r.error), codigo: r.error.code || r.status || '' } : r.data) : r);
+  const falla = (e) => ({ ok: false, mensaje: (e && e.message) || (typeof e === 'string' ? e : 'La base no respondió.'), codigo: (e && (e.code || e.status)) || '' });
+  // V-5m: un mensaje que llega como JSON ({"code":"57014",…,"message":"…"}) se queda con su message; con el código o el texto de la base lenta, r.lenta y config.baseLenta.
+  const deJSON = (t) => { const x = String(t == null ? '' : t).trim(); if (!/^\{[\s\S]*\}$/.test(x)) return null; try { const o = JSON.parse(x); return o && typeof o === 'object' ? o : null; } catch (e) { return null; } };
+  const txtLenta = () => { const c = CFG_VIVA.c || {}; return txtE(c.baseLenta) || txtE((V0().config || {}).baseLenta) || TXT_V5M.baseLenta; };
+  const limpio = (t) => { const o = deJSON(t); return o ? String(o.message || o.mensaje || o.error || '') : String(t == null ? '' : t); };
+  const esLenta = (codigo, t) => LENTA_RE.test(String(codigo || '') + ' ' + String(t || ''));
+  const normal = (r) => { if (!r || r.ok !== false) return r; const o = deJSON(r.mensaje), cod = r.codigo || (o && o.code) || '', orig = String(r.mensaje || ''), txt = o ? String(o.message || o.mensaje || '') : orig;
+    const lenta = esLenta(cod, txt); if (lenta || o) { try { console.warn('[SIRIUS sala] la base respondió', cod || '', txt); } catch (e) { /* sin consola */ } }
+    return Object.assign({}, r, { codigo: cod, detalle: orig, lenta, mensaje: lenta ? txtLenta() : txt || 'La base no respondió.' }); };
+  const rpc = (n, p) => { const c = CXr(); if (!c) return Promise.resolve({ ok: false, mensaje: 'Sin conexión con la base.' }); return Promise.resolve().then(() => c.rpc(n, p)).then(datos, falla).then(normal); };
   const funcion = (n, b) => { const c = CXr(); if (!c || typeof c.funcion !== 'function') return Promise.resolve({ ok: false, mensaje: 'Sin conexión con la base.' }); return Promise.resolve().then(() => c.funcion(n, b)).then(datos, falla); };
   // V-3: una sola llamada para varias rutas. CX.firmar(rutas) → { ruta: url } (también acepta una lista en el mismo orden o { data }).
   const urlDe = (u) => (typeof u === 'string' ? u : (u && (u.signedUrl || u.url)) || '');
@@ -316,15 +339,48 @@
     const [lecEst, setLecEst] = useS({}), [iaAplic, setIaAplic] = useS({}), [editC, setEditC] = useS({}), [vidSize, setVidSize] = useS({ w: 0, h: 0 }), vidFondo = useRf(null), visFirma = useRf({}), franjaRef = useRf(null), lecEstRef = useRf({});
     dref.current = d; firmaRef.current = firma; lecEstRef.current = lecEst;
     const [docBusy, setDocBusy] = useS(''); // V-5k: el documento del cliente que se está decidiendo (id)
+    const idCierre = useRf(''); // V-5m: el mismo p_id_cliente en los reintentos del cierre
+    const cargaRef = useRf(null), parcialOk = useRf(true), lentaRef = useRf(false), pendLec = useRf({}), simN = useRf(0), [reintK, setReintK] = useS(''); // V-5m: lectura en curso, parcial disponible, aviso de base lenta, IA pendiente, escenas y «Reintentando…»
     // V-5f: las escenas con demo.firmar firman como la conexión (con una demora), para probar las miniaturas y el visor de una foto repetida.
     const firmable = real || !!(escena && demo.firmar), firmarX = real ? firmar : (rutas) => new Promise((res) => setTimeout(() => { const m = {}; (rutas || []).forEach((ru) => { const c = (((dref.current || {}).capturas) || []).find((x) => x.ruta === ru); m[ru] = c ? fotoDemo(c) : ''; }); res(m); }, 250));
     const idsCap = d ? (d.capturas || []).map((c) => c.id).join('|') : '';
-    const c0 = cfgV(), dc = (d && d.config) || {}, cfg = Object.assign({}, c0, dc, { textosGuia: Object.assign({}, c0.textosGuia, dc.textosGuia || {}) }), TX = Object.assign({ sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ' }, cfg.textos || {});
+    const c0 = cfgV(), dc = (d && d.config) || {}, cfg = CFG_VIVA.c = Object.assign({}, c0, dc, { textosGuia: Object.assign({}, c0.textosGuia, dc.textosGuia || {}) }) /* V-5m: CFG_VIVA para rpc */, TX = Object.assign({ sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ' }, cfg.textos || {});
     const conduce = p.permiso === 'P' && !!(d && d.visita && d.visita.esInspector), visita = p.visita || (d && d.visita && d.visita.id) || '';
     // ----- Datos -----
-    const cargar = () => { if (!real) return Promise.resolve(); return rpc('virtual_sala', { p_visita: visita }).then((r) => { if (r && r.ok !== false && r.visita) { dref.current = r; setD(r); setErr(''); return r; } setErr((r && r.mensaje) || 'No se pudo leer la sala.'); return null; }); };
-    // V-3d: la carga y el refresco corren cuando la sala es real (al montarse o al pasar de «Conectando…» a real), no solo al montarse.
-    useE(() => { if (!real) return undefined; cargar(); const iv = setInterval(() => { if (typeof document === 'undefined' || document.visibilityState === 'visible') cargar(); }, (cfg.refrescoSeg || 5) * 1000); return () => clearInterval(iv); }, [visita, real]);
+    // V-5m · cargar(parcial, forzar): una sola lectura a la vez (si hay una en curso devuelve esa promesa; con forzar, encadena otra después). Parcial: virtual_sala con
+    // p_parcial (SQL 187) mezclada sobre lo que hay; sin el SQL 187 (PGRST202) deja de pedirla. Las capturas locales (__local, de un 'capturada' sin lectura) se conservan
+    // hasta que la base las trae. Una falla de la base lenta va al aviso amarillo (avisoAm) con config.baseLenta; las demás, en rojo con su mensaje. Devuelve los datos o null.
+    // En las escenas la lectura se simula (demo.lecturaSim { fallanParciales, ms }): sin datos nuevos; la parcial falla con el 57014 las veces que diga la escena.
+    const simLeer = (parcial) => new Promise((res) => { const S = ((dref.current || {}).demo || {}).lecturaSim || {}; if (parcial) simN.current += 1; const n = simN.current;
+      setTimeout(() => res(parcial && n <= (Number(S.fallanParciales) || 0) ? normal({ ok: false, mensaje: JSON.stringify({ code: '57014', details: null, hint: null, message: 'canceling statement due to statement timeout' }) }) : { ok: true, parcial: !!parcial, sim: true }), Number(S.ms) || 250); });
+    const mezclar = (prev, r, parcial) => { const base = parcial ? Object.assign({}, prev || {}, r) : Object.assign({}, r), loc = ((prev || {}).capturas || []).filter((c) => c.__local && !(r.capturas || []).some((x) => x.id === c.id));
+      if (loc.length) base.capturas = (r.capturas || (prev || {}).capturas || []).filter((c) => !c.__local).concat(loc); return base; };
+    const cargar = (parcial, forzar) => { if (!real && !escena) return Promise.resolve(null);
+      if (cargaRef.current) return forzar ? cargaRef.current.then(() => cargar(parcial)) : cargaRef.current;
+      const par = !!parcial && parcialOk.current, L = W.__siriusSalaLecturas = W.__siriusSalaLecturas || [], it = { tipo: par ? 'parcial' : 'completa', inicio: Date.now(), fin: null, ok: null };
+      L.push(it); if (L.length > 200) L.shift();
+      const pr = (real ? rpc('virtual_sala', par ? { p_visita: visita, p_parcial: true } : { p_visita: visita }) : simLeer(par)).then((r) => {
+        it.fin = Date.now(); it.ok = !!(r && r.ok !== false); try { console.debug('[SIRIUS sala] virtual_sala ' + it.tipo + ' · ' + (it.fin - it.inicio) + ' ms' + (it.ok ? '' : ' · falló')); } catch (e) { /* sin consola */ }
+        if (par && r && r.ok === false && /PGRST202|p_parcial/i.test(String(r.codigo || '') + ' ' + String(r.detalle || r.mensaje || ''))) { parcialOk.current = false; return 'otra'; } // base sin el SQL 187: solo la completa
+        if (r && r.ok !== false && (r.visita || r.sim)) { if (lentaRef.current) { lentaRef.current = false; setAvisoAm((x) => (x === txtLenta() ? '' : x)); } setErr('');
+          if (r.sim) return dref.current; const nd = mezclar(dref.current, r, par); dref.current = nd; setD((prev) => mezclar(prev, r, par)); revisarLec(nd); return nd; }
+        const t = (r && r.mensaje) || 'No se pudo leer la sala.'; if (r && r.lenta && dref.current) { lentaRef.current = true; setAvisoAm(t); } else setErr(t); return null; });
+      cargaRef.current = pr; return pr.then((x) => { if (cargaRef.current === pr) cargaRef.current = null; return x === 'otra' ? cargar(false) : x; }); };
+    // V-5m: la lectura de la IA que quedó pendiente (la foto llegó sin que la base respondiera) corre cuando un refresco trae la captura con su ruta.
+    const revisarLec = (nd) => { const PL = pendLec.current; Object.keys(PL).forEach((id) => { const c = ((nd && nd.capturas) || []).find((x) => x.id === id && x.ruta && !x.__local); if (!c) return; const m = PL[id]; delete PL[id]; const f = fx.current; if (f.leerIA) f.leerIA(m, nd); }); };
+    // V-5m: el refresco es un setTimeout encadenado (nunca dos lecturas a la vez): la completa al abrir; la parcial cada refrescoSeg y la completa cada refrescoCompletoSeg;
+    // si falla, la espera se duplica hasta refrescoMaxSeg y al primer acierto vuelve a refrescoSeg. Con la pestaña oculta no pide nada.
+    useE(() => { if (!real && !escena) return undefined; let vivo = true, t = null, espera = 0, ultComp = Date.now();
+      const C = () => CFG_VIVA.c || cfgV(), seg = (k) => { const v = Number(C()[k]); return v > 0 ? v : RESP_V5M[k]; };
+      const ciclo = () => { if (!vivo) return; t = setTimeout(() => { if (!vivo) return; if (typeof document !== 'undefined' && document.visibilityState === 'hidden') { ciclo(); return; }
+        const comp = Date.now() - ultComp >= seg('refrescoCompletoSeg') * 1000; cargar(!comp).then((r) => { if (!vivo) return; if (comp && r) ultComp = Date.now(); espera = r ? seg('refrescoSeg') : Math.min(seg('refrescoMaxSeg'), (espera || seg('refrescoSeg')) * 2); ciclo(); }); }, espera * 1000); };
+      cargar(false, true).then((r) => { if (!vivo) return; ultComp = Date.now(); espera = r ? seg('refrescoSeg') : Math.min(seg('refrescoMaxSeg'), seg('refrescoSeg') * 2); ciclo(); });
+      return () => { vivo = false; if (t) clearTimeout(t); }; }, [visita, real, escena]);
+    // V-5m: virtual_evento, virtual_guardar_secciones y virtual_cerrar (no duplican nada) se reintentan si la base está lenta, con config.reintentos { veces, esperaSeg }.
+    const rpcR = (n, prm, k) => { const R = Object.assign({}, RESP_V5M.reintentos, cfg.reintentos || {}), veces = Math.max(0, Number(R.veces) || 0), esp = Array.isArray(R.esperaSeg) && R.esperaSeg.length ? R.esperaSeg : RESP_V5M.reintentos.esperaSeg;
+      const fin = (r) => { setReintK((x) => (x === k ? '' : x)); return r; };
+      const intento = (i) => rpc(n, prm).then((r) => { if (r && r.ok === false && r.lenta && i < veces) { setReintK(k); return new Promise((res) => setTimeout(res, (Number(esp[Math.min(i, esp.length - 1)]) || 2) * 1000)).then(() => intento(i + 1)); } return fin(r); });
+      return intento(0); };
     useE(() => { const tk = setInterval(() => setTick((x) => x + 1), 1000); return () => { clearInterval(tk); const f = fx.current; if (f.salir) f.salir(true); }; }, []);
     // V-3e · escena salavirtualerror: al abrir, el error de Daily de la escena (demo.errorVideo) con el mismo manejo que la conexión.
     useE(() => { const dd = dref.current, rv = dd && dd.demo && dd.demo.respuestaVideo; if (escena && rv && rv.ok !== false && txtE(rv.avisoVideo)) setAVideo(rv.avisoVideo); }, []); // V-3f · salavirtualavisovideo: la sala abierta con el aviso del periodo
@@ -383,7 +439,7 @@
     const mutar = (fn) => setD((x) => { const y = clon(x); fn(y); return y; });
     const bit = (accion, detalle, quien) => { if (!real) mutar((y) => { y.bitacora = (y.bitacora || []).concat([{ hora: isoDe(ahora()), accion, detalle: detalle || '', quien: quien || p.usuario || '' }]); }); };
     const NOM_EV = { entro: 'Inspector en la llamada', salio: 'Inspector salió de la llamada', repetir: 'Pidió repetir la foto', pidio: 'Volvió a pedir el paso', girar: 'Pidió girar el celular', extra: 'Extra agregado', averia: 'Avería registrada', firma: 'Pidió la firma del cliente', omitio: 'Paso omitido', nota: 'Nota', documento: (((V0().documentosAntes || {}).sala) || {}).bitacora || 'documento' /* V-5k */ };
-    const evento = (tipo, detalle) => { if (!real) { bit(NOM_EV[tipo] || tipo, detalle); return Promise.resolve({ ok: true }); } return rpc('virtual_evento', { p_visita: visita, p_tipo: tipo, p_detalle: detalle || '', p_id_cliente: uuid() }).then((r) => { cargar(); return r; }); };
+    const evento = (tipo, detalle) => { if (!real) { bit(NOM_EV[tipo] || tipo, detalle); return Promise.resolve({ ok: true }); } return rpcR('virtual_evento', { p_visita: visita, p_tipo: tipo, p_detalle: detalle || '', p_id_cliente: uuid() }, 'evento').then((r) => { cargar(true); return r; }); }; // V-5m: reintenta; la lectura, parcial
     const enviar = (m) => { try { const LE = W.__siriusSalaEnviados = W.__siriusSalaEnviados || []; LE.push(m); if (LE.length > 80) LE.shift(); } catch (e) { /* nada */ } /* V-5c: los mensajes enviados quedan en window.__siriusSalaEnviados (pruebas) */ const c = call.current; if (c && typeof c.sendAppMessage === 'function') { try { c.sendAppMessage(m, '*'); } catch (e) { /* sin llamada */ } } };
     // ----- Llamada (Daily, solo con la conexión) -----
     function pistas() { const c = call.current; if (!c) return; const P = c.participants() || {}, yo = P.local, otros = Object.keys(P).filter((k) => k !== 'local').map((k) => P[k]), cli = otros[0];
@@ -396,10 +452,18 @@
     const medirVid = (e) => { const v = e && e.target; if (v && v.videoWidth && v.videoHeight) setVidSize((o) => (o.w === v.videoWidth && o.h === v.videoHeight ? o : { w: v.videoWidth, h: v.videoHeight })); igualarFondo(); };
     // V-3: los manejadores de la llamada se registran una vez; leen el estado vigente (fx.current y cur.current se renuevan en cada pintada).
     function alMensaje(e) { const m = e && e.data; if (!m || !m.t) return;
-      if (m.t === 'capturada') { if (timer.current) clearTimeout(timer.current); setCapt(null); setAviso(''); cargar().then((nd) => { const f = fx.current; if (f.esPasoX && f.esPasoX(m.paso)) f.finX(); else if (f.avanzar) f.avanzar(m.riesgo, m.paso, nd); if (f.leerIA) f.leerIA(m, nd); }); } // V-5d: la foto de un extra o avería vuelve a su sección; la de un paso con lector va a la IA
-      if (m.t === 'error') { if (timer.current) clearTimeout(timer.current); setCapt(null); if (m.motivo === 'orientacion') { setAviso(''); setAvisoAm(m.mensaje || 'El celular no está en la orientación del paso: pide al cliente que lo gire.'); } else setAviso(m.mensaje || 'El celular no pudo tomar la foto: vuelve a intentar.'); } // V-5c: el giro es un aviso amarillo
+      if (m.t === 'capturada') { if (timer.current) clearTimeout(timer.current); setCapt(null); setAviso(''); // V-5d: la foto de un extra o avería vuelve a su sección; la de un paso con lector va a la IA
+        // V-5m: la parcial; si falla o tarda más de config.esperaCapturadaSeg, la captura del mensaje entra a la lista (local) y la sala avanza igual; la IA espera al siguiente refresco.
+        let listo = false; const seguir = (nd, conIA) => { if (listo) return; listo = true; const f = fx.current; if (f.esPasoX && f.esPasoX(m.paso)) f.finX(); else if (f.avanzar) f.avanzar(m.riesgo, m.paso, nd); if (conIA) { if (f.leerIA) f.leerIA(m, nd); } else if (m.evidencia) pendLec.current[m.evidencia] = m; };
+        const sinBase = () => { if (listo) return; const id = m.evidencia || m.id || uuid(), dd = dref.current || {}; if (!(dd.capturas || []).some((c) => c.id === id)) { const nc = { id, paso: m.paso, riesgo: m.riesgo, hora: m.hora || isoDe(ahora()), __local: true };
+          dref.current = Object.assign({}, dd, { capturas: (dd.capturas || []).concat([nc]) }); setD((x) => (x && !(x.capturas || []).some((c) => c.id === id) ? Object.assign({}, x, { capturas: (x.capturas || []).concat([nc]) }) : x)); } seguir(dref.current, false); };
+        const espC = (Number(cfg.esperaCapturadaSeg) > 0 ? Number(cfg.esperaCapturadaSeg) : RESP_V5M.esperaCapturadaSeg) * 1000, tC = setTimeout(sinBase, espC);
+        cargar(true).then((nd) => { clearTimeout(tC); if (nd) seguir(nd, true); else sinBase(); }); }
+      if (m.t === 'error') { if (timer.current) clearTimeout(timer.current); setCapt(null); if (m.motivo === 'orientacion') { setAviso(''); setAvisoAm(m.mensaje || 'El celular no está en la orientación del paso: pide al cliente que lo gire.'); } // V-5c: el giro es un aviso amarillo
+        else if (m.lenta || esLenta(m.codigo, limpio(m.mensaje))) { setAviso(''); setAvisoAm(String(m.lenta && txtE(m.mensaje) ? m.mensaje : txtLenta()).trim() + ' ' + ((cfg.textos || {}).baseLentaFoto || TXT_V5M.baseLentaFoto)); } // V-5m: la base lenta (celular V28.8): amarillo, «Capturar foto» habilitado
+        else setAviso(limpio(m.mensaje) || 'El celular no pudo tomar la foto: vuelve a intentar.'); } // V-5m: el message, nunca el JSON
       if (m.t === 'orientacion') { setOri({ fisica: m.fisica || '', pide: m.pide || '', ok: m.ok !== false, paso: m.paso || '', giroVideo: isFinite(Number(m.giroVideo)) ? Number(m.giroVideo) : 0, camara: m.camara || '', marco: m.marco || null, vista: m.vista || null }); /* V-5e: giroVideo y camara (V28.1); V-5f: marco y vista (V28.2) */ if (m.ok !== false) setAvisoAm(''); } // V-5c
-      if (m.t === 'firmada') { setFirma({ estado: 'recibida', id: m.id || m.evidencia || '', evidencia: m.evidencia || m.id || '', nombre: m.nombre || '', hora: isoDe(ahora()) }); cargar(); } // V-5d: la firma (paso firma_atiende), el nombre y la hora
+      if (m.t === 'firmada') { setFirma({ estado: 'recibida', id: m.id || m.evidencia || '', evidencia: m.evidencia || m.id || '', nombre: m.nombre || '', hora: isoDe(ahora()) }); cargar(true); } // V-5d: la firma (paso firma_atiende), el nombre y la hora
       if (m.t === 'listo') { const f = fx.current; if (f.reenviar) f.reenviar(); enviar({ t: 'estado' }); } }
     // El cliente entró (o volvió a entrar): recibe el paso vigente y si se ve la guía.
     function alUnirse() { pistas(); const f = fx.current; if (f.reenviar) setTimeout(() => { fx.current.reenviar(); enviar({ t: 'estado' }); }, 0); } // V-5c: al entrar o reconectar, el celular vuelve a enviar su orientación
@@ -486,7 +550,7 @@
       const ok = () => setGuardErr((o) => (o[rid] ? Object.assign({}, o, { [rid]: false }) : o)), mal = () => setGuardErr((o) => Object.assign({}, o, { [rid]: true }));
       if (!real) { try { (W.__siriusSalaRpc = W.__siriusSalaRpc || []).push({ n: 'virtual_guardar_secciones', hora: Date.now(), p: JSON.parse(JSON.stringify(pl)) }); } catch (e) { /* nada */ }
         if (escena && demo.guardarFalla) { mal(); return Promise.resolve(); } mutar((y) => { y.sala = y.sala || {}; y.sala.secciones = Object.assign({}, y.sala.secciones || {}, { [rid]: Object.assign({}, JSON.parse(JSON.stringify(datos)), { guardado: isoDe(ahora()), por: p.usuario || '' }) }); }); ok(); return Promise.resolve(); }
-      return rpc('virtual_guardar_secciones', pl).then((x) => { if (x && x.ok !== false) ok(); else mal(); }, mal); }
+      return rpcR('virtual_guardar_secciones', pl, 'secciones').then((x) => { if (x && x.ok !== false) ok(); else mal(); }, mal); }
     // Una sola llamada por vehículo, 800 ms después del último cambio (guardFn es la de la pantalla más reciente); al «Pasar al cierre», sin espera.
     function marcarGuardar(rid) { const T0 = guardT.current; if (T0[rid]) clearTimeout(T0[rid]); T0[rid] = setTimeout(() => { delete T0[rid]; if (guardFn.current) guardFn.current(rid); }, GUARDAR_MS); }
     function guardarYa() { const T0 = guardT.current, ids = {}; Object.keys(T0).forEach((rid) => { clearTimeout(T0[rid]); delete T0[rid]; ids[rid] = 1; }); Object.keys(guardErr).forEach((rid) => { if (guardErr[rid]) ids[rid] = 1; });
@@ -521,7 +585,7 @@
     const maxLec = Number((cfg.lecturaIA || {}).intentosMax) || 3;
     const marcarLec = (id, o) => setLecEst((x) => Object.assign({}, x, { [id]: Object.assign({}, x[id] || {}, o) }));
     function leerIA(m, nd, intento, forzar) { const dd = nd || dref.current; if (!real || !dd || !m || !m.id || (lecRef.current[m.id] && !forzar)) return; const c = (dd.capturas || []).find((x) => x.id === m.id) || null;
-      if (!c || !c.ruta) { const n = intento || 0; if (n < 3) { lecRef.current[m.id] = 'espera'; setTimeout(() => { cargar().then((nd2) => { delete lecRef.current[m.id]; const f = fx.current; if (f.leerIA) f.leerIA(m, nd2, n + 1, forzar); }); }, 1500); }
+      if (!c || !c.ruta) { const n = intento || 0; if (n < 3) { lecRef.current[m.id] = 'espera'; setTimeout(() => { cargar(true).then((nd2) => { delete lecRef.current[m.id]; const f = fx.current; if (f.leerIA) f.leerIA(m, nd2, n + 1, forzar); }); }, 1500); }
         else { delete lecRef.current[m.id]; const msg = 'La foto todavía no está en la base: usa «Leer de nuevo».'; try { console.warn('[SIRIUS sala] lectura-ia', msg); } catch (e) { /* nada */ } marcarLec(m.id, { estado: 'error', mensaje: msg }); } return; }
       const pid = c.paso || m.paso, rid0 = c.riesgo || m.riesgo || ((dd.riesgos || [])[0] || {}).id, K = cur.current, q = ((K.pasosDe || pasosDe)((K.riesgos || dd.riesgos || []).find((x) => x.id === rid0)) || []).find((x) => x.id === pid);
       if (!q || !tieneLector(q) || (!forzar && c.lectura && c.lectura.campos && Object.keys(c.lectura.campos).length)) return;
@@ -532,7 +596,7 @@
       firmar([c.ruta]).then((mp) => { if (!mp[c.ruta]) throw new Error('No se pudo firmar la foto.'); return reducirImagen(mp[c.ruta], 1600); }).then((img) => { if (!img) throw new Error('No se pudo preparar la foto para la IA.'); return funcion('lectura-ia', { imagen: img.base64, mime: img.mime, visita, riesgo: rid0, paso: pid }); })
         .then((r) => { if (!r || r.ok === false) { fallo((r && (r.mensaje || r.error)) || 'La IA no respondió.'); return null; }
           const campos = r.campos || (r.lectura && r.lectura.campos); if (!campos || !Object.keys(campos).length) { if (r.mensaje && !/no tiene un lector/i.test(String(r.mensaje))) fallo(r.mensaje); else marcarLec(m.id, { estado: 'leida', n: 0 }); return null; }
-          return rpc('inspector_lectura', { p_visita: visita, p_id_cliente: m.id, p_lectura: r }).then((x) => { if (x && x.ok === false) { fallo(x.mensaje || 'La base no guardó la lectura.'); return null; } marcarLec(m.id, { estado: 'leida', n: Object.keys(campos).length }); return cargar(); }); })
+          return rpc('inspector_lectura', { p_visita: visita, p_id_cliente: m.id, p_lectura: r }).then((x) => { if (x && x.ok === false) { fallo(x.mensaje || 'La base no guardó la lectura.'); return null; } marcarLec(m.id, { estado: 'leida', n: Object.keys(campos).length }); return cargar(true); }); })
         .catch((e) => fallo((e && e.message) || e)); }
     // «Leer de nuevo» (o «Leer») de una foto. En las escenas, la IA lee a los 1,2 s lo de demo.lecturas.
     function leerDeNuevo(c) { if (!c) return; if (real) { leerIA({ id: c.id, paso: c.paso, riesgo: c.riesgo }, null, 0, true); return; }
@@ -560,7 +624,7 @@
     const fuera = !cerrada && (ven.abierta === false || (abre != null && now < abre)), enLl = ll.estado === 'en' || ll.estado === 'reconectando', faltaMin = cierra != null ? (cierra - now) / 60000 : null;
     const puedeAmpliar = conduce && !cerrada && !fuera && faltaMin != null && faltaMin <= (cfg.avisoAmpliarMin || 10), minAmpl = cfg.ampliarMinutos || 15;
     const ampliar = () => { if (!real) { mutar((y) => { const n = isoDe(ms(y.ventana.cierra) + minAmpl * 60000); y.ventana.cierra = n; y.sala.ampliadoHasta = n; y.bitacora.push({ hora: isoDe(ahora()), accion: 'Sala ampliada', detalle: minAmpl + ' min · hasta ' + hm(n), quien: p.usuario || '' }); }); if (p.toast) p.toast('Sala ampliada ' + minAmpl + ' min.'); return; }
-      rpc('virtual_ampliar', { p_visita: visita }).then((r) => { if (r && r.ok === false) setErr(r.mensaje || 'No se pudo ampliar.'); else { cargar(); if (p.toast) p.toast('Sala ampliada ' + minAmpl + ' min.'); } }); };
+      rpc('virtual_ampliar', { p_visita: visita }).then((r) => { if (r && r.ok === false) { if (r.lenta) setAvisoAm(r.mensaje); else setErr(r.mensaje || 'No se pudo ampliar.'); } else { cargar(true); if (p.toast) p.toast('Sala ampliada ' + minAmpl + ' min.'); } }); };
     const copiar = () => { const u = (d.enlace || {}).url || ''; const ok = () => p.toast && p.toast('Enlace del cliente copiado.'); try { if (navigator.clipboard) navigator.clipboard.writeText(u).then(ok, ok); else ok(); } catch (e) { ok(); } };
     // ----- Cabecera (V-5c · maqueta V-5 · 1c: una línea con «‹ Volver», título, caso, cronómetro y estado del cliente) -----
     const r0 = riesgos[0] || {}, sub = ['Caso ' + d.caso.numero, d.caso.asegurado, riesgos.length > 1 ? riesgos.length + ' vehículos' : r0.placa, tpl((cfg.textos || {}).visitaN || TXT_V5K.visitaN, { n: d.visita.n || 1 }) /* V-5k: «Visita 1», no «V1» */, hm(d.visita.inicio) + '–' + hm(d.visita.fin)].filter(Boolean).join(' · ');
@@ -606,7 +670,7 @@
           y.capturas = (y.capturas || []).concat([{ id: x.id, paso: x.paso, riesgo: rid, ruta: x.ruta || '', hora: x.hora, origen: 'Cliente', canal: x.canal || '', lectura: null, ancho: 1920, alto: 1080, orientacion: 'horizontal' }]); });
         setDocBusy(''); if (dec === 'usar') setTimeout(() => { leerDeNuevo({ id: x.id, paso: x.paso, riesgo: rid }); const f = fx.current; if (f.avanzar) f.avanzar(rid, x.paso); evento('documento', nombre); }, 0); return; }
       rpc('virtual_documento_decidir', { p_visita: visita, p_evidencia: x.id, p_decision: dec }).then((r) => { if (!r || r.ok === false) { setDocBusy(''); setAviso((r && r.mensaje) || 'La base no registró la decisión del documento.'); return null; }
-        return cargar().then((nd) => { setDocBusy(''); if (dec !== 'usar') return; const m = { id: r.id || x.id, paso: r.paso || x.paso, riesgo: r.riesgo || rid }, f = fx.current; if (f.leerIA) f.leerIA(m, nd, 0, true); if (f.avanzar) f.avanzar(m.riesgo, m.paso, nd); evento('documento', nombre); }); }); }
+        return cargar(true, true).then((nd) => { setDocBusy(''); if (dec !== 'usar') return; const m = { id: r.id || x.id, paso: r.paso || x.paso, riesgo: r.riesgo || rid }, f = fx.current; if (f.leerIA) f.leerIA(m, nd, 0, true); if (f.avanzar) f.avanzar(m.riesgo, m.paso, nd); evento('documento', nombre); }); }); }
     // ----- Giro del celular, tipo de vehículo y por qué no se captura -----
     const oriPaso = sel ? String(sel.p.orientacion || (ori && ori.paso === sel.paso ? ori.pide || '' : '')) : '';
     const giroMal = !!(ori && ori.ok === false), exigeGiro = !!(cfg.orientacion && cfg.orientacion.exigir), vertical = !!(ori && /vert/i.test(String(ori.fisica || '')));
@@ -624,7 +688,7 @@
       const pr = real ? rpc('virtual_tipo', { p_visita: visita, p_riesgo: r.id, p_tipo: t }) : Promise.resolve().then(() => { try { (W.__siriusSalaRpc = W.__siriusSalaRpc || []).push({ n: 'virtual_tipo', p: { p_visita: visita, p_riesgo: r.id, p_tipo: t } }); } catch (e) { /* nada */ } return V.tipo ? V.tipo(dref.current, r.id, t) : { ok: false, mensaje: 'Sin catálogo de tipos.' }; });
       pr.then((x) => { setTipoBusy(''); if (!x || x.ok === false) { setAviso((x && x.mensaje) || 'No se pudo cambiar el tipo de vehículo.'); return; }
         mutar((y) => { if (x.riesgos) y.riesgos = x.riesgos; if (x.pasosPorRiesgo) y.pasosPorRiesgo = x.pasosPorRiesgo; if (x.pasos) y.pasos = x.pasos; });
-        setTipoCamb((o) => Object.assign({}, o, { [r.id]: true })); enviar({ t: 'pasos' }); if (!real) bit(bienDe(r).tipo, (r.placa || r.ref || '') + ' · ' + (((x.riesgos || []).find((q) => q.id === r.id) || {}).tipoNombre || t)); else cargar();
+        setTipoCamb((o) => Object.assign({}, o, { [r.id]: true })); enviar({ t: 'pasos' }); if (!real) bit(bienDe(r).tipo, (r.placa || r.ref || '') + ' · ' + (((x.riesgos || []).find((q) => q.id === r.id) || {}).tipoNombre || t)); else cargar(false, true); /* V-5m: los pasos cambian: la completa */
         setTimeout(() => { const f = fx.current; if (f.reenviar) f.reenviar(); }, 0); }); };
     // ----- V-5f · distribución (maqueta V-5 · 7): la columna izquierda mide lo que el video; el panel toma el resto, desde DIST.PANEL_MIN y hasta DIST.PANEL_MAX_ANCHO -----
     // El video sale del alto de la escena (escH × 16 / 9) sin pasar del ancho libre (sala − PANEL_MIN − GAP). Si lo que queda para el video es menor que DIST.VIDEO_MIN_PLEGAR, el panel se pliega.
@@ -1030,7 +1094,7 @@
         : tab === 'bitacora' ? h('div', { key: 'c', 'data-sv-panel': 'bitacora', style: lista }, h('p', { 'data-sv-consentimiento': cons ? '1' : '0', style: { margin: 0, padding: '10px 16px', fontSize: 13, color: T.muted, lineHeight: 1.45, borderBottom: '1px solid ' + T.borde } }, 'Sin grabación de video' + (cons && cons.hora ? ': ' + (cons.quien || 'el cliente') + ' aceptó a las ' + hm(cons.hora) : '') + '. ' + TX.sinGrabacion),
           h('ol', { style: { listStyle: 'none', margin: 0, padding: '10px 16px', display: 'flex', flexDirection: 'column', gap: 9 } }, (d.bitacora || []).length ? (d.bitacora || []).slice().reverse().map((b, i) => h('li', { key: i, style: { display: 'flex', gap: 10, fontSize: 13.5 } }, h('span', { style: { flex: '0 0 40px', fontWeight: 700, color: T.strong } }, hm(b.hora)), h('span', { style: { color: T.body } }, h('strong', null, b.accion), b.detalle ? ' · ' + b.detalle : '', b.quien ? h('span', { style: { color: T.muted } }, ' · ' + b.quien) : null))) : h('li', { style: { fontSize: 14, color: T.muted } }, 'Sin movimientos todavía.')))
           : h('div', { key: 'c', 'data-sv-panel': 'notas', style: Object.assign({ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }, lista) }, h('label', { htmlFor: 'sv-nota', style: { fontSize: 13, fontWeight: 700, color: T.strong } }, 'Nota para el caso'), h('textarea', { id: 'sv-nota', rows: 3, value: nota, onChange: (e) => setNota(e.target.value), placeholder: 'Lo que viste y no queda en una foto', style: { padding: 10, borderRadius: 8, border: '1.5px solid ' + T.borde2, fontFamily: 'var(--font-brand)', fontSize: 15, resize: 'vertical', minHeight: 84 } }),
-            h('div', null, btn('Guardar nota', guardarNota, { sv: 'guardar-nota', dis: !String(nota).trim() || cerrada })), h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 } }, notas.slice().reverse().map((n, i) => h('li', { key: i, 'data-sv-nota': '1', style: { fontSize: 14, color: T.body, padding: '8px 10px', borderRadius: 8, background: T.soft } }, h('strong', null, hm(n.hora)), ' · ', n.detalle, n.quien ? h('span', { style: { color: T.muted } }, ' · ' + n.quien) : null))));
+            h('div', null, btn(reintK === 'evento' ? TX.reintentando || TXT_V5M.reintentando : 'Guardar nota', guardarNota, { sv: 'guardar-nota', dis: !String(nota).trim() || cerrada || reintK === 'evento' })), h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 } }, notas.slice().reverse().map((n, i) => h('li', { key: i, 'data-sv-nota': '1', style: { fontSize: 14, color: T.body, padding: '8px 10px', borderRadius: 8, background: T.soft } }, h('strong', null, hm(n.hora)), ' · ', n.detalle, n.quien ? h('span', { style: { color: T.muted } }, ' · ' + n.quien) : null))));
     const pie = h('div', { key: 'pie', style: { borderTop: '1px solid ' + T.borde, padding: '10px 14px 12px', display: 'flex', flexDirection: 'column', gap: 8 } },
       h('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 14, fontWeight: 700, color: T.strong } }, h('span', null, 'Obligatorios'), h('span', { 'data-sv-oblig': av.obligHechos + '/' + av.oblig }, av.obligHechos + ' de ' + av.oblig)),
       h('div', { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': av.oblig, 'aria-valuenow': av.obligHechos, 'aria-label': 'Obligatorios capturados', style: { height: 6, borderRadius: 999, background: '#E7ECF2', overflow: 'hidden' } }, h('div', { style: { width: (av.oblig ? av.obligHechos / av.oblig * 100 : 0) + '%', height: '100%', background: T.brand } })),
@@ -1148,12 +1212,12 @@
       const cerrar = () => { if (C.busy) return; const t = Object.assign({}, C, { tried: true, err: '' }); if (faltan.length) { setCie(t); return; }
         setCie(Object.assign(t, { busy: true })); const pd = datosCierre(), fin = (q) => { enviar({ t: 'fin' }); return salirLlamada(true).then(() => (real ? funcion('sirius-video', { accion: 'terminar', visita }) : null)).then(() => { setCie(null); if (p.toast) p.toast('Inspección cerrada' + (q ? ' · ' + q : '')); if (p.onAbrirCaso) p.onAbrirCaso(d.caso.numero); }); };
         if (!real) { W.__siriusSalaCierre = pd; mutar((y) => { y.sala.estado = 'Cerrada'; }); fin(demo.quienCompleta || ''); return; }
-        rpc('virtual_cerrar', { p_visita: visita, p_datos: pd, p_id_cliente: uuid() }).then((r) => { if (r && r.ok) fin(r.quienCompleta || r.quien_completa || r.completa || ''); else setCie(Object.assign({}, t, { busy: false, err: (r && r.mensaje) || 'La base no cerró la inspección.' })); }); };
+        rpcR('virtual_cerrar', { p_visita: visita, p_datos: pd, p_id_cliente: idCierre.current || (idCierre.current = uuid()) }, 'cerrar').then((r) => { if (r && r.ok) fin(r.quienCompleta || r.quien_completa || r.completa || ''); else setCie(Object.assign({}, t, { busy: false, err: (r && r.mensaje) || 'La base no cerró la inspección.' })); }); };
       const RG = C.reag, reagMin = 10, reagTxt = RG ? String(RG.motivo || '').trim() : '', reagErr = RG && RG.tried && reagTxt.length < reagMin ? 'Escribe el motivo: ' + reagMin + ' caracteres como mínimo.' : '';
       const reagendar = () => { if (!RG) return set({ reag: { motivo: '', tried: false } }); if (reagTxt.length < reagMin) return set({ reag: Object.assign({}, RG, { tried: true }) }); if (C.busy) return; set({ busy: true, err: '' });
         const ok = () => { enviar({ t: 'fin' }); salirLlamada(true); setCie(null); if (p.toast) p.toast('Visita interrumpida: las fotos se conservan y Coordinación reagenda lo que falta.'); };
         if (!real) { mutar((y) => { y.sala.estado = 'Interrumpida'; y.bitacora.push({ hora: isoDe(ahora()), accion: 'Visita interrumpida', detalle: reagTxt, quien: p.usuario || '' }); }); ok(); return; }
-        rpc('virtual_interrumpir', { p_visita: visita, p_motivo: reagTxt }).then((r) => { if (r && r.ok !== false) { ok(); cargar(); } else set({ busy: false, err: (r && r.mensaje) || 'La base no registró la interrupción.' }); }); };
+        rpc('virtual_interrumpir', { p_visita: visita, p_motivo: reagTxt }).then((r) => { if (r && r.ok !== false) { ok(); cargar(true); } else set({ busy: false, err: (r && r.mensaje) || 'La base no registró la interrupción.' }); }); };
       const errList = [errs.clave, errs.secc, errs.firma, errs.mot, errs.crit, errs.obs, C.err].filter(Boolean);
       // Visor de las capturas (el mismo de la sala, en grande): zoom, «Ajustar» y «Repetir esta foto».
       const LC = capsV.filter((c) => c.paso !== pasoFirma()), ci = LC.length ? Math.max(0, Math.min(LC.length - 1, C.fi || 0)) : -1, cc = ci >= 0 ? LC[ci] : null, zc = C.z || 1, iP = cc ? L.findIndex((x) => x.id === cc.paso) : -1;
@@ -1245,7 +1309,7 @@
         h('div', { style: { flex: 1, minHeight: 0, overflowY: 'auto', padding: '18px 24px' } }, h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0, 480px) minmax(0, 1fr)', gap: 20, alignItems: 'start', maxWidth: 1600, margin: '0 auto' } }, visorC, derecha)),
         h('div', { style: { padding: '10px 24px 12px', background: '#FFFFFF', borderTop: '1px solid ' + T.borde, display: 'flex', flexDirection: 'row-reverse', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '6px 16px' } }, // V-5f: «Falta: …» a la izquierda, los botones a la derecha
           h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 10 } }, btn('Volver a la llamada', () => setCie(null), { sv: 'volver', style: { color: T.link, borderColor: T.brand } }), btn(RG ? 'Reagendar' : 'Reagendar lo que falta', reagendar, { sv: 'reagendar', dis: C.busy, style: { color: T.link, borderColor: T.brand } }),
-            btn(C.busy ? 'Cerrando…' : 'Cerrar la inspección', cerrar, { sv: 'cerrar-ok', v: 'pri', dis: C.busy, title: faltan.length ? 'Falta: ' + faltan.join(', ') : undefined, style: faltan.length ? { opacity: .6 } : null })),
+            btn(C.busy ? (reintK === 'cerrar' ? TX.reintentando || TXT_V5M.reintentando : 'Cerrando…') : 'Cerrar la inspección', cerrar, { sv: 'cerrar-ok', v: 'pri', dis: C.busy, title: faltan.length ? 'Falta: ' + faltan.join(', ') : undefined, style: faltan.length ? { opacity: .6 } : null })),
           faltan.length ? h('span', { 'data-sv-falta': faltan.join(' | '), style: { flex: '1 1 300px', minWidth: 0, fontSize: 13.5, fontWeight: 700, color: T.mal } }, 'Falta: ' + faltan.join(', ')) : h('span', { style: { flex: '1 1 300px' } }))); })() : null;
     void tick; fx.current.abrirVisor = abrirVisor; vistaRef.current = { paso: sel ? sel.paso : '', tab, ult: ult ? ult.id : '' };
     const avisos = [aVideo && !cerrada && !interrumpida ? h('div', { key: 'av', role: 'status', 'data-sv-aviso-video': '1', style: { padding: '8px 14px', borderRadius: 8, background: T.warnBg, color: T.warn, fontSize: 14, fontWeight: 700 } }, aVideo) : null,

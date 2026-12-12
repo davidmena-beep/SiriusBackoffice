@@ -4,6 +4,77 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 11/12/2026 · 19:00 — ENVÍO V-5m · Sala virtual: refresco liviano sin encimarse, la foto avanza aunque la base tarde y sin errores técnicos en pantalla
+
+Publiqué la versión 639 de SIRIUS. Los archivos subieron en la 638 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en los casos 60052 y el anterior, la sala mostró arriba, en rojo, el JSON del error 57014 («canceling statement due to statement timeout») y quedó en «Esperando la foto…». La base no tenía presupuesto de disco y la sala pedía `virtual_sala` completa cada 5 s y en cada foto, sin esperar a la anterior, así que con la base lenta las lecturas se encimaban. El SQL 187 agrega la lectura parcial y la configuración del refresco, y el celular V28.8 reintenta la foto, la firma y los documentos.
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v2.2):
+  - **`cargar(parcial, forzar)`:** una sola lectura a la vez; si hay una en curso devuelve esa misma promesa (con `forzar`, encadena otra después).
+    - Con `parcial` llama a `virtual_sala(p_visita, p_parcial: true)` y mezcla la respuesta sobre lo que hay, en `setD` y en `dref.current`.
+    - Si la parcial responde PGRST202 (base sin el SQL 187), deja de pedirla y lee la completa.
+  - **Refresco:** el `setInterval` pasó a un `setTimeout` encadenado.
+    - La completa al abrir y cada `config.refrescoCompletoSeg` (60); la parcial cada `config.refrescoSeg` (8; sin él, 5 s como antes).
+    - Si una lectura falla, la espera se duplica hasta `config.refrescoMaxSeg` (60) y al primer acierto vuelve a `refrescoSeg`. Con la pestaña oculta no pide nada.
+  - **`'capturada'`:** pide la parcial. Si falla o tarda más de `config.esperaCapturadaSeg` (4), la captura del mensaje `{ id: m.evidencia, paso, riesgo, hora }` entra a la lista como local hasta que la base la trae.
+    - La sala avanza igual, o vuelve a la sección si era un extra o una avería.
+    - La lectura de la IA queda pendiente y corre cuando un refresco trae la captura con su ruta.
+  - **Errores:** 57014, «statement timeout», «canceling statement», «Failed to fetch», 502, 503, 504 y 520 se muestran en el aviso amarillo del giro (`setAvisoAm`) con `config.baseLenta`, nunca el JSON; el detalle va a `console.warn`.
+    - `{ t: 'error', lenta: true }` del celular: amarillo, con su mensaje y «Vuelve a pedir la foto en unos segundos.»; «Capturar foto» queda habilitado.
+    - Los demás errores siguen en rojo, con el `message` si llega un JSON.
+  - **Reintentos** (`config.reintentos { veces 3, esperaSeg [2, 4, 8] }`), solo cuando la base está lenta: `virtual_evento`, `virtual_guardar_secciones` y `virtual_cerrar`, este último con el mismo `p_id_cliente` en cada intento. «Reintentando…» en «Guardar nota» y en «Cerrar la inspección», deshabilitados.
+  - **En las escenas** la lectura se simula (`demo.lecturaSim`, sin datos nuevos). Cada lectura queda en `window.__siriusSalaLecturas` y en `console.debug` («virtual_sala parcial · N ms»).
+- **`datos-cx-virtual.js`** (v2.3):
+  - `config` con `refrescoSeg` 8 (antes 5), `refrescoCompletoSeg`, `refrescoMaxSeg`, `esperaCapturadaSeg`, `reintentos`, `baseLenta`, y `textos.baseLentaFoto` y `textos.reintentando`.
+  - `aCaso` (el convertidor del 60035, ahora para cualquier caso) y las escenas del 60052.
+- **`SIRIUS Back-office.dc.html`**: las dos escenas en `KNOWN_ESC` y la sala `V-60052-1`.
+- **`datos-escenas.js`**: las dos escenas.
+- **`inventario-proyecto.md`**: tamaños, filas de escenas y la sección «Sala virtual: refresco liviano, la foto avanza aunque la base tarde y sin errores técnicos (etapa V-5m)».
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | `salavirtual5mlenta`: abrir la sala | ✔ Completa al abrir (0 s, bien). Primera parcial a los 9,5 s: falla con el 57014 simulado y sale el aviso amarillo «La conexión con la base está lenta. La sala vuelve a intentarlo sola en unos segundos.», sin JSON y sin rojo. La siguiente lectura de la cadena fue a los 27 s: 16 s después de la falla (8 × 2). |
+| 2 | Llega la foto del motor (a los 12 s) | ✔ Su parcial también falla. A los 1,5 s, Foto del motor queda «capturado» con su miniatura en el carrete y el paso en curso pasa a «Techo o sunroof». |
+| 3 | `salavirtual5mclienteerror` | ✔ Aviso amarillo «La conexión con la base está lenta. … Vuelve a pedir la foto en unos segundos.», sin rojo; «Capturar foto» habilitado. |
+| 4 | `salavirtual5kdocs` 30 s, con la conexión de prueba | ✔ `c@0.0 p@8.4 p@16.5 p@24.6`: una completa al abrir y una parcial cada 8 s, con 1 como máximo de lecturas a la vez. |
+| 4b | Base sin el SQL 187 (PGRST202) | ✔ `c@0.0 p@8.4 c@8.5 c@16.9 c@25.3`: tras el PGRST202 deja la parcial y sigue con la completa cada 8 s, sin aviso. |
+| 4c | 57014 con la conexión de prueba | ✔ Aviso amarillo sin JSON; la siguiente parcial 16 s después (`p@8.4`, `p@24.7`). |
+| 4d | Reintentos | ✔ `virtual_evento` que falla dos veces con el 57014 se reintenta a los 2 s y a los 4 s. «Guardar nota» dice «Reintentando…» y queda deshabilitado; al entrar vuelve a «Guardar nota». |
+| 5 | Regresión de la sala | ✔ Sin errores de consola, todo igual (ver Regresión). |
+| 6 | Entrada en el registro | ✔ Esta entrada. |
+
+La «conexión de prueba» de las filas 4 a 4d es un `CX.rpc` de prueba que solo ve la sala, sobre la escena `salavirtual5kdocs`. Responde `virtual_sala` en 400 ms (completa) o 120 ms (parcial), con el error 57014 o el PGRST202 cuando se le pide.
+
+### Regresión
+
+Comparé texto y errores de consola de la base (versión 637) con el trabajo, a 1440 × 1000, en 14 escenas: salavirtual5jmixta, salavirtual5jequipo, salavirtual5kcierre, salavirtual5kdocs, salavirtual5, salavirtual5completas, salavirtual5cierre, salavirtual5isiguiente, salavirtual5repetir, salavirtual5lecturaerror, salavirtual, salavirtualcierre, salavirtualespera y coordvirtualagendada. Resultado: 14 de 14 con 0 errores en las dos versiones. 8 escenas quedaron iguales, y en las otras 6 solo cambió un segundo del cronómetro (por ejemplo 09:10 → 09:11). TOTAL 12.
+
+### Diferencias y pendientes
+
+- **Sin probar con la base real:** el SQL 187 con su lectura parcial y el celular V28.8. Probé con la conexión de prueba y con las escenas.
+- **Escenas:** ahora también leen, simulado y sin datos nuevos, cada 8 s. Antes no leían nada.
+- **«Reintentando…»:** solo aparece en «Guardar nota» y en «Cerrar la inspección». Los otros eventos (entrar, pedir de nuevo, girar…) reintentan sin botón. Las secciones mantienen su aviso de V-5h «No se guardó: reintentando».
+- **El cierre:** si `virtual_cerrar` falla con la base lenta después de los reintentos, el cierre muestra `config.baseLenta` en su línea de error (en rojo, dentro del diálogo), no un aviso amarillo, porque el diálogo tapa el aviso de la barra.
+- **Captura local:** mientras la base no la trae, la captura agregada en la sala no tiene ruta. Con la conexión su miniatura espera la firma; en las escenas sale la imagen de ejemplo.
+- **Caso inventado:** el 60052 de las escenas usa un nombre y una placa de ejemplo (JORGE ANDRADE SALAZAR, PCQ6052), porque el pedido no los trae.
+
+### Escenas
+
+- `salavirtual5mlenta`: la sala del 60052 en «Foto del motor».
+  - Las lecturas parciales fallan con el 57014 simulado (1,5 s cada una): aviso amarillo «La conexión con la base está lenta…», sin JSON. La siguiente lectura es 16 s después de la falla.
+  - A los 12 s llega `{ t: 'capturada' }` de Foto del motor con la parcial fallando: la foto queda capturada y la sala pasa a «Techo o sunroof».
+- `salavirtual5mclienteerror`: a los 1,5 s llega `{ t: 'error', lenta: true, mensaje: config.baseLenta }`: aviso amarillo con «Vuelve a pedir la foto en unos segundos.» y «Capturar foto» habilitado.
+
+### Tiempo
+
+Inicio 18:45 · fin 19:00 · 14 min.
+
 ## 11/12/2026 · 16:20 — ENVÍO V-5l · Informe: canal de origen de la virtual guiada
 
 Publiqué la versión 637 de SIRIUS. Los archivos subieron en la 636 y esta versión cierra el registro con el tiempo de la etapa.

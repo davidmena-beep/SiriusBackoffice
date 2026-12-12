@@ -1,4 +1,7 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.2 · provisional · etapa V-5k · Fase V · DEC-181 · 11/12/2026; v2.1 · etapa V-5h; v2.0 · etapa V-5g)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.3 · provisional · etapa V-5m · Fase V · DEC-181 · 11/12/2026; v2.2 · etapa V-5k; v2.1 · etapa V-5h; v2.0 · etapa V-5g)
+// V-5m (SQL 187, celular V28.8): config.refrescoSeg 8 (antes 5), refrescoCompletoSeg, refrescoMaxSeg, esperaCapturadaSeg, reintentos { veces, esperaSeg } y baseLenta;
+//   textos.baseLentaFoto y textos.reintentando. Escenas del caso 60052 (JORGE ANDRADE SALAZAR, PCQ6052): salavirtual5mlenta (en «Foto del motor»; las lecturas parciales
+//   fallan con el 57014 simulado —demo.lecturaSim— y a los 12 s llega la foto del motor) y salavirtual5mclienteerror (el celular avisa { t: 'error', lenta: true }).
 // V-5k (SQL 186, página de la virtual V28.7): SIRIUS_VIRTUAL.documentosAntes.sala { titulo, usar, nueva, nota, subido, bitacora }: los textos de respaldo de los documentos que el
 //   cliente sube antes de la cita (con la conexión mandan virtual_sala.config.documentosAntes { titulo, usar, nueva, nota }). Qué documentos se pueden adelantar lo decide la base
 //   (los grupos de pasos del formulario) y la versión del informe también (visita_version). Escenas del caso 60035 (PATRICIA PANTOJA FLORES, PDC9853, Visita 1 de 12:35 a 13:20):
@@ -58,7 +61,11 @@
     motivosOmision: ['El cliente no tuvo acceso al vehículo en ese momento', 'No aplica: el vehículo no tiene esa parte', 'La cámara del celular no permite tomarla', 'Mala señal: no llegó la foto', 'Otro'],
     motivosInterrupcion: ['El cliente tuvo que retirarse antes de terminar', 'Se perdió la conexión y no se pudo retomar', 'El vehículo no está completo en el lugar', 'El cliente pidió continuar otro día', 'Se alcanzó el tope mensual de video'],
     consentimiento: 'Antes de empezar, el cliente acepta que se tomen fotos de su vehículo desde su celular durante la videollamada. No se graba el video.',
-    ampliarMinutos: 15, avisoAmpliarMin: 10, capturaSeg: 20, refrescoSeg: 5,
+    ampliarMinutos: 15, avisoAmpliarMin: 10, capturaSeg: 20, refrescoSeg: 8 /* V-5m (SQL 187): antes 5 */,
+    // V-5m (SQL 187): la completa cada refrescoCompletoSeg; si la lectura falla, la espera se duplica hasta refrescoMaxSeg; la foto avanza si la lectura tarda más de esperaCapturadaSeg;
+    // virtual_evento, virtual_guardar_secciones y virtual_cerrar se reintentan (reintentos); baseLenta: el aviso amarillo cuando la base está lenta o no responde.
+    refrescoCompletoSeg: 60, refrescoMaxSeg: 60, esperaCapturadaSeg: 4, reintentos: { veces: 3, esperaSeg: [2, 4, 8] },
+    baseLenta: 'La conexión con la base está lenta. La sala vuelve a intentarlo sola en unos segundos.',
     esperaConexionSeg: 20, esperaConexionIntervaloSeg: 1, // V-3d: con la conexión activa sin CX.rpc, «Conectando con la base…» hasta 20 s (revisa cada 1 s)
     minutosAntes: 10, minutosDespues: 0, duracionMinutos: 30, // ventana de la sala: desde 10 min antes del inicio hasta el fin de la cita (o «Ampliar»)
     textosGuia: { // el texto de cada guía (silueta → su vista, «lateral…» → lateral; marco → guia.marco; si no, libre); el de la base manda (paso.textoGuia)
@@ -68,7 +75,7 @@
     dailyJs: 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js',
     textos: { sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ', camaraError: 'No se pudo usar tu cámara o micrófono', decision: 'Decisión del inspector',
       extraFoto: 'Muestra el {nombre} en el recuadro', espera: 'Espera las indicaciones de {inspector}. Puedes hablar con él o ella; no cierres esta pantalla.', otrosExtras: '¿Tiene otros extras?', tieneAverias: '¿El {bien} tiene averías?' /* V-5j: {bien} = r.bien.uno */, // V-5g
-      extrasFalta: 'Extras sin completar', averiasFalta: 'Daños sin completar', noGuardo: 'No se guardó: reintentando' /* V-5h */ },
+      extrasFalta: 'Extras sin completar', averiasFalta: 'Daños sin completar', noGuardo: 'No se guardó: reintentando' /* V-5h */, baseLentaFoto: 'Vuelve a pedir la foto en unos segundos.', reintentando: 'Reintentando…' /* V-5m */ },
     // V-5h (SQL 182): el celular V28.4 muestra «Estamos por terminar» con { t: 'paso', faltan } cuando faltan porTerminarPasos o menos.
     cliente: { porTerminarPasos: 3, textos: { porTerminar: 'Estamos por terminar', faltan: 'Faltan {n} pasos', faltaUno: 'Falta 1 paso' } },
     secciones: { extras: 'obligatorio', averias: 'obligatorio' },
@@ -338,15 +345,25 @@
     s.bitacora.push(bit('19:12', 'Foto capturada', 'Matrícula frontal', 'Carlos Mena')); s.demo.tab = 'datos'; return s; };
   // V-5k · el caso 60035 de la prueba: la sala de base5 con los nombres del caso y las horas corridas (la visita de 18:58–19:43 pasa a 12:35–13:20).
   const C60035 = { cambios: [['60001', '60035'], ['GRZ3276', 'PDC9853'], ['DAVID MENA PAVÓN', 'PATRICIA PANTOJA FLORES'], ['David Mena Pavón', 'Patricia Pantoja Flores'], ['DAVID MENA', 'PATRICIA PANTOJA']], corrimientoMin: (12 * 60 + 35) - (18 * 60 + 58) };
-  const a60035 = (s0) => { let t = JSON.stringify(s0); C60035.cambios.forEach((c) => { t = t.split(c[0]).join(c[1]); }); const s = JSON.parse(t);
-    const mover = (v) => { const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(:\d{2})?$/.exec(v); if (!m) return v; const n = +m[2] * 60 + +m[3] + C60035.corrimientoMin; return m[1] + 'T' + String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0') + (m[4] || ''); };
+  const aCaso = (C, s0) => { let t = JSON.stringify(s0); C.cambios.forEach((c) => { t = t.split(c[0]).join(c[1]); }); const s = JSON.parse(t); /* V-5m: para cualquier caso (C { cambios, corrimientoMin }) */
+    const mover = (v) => { const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(:\d{2})?$/.exec(v); if (!m) return v; const n = +m[2] * 60 + +m[3] + C.corrimientoMin; return m[1] + 'T' + String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0') + (m[4] || ''); };
     const rec = (o) => Object.keys(o).forEach((k) => { const v = o[k]; if (typeof v === 'string') o[k] = mover(v); else if (v && typeof v === 'object') rec(v); }); rec(s); return s; };
+  const a60035 = (s0) => aCaso(C60035, s0);
   // Lo que devuelve virtual_sala con el SQL 186: config.documentosAntes y documentosCliente [{ id, riesgo, paso, hora, ruta, canal }] (los que el inspector aún no revisó).
   const conDocs = (s) => { const t = documentosAntes.sala; s.config = Object.assign({}, s.config, { documentosAntes: { titulo: t.titulo, usar: t.usar, nueva: t.nueva, nota: t.nota } }); return s; };
   const docCli = (rid, paso, hm) => ({ id: 'doc-' + rid + '-' + paso, riesgo: rid, paso, hora: T5(hm), ruta: 'virtual/60035/' + rid + '/cliente/' + paso + '.jpg', canal: 'Página de la virtual' });
   ESC.salavirtual5kdocs = () => { const s = conDocs(a60035(base5({ ahora: '19:08:00' }))), rid = s.riesgos[0].id, q = 'documentos_matricula_frontal';
     s.demo.paso = q; s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: q }); s.documentosCliente = [docCli(rid, q, '11:52'), docCli(rid, 'documentos_licencia_frontal', '11:54')]; return s; };
   ESC.salavirtual5kcierre = () => conDocs(a60035(ESC.salavirtual5cierrecompacto()));
+  // V-5m · el caso 60052 de la prueba (la base lenta): la sala de base5 con sus nombres, a la misma hora.
+  const C60052 = { cambios: [['60001', '60052'], ['GRZ3276', 'PCQ6052'], ['DAVID MENA PAVÓN', 'JORGE ANDRADE SALAZAR'], ['David Mena Pavón', 'Jorge Andrade Salazar'], ['DAVID MENA', 'JORGE ANDRADE']], corrimientoMin: 0 };
+  // En «Foto del motor», con las fotos de antes de «Techo o sunroof» tomadas: las lecturas parciales fallan con el 57014 (1,5 s cada una) y a los 12 s llega la foto del motor.
+  ESC.salavirtual5mlenta = () => { const s0 = base5({ ahora: '19:14:00' }), i = s0.pasos.findIndex((q) => q.id === 'interiores_techo');
+    s0.pasos.slice(0, i).forEach((q, k) => { if (q.id !== 'motor_foto' && !SECC5[q.id] && !s0.capturas.some((c) => c.paso === q.id)) s0.capturas.push(cap5(q.id, '19:' + String(3 + k).padStart(2, '0') + ':10', { lat: -0.17608, lng: -78.48296, prec: 8 })); });
+    const s = aCaso(C60052, s0), rid = s.riesgos[0].id; s.demo.paso = 'motor_foto'; s.demo.orientacion = Object.assign({}, s.demo.orientacion, { paso: 'motor_foto' }); s.demo.lecturaSim = { fallanParciales: 99, ms: 1500 };
+    s.demo.simular = [{ en: 12000, m: { t: 'capturada', evidencia: 'cap-' + rid + '-motor_foto', paso: 'motor_foto', riesgo: rid, hora: T5('19:14:10') } }]; return s; };
+  // El celular (V28.8) no pudo subir la foto tras sus reintentos: { t: 'error', mensaje: config.baseLenta, lenta: true } a los 1,5 s.
+  ESC.salavirtual5mclienteerror = () => { const s = aCaso(C60052, base5({ ahora: '19:10:20' })); s.demo.simular = [{ en: 1500, m: { t: 'error', mensaje: config.baseLenta, lenta: true } }]; return s; };
   // V-5c · virtual_tipo simulado: guarda el tipo del vehículo y devuelve { ok, riesgos, pasosPorRiesgo, pasos } con los pasos que aplican a ese tipo.
   function tipo(sv, rid, t) { const SL = W.SIRIUS_SILUETAS || {}, c = (SL.carrocerias || []).find((x) => x.id === t); if (!c) return { ok: false, mensaje: 'Ese tipo de vehículo no está en el catálogo.' };
     const cl = (x) => JSON.parse(JSON.stringify(x || null)), riesgos = cl(sv.riesgos || []).map((r) => (r.id === rid ? Object.assign(r, { tipoId: t, tipoNombre: c.nombre, tipoPendiente: false }) : r)), ppr = cl(sv.pasosPorRiesgo) || {}, r = riesgos.find((x) => x.id === rid) || {};
