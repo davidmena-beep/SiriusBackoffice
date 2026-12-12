@@ -1,4 +1,6 @@
-// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.4 · provisional · etapa V-5n · Fase V · DEC-181 · 11/12/2026; v2.3 · etapa V-5m; v2.2 · etapa V-5k; v2.1 · etapa V-5h; v2.0 · etapa V-5g)
+// SIRIUS · Inspección virtual guiada: configuración y salas de ejemplo (v2.5 · provisional · etapa V-5o · Fase V · DEC-181 · 11/12/2026; v2.4 · etapa V-5n; v2.3 · etapa V-5m; v2.2 · etapa V-5k; v2.1 · etapa V-5h; v2.0 · etapa V-5g)
+// V-5o (SQL 190): textos.lecturaPendiente (inspector_lectura respondió 'pendiente'). Escena salavirtual5olectura (60055 en «Licencia posterior»: al abrir lee la licencia
+//   frontal, que la base guarda —«Leída · 4 datos»—, y la matrícula posterior, que la base no guarda —demo.respuestaLectura 'pendiente'—).
 // V-5n (SQL 189): config.cierre.ubicacion { campos, boton, nota, sinUbicacion } (el botón de la ubicación del cliente bajo «Ciudad de circulación») y las capturas leídas con
 //   lectura.porCampo { <clave del formulario>: { valor, leido, conf, dato, dudoso?, derivado? } }. Escena salavirtual5ncierre (60052 en el cierre: la licencia frontal con
 //   porCampo de nombre, cédula, tipo y caducidad; la foto del motor con su ubicación y demo.direccionDe en Quito).
@@ -78,7 +80,7 @@
     dailyJs: 'https://cdn.jsdelivr.net/npm/@daily-co/daily-js@0.95.0/dist/daily.js',
     textos: { sinGrabacion: 'Se guardan solo las fotos, su ubicación y la bitácora.', guiaPrefijo: 'Dile al cliente: ', camaraError: 'No se pudo usar tu cámara o micrófono', decision: 'Decisión del inspector',
       extraFoto: 'Muestra el {nombre} en el recuadro', espera: 'Espera las indicaciones de {inspector}. Puedes hablar con él o ella; no cierres esta pantalla.', otrosExtras: '¿Tiene otros extras?', tieneAverias: '¿El {bien} tiene averías?' /* V-5j: {bien} = r.bien.uno */, // V-5g
-      extrasFalta: 'Extras sin completar', averiasFalta: 'Daños sin completar', noGuardo: 'No se guardó: reintentando' /* V-5h */, baseLentaFoto: 'Vuelve a pedir la foto en unos segundos.', reintentando: 'Reintentando…' /* V-5m */ },
+      extrasFalta: 'Extras sin completar', averiasFalta: 'Daños sin completar', noGuardo: 'No se guardó: reintentando' /* V-5h */, lecturaPendiente: 'La base no guardó la lectura: usa «Leer de nuevo».' /* V-5o */, baseLentaFoto: 'Vuelve a pedir la foto en unos segundos.', reintentando: 'Reintentando…' /* V-5m */ },
     // V-5h (SQL 182): el celular V28.4 muestra «Estamos por terminar» con { t: 'paso', faltan } cuando faltan porTerminarPasos o menos.
     cliente: { porTerminarPasos: 3, textos: { porTerminar: 'Estamos por terminar', faltan: 'Faltan {n} pasos', faltaUno: 'Falta 1 paso' } },
     secciones: { extras: 'obligatorio', averias: 'obligatorio' },
@@ -380,6 +382,12 @@
       if (c.paso === 'documentos_licencia_frontal') c.lectura = { estado: 'Leído', documento: 'licencia', campos: { titular: { valor: 'MENA PAVON DAVID ALEJANDRO', conf: 96 }, identificacion: { valor: '1721996351', conf: 98 }, categoria: { valor: 'B', conf: 94 }, vigencia: { valor: '27/12/2026', conf: 92 } }, porCampo: JSON.parse(JSON.stringify(PORCAMPO_LIC)) }; });
     const s = aCaso(C60052, s0); s.demo.ahora = T5('19:40:00'); s.demo.abrirCierre = true; s.demo.fotoCierre = 'documentos_licencia_frontal'; s.demo.lecturas = LECT5F; s.demo.criterio = 'Asegurable';
     s.demo.direccionDe = { texto: 'Av. 10 de Agosto N24-12 y Colón, Quito', canton: 'Quito', provincia: 'Pichincha', ciudad: '1701', ms: 900 }; return s; };
+  // V-5o · el caso 60055 de la prueba: en «Licencia posterior»; al abrir, «Leer» de la licencia frontal (la base guarda: 'ok') y de la matrícula posterior (la base responde 'pendiente').
+  const C60055 = { cambios: [['60001', '60055'], ['GRZ3276', 'PDF6055'], ['DAVID MENA PAVÓN', 'MARÍA ELENA ROMERO VACA'], ['David Mena Pavón', 'María Elena Romero Vaca'], ['DAVID MENA', 'MARÍA ROMERO']], corrimientoMin: 0 };
+  ESC.salavirtual5olectura = () => { const s0 = todas(base5(), {}), q = 'documentos_licencia_posterior'; s0.capturas = s0.capturas.filter((c) => c.paso !== q); s0.bitacora = s0.bitacora.filter((b) => !/licencia posterior/i.test(b.detalle || ''));
+    const s = aCaso(C60055, s0); Object.assign(s.demo, { ahora: T5('19:37:00'), paso: q, tab: 'datos', orientacion: Object.assign({}, s.demo.orientacion, { paso: q }),
+      lecturas: Object.assign({}, s.demo.lecturas, { documentos_licencia_frontal: JSON.parse(JSON.stringify(PORCAMPO_LIC)), documentos_matricula_posterior: { veh_motor: { valor: 'G4FC9B123456', conf: 90, documento: 'matrícula' } } }),
+      respuestaLectura: { documentos_licencia_frontal: 'ok', documentos_matricula_posterior: 'pendiente' }, leerAlAbrir: ['documentos_licencia_frontal', 'documentos_matricula_posterior'] }); return s; };
   ESC.salavirtual5mclienteerror = () => { const s = aCaso(C60052, base5({ ahora: '19:10:20' })); s.demo.simular = [{ en: 1500, m: { t: 'error', mensaje: config.baseLenta, lenta: true } }]; return s; };
   // V-5c · virtual_tipo simulado: guarda el tipo del vehículo y devuelve { ok, riesgos, pasosPorRiesgo, pasos } con los pasos que aplican a ese tipo.
   function tipo(sv, rid, t) { const SL = W.SIRIUS_SILUETAS || {}, c = (SL.carrocerias || []).find((x) => x.id === t); if (!c) return { ok: false, mensaje: 'Ese tipo de vehículo no está en el catálogo.' };

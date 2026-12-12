@@ -4,6 +4,68 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 11/12/2026 · 23:42 — ENVÍO V-5o · Sala virtual: la lectura de la IA se guarda en la base y, si no se guarda, la sala lo dice
+
+Publiqué la versión 645 de SIRIUS. Los archivos subieron en la 644 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en el caso 60055 la sala mostró «Leída» en las dos caras de la licencia, pero el cierre no llenó «Tipo de licencia» ni «Caducidad de la licencia». La base no había guardado la lectura y la sala lo tomó como éxito.
+- `inspector_lectura` recibía como `p_id_cliente` el id de la evidencia; la base solo buscaba por el id del celular y respondía 'pendiente'.
+- La sala solo trataba como falla `{ ok: false }`.
+- Al llegar `{ t: 'capturada' }`, `leerIA` buscaba la captura por el id del celular (`m.id`) en lugar de `m.evidencia`.
+
+El SQL 190 hace que la base encuentre la foto por los dos ids y responda 'ok' o 'pendiente'.
+
+### Mapa de impacto
+
+- **`sirius-sala-virtual.js`** (v2.4):
+  - **`leerIA`:** al empezar, si `m.evidencia` existe y es distinto de `m.id`, usa `{ …m, id: m.evidencia }`. Con eso encuentra la captura y manda a la base el id de la evidencia.
+  - **La respuesta de `inspector_lectura`** pasa por `resLectura`:
+    - solo 'ok' o `{ ok: true }` marca «Leída · N datos» y recarga la parcial;
+    - 'pendiente' da el error «La base no guardó la lectura: usa «Leer de nuevo».» (`config.textos.lecturaPendiente`);
+    - otro texto se muestra tal cual («Visita no asignada o ya cerrada», «Datos no válidos»…);
+    - `{ ok: false }`, como antes.
+  - **Escenas:** `demo.respuestaLectura { <paso>: 'ok' | 'pendiente' }` simula esa respuesta (por defecto 'ok'), tanto en «Leer» como en la foto capturada; `demo.leerAlAbrir [pasos]` lee esas fotos al abrir, como «Leer».
+- **`datos-cx-virtual.js`** (v2.5): `textos.lecturaPendiente` y la escena `salavirtual5olectura`.
+- **`SIRIUS Back-office.dc.html`**: la escena en `KNOWN_ESC` y la sala `V-60055-1`.
+- **`datos-escenas.js`**: la escena.
+- **`inventario-proyecto.md`**: tamaños, la fila de la escena y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | `salavirtual5olectura` › «Datos (IA)» | ✔ Licencia frontal · 19:28: «Leída · 4 datos», en verde. |
+| 2 | Matrícula posterior | ✔ «No se leyó: La base no guardó la lectura: usa «Leer de nuevo».», en el estado de error de siempre (rojo), con «Leer de nuevo» y sin «Leída». El contador dice «IA leyó 1 de 5 fotos». |
+| 2b | Con la conexión de prueba (`CX.rpc` y `CX.funcion` de prueba que solo ve la sala) | ✔ Cuatro casos: |
+
+Los cuatro casos de la fila 2b:
+- 'pendiente' da el error de arriba.
+- «Visita no asignada o ya cerrada» se muestra tal cual.
+- Después, 'ok' en «Leer de nuevo» da «Leída · 1 dato».
+- Con `{ t: 'capturada', id: 'CEL-123', evidencia: 'EVID-LP' }`, `inspector_lectura` recibió `p_id_cliente` 'EVID-LP', no el id del celular, y quedó «Leída · 1 dato».
+
+| # | Validación | Resultado |
+|---|---|---|
+| 3 | Regresión | ✔ salavirtual5ncierre, salavirtual5mlenta, salavirtual5kcierre, salavirtual5kdocs, salavirtual5lecturaerror, salavirtual5datos y salavirtual5: 7 de 7 iguales, con 0 errores en las dos versiones (TOTAL 0). |
+| 4 | Entrada en el registro | ✔ Esta entrada. |
+
+### Diferencias y pendientes
+
+- **Sin probar con la base real:** el SQL 190. Lo probé con la escena y con la conexión de prueba.
+- **Una respuesta sin datos** (null) ahora es error («La base no respondió.»), no «Leída».
+- **Caso inventado:** el 60055 de la escena usa un nombre y una placa de ejemplo (MARÍA ELENA ROMERO VACA, PDF6055).
+
+### Escena
+
+- `salavirtual5olectura`: la sala del 60055 en «Licencia posterior», en «Datos (IA)». Al abrir lee dos fotos:
+  - la licencia frontal: la base responde 'ok' y queda «Leída · 4 datos»;
+  - la matrícula posterior: la base responde 'pendiente' y queda «No se leyó: La base no guardó la lectura: usa «Leer de nuevo».».
+
+### Tiempo
+
+Inicio 23:35 · fin 23:42 · 6 min.
+
 ## 11/12/2026 · 23:07 — ENVÍO HF-2 · Consola limpia: los íconos SVG con trazo calculado ya no dan «attribute d: Expected number»
 
 Publiqué la versión 643 de SIRIUS. Los archivos subieron en la 642 y esta versión cierra el registro con el tiempo de la etapa.
