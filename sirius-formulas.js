@@ -1,5 +1,6 @@
 // SIRIUS · Motor de fórmulas de los campos «Cálculo» (etapa EQ-2 · DEC-314 · 28/11/2026; v1.1 · FO-1 · DEC-333: EDAD y ctx.crudo;
-//   v1.2 · RG-2b · DEC-242 · 13/12/2026: CONTAR({sección}) con ctx.filas(clave) y el cálculo por fila con ctx.fila).
+//   v1.2 · RG-2b · DEC-242 · 13/12/2026: CONTAR({sección}) con ctx.filas(clave) y el cálculo por fila con ctx.fila;
+//   RG-2a · 13/12/2026: errores(texto, tipoDe, rep) marca {campo que se repite} fuera de su sección: rep = { de(clave) → id de la sección que se repite o null, seccion: id de la sección de la fórmula }).
 // RG-2b: en una sección que se repite, ctx.fila = { clave: valor } de la fila: {campo} lee primero la fila (texto vacío = vacío) y después ctx.valor.
 //   CONTAR({sección}) = cuántas filas tiene (ctx.filas(clave) → lista; sin filas, 0) y SUMA({sección}.campo) suma esa columna con ctx.grilla, como en las grillas.
 // Lee la fórmula tal como la guarda Formularios: {campo}, + − × ÷ / * -, paréntesis, MAX(a, b, …), MIN(a, b, …), AÑO(HOY()),
@@ -84,7 +85,8 @@
 
   // Validación para Formularios (FO-1): lista de mensajes; vacía si la fórmula se puede leer. tipoDe(clave) → tipo del campo de la versión (o null si no existe).
   const CONOCIDAS = ['HOY', 'ANO', 'ANIO', 'MAX', 'MIN', 'SUMA', 'CONTAR', 'DEPRECIACION_EQUIPO', 'EDAD'];
-  function errores(s, tipoDe) { const k = String(s || ''); if (!k.trim()) return []; let tree; try { tree = parse(tokens(k)); } catch (e) { return [String(e && e.message || 'fórmula no válida').replace(/^./, (c) => c.toUpperCase())]; }
+  const REP_TXT = () => 'Cálculo con un campo que se repite: usa SUMA({sección}.campo) o CONTAR({sección})';
+  function errores(s, tipoDe, rep) { const k = String(s || ''); if (!k.trim()) return []; let tree; try { tree = parse(tokens(k)); } catch (e) { return [String(e && e.message || 'fórmula no válida').replace(/^./, (c) => c.toUpperCase())]; }
     const out = []; (function rec(n) { if (!n || typeof n !== 'object') return; if (n.neg) rec(n.neg); if (n.op) { rec(n.a); rec(n.b); }
       if (n.fn) { if (CONOCIDAS.indexOf(n.fn) < 0) out.push('Función no reconocida: ' + n.fn + '.');
         if (n.fn === 'CONTAR' && (n.args.length !== 1 || n.args[0].c == null || n.args[0].col)) out.push('CONTAR recibe una sección que se repite o una grilla, sin columna: CONTAR({sección}).');
@@ -93,7 +95,8 @@
             if (a.fn === 'HOY' && i === 1) return;
             if (a.c == null || a.col) { out.push('EDAD espera un campo de tipo Fecha en ' + nombre + ' (por ejemplo {veh_fecha_nac_conductor}).'); return; }
             const t = tipoDe ? tipoDe(a.c) : null; if (tipoDe && t == null) out.push('EDAD: el campo {' + a.c + '} no existe en esta versión.'); else if (t != null && t !== 'Fecha') out.push('EDAD: {' + a.c + '} es de tipo ' + t + ' y ' + nombre + ' debe ser un campo de tipo Fecha.'); }); }
-        else (n.args || []).forEach(rec); } })(tree);
+        else (n.args || []).forEach(rec); }
+      if (n.c != null && !n.col && rep && rep.de) { const sid = rep.de(n.c); if (sid && sid !== rep.seccion) { const m = REP_TXT(sid); if (out.indexOf(m) < 0) out.push(m); } } /* RG-2a: fuera de su sección, un campo que se repite no tiene un solo valor */ })(tree);
     return out; }
   // Claves de campo que usa la fórmula (para saber qué la recalcula).
   function claves(s) { const out = []; try { tokens(s).forEach((x) => { if (x.t === 'campo' && out.indexOf(x.k) < 0) out.push(x.k); }); } catch (e) { /* nada */ } return out; }

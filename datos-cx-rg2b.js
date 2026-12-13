@@ -3,15 +3,20 @@
 //   «Ubicación – Ramos Generales» (SIRIUS_RG_V2, la que deja el SQL 194). Linderos: Norte completo, Sur a medias (falta la distancia) y Este con solo la descripción;
 //   Descripción constructiva: «Galpón 1» y «Oficinas». Abre en Linderos con la lista de secciones contraída.
 // rg2b-pend: el mismo caso con «Secciones del informe» abierta: los pendientes por fila («Lindero Sur › Distancia al colindante») e «Ir al siguiente pendiente».
-// Solo en estas escenas: el formulario se agrega a SIRIUS_FORMULARIOS con la v2 tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
+// RG-2a (v1.1): rg2a y rg2a-campo abren Formularios como Administrador con la misma base simulada.
+// Solo en estas escenas: el formulario va en SIRIUS_FORMULARIOS como lo deja el SQL 194 (modular: false): la v1 Vigente con sus módulos y sin secciones (la de los datos
+// del prototipo) y la v2 Borrador tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO, V2 = W.SIRIUS_RG_V2; if (!A || !A.cxSim || !A.formularios || !V2 || !Array.isArray(V2.secs)) return;
-  const ESC = { rg2b: 1, 'rg2b-pend': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
+  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
   const baseF = A.formularios;
   A.formularios = function (E) { const r = baseF.call(this, E); if (!r || !ESC[esc0()] || !Array.isArray(r.formularios)) return r;
-    if (!r.formularios.some((f) => f && f.name === FORM)) r.formularios.push({ id: 'frg', name: FORM, tipo: 'Ramos Generales', alcance: 'Ubicación', tipoObjeto: 'Ubicación', versions: [{ n: VER, estado: V2.estado || 'Borrador', desde: '2026-12-12', by: 'Andrea Salazar', motivo: 'SQL 194 · secciones del editor estándar', secs: JSON.parse(JSON.stringify(V2.secs)), steps: [] }] });
+    if (r.formularios.some((f) => f && f.name === FORM)) return r; const PL = ((E || W.SIRIUS_EJEMPLO || {}).plantillasRG) || {}, T = Object.keys(PL).map((k) => PL[k]).find((x) => x && x.nombre === FORM) || {};
+    const v1 = { n: 1, estado: 'Vigente', desde: T.desde || '2026-08-01', vigenteDesde: T.desde || '2026-08-01', mod: T.mod || '', by: T.by || 'Andrea Salazar', motivo: 'Plantilla modular', informes: 0, log: [], secs: [], steps: [], modulos: JSON.parse(JSON.stringify(T.modulos || [])) };
+    const v2 = { n: VER, estado: V2.estado || 'Borrador', desde: '', vigenteDesde: '', mod: '2026-12-12', by: 'Andrea Salazar', motivo: '', informes: 0, log: [], secs: JSON.parse(JSON.stringify(V2.secs)), steps: [] };
+    const id = T.id || 'frg'; r.formularios.push({ id, name: FORM, tipo: T.tipo || 'Ramos Generales', alcance: T.alcance || 'Ubicación', tipoObjeto: T.tipoObjeto || 'Ubicación', modoCaptura: T.modoCaptura || 'Libre', compania: T.compania || 'Aseguradora del Sur', prefijo: 'rg_', modular: false, versions: [v1, v2] }); r.vigentes[id] = 1;
     return r; };
   const R = (valor, org) => ({ valor, org: org || 'Campo' });
   const baseSim = A.cxSim;
@@ -40,5 +45,7 @@
     const hist = [{ hora: '2026-12-11T11:40', accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · ' + FORM + ' v' + VER, actor: 'Mauricio Endara', rol: 'Inspector' },
       { hora: '2026-12-08T09:20', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión · Incendio y líneas aliadas + Robo', actor: 'BPM de Emisión', rol: 'Sistema' }];
     const out = { usuario: X.usuario, casos: [c], detalles: {}, eventos: {}, evidencias: {}, controles: {}, informes: {}, calificaciones: {} };
-    out.eventos[ID] = hist; out.evidencias[ID] = []; out.controles[ID] = []; out.informes[ID] = [inf]; out.calificaciones[ID] = []; return out; };
+    out.eventos[ID] = hist; out.evidencias[ID] = []; out.controles[ID] = []; out.informes[ID] = [inf]; out.calificaciones[ID] = [];
+    if (ADMIN[escena]) out.usuario = { nombre: 'Andrea Salazar', email: 'andrea.salazar@asur.ec', rol: 'Administrador', roles: ['Administrador', 'Coordinador de inspecciones'] }; /* RG-2a: Formularios */
+    return out; };
 })();

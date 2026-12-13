@@ -4,6 +4,95 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 12:16 — ENVÍO RG-2a · Formularios: Ramos Generales en el editor estándar; secciones que se repiten (filas fijas y libres), «Se incluye», «Grupo», «No se repite» y «Datos para la calificación»; SUMA y CONTAR por sección · DEC-240 a DEC-244 · SQL 194
+
+Publiqué la versión 652 de SIRIUS. Los archivos subieron en la 651 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: con el SQL 194, «Ubicación – Ramos Generales» tiene `modular: false`: la v1 (Vigente) conserva sus 22 módulos sin secciones y la v2 (Borrador) trae 22 secciones del mismo modelo que Vehículos y Equipo y maquinaria, con propiedades nuevas (rep, incluye, grupo, noRepite y los datos para la calificación). Formularios decidía «modular» por formulario y no sabía editar esas propiedades. Ahora decide por la versión y las edita con la maqueta A.
+
+### Mapa de impacto
+
+- **`Formularios.dc.html`**:
+  - **Modular por versión:** `esModular(v)` = trae módulos y no trae secciones (y `formModular(f)` cuando no hay versión abierta).
+    - Reemplaza a `f.modular` en la vista de módulos (con su «pubm»), `ayTipos`/`ayEsSerie`, `csoShow`, las celdas de modalidades y los conteos de uso de módulos.
+    - `docPl` sale por `f.tipoObjeto === 'Ubicación'`, ya no por `f.modular` ni por el nombre.
+  - **«Propiedades de la sección»:** el x-import de `SiriusFormSecRep` con `spRep` (campos de texto de la sección, campos con opciones de la versión, ramos de `RAMOS`, campos «No se repite» y evidencia por fila).
+    - Guarda `rep` e `incluye` en la sección. Un cambio de modo («No», «Filas fijas», «Libre») va al historial de la versión.
+  - **Insignias:** `secBadges` pone «Se repite · N filas», «Se repite · libre» y «Con condición» en el árbol (debajo del nombre, sin cortar) y en la cabecera de la sección. La cabecera suma una nota: «Los campos se diseñan una sola vez; el informe y la app los piden por cada fila (…). Las fórmulas se calculan dentro de cada fila.».
+  - **Grupos:** `conGrupos` agrega subtítulos por Grupo, en el orden de los campos, en el árbol y en las tarjetas, y la marca «Una vez» en los campos noRepite.
+    - Soltar un campo junto a uno de otro grupo le cambia el grupo (`moveField(…, grupo)`, con el aviso para lectores de pantalla).
+  - **«Propiedades del campo»:** `fpExtra` suma `SiriusFormCampoRep` en General (Grupo, «No se repite», Espejo «Lee de») y `SiriusFormCalif` («Datos para la calificación»), después de Comportamiento.
+    - Espejo: tipo fijo (la lista suma «Espejo» y queda deshabilitada) y sin el bloque por modalidad que tiene «Obligatorio».
+  - **Fórmulas:**
+    - «Funciones que puedes usar» suma SUMA({sección}.campo), CONTAR({sección}) · CONTAR({grilla}) y cómo se lee {campo} en una sección que se repite.
+    - `fmlErrs` pasa a `SiriusFormula.errores` qué campos se repiten y la sección de la fórmula.
+  - **Vista previa:** `pvRep` pinta las secciones que se repiten con `SiriusSeccionRep`: las filas fijas en pestañas y la libre con una fila de ejemplo y su botón. Lo noRepite va debajo, con «Una vez para toda la sección». «Con condición» va con su texto.
+  - **Árbol:** el conteo «22 secciones · 241 campos» del árbol ya no se corta.
+  - **Escenas:** `rg2a` y `rg2a-campo`.
+- **`sirius-form-rep.js`** (nuevo, v1.0):
+  - **`SiriusFormSecRep`:**
+    - «Se repite» No · Filas fijas · Libre (radiogroup con flechas). Las filas fijas son chips: agregar, renombrar con el código fijo, quitar (no la última) y ordenar con arrastre y Alt+↑/↓.
+    - Filas fijas: «Nombre de cada fila». Libre: nombre de la fila, texto del botón, mínimo, máximo y campo que nombra cada fila.
+    - Pasar a «No» con campos «No se repite» pide confirmar.
+    - «Se incluye» Siempre · Con condición: ramos con Checkbox y campos «es uno de»/«incluye» con sus valores; el texto se genera.
+  - **`SiriusFormCampoRep`:** Grupo con sugerencias, «No se repite» (Switch, solo en una sección que se repite) y Espejo «Lee de» con enlace al campo original.
+  - **`SiriusFormCalif`:** na y aplica, pol (Sí · No · Sin polaridad), factor, unidad, alias, ia (en un Espejo, no disponible con su motivo), origen y fuente.
+- **`sirius-formulas.js`:** `errores(texto, tipoDe, rep)`: fuera de su sección, {campo que se repite} da «Cálculo con un campo que se repite: usa SUMA({sección}.campo) o CONTAR({sección})». SUMA, CONTAR y `ctx.fila` ya venían de RG-2b.
+- **`datos-cx-rg2b.js`** (v1.1): escenas `rg2a` y `rg2a-campo` como Administrador. El formulario va como lo deja el SQL 194: `modular: false`, la v1 Vigente con sus módulos y la v2 Borrador de SIRIUS_RG_V2, con prefijo `rg_`.
+- **`SIRIUS Back-office.dc.html`:** las dos escenas abren Formularios, sin caso de ejemplo detrás.
+- **`datos-escenas.js`:** las dos escenas.
+- **`inventario-proyecto.md`:** tamaños, la fila del archivo nuevo, las de las escenas y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`. `_ds` sin cambios.
+
+### Verificación (1280 × 720 salvo donde se indica)
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | `rg2a` | ✔ Abre la v2 › Campos › Linderos. «Se repite» = Filas fijas con Norte, Sur, Este y Oeste. «Se repite · 4 filas» en la cabecera y en el árbol. |
+| 2 | «Noreste» y «Sur (vía)» | ✔ Aparece el chip Noreste (código noreste). Sur se renombra a «Sur (vía)» y su código sigue siendo sur. La insignia pasa a «Se repite · 5 filas». Alt+↑ sobre Noreste lo sube y mantiene el foco. |
+| 3 | Descripción constructiva | ✔ Libre · edificación · «Agregar edificación» · mínimo 1 · máximo vacío («Sin máximo») · nombra la fila «Nombre de la edificación». Insignia «Se repite · libre». |
+| 4 | Seguridad física (Robo) | ✔ Con condición · Ramos del caso: Robo marcado. «Solo si el caso incluye Robo». |
+| 5 | Sistema de bombas | ✔ Tipo de riesgo (giro) es uno de Industrial y Estación de servicios, o Tipo de red incluye Rociadores y Gabinetes con bomba. Texto: «Solo si Tipo de riesgo (giro) es uno de Industrial, Estación de servicios o Tipo de red incluye Rociadores, Gabinetes con bomba». |
+| 6 | Observaciones de los linderos | ✔ «No se repite» activo, Grupo «Observaciones» y la marca «Una vez» en el árbol y en la tarjeta. |
+| 7 | Linderos › «Agregar campo» de tipo Foto | ✔ El campo nuevo queda con «No se repite» apagado (se repite), Grupo vacío, y aparece bajo «Sin grupo». |
+| 8 | `rg2a-campo` | ✔ «Edad» con AÑO(HOY()) − {rg_con_anio_construccion}, Grupo «Edad y conservación» y sin error; CONTAR({rg_con}) en Número de edificaciones, sin error. Con {rg_con_area} en Área de construcción: «Cálculo con un campo que se repite: usa SUMA({sección}.campo) o CONTAR({sección})». La lista de funciones trae SUMA y CONTAR por sección. |
+| 9 | La v1 | ✔ Desde el selector de versión: «Módulos de la plantilla» (22 módulos) en solo lectura, como hoy. |
+| 10 | Vehículos livianos | ✔ En `formulariosfm10` («Valor sugerido del casco»), «Datos para la calificación» aparece vacío: interruptores apagados, «Sin polaridad», campos en blanco. Después de «Guardar», la v5 queda idéntica, byte a byte, a la que guarda la base (comparé el estado de las dos). |
+| 11 | Cortes y textos | ✔ `rg2a` y `rg2a-campo` a 1280 × 720 y 1920 × 1080: insignias, chips, segmentos y ramos dentro de su panel, sin desplazamiento horizontal, sin «undefined», «NaN» ni «[object Object]», 0 errores de consola. |
+
+También probé:
+- **Espejo:** «Ocupación (CIIU)» en Ocupación tiene el tipo «Espejo» deshabilitado, «Lee de: Ocupación (CIIU) · Información general del riesgo» (el enlace lleva al campo), sin el bloque por modalidad y con «Elegible para IA» no disponible («Un espejo no tiene valor propio»).
+- **Vista previa:** Linderos en 4 pestañas que cambian; Descripción constructiva con «Edificación 1» y «Agregar edificación»; «Con condición» con su texto.
+- **Guardar la v2:** conserva todas las propiedades de las 22 secciones y sus campos (evidencias, documentos, modulo, categoria, llenado…). Solo cambió `rg_lin.rep` (la fila agregada).
+
+### Regresión
+
+Comparé texto y errores de consola de la base (lo publicado antes de esta etapa) con el trabajo, a 1440 × 1000, en 22 escenas. Las 22 quedaron con 0 errores.
+- **Iguales (13):** form, formencampo, formpub, formbase, formmodalidades, modulos, etiquetas, dprg, dpdocs, autotaller, formeliminar, rg2b e infequipo.
+- **Con diferencias esperadas (9):**
+  - formkm, formcolumnas, formvisfilas, formmostrarsilista, fmclave, fmprecarga, formulariosfm10 y grillaeditor muestran el campo seleccionado con «Grupo» y «Datos para la calificación».
+  - cxformconteos muestra la sección seleccionada con «Se repite» y «Se incluye».
+  - No desaparece ningún texto.
+
+### Diferencias y pendientes
+
+- **Bloques nuevos en todos los formularios:** «Grupo», «Datos para la calificación», «Se repite» y «Se incluye» salen también en Vehículos y Equipo y maquinaria, como pide el punto 3b. Vacíos no cambian lo guardado.
+- **«Campos que no se repiten» y «Evidencia por fila» de la maqueta A:** los mostré como texto de solo lectura; las evidencias no se editan en este envío. La nota «Cambiar las filas de una sección con informes guardados no borra respuestas…» va como en la maqueta.
+- **Clave de los campos de la v2:** como la v1 no tiene secciones, el editor trata todos los campos de la v2 como nuevos (FM-8): la clave se puede cambiar hasta publicar («Usar la sugerida»). No lo cambié.
+- **Escenas:** el formulario lleva `prefijo: 'rg_'` para que «Agregar campo» cree claves rg_…; la base no trae ese dato (con ella, el prefijo por defecto es veh_).
+- **«Dónde se usa»:** no cuenta un campo usado solo dentro de SUMA({sección}.campo); ese uso no se lee hoy.
+- **Fila nueva de filas fijas:** el código se arma con el nombre (sin tildes, con _) y, si ya existe, con _2. Quitar la última fila no está disponible («Deja al menos una fila»).
+- **«Con condición» sin reglas:** el texto avisa «Sin condiciones: la sección no se incluye en ningún caso».
+
+### Escenas
+
+- `rg2a`: Formularios › «Ubicación – Ramos Generales» v2 (Borrador) › Campos › Linderos, con «Propiedades de la sección». Desde el selector de versión, la v1 en módulos.
+- `rg2a-campo`: la misma v2 › Descripción constructiva, con «Edad» seleccionado.
+
+### Tiempo
+
+Inicio 11:46 · fin 12:16 · 30 min.
+
 ## 13/12/2026 · 00:44 — ENVÍO RG-2b · Informe: secciones que se repiten (pestañas y tarjetas), guardado por filas, obligatorios, cálculos y «Mostrar si» por fila, y «Se incluye» por ramo o campo · DEC-240 a DEC-244 · SQL 194
 
 Publiqué la versión 650 de SIRIUS. Los archivos subieron en la 649 y esta versión cierra el registro con el tiempo de la etapa.
