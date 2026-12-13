@@ -1,0 +1,44 @@
+// SIRIUS · Escenas del informe de Ramos Generales con secciones que se repiten (v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026).
+// rg2b: el caso 60081 con la conexión simulada (Textiles Andinos del Norte S.A., Incendio y líneas aliadas + Robo, giro Industrial) en «Informe por completar», con la v2 de
+//   «Ubicación – Ramos Generales» (SIRIUS_RG_V2, la que deja el SQL 194). Linderos: Norte completo, Sur a medias (falta la distancia) y Este con solo la descripción;
+//   Descripción constructiva: «Galpón 1» y «Oficinas». Abre en Linderos con la lista de secciones contraída.
+// rg2b-pend: el mismo caso con «Secciones del informe» abierta: los pendientes por fila («Lindero Sur › Distancia al colindante») e «Ir al siguiente pendiente».
+// Solo en estas escenas: el formulario se agrega a SIRIUS_FORMULARIOS con la v2 tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
+(function () {
+  const W = window, A = W.SIRIUS_CX_AUTO, V2 = W.SIRIUS_RG_V2; if (!A || !A.cxSim || !A.formularios || !V2 || !Array.isArray(V2.secs)) return;
+  const ESC = { rg2b: 1, 'rg2b-pend': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
+  const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
+  Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
+  const baseF = A.formularios;
+  A.formularios = function (E) { const r = baseF.call(this, E); if (!r || !ESC[esc0()] || !Array.isArray(r.formularios)) return r;
+    if (!r.formularios.some((f) => f && f.name === FORM)) r.formularios.push({ id: 'frg', name: FORM, tipo: 'Ramos Generales', alcance: 'Ubicación', tipoObjeto: 'Ubicación', versions: [{ n: VER, estado: V2.estado || 'Borrador', desde: '2026-12-12', by: 'Andrea Salazar', motivo: 'SQL 194 · secciones del editor estándar', secs: JSON.parse(JSON.stringify(V2.secs)), steps: [] }] });
+    return r; };
+  const R = (valor, org) => ({ valor, org: org || 'Campo' });
+  const baseSim = A.cxSim;
+  A.cxSim = function (escena) { if (!ESC[escena]) return baseSim.call(this, escena);
+    const X = baseSim.call(this, 'autoporseccion'); if (!X) return null; const c = X.casos[0], viejo = c.id, inf = (X.informes[viejo] || [])[0]; if (!inf) return X;
+    Object.assign(c, { id: ID, orden: 'EMI-2026-160081', ramo: 'Incendio y líneas aliadas', ramos: ['Incendio y líneas aliadas', 'Robo'], tipoRiesgo: 'Ramos Generales', asegurado: 'Textiles Andinos del Norte S.A.', ident: '1792456780001', placa: '', placas: [],
+      bien: 'Planta textil · Panamericana Norte km 12, Carapungo, Quito', fecha: '2026-12-08', registrado: '2026-12-08T09:20', vence: '2026-12-15T17:00', formularios: [FORM], solicitud: { formularios: [FORM] }, modalidad: 'Presencial',
+      contacto: { nombre: 'Gabriela Torres', cel: '0991230081' },
+      riesgos: [{ id: RID, label: 'Planta Carapungo', detalle: 'Ubicación 1 · Panamericana Norte km 12', cobertura: 'Incendio y líneas aliadas · Robo', estado: 'Informe por completar' }],
+      riesgosBase: [{ id: RID, descripcion: 'Planta textil · Panamericana Norte km 12, Carapungo, Quito', composicion: 'Ubicación', suma: 2850000, datos: { direccion: 'Panamericana Norte km 12, Carapungo', ciudad: 'Quito', giro: 'Industrial' } }] });
+    c.visita = Object.assign({}, c.visita, { modalidad: 'Presencial', inspector: 'Mauricio Endara', inicio: '2026-12-11T09:05', llegada: '2026-12-11T09:05', fin: '2026-12-11T11:40', quienRecibe: 'Gabriela Torres' });
+    Object.assign(inf, { riesgo: RID, riesgoId: RID, plantilla: FORM, plantillaClave: FORM, plantillaVersion: VER, enviadoEn: '2026-12-11T11:40', enviadoPor: 'Mauricio Endara', canal: 'App del inspector' });
+    inf.respuestas = {
+      rg_gen_asegurado: R('Textiles Andinos del Norte S.A.', 'solicitud'), rg_gen_ruc: R('1792456780001', 'solicitud'), rg_gen_entrevistado: R('Gabriela Torres'), rg_gen_cargo_entrevistado: R('Jefa de mantenimiento'),
+      rg_gen_tipo_propiedad: R('Propio'), rg_gen_anio_inicio: R('1998'), rg_gen_giro: R('Industrial'), rg_gen_ciiu: R('C1312 · Tejedura de productos textiles'),
+      rg_ubi_direccion: R('Panamericana Norte km 12, Carapungo'), rg_ubi_canton: R('Quito'), rg_ubi_provincia: R('Pichincha'), rg_ubi_latitud: R('-0.0921'), rg_ubi_longitud: R('-78.4495'), rg_ubi_area_predio: R('8400'),
+      // Linderos (fija): Norte completo, Sur sin la distancia, Este con la descripción; Oeste vacío.
+      rg_lin: { valor: [
+        { _fila: 'norte', _nombre: 'Norte', rg_lin_tipo_riesgo: 'Vía pública', rg_lin_descripcion: 'Panamericana Norte, 4 carriles', rg_lin_altura_colindante: '1–2 pisos', rg_lin_tipo_estructura: 'Hormigón armado', rg_lin_distancia: '18' },
+        { _fila: 'sur', _nombre: 'Sur', rg_lin_tipo_riesgo: 'Industria', rg_lin_descripcion: 'Bodega de una distribuidora de pinturas', rg_lin_altura_colindante: '3–5 pisos', rg_lin_tipo_estructura: 'Metálica', rg_lin_distancia: '' },
+        { _fila: 'este', _nombre: 'Este', rg_lin_descripcion: 'Lote baldío con maleza' }], org: 'Campo' },
+      // Descripción constructiva (libre): dos edificaciones.
+      rg_con: { valor: [
+        { _fila: 'edif1', _nombre: 'Galpón 1', rg_con_nombre: 'Galpón 1', rg_con_area: '2400', rg_con_descripcion: 'Tejeduría y bodega de hilos', rg_con_pisos: '1–3', rg_con_altura_m: '9', rg_con_anio_construccion: '2008', rg_con_conservacion: 'Bueno', rg_con_paredes: 'Hormigón o bloque', rg_con_techo: 'Metálico o teja', rg_con_estructura: 'Acero protegido', rg_con_medios_egreso: 'Existen y libres' },
+        { _fila: 'edif2', _nombre: 'Oficinas', rg_con_nombre: 'Oficinas', rg_con_area: '450', rg_con_pisos: '1–3', rg_con_conservacion: 'Bueno', rg_con_paredes: 'Hormigón o bloque', rg_con_techo: 'Losa de hormigón', rg_con_medios_egreso: 'Existen y libres' }], org: 'Campo' } };
+    const hist = [{ hora: '2026-12-11T11:40', accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · ' + FORM + ' v' + VER, actor: 'Mauricio Endara', rol: 'Inspector' },
+      { hora: '2026-12-08T09:20', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión · Incendio y líneas aliadas + Robo', actor: 'BPM de Emisión', rol: 'Sistema' }];
+    const out = { usuario: X.usuario, casos: [c], detalles: {}, eventos: {}, evidencias: {}, controles: {}, informes: {}, calificaciones: {} };
+    out.eventos[ID] = hist; out.evidencias[ID] = []; out.controles[ID] = []; out.informes[ID] = [inf]; out.calificaciones[ID] = []; return out; };
+})();

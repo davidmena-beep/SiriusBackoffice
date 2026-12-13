@@ -4,6 +4,93 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 00:44 — ENVÍO RG-2b · Informe: secciones que se repiten (pestañas y tarjetas), guardado por filas, obligatorios, cálculos y «Mostrar si» por fila, y «Se incluye» por ramo o campo · DEC-240 a DEC-244 · SQL 194
+
+Publiqué la versión 650 de SIRIUS. Los archivos subieron en la 649 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la v2 de «Ubicación – Ramos Generales» (SQL 194) trae 22 secciones del editor estándar. Algunas se repiten: con filas fijas (Linderos, Riesgos de la naturaleza) o con filas que se agregan (Descripción constructiva, Estimación de pérdidas, Almacenamiento). Otras se incluyen solo por un ramo del caso o por un campo. El informe conectado excluía el formulario por su nombre y pintaba cada campo una sola vez. Ahora decide por la versión y arma esas secciones fila por fila, sin reglas por nombre de formulario, sección ni campo.
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`**:
+  - **`cxInfForm`:** sin la excepción de «Ubicación – Ramos Generales». Decide la versión (secciones con campos). Los casos con varias ubicaciones siguen como antes (`multi`).
+  - **`cxTplForm`:** pasa también `grupo`, `noRepite`, `unidad` y `ro` de cada campo, y `secMeta` = { rep, incluye } por sección.
+  - **Métodos nuevos:**
+    - `repDefs`: las secciones con rep, con los campos de la fila.
+    - `repCampos`: en esas secciones el formulario de siempre pinta solo los campos noRepite.
+    - `repSet`: el estado de las filas en `st.infRep[riesgo][sección]`.
+  - **Informe:**
+    - **Filas:** las escritas en pantalla o, si no hay, las guardadas (`SiriusCxInforme.filasSeccion`). La vista por fila sale de `repVista` y `val[<sección>]` lleva las filas para guardar y para SUMA/CONTAR. Origen «Back-office».
+    - **Pendientes por fila:** en `secInfo`, con estado, texto y `filasPend`. También en `infSecs` (`pendN` y `filasPend`) y en el avance (`REPN`: pendientes, llenos y total).
+    - **«Se incluye»:** filtra las secciones (`secsV`) por los ramos del caso (`c.ramos` y `c.ramo`) o por un campo. Una sección fuera del caso con datos muestra «Sección fuera del caso: sus datos se conservan · <sección>», y esos datos se guardan con su origen.
+    - **Componente:** cada grupo con rep trae `repShow` y `rep` para `SiriusSeccionRep`, antes de los campos de noRepite.
+  - **`genCalc`:** `grilla` y `filas` leen las filas de la sección, para SUMA({sección}.campo) y CONTAR({sección}).
+  - **`genFmt`:** un cálculo con unidad sale con ella («3.450 m²»), no como monto.
+  - **`wsIrPend`:** un pendiente con `data-rep-abrir` abre su pestaña o tarjeta y va a su primer campo pendiente.
+  - **Plantilla:** el x-import de SiriusSeccionRep, el script de los datos de la escena y las escenas `rg2b` y `rg2b-pend` (en Linderos; rg2b con «Secciones» contraída).
+- **`sirius-seccion-rep.js`** (nuevo, v1.0): SiriusSeccionRep.
+  - **Fija (maqueta B):**
+    - Una pestaña por fila con un punto de estado (completa, pendiente o con error). Las pestañas forman un tablist: las flechas, Inicio y Fin cambian de pestaña.
+    - Desde la segunda fila, «Copiar de <fila anterior>» copia solo lo que está vacío.
+  - **Libre (maqueta C):**
+    - Tarjetas que se contraen. Su título es el campo que nombra la fila o «<Nombre> N», con una insignia de estado.
+    - Botones «Duplicar» (todo menos el nombre) y «Quitar» (confirma si la fila tiene datos), y el botón de agregar de la versión.
+    - El mínimo y el máximo se respetan, con el motivo en la ayuda del botón («Mínimo 1 edificación»). Cada tarjeta lleva subtítulos por Grupo.
+  - Usa Button y Badge del sistema de diseño. El foco no mueve la ventana.
+- **`sirius-cx-informe.js`** (v1.8):
+  - `filasSeccion(respuestas, sección)`: la fija con todas las filas de la versión en su orden; la libre con las guardadas y `next`.
+  - Además: `repDe`, `listaFilas`, `repVista` (título, «Mostrar si» por fila, obligatorios, cálculos con `ctx.fila` y estado), `filaGuardar`, `copiarVacios`, `incluida`, `tituloFila`, `nombreFila` y `plural`.
+- **`sirius-formulas.js`** (v1.2):
+  - `CONTAR({sección})` con `ctx.filas`.
+  - `ctx.fila`: en una fila, {campo} lee primero el valor de la fila.
+  - `errores` valida CONTAR.
+- **`sirius-modo-completar.js`:** en la lista de secciones, los pendientes por fila (hasta 3 y «y N más»).
+- **`datos-cx-rg2b.js`** (nuevo): el caso 60081 de las escenas.
+- **`datos-rg-v2-secciones.js`** (nuevo, tal como llegó): SIRIUS_RG_V2.
+- **`datos-escenas.js`:** las dos escenas.
+- **`inventario-proyecto.md`:** tamaños, filas de los archivos nuevos y de las escenas, y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`. `_ds` sin cambios.
+
+### Verificación (escenas `rg2b` y `rg2b-pend`, 1280 × 720 y 1920 × 1080)
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Pestañas de Linderos | ✔ Norte con punto verde, «Completa». Sur, Este y Oeste con punto ámbar («1 obligatorio pendiente», «2 obligatorios pendientes»). «Observaciones de los linderos» sale una vez, debajo. → mueve a Sur y Fin a Oeste, con el foco. |
+| 2 | Este › «Copiar de Sur» | ✔ Antes: tipo y altura vacíos, «Lote baldío con maleza». Después: Industria, 3–5 pisos y Metálica; la descripción de Este no cambió y la distancia sigue vacía (Sur no la tiene). Aviso «Se copiaron 3 datos de Sur en los campos vacíos de Este». |
+| 3 | «Agregar edificación» | ✔ Tarjeta «Edificación 3» abierta con el foco en «Nombre de la edificación». Al escribir el nombre, la tarjeta lo toma. Número de edificaciones = 3. |
+| 4 | Quitar hasta una | ✔ «Quitar» en una tarjeta con datos pide «¿Quitar «…»? Tiene datos que se perderán.» con el foco en «Quitar». Con solo «Galpón 1», «Quitar» queda inactivo con la ayuda «Mínimo 1 edificación» y no quita. La siguiente agregada es «Edificación 4»: el n quitado no se repite. |
+| 5 | Año 2001 | ✔ Edad = 25 años en esa tarjeta (2026 − 2001); Galpón 1 sigue en 18. Área de construcción = 2.850 m² con dos edificaciones y 3.450 m² con la tercera de 600 m². |
+| 6 | Secciones del caso | ✔ 19 de 22: «Seguridad física (Robo)» sí (ramo Robo); «Dinero y valores», «Equipo electrónico» y «Todo riesgo construcción» no; «Procesos», «Almacenamiento», «Combustibles e inflamables», «Maquinaria» y «Sistema de bombas» sí (giro Industrial). Con el giro en «Casa habitación» salen esas cinco; Procesos, con un dato, deja el aviso «Sección fuera del caso: sus datos se conservan · Procesos» y el dato se guarda. |
+| 7 | `rg2b-pend` | ✔ Linderos: «Por completar · 5 obligatorios vacíos», «Lindero Sur › Distancia al colindante», «Lindero Este › Tipo de riesgo colindante», «Lindero Este › Distancia al colindante», «y 2 más». «Ir al siguiente pendiente» abre la pestaña Sur con el foco en «Distancia al colindante»; luego Este (sus dos campos) y Oeste, antes de pasar de sección. |
+| 8 | «Guardar borrador» | ✔ rg_lin = { valor: 4 filas con _fila norte, sur, este, oeste y _nombre; org: «Back-office» }. rg_con = { valor: [edif1 «Galpón 1» (con su edad 18), edif2 «Oficinas»] }. Las filas vacías de Riesgos de la naturaleza van las 6. Los campos de la fila no van sueltos; rg_lin_observaciones va como siempre. |
+| 9 | Equipo y maquinaria | ✔ infequipo, infequipocalc, infequipoimpl, aseequipo, ubiequipo y pdfeqcx: iguales a la base (ver Regresión). |
+| 10 | Cortes y textos | ✔ rg2b (Linderos y Descripción constructiva) y rg2b-pend a 1280 × 720 y 1920 × 1080: nada sale del formulario, sin desplazamiento horizontal, sin «undefined», «NaN» ni «[object Object]», 0 errores de consola. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base (lo publicado antes de esta etapa) con el trabajo, a 1440 × 1000, en 24 escenas: infequipo, infequipocalc, infequipoimpl, aseequipo, ubiequipo, cxinfimpl, modocompletar, cxinfaverias, autoporseccion, valorestotal, mostrarsilista, visfilaspres, informevirtualcanal, rcindep, cxinfextras, evtodas, catalogosvinculados, infrgev, infrgrev, infrgenviado, calrg, resumenubicacion, pdfeqcx y autodecision. Las 24 quedaron iguales, con 0 errores.
+
+### Diferencias y pendientes
+
+- **Vista previa y PDF:** el informe de Ramos Generales todavía no tiene vista previa ni PDF con la versión conectada; CalificacionRG y la salida RG siguen con los datos de la maqueta. `filasSeccion` queda en `SiriusCxInforme` para cuando se conecten. En pantalla, el informe de solo lectura usa las mismas filas, pero no lo probé con un usuario sin permiso de edición.
+- **n de las filas libres:** dentro de la sesión un n quitado no se repite. Al volver a abrir el caso, la lectura sigue después del mayor guardado: si se quitó la última fila y se guardó, ese n puede volver, porque el formato de guardado (solo las filas) no lo conserva.
+- **«Duplicar»:** copia todo menos el campo que nombra la fila, para que la copia quede como «<Nombre> N» hasta nombrarla.
+- **Panel «Cómo se guarda» de la maqueta B:** lo tomé como nota de diseño; no se pinta en el informe.
+- **Nombres de los pendientes:** «etiqueta de la sección + fila» («Lindero Sur»). En Riesgos de la naturaleza la etiqueta de la versión es «Amenazas», y sale «Amenazas Sísmico › Exposición».
+- **«Mostrar si» por fila:** ningún campo de fila de la v2 lo trae. Lo probé con una sección de prueba en node: la condición de la misma fila oculta y deja de exigir el campo solo en esa fila; una condición de otra sección se lee de la sección.
+- **Escenas:** el 60081 no tiene fotos.
+
+### Escenas
+
+- `rg2b`: caso 60081 (Textiles Andinos del Norte S.A., Incendio y líneas aliadas + Robo, giro Industrial) en «Informe por completar», con «Ubicación – Ramos Generales» v2.
+  - Abre en Linderos: Norte completo, Sur sin la distancia, Este con solo la descripción.
+  - Descripción constructiva: «Galpón 1» y «Oficinas».
+- `rg2b-pend`: el mismo caso con «Secciones del informe» abierta y los pendientes por fila.
+
+### Tiempo
+
+Inicio 00:01 · fin 00:44 · 43 min.
+
 ## 11/12/2026 · 23:57 — ENVÍO FM-10 · Formularios: el destino del campo (Integración BPM o Informativo) se puede cambiar en cualquier campo, y un campo de Integración BPM puede cambiar de tipo
 
 Publiqué la versión 647 de SIRIUS. Los archivos subieron en la 646 y esta versión cierra el registro con el tiempo de la etapa.

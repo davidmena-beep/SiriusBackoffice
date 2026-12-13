@@ -1,3 +1,4 @@
+// RG-2b (13/12/2026): en la lista de secciones, los pendientes por fila de las secciones que se repiten (sx.filasPend: hasta 3 y «y N más»).
 // AV-3 (05/12/2026): en «Esta sección» del panel Evidencias, grupos con título cuando el Back-office los da (sección de averías: «Fotos de las averías» y «Fotos exteriores (detección de daños)»).
 // VD-1 (04/12/2026): en el panel Evidencias, la vista «Todas» suma al final el grupo «Video de 360°» (el de la autoinspección o el de la app del inspector, con su duración y canal) que abre el visor con el reproductor.
 // SIRIUS · Modo completar: el informe como área de trabajo (v1.3 · etapa WS-4 · 02/12/2026 · v1.0 en WS-1 · v1.1 en WS-2 · v1.2 en WS-3 · maqueta aprobada por David).
@@ -155,6 +156,9 @@
       h('div', Object.assign({ id: p.idCuerpo || undefined, 'data-ws-panel-cuerpo': '' }, p.datosCuerpo || {}, { style: Object.assign({ flex: '1 1 auto', minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain' }, p.estiloCuerpo || {}) }), p.children)); }
 
   // ---------- Secciones ----------
+  // RG-2b: en una sección que se repite, los pendientes por fila («Lindero Sur › Distancia al colindante»): hasta 3 y «y N más».
+  function filasPend(sx) { const L = Array.isArray(sx.filasPend) ? sx.filasPend : []; if (!L.length) return null; const st = { fontSize: 12, lineHeight: 1.35, color: 'var(--text-muted)', overflowWrap: 'anywhere' };
+    return h('span', { 'data-ws-sec-filas': sx.secId || '', style: { display: 'flex', flexDirection: 'column', gap: 1, marginTop: 2 } }, L.slice(0, 3).map((x, i) => h('span', { key: i, style: st }, x)), L.length > 3 ? h('span', { style: st }, 'y ' + (L.length - 3) + ' más') : null); }
   function SiriusWsSecciones(p) { const S = p.secs || [], ab = p.abierto !== false, solo = String(p.solo) === 'true', I = p.idx || {};
     const cabTit = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, h('span', { style: { fontSize: 15, fontWeight: 700, color: 'var(--text-strong)' } }, 'Secciones'), h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, p.avance || ''));
     const cabExtra = h(R().Fragment, null,
@@ -171,6 +175,7 @@
         sx.icono ? h('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: sx.color, strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', style: { flex: '0 0 auto', marginTop: 2 } }, h('path', { d: sx.d })) : null,
         sx.dot ? h('span', { 'aria-hidden': 'true', 'data-cp-dot': '', style: { flex: '0 0 auto', width: 10, height: 10, marginTop: 5, borderRadius: '50%', background: sx.color } }) : null,
         h('span', { style: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 } }, h('span', { style: { fontSize: 14, fontWeight: 600, lineHeight: 1.35, color: 'var(--text-strong)' } }, sx.label), h('span', { style: { fontSize: 12, lineHeight: 1.35, color: sx.scolor } }, sx.status),
+          filasPend(sx),
           sx.dot ? h('span', { 'data-cp-idx-fotos': '', style: { fontSize: 12, lineHeight: 1.35, color: 'var(--text-muted)', whiteSpace: 'nowrap' } }, sx.fotosTxt) : null)))));
     const dec = I.show ? h('button', { type: 'button', 'data-cp-idx-dec': '', onClick: () => I.ir && I.ir(), style: { width: '100%', display: 'flex', alignItems: 'center', gap: 8, marginTop: 6, padding: '9px 10px', border: '1.5px solid ' + I.bd, borderRadius: 'var(--radius-sm, 8px)', background: I.bg, cursor: 'pointer', fontFamily: 'var(--font-brand)', textAlign: 'left' } },
       h('span', { 'aria-hidden': 'true', style: { width: 9, height: 9, flex: '0 0 auto', borderRadius: '50%', background: I.dot } }), h('span', { style: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 } }, h('span', { style: { fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, 'Criterio y decisión'), h('span', { style: { fontSize: 12, color: 'var(--text-muted)' } }, I.estado))) : null;

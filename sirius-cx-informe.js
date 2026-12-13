@@ -1,4 +1,5 @@
-// SIRIUS · Lectura del informe de la base (v1.7 · etapa FM-5 · 05/12/2026: filasGrilla(ctx, k) y valoresVis(ctx, val) para «Mostrar si … tiene filas» en la vista previa y el PDF; v1.6 · etapa AV-3 · 05/12/2026: verificaciones externas también con { consulta, resultado, fecha, forma, observacion }; v1.5 · etapa IN-2 · DEC-354 · 05/12/2026: plantillaVersion(T, fv), la plantilla del informe de Vehículos desde la versión publicada, y clavesVersion(fv); v1.4 · etapa AV-1b · 02/12/2026: grillas(L, defs) con defs.veh_averias da aveN y las averías por sus columnas (averiasDef); v1.3 · etapa EX-0c · DEC-322 · DEC-323 · 30/11/2026: las grillas con la definición de su versión (celda, fila, calcular, grillaDef, filasResp) y grillas(L, defs) con extN; v1.2 · etapa L-1 · DEC-292 a DEC-294 · 26/11/2026: procedencia de la lectura automática, __lecturas; v1.1 · etapa P-1f · DEC-273: la foto de cada extra y la avería sin pieza; v1.0 · etapa P-1c2 · DEC-272)
+// SIRIUS · Lectura del informe de la base (v1.8 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026: secciones que se repiten (rep fijo o libre) con filasSeccion(respuestas, sección),
+//   repVista (título, «Mostrar si», obligatorios, cálculos y estado de cada fila), filaGuardar, copiarVacios, incluida («Se incluye» por ramo o campo) y plural; v1.7 · etapa FM-5 · 05/12/2026: filasGrilla(ctx, k) y valoresVis(ctx, val) para «Mostrar si … tiene filas» en la vista previa y el PDF; v1.6 · etapa AV-3 · 05/12/2026: verificaciones externas también con { consulta, resultado, fecha, forma, observacion }; v1.5 · etapa IN-2 · DEC-354 · 05/12/2026: plantillaVersion(T, fv), la plantilla del informe de Vehículos desde la versión publicada, y clavesVersion(fv); v1.4 · etapa AV-1b · 02/12/2026: grillas(L, defs) con defs.veh_averias da aveN y las averías por sus columnas (averiasDef); v1.3 · etapa EX-0c · DEC-322 · DEC-323 · 30/11/2026: las grillas con la definición de su versión (celda, fila, calcular, grillaDef, filasResp) y grillas(L, defs) con extN; v1.2 · etapa L-1 · DEC-292 a DEC-294 · 26/11/2026: procedencia de la lectura automática, __lecturas; v1.1 · etapa P-1f · DEC-273: la foto de cada extra y la avería sin pieza; v1.0 · etapa P-1c2 · DEC-272)
 // Una sola lectura de informes[caso].respuestas para la pestaña Informe (etapa C2-8) y el PDF de Vehículos: cada campo por su clave de la plantilla
 // (veh_*) y, si no está, por la clave de la app (APP_K). El valor llega como texto o como { valor, org, conf, solicitud, confirmadoPor, documento }.
 // Lo guardado o completado en el back-office llega con la clave de la plantilla y por eso tiene prioridad sobre lo de la app. Antes vivía en el
@@ -127,5 +128,57 @@
     const g = (ctx.grillas || {})[k]; return Array.isArray(g) ? g : null; }
   // Valores para SiriusVis.cumple en la vista previa y el PDF: el valor del campo y, si es una grilla que no está en val, sus filas del contexto.
   function valoresVis(ctx, val) { return (k) => { const x = (val || {})[k]; return x !== undefined ? x : filasGrilla(ctx, k); }; }
-  window.SiriusCxInforme = { version: '1.7', filasGrilla, valoresVis, APP_K, ORG, claves, ridDe, respuestas, lecturas, valores, spec, grillas, celda, fila, calcular, grillaDef, filasResp, averiasDef, plantillaVersion, clavesVersion, campoVersion };
+
+  // ---------- RG-2b · DEC-240 a DEC-244: secciones que se repiten y «Se incluye» ----------
+  // Una sección con rep = { tipo: 'fijo', items: [{ cod, label }], etiqueta } (una fila por ítem, en el orden de la versión) o rep = { tipo: 'libre', por, prefijo, agregar, min, max, titulo }
+  // (filas que agrega quien completa; _fila = prefijo + n y n no se reutiliza). Se guarda en respuestas[<id de la sección>] = { valor: [ { _fila, _nombre, <clave>: <valor> } ], org }.
+  // Los campos con noRepite van una sola vez (como cualquier campo, con su clave). Nada depende del nombre del formulario, de la sección ni de los campos.
+  const sinTilde = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const escRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function repDe(sec) { const r = sec && sec.rep; return r && typeof r === 'object' && (r.tipo === 'fijo' || r.tipo === 'libre') ? r : null; }
+  // Filas guardadas: { valor: [...] }, la lista sola o la lista como texto JSON. Solo objetos.
+  function listaFilas(x) { let v = x && typeof x === 'object' && !Array.isArray(x) ? x.valor : x; if (typeof v === 'string' && /^\s*\[/.test(v)) { try { v = JSON.parse(v); } catch (e) { v = null; } }
+    return Array.isArray(v) ? v.filter((o) => o && typeof o === 'object' && !Array.isArray(o)) : null; }
+  function nDe(fila, prefijo) { const m = new RegExp('^' + escRe(prefijo || 'fila') + '(\\d+)$').exec(String(fila == null ? '' : fila)); return m ? Number(m[1]) : null; }
+  const valsDe = (o) => { const v = {}; Object.keys(o || {}).forEach((k) => { if (k.charAt(0) !== '_') v[k] = o[k]; }); return v; };
+  // filasSeccion(respuestas, sección) → { tipo, filas: [{ _fila, _nombre, vals }], next } o null si la sección no se repite.
+  //   Fija: todas las filas de la versión, en su orden, aunque estén vacías (lo guardado se toma por _fila). Libre: las guardadas en su orden; next = el n siguiente al mayor.
+  function filasSeccion(respuestas, sec) { const rep = repDe(sec); if (!rep) return null; const L = listaFilas((respuestas || {})[sec.id]) || [];
+    if (rep.tipo === 'fijo') return { tipo: 'fijo', filas: (rep.items || []).filter((it) => it && it.cod != null).map((it) => { const o = L.find((x) => String(x._fila) === String(it.cod)) || {}; return { _fila: String(it.cod), _nombre: String(it.label || it.cod), vals: valsDe(o) }; }), next: null };
+    const pre = rep.prefijo || 'fila'; let max = 0; L.forEach((o) => { const n = nDe(o._fila, pre); if (n && n > max) max = n; }); const usadas = {};
+    const filas = L.map((o) => { let f = String(o._fila == null ? '' : o._fila); if (!f || usadas[f]) { max++; f = pre + max; } usadas[f] = 1; return { _fila: f, _nombre: o._nombre != null ? String(o._nombre) : '', vals: valsDe(o) }; });
+    return { tipo: 'libre', filas, next: max + 1 }; }
+  // Plural de un nombre en español («edificación» → «edificaciones», «bodega» → «bodegas», «escenario» → «escenarios»).
+  function plural(s) { const t = String(s || ''); if (/ón$/.test(t)) return t.slice(0, -2) + 'ones'; if (/[aeiouáéíóú]$/i.test(t)) return t + 's'; if (/z$/.test(t)) return t.slice(0, -1) + 'ces'; return t + 'es'; }
+  const mayus = (s) => { const t = String(s || ''); return t ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
+  const vacioV = (v) => v == null || (Array.isArray(v) ? !v.length : String(v).trim() === '');
+  const numV = (v) => { if (v == null || typeof v === 'object') return null; const s = String(v).trim(); if (!s) return null; const n = Number(s.replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? null : n; };
+  const NUM_T = ['Número', 'Moneda', 'Porcentaje', 'Decimal', 'Entero'];
+  // Título de la fila: fija, su ítem; libre, el valor del campo que la nombra (rep.titulo) o «<Por> N».
+  function tituloFila(rep, fila, i) { if (!rep || rep.tipo === 'fijo') return fila._nombre || String(fila._fila);
+    const k = rep.titulo, v = k && fila.vals && !vacioV(fila.vals[k]) ? String(fila.vals[k]).trim() : ''; if (v) return v; const n = nDe(fila._fila, rep.prefijo) || ((i || 0) + 1); return mayus(rep.por || 'fila') + ' ' + n; }
+  // Nombre para los pendientes: «Lindero Sur», «Galpón 1».
+  function nombreFila(rep, fila, i) { const t = tituloFila(rep, fila, i); return rep && rep.tipo === 'fijo' && rep.etiqueta ? rep.etiqueta + ' ' + t : t; }
+  // «Mostrar si» de un campo de la fila: si la condición es de un campo de la misma fila, con el valor de la fila; si no, con el de la sección (valor(k)).
+  function visibleEnFila(fd, vals, valor, claves) { if (!fd.vis || !fd.vis.k || !W0().SiriusVis) return true; const enF = (claves || []).indexOf(fd.vis.k) >= 0; return W0().SiriusVis.cumple(fd.vis, enF ? (k) => (k === fd.vis.k ? vals[k] : valor ? valor(k) : undefined) : (k) => (valor ? valor(k) : undefined)); }
+  function W0() { return typeof window !== 'undefined' ? window : {}; }
+  const reqEn = (fd, M) => { const r = fd.req, rs = typeof r === 'string' ? r : r && typeof r === 'object' ? ['P', 'V', 'A', 'D'].filter((m) => r[m]).join('') : ''; return !!M && rs.indexOf(M) >= 0 && ((fd.by || {})[M] !== 'No aplica'); };
+  // repVista(sec, campos, filas, ctx) → cada fila con { _fila, titulo, nombre, vals, calc, vis, req, pend: [clave], err: { clave: texto }, estado: 'completa' | 'pendiente' | 'error', llenos, total }.
+  //   campos: los de la fila (forma de la plantilla: { k, l, t, req, by, vis, f, … }); ctx: { M (modalidad P/V/A/D), valor(k) de la sección, filas(k), grilla(k, col), anio() }.
+  function repVista(sec, campos, filas, ctx) { const rep = repDe(sec) || {}, X = ctx || {}, SF = W0().SiriusFormula, C = campos || [], claves = C.map((fd) => fd.k);
+    return (filas || []).map((fila, i) => { const vals = Object.assign({}, fila.vals), calc = {}, vis = {}, req = {}, err = {}, pend = []; let llenos = 0, total = 0;
+      const cs = C.filter((fd) => fd.t === 'Cálculo' && fd.f); for (let pasada = 0; pasada < 2; pasada++) cs.forEach((fd) => { if (!SF) return; const x = SF.evaluar(fd.f, { fila: Object.assign({}, vals, calc), valor: (k) => (X.valor ? numV(X.valor(k)) : null), filas: X.filas, grilla: X.grilla, anio: X.anio || (() => SF.anioActual()) }); calc[fd.k] = x == null ? '' : String(Math.round(x * 100) / 100); });
+      C.forEach((fd) => { const v = visibleEnFila(fd, Object.assign({}, vals, calc), X.valor, claves); vis[fd.k] = v; if (!v || fd.t === 'Cálculo') return; const r = reqEn(fd, X.M), val = vals[fd.k]; req[fd.k] = r; total++; if (!vacioV(val)) llenos++;
+        if (NUM_T.indexOf(fd.t) >= 0 && !vacioV(val) && numV(val) == null) err[fd.k] = 'Escribe un número'; else if (r && vacioV(val)) pend.push(fd.k); });
+      const nE = Object.keys(err).length; return { _fila: fila._fila, titulo: tituloFila(rep, fila, i), nombre: nombreFila(rep, fila, i), vals, calc, vis, req, pend, err, estado: nE ? 'error' : pend.length ? 'pendiente' : 'completa', llenos, total }; }); }
+  // Lo que se guarda de una fila: { _fila, _nombre, <clave>: <valor> } con los cálculos de la fila.
+  function filaGuardar(v) { const o = { _fila: v._fila, _nombre: v.titulo }; Object.keys(v.vals || {}).forEach((k) => { o[k] = v.vals[k]; }); Object.keys(v.calc || {}).forEach((k) => { o[k] = v.calc[k]; }); return o; }
+  // «Copiar de <fila anterior>»: solo lo que está vacío en la fila (sin cálculos). Devuelve los valores nuevos y cuántos copió.
+  function copiarVacios(destino, origen, campos) { const out = Object.assign({}, destino); let n = 0; (campos || []).forEach((fd) => { if (fd.t === 'Cálculo' || fd.ro) return; const k = fd.k; if (vacioV(out[k]) && !vacioV((origen || {})[k])) { out[k] = Array.isArray(origen[k]) ? origen[k].slice() : origen[k]; n++; } }); return { vals: out, n }; }
+  // «Se incluye»: siempre; o si algún ramo del caso está en incluye.ramos; o si un campo cumple su condición («es uno de»; «incluye» en Opción múltiple). Sin regla, se incluye.
+  function incluida(inc, ctx) { if (!inc || !inc.tipo || inc.tipo === 'siempre') return true; const X = ctx || {}, R0 = (X.ramos || []).map(sinTilde);
+    if ((inc.ramos || []).some((r) => R0.indexOf(sinTilde(r)) >= 0)) return true;
+    return (inc.campos || []).some((cd) => { if (!cd || !cd.k) return false; let v = X.valor ? X.valor(cd.k) : null; if (typeof v === 'string' && /^\s*\[/.test(v)) { try { v = JSON.parse(v); } catch (e) { /* texto */ } }
+      const L = (Array.isArray(v) ? v : vacioV(v) ? [] : [v]).map((x) => String(x)), vs = (cd.vals || []).map((x) => String(x)); return L.some((x) => vs.indexOf(x) >= 0); }); }
+  window.SiriusCxInforme = { version: '1.8', filasSeccion, repDe, listaFilas, repVista, filaGuardar, copiarVacios, incluida, tituloFila, nombreFila, plural, filasGrilla, valoresVis, APP_K, ORG, claves, ridDe, respuestas, lecturas, valores, spec, grillas, celda, fila, calcular, grillaDef, filasResp, averiasDef, plantillaVersion, clavesVersion, campoVersion };
 })();

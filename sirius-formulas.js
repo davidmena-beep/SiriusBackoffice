@@ -1,4 +1,7 @@
-// SIRIUS · Motor de fórmulas de los campos «Cálculo» (etapa EQ-2 · DEC-314 · 28/11/2026; v1.1 · FO-1 · DEC-333: EDAD y ctx.crudo).
+// SIRIUS · Motor de fórmulas de los campos «Cálculo» (etapa EQ-2 · DEC-314 · 28/11/2026; v1.1 · FO-1 · DEC-333: EDAD y ctx.crudo;
+//   v1.2 · RG-2b · DEC-242 · 13/12/2026: CONTAR({sección}) con ctx.filas(clave) y el cálculo por fila con ctx.fila).
+// RG-2b: en una sección que se repite, ctx.fila = { clave: valor } de la fila: {campo} lee primero la fila (texto vacío = vacío) y después ctx.valor.
+//   CONTAR({sección}) = cuántas filas tiene (ctx.filas(clave) → lista; sin filas, 0) y SUMA({sección}.campo) suma esa columna con ctx.grilla, como en las grillas.
 // Lee la fórmula tal como la guarda Formularios: {campo}, + − × ÷ / * -, paréntesis, MAX(a, b, …), MIN(a, b, …), AÑO(HOY()),
 // SUMA({grilla}.columna), DEPRECIACION_EQUIPO(año de puesta en servicio, año de fabricación, horómetro) y EDAD(fecha de nacimiento [, fecha de referencia]).
 // window.SiriusFormula.evaluar(texto, ctx) → número o null. ctx: { valor(clave) → número|null, grilla(clave, columna) → [números], anio() → año actual,
@@ -53,7 +56,9 @@
   function anios(n, r) { if (!n || !r || n.y > r.y || (n.y === r.y && (n.m > r.m || (n.m === r.m && n.d > r.d)))) return null; let a = r.y - n.y; if (r.m < n.m || (r.m === n.m && r.d < n.d)) a--; return a; }
   // edad(nacimiento, referencia, ctx): referencia vacía = hoy (en el informe, EDAD usa antes la fecha de la inspección).
   function edad(nac, ref, ctx) { const r = ref != null && String(ref).trim() !== '' ? parseFecha(ref) : hoyFecha(ctx); return anios(parseFecha(nac, true), r); }
-  function crudoDe(n, ctx) { if (!n) return ''; if (n.c != null && !n.col) { const v = ctx.crudo ? ctx.crudo(n.c) : null; return v == null ? '' : v; } return ''; }
+  const enFila = (ctx, k) => !!(ctx && ctx.fila && typeof ctx.fila === 'object' && Object.prototype.hasOwnProperty.call(ctx.fila, k)); /* RG-2b */
+  const numFila = (x) => { if (x == null || typeof x === 'object') return null; const s = String(x).trim(); if (s === '') return null; const n = Number(s.replace(',', '.')); return isNaN(n) ? null : n; };
+  function crudoDe(n, ctx) { if (!n) return ''; if (n.c != null && !n.col) { if (enFila(ctx, n.c)) { const f = ctx.fila[n.c]; return f == null ? '' : f; } const v = ctx.crudo ? ctx.crudo(n.c) : null; return v == null ? '' : v; } return ''; }
   function refInspeccion(ctx) { let t = ctx.inspeccion ? ctx.inspeccion() : null; if (t == null || String(t).trim() === '' || !parseFecha(t)) { t = ctx.crudo ? (ctx.crudo('veh_fecha_hora_inspeccion') || ctx.crudo('em_fecha_hora_inspeccion')) : null; } return t != null && parseFecha(t) ? t : null; }
   function evEdad(A, ctx) { if (!ctx.crudo || !A.length || A.length > 2 || A[0].fn) return null; const nac = parseFecha(crudoDe(A[0], ctx), true); if (!nac) return null; let ref = null;
     if (A[1] && A[1].fn === 'HOY') ref = hoyFecha(ctx);
@@ -61,7 +66,7 @@
     return anios(nac, ref); }
   function ev(n, ctx) { if (!n) return null;
     if (n.n != null) return n.n;
-    if (n.c != null) { if (n.col) return null; const v = ctx.valor(n.c); return v == null || isNaN(v) ? null : Number(v); }
+    if (n.c != null) { if (n.col) return null; if (enFila(ctx, n.c)) return numFila(ctx.fila[n.c]); /* RG-2b: el campo de la misma fila */ const v = ctx.valor ? ctx.valor(n.c) : null; return v == null || isNaN(v) ? null : Number(v); }
     if (n.neg) { const a = ev(n.neg, ctx); return a == null ? null : -a; }
     if (n.op) { const a = ev(n.a, ctx), b = ev(n.b, ctx); if (a == null || b == null) return null; if (n.op === '+') return a + b; if (n.op === '-') return a - b; if (n.op === '*') return a * b; return b === 0 ? null : a / b; }
     if (n.fn) { const f = n.fn, A = n.args;
@@ -69,6 +74,7 @@
       if (f === 'ANO' || f === 'ANIO') { const x = A[0]; if (x && x.fn === 'HOY') return ctx.anio ? ctx.anio() : anioActual(); const v = ev(x, ctx); return v == null ? null : v; }
       if (f === 'MAX' || f === 'MIN') { const vs = A.map((x) => ev(x, ctx)); if (!vs.length || vs.some((x) => x == null)) return null; return f === 'MAX' ? Math.max.apply(null, vs) : Math.min.apply(null, vs); }
       if (f === 'SUMA') { const x = A[0]; if (x && x.c != null && x.col) { const L = ctx.grilla ? ctx.grilla(x.c, x.col) : []; return (L || []).reduce((s, y) => s + (y == null || isNaN(y) ? 0 : Number(y)), 0); } const vs = A.map((y) => ev(y, ctx)); return vs.reduce((s, y) => s + (y || 0), 0); }
+      if (f === 'CONTAR') { const x = A[0]; if (A.length !== 1 || !x || x.c == null || x.col) return null; const L = ctx.filas ? ctx.filas(x.c) : null; return Array.isArray(L) ? L.length : 0; } /* RG-2b: filas de una sección que se repite */
       if (f === 'EDAD') return evEdad(A, ctx);
       if (f === 'DEPRECIACION_EQUIPO') { const vs = A.map((x) => ev(x, ctx)); return depreciacionEquipo(vs[0], vs[1], vs[2], ctx.anio ? ctx.anio() : null); }
       return null; }
@@ -77,10 +83,11 @@
   function valida(s) { return !!compilar(s); }
 
   // Validación para Formularios (FO-1): lista de mensajes; vacía si la fórmula se puede leer. tipoDe(clave) → tipo del campo de la versión (o null si no existe).
-  const CONOCIDAS = ['HOY', 'ANO', 'ANIO', 'MAX', 'MIN', 'SUMA', 'DEPRECIACION_EQUIPO', 'EDAD'];
+  const CONOCIDAS = ['HOY', 'ANO', 'ANIO', 'MAX', 'MIN', 'SUMA', 'CONTAR', 'DEPRECIACION_EQUIPO', 'EDAD'];
   function errores(s, tipoDe) { const k = String(s || ''); if (!k.trim()) return []; let tree; try { tree = parse(tokens(k)); } catch (e) { return [String(e && e.message || 'fórmula no válida').replace(/^./, (c) => c.toUpperCase())]; }
     const out = []; (function rec(n) { if (!n || typeof n !== 'object') return; if (n.neg) rec(n.neg); if (n.op) { rec(n.a); rec(n.b); }
       if (n.fn) { if (CONOCIDAS.indexOf(n.fn) < 0) out.push('Función no reconocida: ' + n.fn + '.');
+        if (n.fn === 'CONTAR' && (n.args.length !== 1 || n.args[0].c == null || n.args[0].col)) out.push('CONTAR recibe una sección que se repite o una grilla, sin columna: CONTAR({sección}).');
         if (n.fn === 'EDAD') { if (n.args.length < 1 || n.args.length > 2) out.push('EDAD recibe la fecha de nacimiento y, si quieres, la fecha de referencia: EDAD({fecha}) o EDAD({fecha}, {fecha de referencia}).');
           n.args.forEach((a, i) => { const nombre = i === 0 ? 'la fecha de nacimiento' : 'la fecha de referencia';
             if (a.fn === 'HOY' && i === 1) return;
