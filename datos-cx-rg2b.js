@@ -3,6 +3,8 @@
 // rg2c-informe: el caso 60081 con área 2.850 m² (Galpón 1 de 9 m y Oficinas de 6 m de altura), Pichincha, CIIU C1010, Zona V, riesgo Ordinario, 20 detectores, Lindero Norte «1–2 pisos»,
 //   siniestros del 10/05/2019, 01/02/2023 y 20/11/2025, inspección el 13/12/2026 y agravantes 3 Sí, 5 No y 1 vacío. Abre en Protección contra incendios.
 // v1.4 · RG-2p · SQL 199: rg2p abre Formularios como Administrador (la v2 › Ubicación › «Provincia» y su «Dato de la solicitud»).
+// v1.5 · RG-2q · SQL 200: rg2q (los datos de rg2c-informe con Provincia Tungurahua y Cantón Ambato; abre en Ubicación con el foco en Cantón) y rg2q-num
+//   (Descripción constructiva con una sola edificación, «Bodega de producto terminado», con el área como la escribió la app: «1.320»).
 // rg2b: el caso 60081 con la conexión simulada (Textiles Andinos del Norte S.A., Incendio y líneas aliadas + Robo, giro Industrial) en «Informe por completar», con la v2 de
 //   «Ramos Técnicos y Generales» (SIRIUS_RG_V2, la que deja el SQL 194). Linderos: Norte completo, Sur a medias (falta la distancia) y Este con solo la descripción;
 //   Descripción constructiva: «Galpón 1» y «Oficinas». Abre en Linderos con la lista de secciones contraída.
@@ -12,7 +14,7 @@
 // del prototipo) y la v2 Borrador tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO, V2 = W.SIRIUS_RG_V2; if (!A || !A.cxSim || !A.formularios || !V2 || !Array.isArray(V2.secs)) return;
-  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
+  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
   const baseF = A.formularios;
@@ -46,14 +48,16 @@
       rg_con: { valor: [
         { _fila: 'edif1', _nombre: 'Galpón 1', rg_con_nombre: 'Galpón 1', rg_con_area: '2400', rg_con_descripcion: 'Tejeduría y bodega de hilos', rg_con_pisos: '1–3', rg_con_altura_m: '9', rg_con_anio_construccion: '2008', rg_con_conservacion: 'Bueno', rg_con_paredes: 'Hormigón o bloque', rg_con_techo: 'Metálico o teja', rg_con_estructura: 'Acero protegido', rg_con_medios_egreso: 'Existen y libres' },
         { _fila: 'edif2', _nombre: 'Oficinas', rg_con_nombre: 'Oficinas', rg_con_area: '450', rg_con_pisos: '1–3', rg_con_conservacion: 'Bueno', rg_con_paredes: 'Hormigón o bloque', rg_con_techo: 'Losa de hormigón', rg_con_medios_egreso: 'Existen y libres' }], org: 'Campo' } };
-    if (escena === 'rg2c-informe' || escena === 'rg2c') { /* RG-2c · SQL 197: los datos que leen los cálculos con parámetros (rg2c también, para ver el informe después de cambiar una tabla) */
+    if (escena === 'rg2c-informe' || escena === 'rg2c' || escena === 'rg2q' || escena === 'rg2q-num') { /* RG-2c · SQL 197: los datos que leen los cálculos con parámetros (rg2c también, para ver el informe después de cambiar una tabla) */
       const RS = inf.respuestas, si = (v) => R(v);
       Object.assign(RS, { rg_gen_ciiu: R('C1010 · Procesamiento y conservación de carne'), rg_nat_zona_sismica: R('Zona V'), rg_pci_ext_existe: R('Sí'), rg_pci_tipo_riesgo: R('Ordinario'), rg_pci_det_existe: R('Sí'), rg_pci_det_instalados: R('20'),
         rg_sin_siniestros: { valor: [{ ramo: 'Incendio y líneas aliadas', fecha: '10/05/2019', estado: 'Pagado', monto: '18500' }, { ramo: 'Robo', fecha: '01/02/2023', estado: 'Liquidado', monto: '4200' }, { ramo: 'Incendio y líneas aliadas', fecha: '20/11/2025', estado: 'Pago parcial', monto: '12750' }], org: 'Campo' },
         rg_cmb_agr_01: si('Sí'), rg_cmb_agr_02: si('Sí'), rg_cmb_agr_03: si('Sí'), rg_cmb_agr_04: si('No'), rg_cmb_agr_05: si('No'), rg_cmb_agr_06: si('No'), rg_cmb_agr_07: si('No'), rg_cmb_agr_08: si('No') });
       RS.rg_con.valor[1].rg_con_altura_m = '6';
       c.visita = Object.assign({}, c.visita, { inicio: '2026-12-13T09:05', llegada: '2026-12-13T09:05', fin: '2026-12-13T11:40' }); Object.assign(inf, { enviadoEn: '2026-12-13T11:40' }); }
-    const hist = [{ hora: escena === 'rg2c-informe' ? '2026-12-13T11:40' : '2026-12-11T11:40', accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · ' + FORM + ' v' + VER, actor: 'Mauricio Endara', rol: 'Inspector' },
+    if (escena === 'rg2q') Object.assign(inf.respuestas, { rg_ubi_provincia: R('Tungurahua'), rg_ubi_canton: R('Ambato'), rg_ubi_direccion: R('Av. Indoamérica km 4, Izamba') }); /* RG-2q · SQL 200 */
+    if (escena === 'rg2q-num') inf.respuestas.rg_con = { valor: [{ _fila: 'edif1', _nombre: 'Bodega de producto terminado', rg_con_nombre: 'Bodega de producto terminado', rg_con_area: '1.320', rg_con_pisos: '1–3', rg_con_altura_m: '9', rg_con_anio_construccion: '2015', rg_con_conservacion: 'Bueno', rg_con_paredes: 'Hormigón o bloque', rg_con_techo: 'Metálico o teja', rg_con_estructura: 'Acero protegido', rg_con_medios_egreso: 'Existen y libres' }], org: 'Campo' }; /* RG-2q: el área como la escribió la app */
+    const hist = [{ hora: ['rg2c-informe', 'rg2q', 'rg2q-num'].indexOf(escena) >= 0 ? '2026-12-13T11:40' : '2026-12-11T11:40', accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · ' + FORM + ' v' + VER, actor: 'Mauricio Endara', rol: 'Inspector' },
       { hora: '2026-12-08T09:20', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión · Incendio y líneas aliadas + Robo', actor: 'BPM de Emisión', rol: 'Sistema' }];
     const out = { usuario: X.usuario, casos: [c], detalles: {}, eventos: {}, evidencias: {}, controles: {}, informes: {}, calificaciones: {} };
     out.eventos[ID] = hist; out.evidencias[ID] = []; out.controles[ID] = []; out.informes[ID] = [inf]; out.calificaciones[ID] = [];

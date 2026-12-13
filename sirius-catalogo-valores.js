@@ -1,4 +1,4 @@
-// SIRIUS · Valores de un catálogo vinculado (v1.2 · etapa RG-2p · SQL 199 · 13/12/2026; v1.1 · provisional · etapa AV-2 · 04/12/2026; v1.0: etapa CAT-1b · 03/12/2026).
+// SIRIUS · Valores de un catálogo vinculado (v1.3 · etapa RG-2q · SQL 200: zonas con padre provincias —los cantones de la provincia elegida—, plural y conservaAlCambiarPadre; v1.2 · etapa RG-2p · SQL 199 · 13/12/2026; v1.1 · provisional · etapa AV-2 · 04/12/2026; v1.0: etapa CAT-1b · 03/12/2026).
 // RG-2p · SQL 199: un catálogo con «tablaCalculo» (provincias → provincia_region) sale de las claves de esa tabla de SIRIUS_CATALOGOS_MAESTROS.parametrosCalculo, en su orden
 //   (una sola fuente con TABLA("provincia_region", …)); si la tabla no existe o no tiene filas, sigue lo de antes (provinciaRegion). catsDeTabla(clave) dice qué catálogos leen una tabla.
 //   usos(id): si la versión vigente de un formulario no tiene secciones (la v1 modular de Ramos Técnicos y Generales), cuenta la última versión no retirada que sí tiene.
@@ -53,7 +53,7 @@
     { id: 'ciiu', nombre: 'Actividades económicas (CIIU)', grupo: 'Ramos Generales', admin: 'ciiu', fuente: 'Catálogo CIIU · código · descripción' },
     { id: 'sucursales', nombre: 'Sucursales', grupo: 'Generales', admin: 'sucursales', fuente: 'SIRIUS_CATALOGOS · sucursales' },
     { id: 'motivosNoAsegurable', nombre: 'Motivos de no asegurable', grupo: 'Generales', admin: 'noaseg', fuente: 'SIRIUS_CATALOGOS · motivosNoAsegurable' },
-    { id: 'zonas', nombre: 'Ciudades (cantones)', grupo: 'Generales', admin: 'zonas', fuente: 'Cantones · los activos' },
+    { id: 'zonas', nombre: 'Ciudades (cantones)', grupo: 'Generales', admin: 'zonas', padre: 'provincias', plural: 'cantones', conservaAlCambiarPadre: true, fuente: 'Cantones · los activos (con padre, los de la provincia elegida)' }, /* RG-2q · SQL 200 */
     { id: 'paises', nombre: 'Países', grupo: 'Generales', admin: 'paises', fuente: 'Catálogos maestros · paises' },
     { id: 'provincias', nombre: 'Provincias', grupo: 'Generales', admin: 'prov', tablaCalculo: 'provincia_region', fuente: 'Catálogos › Parámetros de cálculo · provincia_region (sin la tabla, Provincia → región)' }, /* RG-2p · SQL 199 */
     { id: 'inspectores', nombre: 'Inspectores activos', grupo: 'Generales', admin: null, usuarios: true, fuente: 'Usuarios activos con el rol Inspector' },
@@ -80,7 +80,10 @@
   function inspectores() { return uniq(usuarios().filter((u) => u && u.nombre && /^activ/i.test(String(u.estado || '')) && [].concat(u.roles || [], u.rol ? [u.rol] : []).some((r) => r === 'Inspector')).map((u) => String(u.nombre))); }
   function ciiu() { const Z = W.SIRIUS_CATALOGO_CIIU || {}, L = [].concat((Z.actividades || []), (Z.subclases || [])).filter((a) => a && a.codigo && a.estado !== 'Inactivo');
     return L.sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))).map((a) => a.codigo + ' · ' + a.descripcion); }
-  function zonas() { const G = W.SIRIUS_GEOGRAFIA; if (G && Array.isArray(G.ciudades) && G.ciudades.length) return uniq(G.ciudades.filter((c) => c && (c.buscador || c.nombre) && (!c.estado || /^activ/i.test(c.estado))).map((c) => String(c.buscador || c.nombre).trim())); /* UI-2 · SQL 138d: el nombre común (buscador); sin él, el oficial */
+  // RG-2q · SQL 200: zonas(padre): con padre, solo los cantones de esa provincia (SIRIUS_GEOGRAFIA.provincias por nombre, sin mayúsculas ni tildes → ciudades con ese prov);
+  //   una provincia que no está en la geografía da [] (quien la usa ofrece la lista completa). Sin padre, todos los activos.
+  function zonas(padre) { const G = W.SIRIUS_GEOGRAFIA; let P = null; if (padre != null && String(padre).trim() !== '' && G && Array.isArray(G.provincias)) { P = G.provincias.find((p) => p && nz(p.nombre) === nz(padre)); if (!P) return []; }
+    if (G && Array.isArray(G.ciudades) && G.ciudades.length) return uniq(G.ciudades.filter((c) => c && (!P || String(c.prov) === String(P.cod)) && (c.buscador || c.nombre) && (!c.estado || /^activ/i.test(c.estado))).map((c) => String(c.buscador || c.nombre).trim())); /* UI-2 · SQL 138d: el nombre común (buscador); sin él, el oficial */
     const Zs = W.SiriusZonas; return Zs && Zs.ciudades ? uniq(Zs.ciudades().map((c) => typeof c === 'string' ? c : (c && (c.nombre || c.ciudad)) || '').filter(Boolean)) : []; }
   // catalogoValores(id, padre): los valores vigentes del catálogo, en su orden. Con padre, solo los del valor elegido en el campo del que depende.
   function catalogoValores(id, padre) { const M = CM().marcas || [], tiene = padre != null && padre !== '', i = ALIAS[id] || id;
@@ -99,7 +102,7 @@
       case 'coberturas': case 'piezas': case 'danos': case 'gravedad': return textos(K()[i]);
       case 'verif': return textos(K().verificacion);
       case 'provincias': return provincias();
-      case 'zonas': return zonas();
+      case 'zonas': return zonas(tiene ? padre : null);
       case 'eqcat': return ((W.SIRIUS_EQUIPOS || {}).categorias || []).filter((c) => c && c.estado !== 'Inactivo').map((c) => c.nombre);
       case 'eqtipos': return uniq([].concat(...((W.SIRIUS_EQUIPOS || {}).categorias || []).filter((c) => c && c.estado !== 'Inactivo' && (!tiene || nz(c.nombre) === nz(padre) || nz(c.id) === nz(padre))).map((c) => c.tipos || [])));
       case 'ciiu': return ciiu();

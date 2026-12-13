@@ -1,4 +1,4 @@
-// SIRIUS · Secciones del informe que se repiten (v1.1 · RG-2c · 13/12/2026: un cálculo de texto se muestra tal cual, sin unidad; v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026 · maquetas B y C aprobadas por David).
+// SIRIUS · Secciones del informe que se repiten (v1.2 · RG-2q · SQL 200: Número y Moneda con el formato de Ecuador —se escribe con punto de miles y coma decimal, se guarda el número y al salir se ve con formato; «Revisa: el punto se leyó como decimal»— y las opciones de un campo de catálogo que depende de otro (d.opciones); v1.1 · RG-2c · 13/12/2026: un cálculo de texto se muestra tal cual, sin unidad; v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026 · maquetas B y C aprobadas por David).
 // SiriusSeccionRep pinta las filas de una sección con rep (SiriusCxInforme.repDe):
 //   · fija (rep.tipo 'fijo', maqueta B): una pestaña por fila con un punto de estado (completa, pendiente o con error); las flechas ← → (e Inicio y Fin) cambian de pestaña;
 //     desde la segunda, «Copiar de <fila anterior>» copia solo lo que está vacío en la fila.
@@ -40,20 +40,26 @@
   const badgeEstado = (v) => { const DS = NS(), t = v.estado === 'pendiente' ? pendTxt(v.pend.length) : ESTADO[v.estado]; return DS.Badge ? h(DS.Badge, { tone: TONO[v.estado] || 'neutral' }, h('span', { style: { whiteSpace: 'nowrap' } }, t)) : h('span', null, t); };
 
   // ---------- Un campo de la fila ----------
-  function Campo(p) { const d = p.d, v = p.v, fd = p.fd, DS = NS(); if (v.vis[fd.k] === false) return null;
+  const DUDOSO = {}; /* RG-2q: «el punto se leyó como decimal» por campo de fila, mientras la página está abierta */
+  const CNum = () => W.SIRIUS_COMPANIA && W.SIRIUS_COMPANIA.leerNumero ? W.SIRIUS_COMPANIA : null;
+  function Campo(p) { const d = p.d, v = p.v, fd = p.fd, DS = NS(), stTxt = W.React.useState(null), txt = stTxt[0], setTxt = stTxt[1]; if (v.vis[fd.k] === false) return null;
     const id = d.idBase + '-' + v._fila + '-' + fd.k, calc = fd.t === 'Cálculo', valor = calc ? v.calc[fd.k] : v.vals[fd.k], req = !!v.req[fd.k], pend = v.pend.indexOf(fd.k) >= 0, err = v.err[fd.k] || '';
     const dis = !d.can || calc || !!fd.ro, errId = id + '-err', ayId = id + '-ay', desc = [err ? errId : '', fd.help ? ayId : ''].filter(Boolean).join(' ') || undefined;
     const pon = (x) => d.on && d.on.cambio && d.on.cambio(v._fila, fd.k, x);
-    let ctl;
+    let ctl, avisoCat = '', notaCat = '', avisoNum = '';
     if (calc) ctl = h('output', { id, 'aria-describedby': desc, title: fd.f ? 'Se calcula: ' + fd.f : 'Se calcula', style: { display: 'flex', alignItems: 'center', height: 40, padding: '0 10px', border: '1.5px dashed var(--border-default)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontSize: 14, color: 'var(--text-strong)' } }, vacio(valor) ? '—' : numCalc(valor) != null ? fmtCalc(numCalc(valor)) + (fd.unidad ? ' ' + fd.unidad : '') : String(valor)); /* RG-2c: un número con coma decimal y su unidad; un cálculo de texto, tal cual y sin unidad */
-    else if (['Catálogo', 'Opción única', 'Sí/No'].indexOf(fd.t) >= 0) { const ops = (fd.opts && fd.opts.length ? fd.opts : fd.t === 'Sí/No' ? ['Sí', 'No'] : []).slice(), x = vacio(valor) ? '' : String(valor); if (x && ops.indexOf(x) < 0) ops.unshift(x);
+    else if (['Catálogo', 'Opción única', 'Sí/No'].indexOf(fd.t) >= 0) { const oc = d.opciones ? d.opciones(fd, v.vals) : null; /* RG-2q: catálogo que depende de otro campo (de la fila o de la sección) */ const ops = (oc && oc.opts ? oc.opts : fd.opts && fd.opts.length ? fd.opts : fd.t === 'Sí/No' ? ['Sí', 'No'] : []).slice(), x = vacio(valor) ? '' : String(valor); if (x && ops.indexOf(x) < 0) ops.unshift(x); if (oc) { avisoCat = oc.fuera && x ? oc.fuera : ''; notaCat = oc.nota || ''; }
       ctl = h('select', { id, value: x, disabled: dis, 'aria-invalid': err ? 'true' : undefined, 'aria-describedby': desc, 'aria-required': req ? 'true' : undefined, onChange: (e) => pon(e.target.value), onFocus: foco, onBlur: sinFoco(!!err), style: ctlBase(!!err, dis) }, [h('option', { key: '', value: '' }, 'Selecciona')].concat(ops.map((o) => h('option', { key: o, value: o }, o)))); }
     else if (fd.t === 'Opción múltiple') { const L = Array.isArray(valor) ? valor.map(String) : vacio(valor) ? [] : String(valor).split(/\s*[;·]\s*/);
       ctl = h('div', { id, role: 'group', 'aria-labelledby': id + '-lb', 'aria-describedby': desc, style: { display: 'flex', flexWrap: 'wrap', gap: 8 } }, (fd.opts || []).map((o) => { const on = L.indexOf(o) >= 0;
         return h('button', { key: o, type: 'button', 'aria-pressed': on ? 'true' : 'false', disabled: dis, onClick: () => pon(on ? L.filter((z) => z !== o) : L.concat(o)), onFocus: anillo, onBlur: sinAnillo, style: { minHeight: 32, padding: '4px 12px', border: '1.5px solid ' + (on ? 'var(--color-brand)' : 'var(--border-default)'), borderRadius: 'var(--radius-pill, 999px)', background: on ? 'var(--color-brand-wash)' : '#FFFFFF', color: 'var(--text-strong)', fontFamily: 'var(--font-brand)', fontSize: 13, fontWeight: on ? 700 : 500, cursor: dis ? 'not-allowed' : 'pointer' } }, o); })); }
     else if (fd.t === 'Texto largo') ctl = h('textarea', { id, rows: 3, value: vacio(valor) ? '' : String(valor), disabled: dis, 'aria-describedby': desc, 'aria-required': req ? 'true' : undefined, onChange: (e) => pon(e.target.value), onFocus: foco, onBlur: sinFoco(false), style: Object.assign(ctlBase(false, dis), { height: 'auto', minHeight: 76, padding: '8px 10px', lineHeight: 1.45, resize: 'vertical' }) });
-    else { const num = ['Número', 'Moneda', 'Porcentaje', 'Decimal', 'Entero'].indexOf(fd.t) >= 0;
-      const inp = h('input', { id, type: 'text', inputMode: num ? 'decimal' : undefined, placeholder: fd.t === 'Fecha' ? 'dd/mm/aaaa' : undefined, value: vacio(valor) ? '' : String(valor), disabled: dis, 'aria-invalid': err ? 'true' : undefined, 'aria-describedby': desc, 'aria-required': req ? 'true' : undefined, onChange: (e) => pon(e.target.value), onFocus: foco, onBlur: sinFoco(!!err), style: Object.assign(ctlBase(!!err, dis), fd.unidad ? { paddingRight: 44 } : {}) });
+    else { const num = ['Número', 'Moneda', 'Porcentaje', 'Decimal', 'Entero'].indexOf(fd.t) >= 0, ec = num && !dis && (fd.t === 'Número' || fd.t === 'Moneda') ? CNum() : null;
+      /* RG-2q · SQL 200: se guarda el número sin formato; mientras se escribe se ve lo escrito y, al salir, el número con formato (miles con unidad o en Moneda) */
+      const mostrar = () => { if (txt != null) return txt; if (vacio(valor)) return ''; if (!ec) return String(valor); const r = ec.leerNumero(valor); return r.n == null ? String(valor) : ec.formatoNumero(r.n, { miles: fd.t === 'Moneda' || !!fd.unidad, decimales: fd.t === 'Moneda' ? 2 : 6 }); };
+      const cambia = ec ? (e) => { const t = e.target.value, r = ec.leerNumero(t); setTxt(t); DUDOSO[id] = !!r.dudoso; pon(r.n == null ? t : String(r.n)); } : (e) => pon(e.target.value);
+      if (ec && DUDOSO[id] && !err) avisoNum = 'Revisa: el punto se leyó como decimal';
+      const inp = h('input', { id, type: 'text', inputMode: num ? 'decimal' : undefined, placeholder: fd.t === 'Fecha' ? 'dd/mm/aaaa' : undefined, value: mostrar(), disabled: dis, 'aria-invalid': err ? 'true' : undefined, 'aria-describedby': desc, 'aria-required': req ? 'true' : undefined, onChange: cambia, onFocus: foco, onBlur: (e) => { if (ec) setTxt(null); sinFoco(!!err)(e); }, style: Object.assign(ctlBase(!!err, dis), fd.unidad ? { paddingRight: 44 } : {}) });
       ctl = fd.unidad ? h('div', { style: { position: 'relative', minWidth: 0 } }, inp, h('span', { 'aria-hidden': 'true', style: { position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 13, color: 'var(--text-muted)', pointerEvents: 'none' } }, fd.unidad)) : inp; }
     const ancho = fd.t === 'Texto largo' || fd.t === 'Opción múltiple' ? '1 / -1' : 'auto';
     return h('div', { 'data-rep-campo': fd.k, style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, gridColumn: ancho } },
@@ -62,6 +68,8 @@
         pend ? h('span', { 'data-inf-pend': '1', style: { display: 'inline-flex' } }, DS.Badge ? h(DS.Badge, { tone: 'danger' }, h('span', { style: { whiteSpace: 'nowrap' } }, 'Obligatorio pendiente')) : 'Obligatorio pendiente') : null),
       ctl,
       err ? h('span', { id: errId, style: { fontSize: 13, color: 'var(--color-danger)' } }, err) : null,
+      [avisoCat, avisoNum].filter(Boolean).map((t) => h('span', { key: t, 'data-rep-aviso': '1', role: 'status', style: { display: 'flex' } }, DS.Badge ? h(DS.Badge, { tone: 'warning' }, h('span', { style: { whiteSpace: 'normal', textAlign: 'left' } }, t)) : t)),
+      notaCat ? h('span', { style: { fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' } }, notaCat) : null,
       fd.help ? h('span', { id: ayId, style: { fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' } }, fd.help) : null); }
 
   // Campos de una fila: con más de un Grupo, cada uno con su subtítulo (en el orden de la versión).

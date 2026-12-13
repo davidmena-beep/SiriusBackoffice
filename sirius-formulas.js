@@ -2,7 +2,8 @@
 //   v1.2 · RG-2b · DEC-242 · 13/12/2026: CONTAR({sección}) con ctx.filas(clave) y el cálculo por fila con ctx.fila;
 //   RG-2a · 13/12/2026: errores(texto, tipoDe, rep) marca {campo que se repite} fuera de su sección: rep = { de(clave) → id de la sección que se repite o null, seccion: id de la sección de la fórmula };
 //   v1.3 · RG-2c · SQL 197 · 13/12/2026: texto entre comillas como argumento, REDONDEAR_ARRIBA, REDONDEAR, PARAMETRO, TABLA, MAX/MIN por sección o columna, CONTAR_ANIOS, PORCENTAJE_SI,
-//   evaluarValor (número o texto), errores(texto, tipoDe, rep, parametros) con la cantidad de argumentos y las tablas, columnas y parámetros de Catálogos › Parámetros de cálculo, y referencias(texto)).
+//   evaluarValor (número o texto), errores(texto, tipoDe, rep, parametros) con la cantidad de argumentos y las tablas, columnas y parámetros de Catálogos › Parámetros de cálculo, y referencias(texto);
+//   RG-2q · SQL 200: el valor de la fila y de las columnas con SIRIUS_COMPANIA.leerNumero —punto de miles, coma decimal—).
 // RG-2c: los parámetros y las tablas salen de ctx.parametros (objeto o función) o, si no, de SIRIUS_CATALOGOS_MAESTROS.parametrosCalculo = { parametros: [{ clave, valor, … }],
 //   tablas: [{ clave, columnas: [{ clave, nombre, tipo: 'Número' | 'Texto' }], filas: [{ clave, <columna>: valor }], origen?: { configuracion, lista, clave } }], coincidencia }.
 //   TABLA("tabla", {campo}, "columna"): la fila cuya clave es igual al valor del campo tal como está (ctx.crudo; en una fila, primero la fila) o el valor empieza por la clave seguida de
@@ -72,7 +73,7 @@
   // edad(nacimiento, referencia, ctx): referencia vacía = hoy (en el informe, EDAD usa antes la fecha de la inspección).
   function edad(nac, ref, ctx) { const r = ref != null && String(ref).trim() !== '' ? parseFecha(ref) : hoyFecha(ctx); return anios(parseFecha(nac, true), r); }
   const enFila = (ctx, k) => !!(ctx && ctx.fila && typeof ctx.fila === 'object' && Object.prototype.hasOwnProperty.call(ctx.fila, k)); /* RG-2b */
-  const numFila = (x) => { if (x == null || typeof x === 'object') return null; const s = String(x).trim(); if (s === '') return null; const n = Number(s.replace(',', '.')); return isNaN(n) ? null : n; };
+  const numFila = (x) => { if (x == null || typeof x === 'object') return null; const s = String(x).trim(); if (s === '') return null; const C0 = window.SIRIUS_COMPANIA; if (C0 && C0.leerNumero) return C0.leerNumero(s).n; /* RG-2q · SQL 200 */ const n = Number(s.replace(',', '.')); return isNaN(n) ? null : n; };
   function crudoDe(n, ctx) { if (!n) return ''; if (n.c != null && !n.col) { if (enFila(ctx, n.c)) { const f = ctx.fila[n.c]; return f == null ? '' : f; } const v = ctx.crudo ? ctx.crudo(n.c) : null; return v == null ? '' : v; } return ''; }
   function refInspeccion(ctx) { let t = ctx.inspeccion ? ctx.inspeccion() : null; if (t == null || String(t).trim() === '' || !parseFecha(t)) { t = ctx.crudo ? (ctx.crudo('veh_fecha_hora_inspeccion') || ctx.crudo('em_fecha_hora_inspeccion')) : null; } return t != null && parseFecha(t) ? t : null; }
   function evEdad(A, ctx) { if (!ctx.crudo || !A.length || A.length > 2 || A[0].fn) return null; const nac = parseFecha(crudoDe(A[0], ctx), true); if (!nac) return null; let ref = null;

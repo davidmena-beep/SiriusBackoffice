@@ -4,6 +4,81 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 16:56 — ENVÍO RG-2q · Cantón filtrado por Provincia (zonas con padre provincias) y números con formato de Ecuador (punto de miles, coma decimal) · SQL 200
+
+Publiqué la versión 660 de SIRIUS. Los archivos subieron en la 659 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: el SQL 200 deja en la v2 de Ramos Técnicos y Generales «Cantón» (`rg_ubi_canton`, catálogo `zonas`) con `dependeDe: 'rg_ubi_provincia'` y pone «Provincia» primero en Ubicación. El catálogo `zonas` no aceptaba padre. Además, un campo Número leía el punto como decimal: con un área escrita «1.320», «Área de construcción» daba 1,32 m².
+
+### Mapa de impacto
+
+- **Cantón por provincia** (`sirius-catalogo-valores.js` v1.3):
+  - `zonas` tiene `padre: 'provincias'`. `zonas(padre)` busca la provincia en `SIRIUS_GEOGRAFIA.provincias` por nombre, sin distinguir mayúsculas ni tildes, y devuelve las ciudades activas con ese `prov`. Sin padre, devuelve todos los cantones activos, como antes.
+  - La definición del catálogo también trae `plural: 'cantones'` (para el aviso) y `conservaAlCambiarPadre: true`.
+  - Los campos de Vehículos con `zonas` (`veh_ciudad_circulacion`, `veh_gad_matriculacion`) no tienen `dependeDe` y siguen con los 221 cantones.
+- **Informe** (`SIRIUS Back-office.dc.html`):
+  - Con `dependeDe`, la lista sale filtrada con la nota «Catálogo Ciudades (cantones) · solo las N opciones de «…»», que ya existía.
+  - Un cantón que no es de la provincia elegida queda con «Por confirmar · No está en los cantones de <provincia>» y no se borra.
+  - Al cambiar la provincia, un catálogo con `conservaAlCambiarPadre` no se limpia. Modelo sigue limpiándose al cambiar Marca, como antes.
+- **Filas de las secciones que se repiten:**
+  - `repDatos` entrega `opciones(fd, valoresFila)` con el `catalogo` y el `dependeDe` de la versión publicada. El padre puede estar en la fila o en la sección.
+  - `sirius-seccion-rep.js` v1.2 lista esas opciones con la misma nota y el mismo «Por confirmar».
+- **Formularios:** «Depende de» de un campo cuyo catálogo tiene padre ofrece solo los campos con ese catálogo. En Cantón, la lista es «Ninguno» y «Provincia».
+- **Números con formato de Ecuador:**
+  - Hay una sola regla: `SIRIUS_COMPANIA.leerNumero(t)` en `datos-compania.js`. Toma los separadores de la moneda: el punto agrupa los miles y la coma separa los decimales.
+  - Así, «1.320» = 1320, «1.320,5» = 1320,5 y «2,75» = 2,75. «1.5» y «1.32» se leen como decimal y quedan marcados. Un «0.» al inicio, o un punto seguido de 4 o más dígitos («-78.4495»), se lee como decimal sin aviso.
+  - `formatoNumero` muestra el número con ese formato. `leerMonto` usa la misma regla, y `SiriusMonto` cuenta los decimales con ella.
+- **Campos del informe** (formularios con secciones):
+  - Número y Moneda guardan el número sin formato (`v: '1320'`). Mientras se escribe se ve lo escrito y, al salir del campo, el número con formato.
+  - Con el punto leído como decimal, sale la insignia «Revisa: el punto se leyó como decimal», en el estilo de «Por confirmar».
+  - Las filas hacen lo mismo en `sirius-seccion-rep.js`.
+- **Lectura de los números para los cálculos:** usan `leerNumero` el `N` y el `numR` del informe, `SGn` (columnas de grilla), `numV` de `sirius-cx-informe.js` v1.10 y `numFila` de `sirius-formulas.js`. SUMA, CONTAR y las fórmulas por fila reciben el número.
+- **Datos y escenas:**
+  - `datos-rg-v2-secciones.js`: «Provincia» primero en Ubicación y «Cantón» con `dependeDe`.
+  - Escenas rg2q y rg2q-num en `datos-cx-rg2b.js` v1.5, en el Back-office (apertura y `KNOWN_ESC`) y en `datos-escenas.js`.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg2q › Cantón con Tungurahua | ✔ 9 opciones: Ambato, Baños de Agua Santa, Cevallos, Mocha, Patate, Quero, San Pedro de Pelileo, Santiago de Píllaro, Tisaleo. Nota «Catálogo Ciudades (cantones) · solo las 9 opciones de «Tungurahua»». El foco queda en Cantón. |
+| 2 | Provincia → Pichincha | ✔ Cantón sigue en Ambato, con «Por confirmar · No está en los cantones de Pichincha». La lista trae Ambato (fuera del catálogo) y los 8 cantones de Pichincha, con la nota «solo las 8 opciones de «Pichincha»». |
+| 3 | Provincia vacía | ✔ Cantón pasa al buscador con los 221 cantones y la nota «lista completa hasta elegir el campo del que depende». Ambato se conserva. |
+| 4 | form e infequipo | ✔ `veh_ciudad_circulacion` y `veh_gad_matriculacion` no tienen `dependeDe`: `zonas` da los 221. Las dos escenas, iguales a la versión anterior. |
+| 5 | rg2q-num › «1.320» | ✔ Al escribir se ve «1.320»; al salir, «1.320». Área de construcción: 1.320 m². El área que ya venía como «1.320» también se lee 1320 (antes, 1,32 m²). |
+| 6 | «1.5» | ✔ Al salir se ve «1,5», con «Revisa: el punto se leyó como decimal». Área de construcción: 1,5 m². |
+| 7 | «2,75» | ✔ 2,75, sin aviso. Área de construcción: 2,75 m². |
+| 8 | infequipocalc y valorestotal | ✔ Iguales a la versión anterior. |
+| 9 | rg2q y rg2q-num a 1280 × 720 y 1920 × 1080 | ✔ Sin desborde horizontal, sin «undefined» ni «NaN» y 0 errores de consola. A 1280, la cabecera del caso abrevia la dirección con «…», igual que en rg2b. |
+
+También: hice una prueba en la página dándole a «Tipo de riesgo colindante» (Linderos) el catálogo `zonas` con `dependeDe` Provincia. La fila Norte listó los 9 cantones de Tungurahua, con su nota y «Por confirmar · No está en los cantones de Tungurahua» para «Vía pública». En Formularios, «Depende de» de Cantón muestra «Provincia».
+
+### Regresión
+
+Comparé texto y errores de consola de la base (lo publicado antes de esta etapa) con el trabajo en 11 escenas: infequipocalc, valorestotal, form, infequipo, formulariosfm10, rg2b, rg2c-informe, rg2c, rg2p, catalogos y nuevasolicitud. Las 11 quedan iguales y sin errores. rg2b y rg2c-informe abren en secciones sin cambios (Linderos y Protección contra incendios); el cambio de Ubicación se ve en rg2q.
+
+### Diferencias y pendientes
+
+- **Nombres de los cantones:** salen de la geografía de la base («buscador»): «San Pedro de Pelileo» y «Santiago de Píllaro», no «Pelileo» y «Píllaro» como en el pedido. No escribí ninguna lista.
+- **Miles al mostrar:** se agrupan solo en Moneda y en los Número con unidad (m², m, kg…). Sin unidad (años, coordenadas, conteos), el número se ve sin agrupar, para no mostrar «1.998» en un año. Al escribir, la regla es la misma en todos.
+- **Coordenadas:** con el formato de Ecuador, la latitud guardada «-0.0921» se muestra «−0,0921». El valor guardado no cambia.
+- **Números ambiguos:** un punto seguido de exactamente 3 dígitos se lee como miles («1.125» = 1125). Un decimal con 3 cifras se escribe con coma («1,125»).
+- **`leerMonto` cambia en todo el sistema:** «15.000» ahora es 15000 (antes, 15) y «1,234.56» deja de aceptarse. Tarifarios, liquidaciones y montos usan la misma regla. Actualicé el texto de entrada de la moneda en `datos-compania.js`.
+- **Escena rg2q, «lista de Cantón abierta»:** con 9 opciones el control es una lista nativa, que no se puede dejar abierta en una captura. La escena deja el foco en Cantón y la nota «solo las 9 opciones de «Tungurahua»» a la vista.
+- **Grillas:** leen los números con la regla nueva (para cálculos y validación), pero siguen mostrando lo escrito. No tienen el aviso «Revisa…».
+- **Vehículos y Equipo** (informes sin secciones de la base) siguen mostrando los números como los escriben. Solo cambia la lectura para los cálculos (`N`), que ahora lee «1.5» como 1,5 (antes, 15).
+
+### Escenas
+
+- `rg2q`: Ubicación con Provincia Tungurahua y el foco en Cantón.
+- `rg2q-num`: Descripción constructiva con un área «1.320».
+
+### Tiempo
+
+Inicio 16:40 · fin 16:56 · 15 min.
+
 ## 13/12/2026 · 16:31 — ENVÍO RG-2p · Provincias desde Catálogos › Parámetros de cálculo (una sola fuente) y «Dato de la solicitud» editable en «Cómo se llena» · SQL 199
 
 Publiqué la versión 658 de SIRIUS. Los archivos subieron en la 657 y esta versión cierra el registro con el tiempo de la etapa.

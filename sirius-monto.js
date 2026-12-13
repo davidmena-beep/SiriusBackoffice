@@ -1,11 +1,12 @@
-// SIRIUS · Entrada de dinero única (etapa 11-c · DEC-139). Todo campo de monto del sistema (tarifarios, ajustes, honorarios, facturas,
+// SIRIUS · Entrada de dinero única (etapa 11-c · DEC-139; RG-2q: punto de miles y coma decimal con SIRIUS_COMPANIA.leerNumero). Todo campo de monto del sistema (tarifarios, ajustes, honorarios, facturas,
 // valores asegurados, campos personalizados de tipo moneda) usa este componente: acepta coma o punto decimal (SIRIUS_COMPANIA.leerMonto),
 // avisa «Usa hasta N decimales» si se excede y, al salir del campo, muestra el monto con SIRIUS_COMPANIA.formatoMonto.
 // Props: value (número o null) · onChange(número|null, error) · id · ariaLabel · placeholder · disabled · invalid · permitirNegativo ·
 // ancho · alto (px, 40 por defecto) · formatear (n → texto; para porcentajes u otras cifras que no son dinero) · ariaDescribedby · decimales (opcional, por defecto los de la moneda) · onBlur · describedBy. Un error vacío ('') significa que el texto es válido.
 (function () {
   var C = function () { return window.SIRIUS_COMPANIA; };
-  function decimalesUsados(t) { var s = String(t == null ? '' : t).trim().replace(/[^\d.,-]/g, ''), d = Math.max(s.lastIndexOf(','), s.lastIndexOf('.')); return d < 0 ? 0 : s.length - d - 1; }
+  // RG-2q: los decimales según la regla de Ecuador (leerNumero): «1.320» no tiene decimales; «1.320,50» tiene 2; «1.5», 1.
+  function decimalesUsados(t) { var c = C(), s = String(t == null ? '' : t).trim().replace(/[^\d.,-]/g, ''), r = c && c.leerNumero ? c.leerNumero(s) : null; if (r && r.n != null) { var x = String(Math.abs(r.n)); return x.indexOf('.') < 0 ? 0 : x.length - x.indexOf('.') - 1; } var d = Math.max(s.lastIndexOf(','), s.lastIndexOf('.')); return d < 0 ? 0 : s.length - d - 1; }
   // Evalúa un texto: { n, err }. err: '' | «Usa hasta N decimales» | «Escribe un monto válido»
   function evaluar(t, dec, neg) { var c = C(), txt = String(t == null ? '' : t); if (!txt.trim()) return { n: null, err: '' };
     var n = c.leerMonto(txt); if (n == null) return { n: null, err: 'Escribe un monto válido' };
