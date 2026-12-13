@@ -294,13 +294,13 @@ class Component extends DCLogic {
     return tipo === 'Garantía' ? 'GAR-' + (R[ramos[0]] || 'GEN') + '-' : tipo === 'Documento' ? 'DOC-' : tipo === 'Preexistencia' ? 'PRE-' : 'REC-'; }
   nextCode(items, tipo, ramos) { const p = this.pref(tipo, ramos), n = items.filter(x => x.codigo.startsWith(p)).map(x => +x.codigo.slice(p.length) || 0); return p + String(Math.max(0, ...n) + 1).padStart(2, '0'); }
   blank(items, tipo) { return { id: '', codigo: this.nextCode(items, tipo, ['Incendio y líneas aliadas']), titulo: '', tipo, ramos: ['Incendio y líneas aliadas'], solucion: '', norma: '', prioridad: 'Media', plazo: tipo === 'Recomendación de mejora' ? 180 : 60, evidencia: '', relacion: '', estado: 'Vigente', version: 1, autoCode: true }; }
-  relLabel(v) { if (!v) return '—'; const E = window.SIRIUS_EJEMPLO || {}, m = (E.modelosCalificacion || []).find(x => x.id === 'sv3'), c = m && (m.criterios || []).find(x => x.id === v); if (c) return 'Criterio ' + c.id + ' · ' + c.nombre;
+  relLabel(v) { if (!v) return '—'; const E = window.SIRIUS_EJEMPLO || {}, m = ((window.SIRIUS_MOTOR && window.SIRIUS_MOTOR.modelos) ? window.SIRIUS_MOTOR.modelos() : (E.modelosCalificacion || [])).find(x => x.id === 'sv3'), c = m && (m.criterios || []).find(x => x.id === v); if (c) return 'Criterio ' + c.id + ' · ' + c.nombre;
     const mo = (E.modulos || []).find(x => x.id === v); if (mo) return 'Módulo ' + mo.nombre; return v; }
-  relGroups() { if (this._rg) return this._rg; const E = window.SIRIUS_EJEMPLO || {}, m = (E.modelosCalificacion || []).find(x => x.id === 'sv3'), mods = E.modulos || [];
+  relGroups() { if (this._rg) return this._rg; const E = window.SIRIUS_EJEMPLO || {}, m = ((window.SIRIUS_MOTOR && window.SIRIUS_MOTOR.modelos) ? window.SIRIUS_MOTOR.modelos() : (E.modelosCalificacion || [])).find(x => x.id === 'sv3'), mods = E.modulos || [];
     const g = [{ l: 'Criterios de Scoring V3', items: ((m && m.criterios) || []).map(c => ({ v: c.id, l: c.id + ' · ' + c.nombre })) }, { l: 'Módulos del formulario', items: mods.map(x => ({ v: x.id, l: x.nombre })) }];
     mods.forEach(mo => { const it = []; (mo.estructura || []).forEach(sc => (sc.campos || []).forEach(c => c.k && it.push({ v: c.k, l: c.k + ' · ' + c.l }))); (mo.estructura || []).forEach(sc => (sc.documentos || []).forEach(dd => dd.k && it.push({ v: dd.k, l: dd.k + ' · ' + dd.name + ' (documento)' }))); if (it.length) g.push({ l: 'Campos · ' + mo.nombre, items: it }); });
     if (mods.length) this._rg = g; return g; }
-  usos(id) { const E = window.SIRIUS_EJEMPLO || {}, out = []; (E.modelosCalificacion || []).forEach(m => (m.severidad || []).forEach(r => { const e = r.efectos || {}; if ((e.items || []).includes(id) || Object.values(e.porModulo || {}).includes(id)) out.push('«' + r.nombre + '» (' + m.nombre + ')'); })); return out; }
+  usos(id) { const E = window.SIRIUS_EJEMPLO || {}, out = []; ((window.SIRIUS_MOTOR && window.SIRIUS_MOTOR.modelos) ? window.SIRIUS_MOTOR.modelos() : (E.modelosCalificacion || [])).forEach(m => (m.severidad || []).forEach(r => { const e = r.efectos || {}; if ((e.items || []).includes(id) || Object.values(e.porModulo || {}).includes(id)) out.push('«' + r.nombre + '» (' + m.nombre + ')'); })); return out; }
   OPS = [{ v: '>=', l: 'mayor o igual a', s: '≥' }, { v: '>', l: 'mayor que', s: '>' }, { v: '<=', l: 'menor o igual a', s: '≤' }, { v: '<', l: 'menor que', s: '<' }];
   LBL = { rg_con_area: 'Área de construcción', rg_pci_det_instalados: 'Detectores instalados' };
   E() { return window.SIRIUS_EJEMPLO || {}; }
@@ -314,7 +314,7 @@ class Component extends DCLogic {
   opS(op) { return (this.OPS.find(o => o.v === op) || {}).s || op; }
   condTxt(c) { return 'Solo si ' + this.fl(c.k).toLowerCase() + ' ' + this.opS(c.op) + ' ' + this.fmtN(c.v) + (this.fu(c.k) ? ' ' + this.fu(c.k) : ''); }
   cumpleTxt(c) { return 'No se exige si ' + this.fl(c.k).toLowerCase().replace(/^¿|\?$/g, '') + (c.op === 'en' ? ': ' + c.vals.join(' o ') : ' ' + this.opS(c.op) + ' ' + this.fmtN(c.v)); }
-  modelo() { const E = this.E(), M = window.SIRIUS_MOTOR, m = (E.modelosCalificacion || []).find(x => x.id === 'sv3'); return m && M ? M.vigente(m) : m; }
+  modelo() { const E = this.E(), M = window.SIRIUS_MOTOR, m = ((window.SIRIUS_MOTOR && window.SIRIUS_MOTOR.modelos) ? window.SIRIUS_MOTOR.modelos() : (E.modelosCalificacion || [])).find(x => x.id === 'sv3'); return m && M ? M.vigente(m) : m; }
   cuTxt(cu) { return 'Se considera cumplido si ' + (cu.t === 'criterio' ? cu.crit + ' ' + (cu.op === '=' ? '=' : this.opS(cu.op)) + ' ' + this.fmtN(cu.v) : this.fl(cu.k).toLowerCase() + ' = ' + cu.vals.join(' o ')); }
   evalCu(cu, V, m) { if (!cu) return null; const M = window.SIRIUS_MOTOR;
     if (cu.t === 'criterio') { const def = ((m || {}).criterios || []).find(c => c.id === cu.crit); if (!def || !M) return { ok: false, actual: cu.crit + ': sin criterio en el modelo' }; const r = M.evalCrit(def, V); if (r.na) return { ok: false, actual: cu.crit + ' no aplica' }; const x = r.raw, ok = cu.op === '>=' ? x >= cu.v - 1e-9 : Math.abs(x - cu.v) < 1e-6; return { ok, actual: cu.crit + ' = ' + this.fmtN(x) }; }
@@ -350,6 +350,7 @@ class Component extends DCLogic {
     const i = ((this.fmap()[k] || {}).opts || []).indexOf(String(v)); return i >= 0 && L[i] ? L[i].codigo : null; }
   conDerivados(V0) { const V = Object.assign({}, V0 || {}), a = V.rg_con_area, calc = {};
     if ((V.rg_ubi_area_construccion === undefined || V.rg_ubi_area_construccion === '') && Array.isArray(a) && a.length && a.every(x => typeof x === 'number')) { V.rg_ubi_area_construccion = a.reduce((s, x) => s + x, 0); calc.rg_ubi_area_construccion = 'Calculado: suma de edificaciones'; }
+    const MO = window.SIRIUS_MOTOR; if (MO && MO.completar) { const m = this.modelo(), W2 = MO.completar(V, m && m.plantilla); Object.keys(W2).forEach(k => { if (V[k] === undefined) V[k] = W2[k]; }); } /* RG-3a: los campos Cálculo que faltan (p. ej. Extintores instalados y requeridos) con las fórmulas de la versión ligada y Parámetros de cálculo, como en el Simulador */
     Object.defineProperty(V, '__calc', { value: calc, enumerable: false }); return V; }
   srcTxt(V, k) { const c = (V && V.__calc) || {}; return c[k] ? ' (' + c[k] + ')' : ''; }
   isTrR(R) { return ((this.state.mz || {}).tramoRamos || []).includes(R); }
@@ -427,7 +428,7 @@ class Component extends DCLogic {
       footer: this.footer(this.btn('Cancelar', 'ghost', close), this.btn('Guardar regla', 'primary', save)) }; }
   casosTest() { const R = this.ramos(), INC = 'Incendio y líneas aliadas';
     return (this.E().casos || []).filter(c => c.informe && c.informe.valores && R.includes(c.ramo))
-      .concat((this.E().muestraSimulador || []).map(x => ({ id: x.id, muestra: true, asegurado: x.nombre, ramo: x.ramo === 'Incendio y Robo' ? INC : x.ramo, ramos: x.ramo === 'Incendio y Robo' ? [INC, 'Robo'] : [x.ramo], giro: x.giro, informe: { valores: x.valores } }))); }
+      .concat((this.E().muestraSimulador || []).map(x => ({ id: x.id, muestra: true, asegurado: x.nombre, ramo: (x.ramos || [x.ramo])[0], ramos: x.ramos || [x.ramo] /* RG-3a: la muestra trae la lista de ramos */, giro: x.giro, informe: { valores: x.valores } }))); }
   // ---- Políticas de suscripción
   CONS = [['alerta', 'Mostrar alerta'], ['nivel2', 'Requerir evaluación de suscripción'], ['noAsegurable', 'Sugerir No asegurable salvo excepción']];
   EXC = ['No admite', 'Reaseguros', 'Suscriptor', 'Inspección favorable'];

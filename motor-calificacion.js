@@ -1,54 +1,94 @@
 // Motor único de calificación de Ramos Generales: lo usan el Simulador de Modelos de calificación y «Probar con un caso» de Garantías y políticas.
+// v2 · etapa RG-3a · SQL 201 · CX-11 · 13/12/2026: sin reglas escritas ni cálculos propios.
+//   · modelos() e historial(): SIRIUS_MODELOS_CALIFICACION de la base (CX-11) si existe; si no, SIRIUS_EJEMPLO.modelosCalificacion e historialModelos.
+//   · Forma «Condición»: tabla[] con { cuando, p, prov, manual, si: { une: 'todas' | 'alguna', conds: [{ k, op, vals | v | campo }] } | null }: la primera fila que se cumple
+//     da el puntaje (si = null: «En otro caso»). Operadores: es · no es · incluye alguno · tiene valor · vacío · >= · <= · > · < · = (con «campo», contra otro campo).
+//     evalua 'Por fila': cada fila de la sección que se repite se evalúa sola y se combina con «combina»; 'Una vez': una sola evaluación. El valor: «Etiqueta: valor» de sus campos.
+//   · completar(valores): los campos «Cálculo» que faltan se calculan con las fórmulas de la versión ligada del formulario (SiriusFormula.evaluarValor y Catálogos ›
+//     Parámetros de cálculo); el informe ya los trae. Versión ligada: la del formulario «plantilla» del modelo, la vigente o, si no tiene secciones, el último Borrador con secciones.
+//   · Composición y severidad por la unión de los ramos del caso (inf.ramos; inf.ramo se acepta como lista de uno). El resultado conserva su forma (crits, mods, total, banda…).
 window.SIRIUS_MOTOR = {
+  version: '2',
+  // ---- RG-3a: fuente del modelo y del formulario ligado ----
+  modelos() { const B = window.SIRIUS_MODELOS_CALIFICACION; return B && Array.isArray(B.modelos) ? B.modelos : (((window.SIRIUS_EJEMPLO || {}).modelosCalificacion) || []); },
+  historial() { const B = window.SIRIUS_MODELOS_CALIFICACION; return B && Array.isArray(B.historial) ? B.historial : (((window.SIRIUS_EJEMPLO || {}).historialModelos) || []); },
+  deBase() { const B = window.SIRIUS_MODELOS_CALIFICACION; return !!(B && Array.isArray(B.modelos)); },
+  plantillaDe(nombre) { if (nombre) return nombre; const L = this.modelos(); return ((L.find(x => x && x.estado === 'Vigente') || L[0] || {}).plantilla) || ''; },
+  versionLigada(nombre) { const W = window, n = this.plantillaDe(nombre), conSecs = (v) => !!(v && Array.isArray(v.secs) && v.secs.length), S = W.SIRIUS_FORMULARIOS;
+    if (S && Array.isArray(S.formularios)) { const F = S.formularios.find(f => f && (f.name === n || f.nombreAnterior === n)); if (F) { const vs = (F.versions || []).filter(Boolean), vig = vs.filter(v => v.estado === 'Vigente').slice(-1)[0], v = conSecs(vig) ? vig : vs.filter(x => x.estado === 'Borrador' && conSecs(x)).slice(-1)[0]; if (v) return { formulario: F.name, n: v.n, estado: v.estado, secs: v.secs }; } }
+    const V2 = W.SIRIUS_RG_V2; if (V2 && conSecs(V2) && (!n || V2.formulario === n || V2.nombreAnterior === n)) return { formulario: V2.formulario, n: V2.version, estado: V2.estado, secs: V2.secs };
+    return null; },
+  // { clave: { k, l, t, opts, sec, secLabel, rep, f, unidad } } de la versión ligada (vacío si no hay).
+  camposLigados(nombre) { const VL = this.versionLigada(nombre); if (!VL) return {}; if (this._clSrc === VL.secs) return this._cl; const m = {};
+    VL.secs.forEach(s => { const rep = !!(s.rep && (s.rep.tipo === 'fijo' || s.rep.tipo === 'libre')); (s.fields || []).forEach(f => { if (f && f.key) m[f.key] = { k: f.key, l: f.label || f.key, t: f.type, opts: f.type === 'Sí/No' && !(f.opts || []).length ? ['Sí', 'No'] : (f.opts || []), sec: s.id, secLabel: s.label || s.id, rep: rep && !f.noRepite, f: f.formula || '', unidad: f.unidad || '' }; }); });
+    this._clSrc = VL.secs; this._cl = m; return m; },
+  num(x) { if (x === undefined || x === null || x === '') return null; if (typeof x === 'number') return isFinite(x) ? x : null; if (typeof x === 'object') return null; const C = window.SIRIUS_COMPANIA; const r = C && C.leerNumero ? C.leerNumero(x).n : Number(String(x).replace(',', '.')); return r == null || isNaN(r) ? null : r; },
+  ramosDe(inf) { const L = inf && Array.isArray(inf.ramos) && inf.ramos.length ? inf.ramos : inf && inf.ramo ? [inf.ramo] : []; return L.filter(Boolean); },
   fmt(n, dec) { if (n === null || n === undefined || isNaN(n)) return '—'; let s = Number(n).toFixed(dec); if (s.includes('.')) s = s.replace(/\.?0+$/, ''); return s.replace('.', ','); },
   catItem(id) { return ((window.SIRIUS_EJEMPLO || {}).catalogoSeguimientos || []).find(x => x.id === id); },
   // Modelo con el que se califica hoy: la versión vigente publicada (o el modelo tal cual si no tiene publicación).
   vigente(m) { return m && m.publicado && m.estado !== 'Vigente' ? Object.assign({}, m, m.publicado) : m; },
   arr(v) { return Array.isArray(v) ? v : v === undefined || v === null || v === '' ? [] : [v]; },
-  evalCrit(c, v) { const A = (k) => this.arr(v[k]), one = (k) => { const a = A(k); return a.length ? a[0] : undefined; }, row = (p) => p;
+  evalCrit(c, v) { const A = (k) => this.arr(v[k]), one = (k) => { const a = A(k); return a.length ? a[0] : undefined; };
     if (c.admiteNA && c.naCuando) { const mm = c.naCuando.match(/^\s*([a-z0-9_]+)\s*=\s*(.+?)\s*$/i); if (mm && String(one(mm[1])) === mm[2]) return { na: true, valor: mm[1] + ' = ' + mm[2] }; }
     const comb = (vals, txts) => { if (!vals.length) return { raw: 0, valor: 'Sin dato' }; let raw; const how = c.combina || '';
       if (how.startsWith('Ponderado')) { const w = (((v.__w || {})[c.campos[0]]) || A('rg_con_area')).map(Number), tw = vals.reduce((a, _, i) => a + (w[i] || 1), 0); raw = vals.reduce((a, x, i) => a + x * (w[i] || 1), 0) / tw; }
       else if (how.startsWith('Peor')) raw = Math.min(...vals); else if (how.startsWith('Mejor')) raw = Math.max(...vals); else raw = vals.reduce((a, x) => a + x, 0) / vals.length;
-      const t = [...new Set(txts)]; return { raw, valor: t.join(' · ') + (vals.length > 1 ? ' (' + vals.length + ' instancias · ' + (how || 'promedio').toLowerCase() + ')' : '') }; };
-    const X = {
-      'A.4': () => { const p = A('rg_con_pisos'), s = A('rg_con_subsuelos'); return comb(p.map((x, i) => (s[i] || 'Sin subsuelos') !== 'Sin subsuelos' || x === 'Más de 6' ? 0 : x === '4–6' ? 2 : 4), p.map((x, i) => x + ' pisos · ' + (s[i] || 'Sin subsuelos').toLowerCase())); },
-      'C.1': () => { const e = one('rg_pci_det_existe'), ce = one('rg_pci_det_central'); return { raw: e === 'No' ? 0 : ce === 'Centralizada, zonificada y supervisada' ? 6 : ce === 'Local o manual' ? 3 : 0, valor: 'Existe: ' + (e || '—') + ' · central: ' + (ce || '—') }; },
-      'C.2': () => { const e = one('rg_pci_ext_existe'), q = A('rg_pci_extintores').reduce((a, r) => a + (+r.Cantidad || 0), 0), rq = +one('rg_pci_ext_requeridos') || 0, mt = one('rg_pci_ext_mantenimiento'); const ok = e !== 'No' && q >= rq && mt === 'Vigente con etiqueta'; return { raw: e === 'No' ? 0 : ok ? 5 : 2, valor: e === 'No' ? 'No tiene extintores' : q + ' instalados de ' + rq + ' requeridos · mantenimiento ' + (mt || '—') }; },
-      'C.5': () => { const ce = one('rg_rob_cerramiento'), pa = A('rg_rob_proteccion_adicional'), extra = pa.includes('Cerco eléctrico') || pa.includes('Concertina'); return { raw: ce === 'Abierto' ? 0 : ce === 'Muro de hormigón o bloque' || extra ? 5 : 3, valor: (ce || '—') + ' · ' + (pa.filter(x => x !== 'Ninguna').join(', ') || 'sin protección adicional') }; },
-      'C.6': () => { const g = one('rg_rob_vig_existe') === 'Sí', g24 = g && ['24 h', '2x12'].includes(one('rg_rob_vig_turnos')) && one('rg_rob_vig_dias') === '7 días', al = one('rg_rob_alarma_existe') === 'Sí', cc = one('rg_rob_cctv_existe') === 'Sí'; return { raw: g24 && al && cc ? 10 : g || al ? 7 : cc ? 3 : 0, valor: 'Guardia: ' + (g ? one('rg_rob_vig_turnos') + ', ' + one('rg_rob_vig_dias') : 'No') + ' · alarma: ' + (al ? 'Sí' : 'No') + ' · CCTV: ' + (cc ? 'Sí' : 'No') }; },
-      'C.8': () => { const n = (one('rg_ee_ups') === 'Sí' ? 1 : 0) + (one('rg_ee_supresor') === 'Sí' ? 1 : 0); return { raw: n === 2 ? 3 : n === 1 ? 2 : 0, valor: 'UPS: ' + (one('rg_ee_ups') || '—') + ' · supresor: ' + (one('rg_ee_supresor') || '—') }; },
-      'C.9': () => { const n = (one('rg_ee_climatizacion') === 'Climatización dedicada' ? 1 : 0) + (one('rg_ee_cuarto_humedad') === 'Sin humedad ni desagües encima' ? 1 : 0); return { raw: n === 2 ? 3 : n === 1 ? 1 : 0, valor: (one('rg_ee_climatizacion') || '—') + ' · ' + (one('rg_ee_cuarto_humedad') || '—') }; } };
-    if (c.forma === 'Condición' && X[c.id]) return X[c.id]();
+      const t = [...new Set(txts)].filter(x => x !== '' && x != null) /* RG-3a: sin « · » colgando por una fila vacía */; return { raw, valor: t.join(' · ') + (vals.length > 1 ? ' (' + vals.length + ' instancias · ' + (how || 'promedio').toLowerCase() + ')' : '') }; };
+    if (c.forma === 'Condición') return this.evalCondicion(c, v, comb); /* RG-3a: la regla es dato del modelo */
     const k = c.campos[0], vals = A(k);
     if (c.forma.startsWith('Mejor')) { const hits = c.tabla.filter(r => vals.includes(r.cuando)); if (!hits.length) { const z = c.tabla.find(r => /^sin/i.test(r.cuando)); return { raw: z ? z.p : 0, valor: vals.length ? vals.join(', ') : 'Sin red' }; } return { raw: Math.max(...hits.map(r => r.p || 0)), valor: vals.join(', ') + (vals.length > 1 ? ' (mejor opción)' : '') }; }
     if (!vals.length) return { raw: 0, valor: 'Sin dato', falta: true };
     const ps = [], txts = [], nivs = []; vals.forEach(x => { const r = c.tabla.find(rr => rr.cuando === x); nivs.push(r && r.nivel || ''); if (r && r.manual) { const mp = ((v.__manual || {})[c.id]); ps.push(mp !== undefined ? mp : 0); txts.push(x + ' (puntaje manual)'); } else { ps.push(r ? r.p || 0 : 0); txts.push(x); } });
     const out = comb(ps, txts), un = [...new Set(nivs)]; if (un.length === 1 && un[0]) out.nivel = un[0]; return out; },
 
+  // RG-3a: «Condición» con tabla[].si. Devuelve { raw, valor } (con 'Por fila', la combinación de las filas, como los demás criterios repetibles).
+  condCumple(cd, vals, otro) { const xs = vals.filter(x => x !== undefined && x !== null && x !== '').map(x => typeof x === 'object' ? x : String(x)), L = (Array.isArray(cd.vals) ? cd.vals : cd.v != null && cd.v !== '' ? [cd.v] : []).map(String);
+    switch (cd.op) { case 'es': case 'incluye alguno': return xs.some(x => L.includes(x)); case 'no es': return !xs.some(x => L.includes(x)); case 'tiene valor': return xs.length > 0; case 'vacío': return !xs.length;
+      default: { const a = this.num(xs[0]), b = cd.campo ? this.num((otro || [])[0]) : this.num(cd.v); if (a == null || b == null) return false;
+        return cd.op === '>=' ? a >= b - 1e-9 : cd.op === '<=' ? a <= b + 1e-9 : cd.op === '>' ? a > b + 1e-9 : cd.op === '<' ? a < b - 1e-9 : cd.op === '=' ? Math.abs(a - b) < 1e-9 : false; } } },
+  reglaCumple(t, valsDe) { if (!t || !t.si) return true; const cs = t.si.conds || []; if (!cs.length) return true; const ok = (cd) => this.condCumple(cd, valsDe(cd.k), cd.campo ? valsDe(cd.campo) : null); return t.si.une === 'alguna' ? cs.some(ok) : cs.every(ok); },
+  evalCondicion(c, v, comb) { const CL = this.camposLigados(), lab = (k) => (CL[k] && CL[k].l) || this.campoInfo(k).l || k, ks = c.campos || [];
+    const esRep = (k) => (CL[k] ? !!CL[k].rep : this.arr(v[k]).length > 1), porFila = c.evalua === 'Por fila', krep = porFila ? ks.filter(esRep) : [];
+    const n = krep.length ? Math.max(1, ...krep.map(k => this.arr(v[k]).length)) : 1;
+    const valsDe = (i) => (k) => { const a = this.arr(v[k]); if (krep.includes(k)) { const x = a[i]; return x === undefined || x === null || x === '' ? [] : this.arr(x); } return a; };
+    const txtDe = (vd) => ks.map(k => { const xs = vd(k).filter(x => x !== undefined && x !== null && x !== '' && typeof x !== 'object').map(x => typeof x === 'number' ? this.numTxt(x) : String(x)); return lab(k) + ': ' + (xs.join(', ') || '—'); }).join(' · ');
+    const una = (i) => { const vd = valsDe(i), r = (c.tabla || []).find(t => this.reglaCumple(t, vd)), txt = txtDe(vd); if (!r) return { p: 0, txt };
+      if (r.manual) { const mp = (v.__manual || {})[c.id]; return { p: mp !== undefined ? mp : 0, txt: txt + ' (puntaje manual)' }; } return { p: r.p || 0, txt, nivel: r.nivel || '' }; };
+    if (!krep.length || n <= 1) { const r = una(0), out = { raw: r.p, valor: r.txt }; if (r.nivel) out.nivel = r.nivel; return out; }
+    const rs = Array.from({ length: n }, (_, i) => una(i)); return comb(rs.map(r => r.p), rs.map(r => r.txt)); },
+  // RG-3a: los campos «Cálculo» que faltan, con las fórmulas de la versión ligada (sin reglas propias). Las secciones que se repiten van como listas (una por fila).
+  completar(v0, nombre) { const o = Object.assign({}, v0 || {}), VL = this.versionLigada(nombre), SF = window.SiriusFormula; if (!VL || !SF || !SF.evaluarValor) return o;
+    const secDe = {}, repSec = {}; VL.secs.forEach(s => { const rep = !!(s.rep && (s.rep.tipo === 'fijo' || s.rep.tipo === 'libre')); repSec[s.id] = rep ? (s.fields || []).filter(f => f && !f.noRepite).map(f => f.key) : null; (s.fields || []).forEach(f => { if (f && f.key) secDe[f.key] = { s, f, rep: rep && !f.noRepite }; }); });
+    const filasN = (sid) => Math.max(0, ...(repSec[sid] || []).map(k => this.arr(o[k]).length)), one = (k) => { const a = this.arr(o[k]); return a.length ? a[0] : undefined; };
+    const sl = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    const colGrid = (k, col) => this.arr(o[k]).filter(r => r && typeof r === 'object').map(r => { if (Object.prototype.hasOwnProperty.call(r, col)) return r[col]; const kk = Object.keys(r).find(x => sl(x) === sl(col) || sl(x).split('_')[0] === sl(col)); return kk ? r[kk] : undefined; });
+    const txt = (x) => (x === undefined || x === null || typeof x === 'object' ? '' : String(x));
+    const ctx0 = { anio: () => this.anioActual(), parametros: () => (((window.SIRIUS_CATALOGOS_MAESTROS || {}).parametrosCalculo) || null), inspeccion: () => (o.__inspeccion || null),
+      valor: (k) => this.num(one(k)), crudo: (k) => txt(one(k)),
+      grilla: (k, col) => (repSec[k] ? this.arr(o[col]).map(x => this.num(x)) : colGrid(k, col).map(x => this.num(x))), columna: (k, col) => (repSec[k] ? this.arr(o[col]).map(txt) : colGrid(k, col).map(txt)),
+      filas: (k) => (repSec[k] ? Array.from({ length: filasN(k) }, () => ({})) : this.arr(o[k])) };
+    for (let pasada = 0; pasada < 2; pasada++) Object.keys(secDe).forEach(k => { const d = secDe[k]; if (d.f.type !== 'Cálculo' || !String(d.f.formula || '').trim() || (v0 && v0[k] !== undefined)) return;
+      if (d.rep) { const n = filasN(d.s.id); if (!n) return; const out = []; for (let i = 0; i < n; i++) { const fila = {}; repSec[d.s.id].forEach(q => { if (q === k) return; const a = this.arr(o[q]); if (a[i] !== undefined && a[i] !== null) fila[q] = a[i]; }); const x = SF.evaluarValor(d.f.formula, Object.assign({}, ctx0, { fila })); out.push(x == null ? null : x); }
+        if (out.some(x => x != null)) o[k] = out; else delete o[k]; return; }
+      const x = SF.evaluarValor(d.f.formula, ctx0); if (x == null) delete o[k]; else o[k] = x; });
+    return o; },
   // ---- Políticas de suscripción (Envío 3C). Mismo cálculo en el Simulador de Modelos y en «Probar con un caso».
   anioActual() { const E = window.SIRIUS_EJEMPLO || {}; return (E.ahora ? E.ahora() : new Date()).getFullYear(); },
   hoyISO() { const E = window.SIRIUS_EJEMPLO || {}, d = E.ahora ? E.ahora() : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
-  // Valores calculados: región desde la provincia y edad desde el año de construcción (si el informe no los trae).
-  derivados(v) { const E = window.SIRIUS_EJEMPLO || {}, o = Object.assign({}, v || {}), P = ((c) => { const m = c.provinciaRegion; if (m && !Array.isArray(m)) return m; const o = {}; (Array.isArray(m) ? m : (c.prov || [])).forEach(r => { if (r && r.provincia) o[r.provincia] = r.region; }); return o; })(E.catalogos || {}), one = (k) => this.arr(o[k])[0];
-    if (one('rg_ubi_region') === undefined && P[one('rg_ubi_provincia')]) o.rg_ubi_region = P[one('rg_ubi_provincia')];
-    // Extintores requeridos (campo calculado): área construida ÷ cobertura según rg_ocu_riesgo_nfpa (Ligero 278,7 · Ordinario 139,4 · Extra 92,9 m²), redondeado hacia arriba. Sin tipo de riesgo se usa Ligero, como dice la fórmula del campo.
-    if (one('rg_pci_ext_requeridos') === undefined) { const ar = this.arr(o.rg_con_area).map(Number).filter(x => x > 0), cob = { Ligero: 278.7, Ordinario: 139.4, Extra: 92.9 }[one('rg_ocu_riesgo_nfpa')] || 278.7; if (ar.length) o.rg_pci_ext_requeridos = Math.ceil(ar.reduce((s, x) => s + x, 0) / cob - 1e-9); }
-    if (one('rg_con_edad') === undefined) { const a = this.arr(o.rg_con_anio_construccion).map(Number).filter(x => x > 0); if (a.length) o.rg_con_edad = a.map(x => this.anioActual() - x); }
-    const cz = window.SIRIUS_CIIU, hz = cz && one('rg_gen_ciiu') !== undefined ? cz.buscar(one('rg_gen_ciiu')) : null; if (hz && hz.riesgo) o.rg_ocu_riesgo_ciiu = hz.riesgo;
-    return o; },
+  /* RG-3a: sin derivados(): los valores calculados llegan del informe o de completar() (fórmulas del formulario ligado y Parámetros de cálculo) */
   campoInfo(k) { if (!this._ci || this._ciSrc !== (window.SIRIUS_EJEMPLO || {}).modulos) { const E = window.SIRIUS_EJEMPLO || {}, m = {}; (E.modulos || []).forEach(mo => (mo.estructura || []).forEach(sc => (sc.campos || []).forEach(c => { if (c.k && !m[c.k]) m[c.k] = { l: c.l, unidad: c.unidad || '', t: c.t, opts: c.opts || [], vis: c.vis || null }; }))); this._ci = m; this._ciSrc = E.modulos; }
     return this._ci[k] || { l: k, unidad: '', t: 'Texto', opts: [], vis: null }; },
   // Campo oculto por una condición falsa (vis): el campo que lo controla tiene valor y no cumple la condición.
   campoOculto(k, v) { const f = this.campoInfo(k); if (!f.vis) return false; if (f.vis.op === 'conFilas') return !window.SiriusVis.cumple(f.vis, { [f.vis.k]: v[f.vis.k] }); /* FM-5: «la grilla tiene filas»; sin filas, oculto */ const x = this.arr(v[f.vis.k]); if (!x.length) return false; return !window.SiriusVis.cumple(f.vis, { [f.vis.k]: x }); }, /* T-2c · DEC-328: SiriusVis (texto o lista); sin valor no se oculta, como antes */
   // Criterio cuyos campos están todos ocultos: toma el nivel «No tiene» (o «Sin…») de su tabla, o 0 si el modelo no lo define. No cuenta como sin dato.
   ocultoCrit(c, v) { if (c.forma === 'Condición' || !(c.campos || []).length || !c.campos.every(k => this.campoOculto(k, v))) return null; const t = (c.tabla || []).find(r => /^(no tiene|sin\b|ning)/i.test(r.cuando)); return { raw: t ? t.p || 0 : 0, nivel: t ? t.cuando : '', valor: 'Oculto por condición · ' + (t ? 'nivel «' + t.cuando + '»' : 'el modelo no define «No tiene»: 0 pts') }; },
-  ramoEn(ramos, ramo) { if (!ramos || !ramos.length) return true; const rs = ramo === 'Incendio y Robo' ? ['Incendio y líneas aliadas', 'Robo'] : [ramo]; return rs.some(r => ramos.includes(r)); },
+  /* RG-3a: un ramo de la lista aplica si alguno de los ramos del caso está en ella (lista vacía: aplica a todos) */ aplicaRamos(lista, ramos) { return !lista || !lista.length || ramos.some(r => lista.includes(r)); },
   polEstado(p) { const h = this.hoyISO(); if (!p.activa) return 'Inactiva'; if (p.desde && p.desde > h) return 'Programada'; if (p.hasta && p.hasta < h) return 'Vencida'; return 'Vigente'; },
   CONS: { alerta: 'Mostrar alerta', nivel2: 'Requerir evaluación de suscripción', noAsegurable: 'Sugerir No asegurable salvo excepción' },
   numTxt(n) { const s = String(Math.round(n * 100) / 100).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (s[1] ? ',' + s[1] : ''); },
   // Una condición: { ok, sinDato, txt } con el valor del informe.
-  polCond(c, v) { const E = window.SIRIUS_EJEMPLO || {}, f = this.campoInfo(c.k), vals = this.arr(v[c.k]), u = f.unidad ? ' ' + f.unidad : '';
+  polCond(c, v) { const E = window.SIRIUS_EJEMPLO || {}, f = this.campoInfo(c.k), vals = this.arr(v[c.k]).filter(x => x !== null && x !== undefined && x !== '') /* RG-3a: una fila sin dato (p. ej. sin año, sin edad) no cuenta */, u = f.unidad ? ' ' + f.unidad : '';
     if (!vals.length) return { ok: false, sinDato: true, txt: f.l + ': sin dato' };
     if (c.op === 'catalogo') { const cat = ((E.catalogos || {})[c.cat] || []), CZ = window.SIRIUS_CIIU, cd = (x) => CZ ? CZ.codeOf(x) : String(x), cls = (x) => cd(x).split('.')[0];
       // Una política que lista una clase aplica a la clase y a todas sus subclases; una que lista una subclase aplica solo a esa subclase.
@@ -60,9 +100,9 @@ window.SIRIUS_MOTOR = {
     const nums = vals.map(Number).filter(x => !isNaN(x)), ok = nums.some(x => c.op === 'menor' ? x < c.a : c.op === 'mayor' ? x > c.a : x === c.a);
     return { ok, txt: f.l + ': ' + nums.map(x => this.numTxt(x)).join(', ') + u }; },
   // Evalúa las políticas vigentes para un informe { ramo, giro, valores }. Devuelve las que se activan y el detalle de todas.
-  politicas(inf, lista) { const E = window.SIRIUS_EJEMPLO || {}, v = this.derivados(inf.valores || {}), out = { hits: [], todas: [], nivel2: false, alerta: false, noAsegurable: false };
+  politicas(inf, lista) { const E = window.SIRIUS_EJEMPLO || {}, v = this.completar(inf.valores || {}), ramosC = this.ramosDe(inf), out = { hits: [], todas: [], nivel2: false, alerta: false, noAsegurable: false };
     (lista || E.politicasSuscripcion || []).forEach(p => { const est = this.polEstado(p); if (est !== 'Vigente') { out.todas.push({ p, ok: false, motivo: est }); return; }
-      if (!this.ramoEn(p.ramos, inf.ramo)) { out.todas.push({ p, ok: false, motivo: 'No aplica al ramo' }); return; }
+      if (!this.aplicaRamos(p.ramos, ramosC)) { out.todas.push({ p, ok: false, motivo: 'No aplica al ramo' }); return; }
       if (p.giros && p.giros.length && !p.giros.includes(inf.giro)) { out.todas.push({ p, ok: false, motivo: 'No aplica al giro' }); return; }
       const gs = (p.grupos || []).map(g => { const rs = (g.conds || []).map(c => this.polCond(c, v)); return { ok: rs.length > 0 && rs.every(r => r.ok), rs }; });
       const ok = p.join === 'y' ? gs.length > 0 && gs.every(g => g.ok) : gs.some(g => g.ok), hitG = gs.find(g => g.ok), all = [].concat(...gs.map(g => g.rs)), sd = all.filter(r => r.sinDato);
@@ -82,9 +122,10 @@ window.SIRIUS_MOTOR = {
     return out; },
   sugPol(P) { if (!P || !P.noAsegurable) return ''; return P.sinExcepcion ? 'No asegurable (la política no admite excepción)' : 'No asegurable salvo excepción' + (P.excepciones.length ? ' (' + P.excepciones.join(' o ') + ')' : ''); },
   // Vista previa (opt.preview): excluye los criterios sin dato (ningún campo con valor final) y los módulos sin criterios con dato; no cambia la calificación ni guarda nada.
-  calc(m, inf, opt) { const PV = !!(opt && opt.preview), E = m.escala, rg = E.max - E.min, B = m.bandas.slice().sort((a, b) => b.desde - a.desde), CR = m.criterios || [], v = this.derivados(inf.valores || {});
+  calc(m, inf, opt) { const PV = !!(opt && opt.preview), E = m.escala, rg = E.max - E.min, B = m.bandas.slice().sort((a, b) => b.desde - a.desde), CR = m.criterios || [], v = this.completar(inf.valores || {}, m.plantilla), ramosC = this.ramosDe(inf);
     const modPts = (id) => { const x = m.modulos.find(y => y.id === id); return x ? x.peso / 100 * rg : 0; };
-    const comp = m.composicion.find(c => c.ramo === inf.ramo) || null;
+    /* RG-3a: la unión de los módulos de los ramos del caso, en el orden del modelo */ const compsC = (m.composicion || []).filter(c => ramosC.includes(c.ramo)), modsC = (m.modulos || []).map(x => x.id).filter(id => compsC.some(c => (c.mods || []).includes(id)));
+    const comp = compsC.length ? { ramo: compsC.map(c => c.ramo).join(' + '), ramos: compsC.map(c => c.ramo), mods: modsC } : null;
     const bandOf = (score) => B.find(b => score >= b.desde - 1e-9) || B[B.length - 1] || null;
     const niv = m.niveles.slice().sort((a, b) => b.desde - a.desde), nivOf = (p) => niv.find(n => p >= n.desde - 1e-9) || niv[niv.length - 1];
     if (!comp) return { sinModelo: true };
@@ -94,7 +135,7 @@ window.SIRIUS_MOTOR = {
     const raw = mods.reduce((a, x) => a + x.pts, 0), rawMax = mods.reduce((a, x) => a + x.max, 0), total = rawMax > 0 ? E.min + raw / rawMax * rg : E.min, band = bandOf(total);
     const critMods = mods.filter(x => x.pct < 40), fired = [], notFired = []; let final = band, nivel2 = false, garantias = [], garItems = [];
     const cmp = (a, op, b) => op === '<' ? a < b - 1e-9 : op === '<=' ? a <= b + 1e-9 : op === '>' ? a > b + 1e-9 : op === '>=' ? a >= b - 1e-9 : Math.abs(a - b) < 1e-6;
-    (m.severidad || []).forEach(r => { if (r.tipo === 'exclusion' || !r.activa) return; if (r.ramos.length && !r.ramos.includes(inf.ramo)) { notFired.push(r.nombre + ' (no aplica al ramo)'); return; } if (r.giros.length && !r.giros.includes(inf.giro)) { notFired.push(r.nombre + ' (no aplica al giro)'); return; }
+    (m.severidad || []).forEach(r => { if (r.tipo === 'exclusion' || !r.activa) return; if (!this.aplicaRamos(r.ramos, ramosC)) { notFired.push(r.nombre + ' (no aplica al ramo)'); return; } if (r.giros.length && !r.giros.includes(inf.giro)) { notFired.push(r.nombre + ' (no aplica al giro)'); return; }
       const det = [], res = r.conds.map(c => { if (c.t === 'modulo') { const hit = mods.filter(x => (c.mod === '*' || x.id === c.mod) && cmp(x.pct, c.op, c.v)); hit.forEach(x => det.push(x.id + ' en ' + this.fmt(x.pct, 1) + ' %')); return hit.length > 0; }
         if (c.t === 'criterio') { const x = crits.find(y => y.c.id === c.crit && !y.na); if (!x) return false; const ok = cmp(x.pts, c.op, c.v); if (ok) det.push(c.crit + ' = ' + this.fmt(x.pts, 1) + ' pts'); return ok; }
         if (c.t === 'campo') { const vals = this.arr(v[c.k]).map(String), hit = vals.some(z => (c.vals || []).includes(z)), ok = c.op === 'no_en' ? !hit : hit; if (ok) det.push(c.k + ' = ' + (vals.join(', ') || 'sin dato')); return ok; }
@@ -108,7 +149,7 @@ window.SIRIUS_MOTOR = {
       if (e.tope) { const tb = B.find(b => b.id === e.banda); if (tb && final && B.indexOf(final) < B.indexOf(tb)) { final = tb; efs.push('Tope ' + tb.etiqueta + ': baja el resultado'); } else if (tb) efs.push('Tope ' + tb.etiqueta + ': sin cambio'); }
       if (e.nivel2) { nivel2 = true; efs.push('Requiere evaluación de suscripción (nivel 2)'); } if (e.alerta) efs.push('Alerta al calificador');
       fired.push({ r, detalle: det.join(' · '), efectos: efs.join(' · ') }); });
-    const exR = (m.severidad || []).find(r => r.tipo === 'exclusion'), pol = exR && exR.activa ? this.politicas(inf) : { hits: [], todas: [], excepciones: [], sinEval: [], pendientes: [], bloquea: false };
+    const exR = (m.severidad || []).find(r => r.tipo === 'exclusion'), pol = exR && exR.activa ? this.politicas(Object.assign({}, inf, { valores: v })) : { hits: [], todas: [], excepciones: [], sinEval: [], pendientes: [], bloquea: false };
     if (exR && exR.activa) { if (pol.hits.length) { if (pol.nivel2) nivel2 = true; fired.push({ r: exR, politica: true, detalle: pol.hits.map(h => h.p.codigo + ' ' + h.p.nombre).join(' · '), efectos: [pol.nivel2 ? 'Requiere evaluación de suscripción (nivel 2)' : '', pol.alerta ? 'Alerta al calificador' : '', this.sugPol(pol) ? 'Sugiere ' + this.sugPol(pol).charAt(0).toLowerCase() + this.sugPol(pol).slice(1) : ''].filter(Boolean).join(' · '), msg: pol.hits.map(h => h.p.texto).join(' ') }); } else notFired.push(exR.nombre + ' (ninguna política se activa)'); }
     return { comp, mods, crits, raw, rawMax, total, band, final, provisional: PV, sinDato: crits.filter(k => k.sinDato).length, fired, notFired, nivel2, garantias, garItems, critMods, nivOf, pol, polSug: this.sugPol(pol), polNivel2: !!pol.nivel2, polBloquea: !!pol.bloquea }; }
 };

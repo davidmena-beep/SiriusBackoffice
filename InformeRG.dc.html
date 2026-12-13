@@ -507,7 +507,7 @@ class Component extends DCLogic {
     const pos = (v) => v.instancia ? ord.indexOf(v.instancia) : -1;
     Object.keys(by).forEach(k => { const L = by[k].slice().sort((a, b) => pos(a) - pos(b)), arr = [], ws = []; L.forEach(v => { if (Array.isArray(v.valor) && !v.instancia) arr.push(...v.valor); else arr.push(v.valor); ws.push(v.instancia && area[v.instancia] != null ? area[v.instancia] : 1); }); out[k] = arr; if (L.some(v => v.instancia && area[v.instancia] != null)) w[k] = ws; });
     if (!out.rg_con_area) out.rg_con_area = (I.edificaciones || []).map(x => x.area); out.__w = w; return out; }
-  score() { const st = this.state, k = this._sc, M = window.SIRIUS_MOTOR; if (k && k.a === st.vals && k.b === st.inst && k.m === M) return k.v; const E = this.E(), X = this.X(), L = E.modelosCalificacion || []; let v = null;
+  score() { const st = this.state, k = this._sc, M = window.SIRIUS_MOTOR; if (k && k.a === st.vals && k.b === st.inst && k.m === M) return k.v; const E = this.E(), X = this.X(), L = M && M.modelos ? M.modelos() : (E.modelosCalificacion || []) /* RG-3a */; let v = null;
     if (!M) { clearTimeout(this._mw); this._mw = setTimeout(() => this.forceUpdate(), 150); return null; }
     if (X) { const md = M.vigente(L.find(x => x.estado === 'Vigente') || L.find(x => x.id === 'sv3')); if (md) { const V = this.scoreFlat(); v = { md, res: X.caso.ramos.map(r => ({ ramo: r.ramo, r: M.calc(md, { ramo: r.ramo, giro: X.caso.giro, valores: V }, { preview: true }) })) }; } }
     this._sc = { a: st.vals, b: st.inst, m: M, v }; return v; }

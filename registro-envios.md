@@ -4,6 +4,96 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 18:05 — ENVÍO RG-3a · Modelos de calificación desde la base (SQL 201, CX-11); criterios «Condición» como reglas de datos editables; motor sin reglas escritas ni cálculos propios; composición por la unión de los ramos del caso
+
+Publiqué la versión 662 de SIRIUS. Los archivos subieron en la versión 661 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: el SQL 201 crea en la base `SIRIUS_MODELOS_CALIFICACION` (sv3 Scoring V3 v1 Vigente y eu5 Eurosurvey 1 a 5 Borrador, con su historial), y CX-11 lo expone como `window.SIRIUS_MODELOS_CALIFICACION`. El prototipo seguía leyendo `SIRIUS_EJEMPLO.modelosCalificacion`. Además, `motor-calificacion.js` tenía siete reglas escritas (`X['A.4'…'C.9']`), un `derivados()` con coberturas propias de extintores (Ordinario 139,4 m², distinta de Catálogos › Parámetros de cálculo, 278,7 m²) y trataba «Incendio y Robo» como caso especial.
+
+### Mapa de impacto
+
+- **Fuente del modelo:**
+  - `SIRIUS_MOTOR.modelos()` e `historial()` leen `SIRIUS_MODELOS_CALIFICACION` cuando existe y, si no, `SIRIUS_EJEMPLO.modelosCalificacion` / `historialModelos`. `deBase()` dice cuál se usa.
+  - Las leen Modelos, Calificación RG, la cola de calificación (`sirius-calificacion.js`), Garantías y políticas, el Informe RG, Motores de IA (IA-05) y el Back-office.
+  - Publicar desde Modelos de calificación guarda el objeto completo con `publicarConfiguracion` (`clave: 'SIRIUS_MODELOS_CALIFICACION'`, datos, motivo) por `SiriusPublicar`, como los demás catálogos, y suma la entrada al historial. Si la base responde `ok: false`, se deshace.
+- **Motor v2** (`motor-calificacion.js`):
+  - **«Condición» genérica:** cada fila de `tabla[]` trae `si: { une: 'todas'|'alguna', conds: [{ k, op, vals | v | campo }] }`; la primera que se cumple da el puntaje y `si: null` es «En otro caso». Operadores: es, no es, incluye alguno, tiene valor, vacío, ≥, ≤, >, < y =; con `campo`, la comparación es contra otro campo. Ya no hay `X`.
+  - **Por fila:** con `evalua: 'Por fila'` se evalúa cada fila de la sección que se repite y se combina con `combina` (Peor caso, Ponderado por área, Mejor…). El valor leído lista «Etiqueta: valor» de los campos del criterio.
+  - **Sin `derivados()`:** `completar(valores, plantilla)` calcula solo los campos Cálculo que faltan, con `SiriusFormula.evaluarValor`, las fórmulas de la versión ligada y Catálogos › Parámetros de cálculo (en una sección que se repite, una lista por fila). Lo usan el Simulador, «Probar con un caso», Calificación RG y el informe. Lo que el informe ya trae calculado no se recalcula.
+  - **Versión ligada** (`versionLigada`): la del formulario «plantilla» (Ramos Técnicos y Generales, también por su nombre anterior): la vigente o, si no tiene secciones, el último Borrador con secciones. Sin conexión, la v2 de `datos-rg-v2-secciones.js`.
+  - **Ramos:** composición y severidad por la unión de los ramos del caso (`inf.ramos`; `inf.ramo` se acepta como lista de uno). Una regla de severidad o una política con ramos aplica si alguno de los ramos del caso está en su lista. Ya no hay `ramoEn`.
+  - El resultado conserva su forma (crits, mods, total, banda, severidad).
+- **Modelos de calificación** (`Modelos.dc.html` y `sirius-modelo-reglas.js`, nuevo):
+  - Un criterio «Condición» muestra el editor de reglas en lugar de la tabla de puntos: Puntos, «Une» (Todas · Alguna) y condiciones con campo de la versión ligada (por sección), operador y valores. Los valores son las opciones del campo cuando las tiene; en ≥, ≤, >, < o =, «Valor | Otro campo».
+  - Cada regla tiene ↑ ↓ ✕. Lo bloqueado dice su motivo («Ya es la primera regla», «“En otro caso” va siempre al final»).
+  - El texto «Cuando» se genera de la regla, se puede editar y «Generar» lo rehace.
+  - «En otro caso» va al final y es obligatoria. Si se quita, aparece «Falta la fila «En otro caso»» con el botón para volver a agregarla.
+  - «Evalúa» (Por fila · Una vez) aparece cuando un campo de la regla es de una sección que se repite.
+  - Los campos que lee el criterio salen de la versión ligada (antes, de los módulos de la plantilla v1).
+- **Validaciones antes de publicar:**
+  - Bloquean: «El campo <clave> no está en <formulario> v<n>» (criterio, regla o severidad), un «Condición» sin «En otro caso» y una condición sin campo.
+  - Avisan, en «Revisa antes de publicar» y en el criterio: «<criterio>: «<opción>» no es una opción de <campo>».
+  - El resumen del modal dice la versión ligada («v2 (borrador)»), ya no un «v1» fijo.
+- **Garantías y políticas:** «Probar con un caso» completa los campos Cálculo con el motor antes de evaluar «se considera cumplido si C.x…», y la muestra pasa su lista de ramos.
+- **Datos:**
+  - `datos-ejemplo.js`: sv3 igual al de la base: las 7 reglas (A.4 Por fila con Peor caso; C.1, C.2, C.5, C.6, C.8 y C.9 Una vez), la composición sin «Incendio y Robo» y la severidad con ramos. M07 y M11 tienen dos ramos (Incendio y líneas aliadas + Robo).
+  - `datos-rg-v2-secciones.js`: `rg_pci_ext_instalados` «Extintores instalados», Cálculo `SUMA({rg_pci_extintores}.Cantidad)`, con unidad «extintores».
+  - `datos-cx-modelos.js` (nuevo): en rg3a y rg3a-sim pone `SIRIUS_MODELOS_CALIFICACION` y, en rg3a-sim, el caso 60081.
+  - Escenas rg3a y rg3a-sim en el Back-office (apertura, `KNOWN_ESC`), en `datos-cx-rg2b.js` v1.6 (como Administrador) y en `datos-escenas.js`.
+- `inventario-proyecto.md`: tamaños, filas de los dos archivos nuevos y la sección de la etapa. Quité notas de RG-2q que habían quedado duplicadas en 11 filas.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg3a › C.2 Extintores | ✔ Regla 1: 0 puntos si «¿Tiene extintores?» es No. Regla 2: 5 puntos si «Extintores instalados ≥ Extintores requeridos» (otro campo) y «Mantenimiento de extintores» es «Vigente con etiqueta». «En otro caso»: 2 puntos. |
+| 2 | Cambiar 5 por 4 y publicar | ✔ Al salir del campo se crea la versión 2 en Borrador. «Publicar versión 2» con motivo la deja Vigente. La base recibe `publicarConfiguracion` con SIRIUS_MODELOS_CALIFICACION versión 2, 2 modelos, C.2 = [0, 4, 2] y 4 entradas de historial. El historial muestra «Publicó la versión 2…» con el motivo. |
+| 3 | Quitar «En otro caso» | ✔ Sale el aviso en el criterio, y «Corrige antes de publicar: C.2 Extintores: falta la fila «En otro caso»» bloquea «Publicar versión 2». |
+| 4 | A.1 › opción «Adobe» | ✔ Aviso en el criterio y en el modal: «A.1 Paredes: «Adobe» no es una opción de rg_con_paredes». No bloquea. |
+| 5 | rg3a-sim › 60081 | ✔ Total «Incendio y líneas aliadas + Robo (A + B + C1 + C2)» 34,3, banda Crítico. Módulos: A 23,3 de 30, B 6 de 35, C1 2 de 20, C2 3 de 15. |
+| 6 | rg3a-sim › C.2 | ✔ «Extintores requeridos: 11» (2.850 m² ÷ 278,7 m² de Catálogos, redondeado hacia arriba). Con 0 instalados, 2 puntos («En otro caso»). |
+| 7 | rg3a-sim › A.4 | ✔ Galpón 1 «4–6» y Oficinas «1–3»: 2 de 4, con «(2 instancias · peor caso)». |
+| 8 | Muestra del Simulador | ✔ Comparé con un script la versión anterior y la nueva del motor sobre 20200 y M01–M13: totales, puntos por módulo, A.4 y C.1–C.9, severidad y políticas son iguales. En la muestra no cambia ningún total (ver Diferencias). |
+| 9 | Garantías › «Probar con un caso» | ✔ gpolprueba, gpolprueba20195, gpolprueba20200, gpolpruebahotel, gpolpoliticas y gpolmatriz, iguales a la versión anterior. |
+| 10 | rg3a y rg3a-sim a 1280 × 720 y 1920 × 1080 | ✔ Sin desborde horizontal, sin «undefined» ni «NaN» y 0 errores de consola. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base (lo publicado antes de esta etapa) con el trabajo en 22 escenas, sin errores de consola en ninguna:
+
+- **Iguales (11):** infrgev, formulariosfm10, infequipocalc, gpolprueba, gpolprueba20195, gpolprueba20200, gpolpruebahotel, gpolpoliticas, gpolmatriz, rg2c y rg2b.
+- **Con cambios esperados (11):**
+  - calrg, calrgmapa, calrgalertas, calrgveredicto, mcalsim, mcalsimhotel y mcalpub: el «Valor leído» de A.4, C.1, C.2, C.5, C.6 y C.8 pasa a «Etiqueta: valor». Los puntos no cambian.
+  - calrg: «Extintores requeridos» del caso 20195 pasa de 6 a 3 (ver Diferencias).
+  - mcalpub: «ligada a la plantilla … v2 (borrador)».
+  - mcalcriterios y mcalcritc9: C.2 lee `rg_pci_ext_instalados` en lugar de la grilla, y la lista de campos sale de la v2. En mcalcritc9, C.9 muestra el editor de reglas.
+  - mcalsev: la regla de severidad lista «Incendio y líneas aliadas» (sin «Incendio y Robo»).
+  - rg2c-informe: aparece «Extintores instalados · Cálculo · 0 extintores».
+
+### Diferencias y pendientes
+
+- **Extintores requeridos:**
+  - La muestra del Simulador no cambia porque sus informes ya traen `rg_pci_ext_requeridos`.
+  - El caso 20195 (Calificación RG) no lo trae: antes salía 6 (cobertura propia del motor, 139,4 m²) y ahora 3 (fórmula del formulario con 278,7 m² de Catálogos). C.2 sigue en 5 porque tiene 7 instalados.
+- **Valores que ya vienen:** `completar` solo calcula lo que falta. Antes, el motor recalculaba siempre la ocupación (`rg_ocu_riesgo_ciiu`) aunque el informe la trajera.
+- **A.4 sin dato de pisos:** antes daba 4; con la regla de la base, si «Número de pisos» está vacío, cae en «En otro caso» (0). Ningún informe de prueba está en ese caso.
+- **C.2 sin requeridos:** antes contaba 0 requeridos y la condición «instalados ≥ requeridos» se cumplía; ahora, sin dato, no se cumple.
+- **«Probar con un caso» de Garantías** sigue calculando ramo por ramo, como antes. La composición por la unión de ramos se aplica en el Simulador, en Calificación RG y en el informe.
+- **Políticas y texto del valor:** una fila sin dato (p. ej. una edificación sin año) ya no cuenta como 0 en la edad de POL-03. El texto del valor leído ya no deja « · » colgando por una fila vacía.
+- **Escena rg3a-sim:** el 60081 sale del informe de rg2c-informe. Para mostrar «Peor caso», el Galpón 1 tiene 4–6 pisos. B.1, B.2 y las distancias al mar y al río no vienen en ese informe: salen «Sin dato» y POL-01/POL-02 «Sin evaluar». Por eso el resultado es Crítico.
+- **Unidad de «Extintores instalados»:** puse «extintores» para que el informe no lo muestre como USD (un SUMA sin unidad se muestra como monto). Conviene que el campo de la base tenga la misma unidad.
+- **Fuente única en el ejemplo:** el prototipo conserva `SIRIUS_EJEMPLO.modelosCalificacion` como respaldo sin conexión. En rg3a/rg3a-sim, `SIRIUS_MODELOS_CALIFICACION` es una copia de ese modelo, ya igual al de la base.
+
+### Escenas
+
+- `rg3a`: Modelos de calificación › Scoring V3 › Criterios › C.2 Extintores con sus 3 reglas.
+- `rg3a-sim`: Simulador de Scoring V3 con el caso 60081 (Incendio y líneas aliadas + Robo).
+
+### Tiempo
+
+Inicio 17:22 · fin 18:05 · 43 min.
+
 ## 13/12/2026 · 16:56 — ENVÍO RG-2q · Cantón filtrado por Provincia (zonas con padre provincias) y números con formato de Ecuador (punto de miles, coma decimal) · SQL 200
 
 Publiqué la versión 660 de SIRIUS. Los archivos subieron en la 659 y esta versión cierra el registro con el tiempo de la etapa.

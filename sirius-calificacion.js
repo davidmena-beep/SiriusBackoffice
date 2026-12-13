@@ -46,7 +46,7 @@
   SC.rgInfo = function (c, ctx) {
     var E = window.SIRIUS_EJEMPLO, RG = window.SIRIUS_INFORMES_RG, M = window.SIRIUS_MOTOR; if (!E || !RG || !M || !RG.casos) return null;
     var X = RG.casos[c.id], ce = (E.casos || []).find(function (x) { return x.id === c.id; }); if (!X || !ce || !ce.informe) return null;
-    var L = E.modelosCalificacion || [], md = M.vigente(L.find(function (x) { return x.estado === 'Vigente'; }) || L.find(function (x) { return x.id === 'sv3'; })); if (!md) return null;
+    var L = M.modelos ? M.modelos() : (E.modelosCalificacion || []) /* RG-3a */, md = M.vigente(L.find(function (x) { return x.estado === 'Vigente'; }) || L.find(function (x) { return x.id === 'sv3'; })); if (!md) return null;
     var res = X.caso.ramos.map(function (r) { return { ramo: r.ramo, x: M.calc(md, { ramo: r.ramo, giro: X.caso.giro, valores: ce.informe.valores }) }; }).filter(function (o) { return !o.x.sinModelo; });
     var bandas = [], sev = 0, pol = 0; res.forEach(function (o) { var b = o.x.final && o.x.final.resultado; if (b) bandas.push({ ramo: o.ramo, banda: b }); sev += o.x.fired.filter(function (f) { return !f.politica; }).length; pol += (o.x.pol && o.x.pol.hits ? o.x.pol.hits.length : 0); });
     return { bandas: bandas, sev: sev, pol: pol };
