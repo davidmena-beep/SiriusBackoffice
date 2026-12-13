@@ -17,6 +17,8 @@ window.SIRIUS_LLENADO = {
     donde: ['Campo', 'Oficina', 'Ambos'],
     obligatorio: [['terminar', 'Terminar la visita'], ['completar', 'Completar el informe'], ['no', 'No obligatorio']],
     umbral: 90,
+    // RG-2p · SQL 199: «Dato de la solicitud» de un campo que se llena de la solicitud (llenado.dato, en orden: se usa el primero con valor). Formas válidas: un prefijo + el dato.
+    datoSolicitud: { prefijos: ['caso.asegurado.', 'caso.datos.', 'riesgo.'], nota: 'Se usa el primero con valor; el informe lo trae con origen Solicitud', sinDato: 'Sin dato configurado' },
     // Catálogos de Administración › Catálogos que pueden ser «Catálogo de origen». id: clave del atributo; admin: catálogo donde se administra;
     // nivel: parte del catálogo (Marcas y modelos tiene tres); padre: qué valor filtra la lista cuando el campo depende de otro.
     catalogos: [

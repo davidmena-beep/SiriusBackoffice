@@ -1,4 +1,5 @@
-// SIRIUS · Formularios: secciones que se repiten, «Se incluye», Grupo, «No se repite» y «Datos para la calificación» (v1.0 · etapa RG-2a · DEC-240 a DEC-244 · SQL 194 · maqueta A).
+// SIRIUS · Formularios: secciones que se repiten, «Se incluye», Grupo, «No se repite» y «Datos para la calificación» (v1.0 · etapa RG-2a · DEC-240 a DEC-244 · SQL 194 · maqueta A;
+//   v1.1 · RG-2p · SQL 199: SiriusFormDatoSolicitud, «Dato de la solicitud» de «Cómo se llena» = Solicitud).
 // Tres piezas que Formularios pinta con x-import; todo llega en «datos» y los cambios vuelven por datos.on (Formularios los guarda en la versión abierta con su historial):
 //   · SiriusFormSecRep (Propiedades de la sección): «Se repite» No · Filas fijas · Libre y «Se incluye» Siempre · Con condición.
 //       Filas fijas: chips que se agregan, renombran (el código se crea al agregar y no cambia), quitan y ordenan (arrastre y Alt+↑/↓); «Nombre de cada fila» (etiqueta).
@@ -163,5 +164,37 @@
           [h('option', { key: '', value: '' }, 'Sin origen')].concat((d.origenes || []).concat(d.origen && (d.origenes || []).indexOf(d.origen) < 0 ? [d.origen] : []).map((o) => h('option', { key: o, value: o }, o))))),
         txt('fuente', 'Fuente', { placeholder: 'Sin fuente' }))); }
 
-  W.SiriusFormSecRep = SiriusFormSecRep; W.SiriusFormCampoRep = SiriusFormCampoRep; W.SiriusFormCalif = SiriusFormCalif; W.SiriusFormRepTexto = textoIncluye;
+  // ---------- RG-2p · SQL 199: «Dato de la solicitud» (llenado.dato) en «Cómo se llena» = Solicitud ----------
+  // datos: { lista: ['caso.asegurado.provincia', …], prefijos, nota, sinDato, sugerencias, ro, roWhy, on(lista) }. Se agrega con el texto (prefijo + dato), se quita y se ordena (↑ ↓ o Alt+↑/↓).
+  function SiriusFormDatoSolicitud(p) { const d = p && p.datos; if (!R() || !d || typeof d !== 'object') return null; return h(DatoSol, { d }); }
+  function DatoSol(p) { const d = p.d, React = R(), L = Array.isArray(d.lista) ? d.lista : [], ro = !!d.ro, P = Array.isArray(d.prefijos) && d.prefijos.length ? d.prefijos : ['caso.asegurado.', 'caso.datos.', 'riesgo.'];
+    const [txt, setTxt] = React.useState(''), [err, setErr] = React.useState(''), id = useId('fp-dsol'), lista = React.useRef(null);
+    const forma = unir(P.map((x) => x + '<dato>'), 'o'), valido = (t) => P.some((x) => t.indexOf(x) === 0 && /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/.test(t.slice(x.length)));
+    const foc = (sel) => setTimeout(() => { const el = lista.current && lista.current.querySelector(sel); if (el) el.focus(); }, 40);
+    const mover = (i, dd) => { const j = i + dd; if (ro || j < 0 || j >= L.length) return; const n = L.slice(); const x = n[i]; n[i] = n[j]; n[j] = x; d.on(n); foc('[data-dsol-fila="' + j + '"] [data-dsol="' + (dd < 0 ? 'up' : 'down') + '"]'); };
+    const quitar = (i) => { if (ro) return; d.on(L.filter((_, j) => j !== i)); foc(L.length > 1 ? '[data-dsol-fila="' + Math.max(0, i - 1) + '"] [data-dsol="rm"]' : 'input'); };
+    const agregar = () => { if (ro) return; const t = txt.trim(); if (!t) { setErr('Escribe el dato'); return; } if (!valido(t)) { setErr('Usa ' + forma); return; } if (L.indexOf(t) >= 0) { setErr('Ya está en la lista'); return; } d.on(L.concat([t])); setTxt(''); setErr(''); };
+    const ico = (dd) => h('svg', { width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false' }, h('path', { d: dd }));
+    const bt = (k, aria, why, dd, on) => h('button', { type: 'button', 'data-dsol': k, 'aria-label': aria, 'aria-disabled': why ? 'true' : undefined, 'data-motivo': why || undefined, onClick: why ? undefined : on, onFocus: anillo, onBlur: sinAnillo,
+      style: { width: 28, height: 28, flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 'none', borderRadius: 'var(--radius-sm)', background: 'transparent', color: why ? 'var(--neutral-400, #A3ADBA)' : 'var(--neutral-600)', cursor: why ? 'not-allowed' : 'pointer', padding: 0 } }, ico(dd));
+    return h('div', { 'data-fp-dato-sol': '1', ref: lista, style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } },
+      h('span', { id: id + '-l', style: LBL }, 'Dato de la solicitud'),
+      L.length ? h('ol', { 'aria-labelledby': id + '-l', style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 4 } }, L.map((t, i) => h('li', { key: t, 'data-dsol-fila': i, onKeyDown: (e) => { if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); mover(i, e.key === 'ArrowUp' ? -1 : 1); } },
+        style: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 36, padding: '0 4px 0 8px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', fontSize: 14, color: 'var(--text-body)' } },
+        h('span', { 'aria-hidden': 'true', style: { width: 20, height: 20, flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%', background: 'var(--surface-subtle)', fontSize: 12, fontWeight: 700, color: 'var(--text-strong)' } }, String(i + 1)),
+        h('span', { style: { flex: 1, minWidth: 0, fontFamily: 'ui-monospace,Menlo,monospace', fontSize: 13, color: 'var(--text-strong)', overflowWrap: 'anywhere' } }, h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, (i + 1) + '. '), t),
+        bt('up', 'Subir ' + t, ro ? d.roWhy : i === 0 ? 'Ya es el primero' : '', 'm18 15-6-6-6 6', () => mover(i, -1)),
+        bt('down', 'Bajar ' + t, ro ? d.roWhy : i === L.length - 1 ? 'Ya es el último' : '', 'm6 9 6 6 6-6', () => mover(i, 1)),
+        bt('rm', 'Quitar ' + t, ro ? d.roWhy : '', 'M18 6 6 18 M6 6l12 12', () => quitar(i)))))
+        : h('span', { 'data-dsol-vacio': '1', style: { fontSize: 14, color: 'var(--text-body)' } }, d.sinDato || 'Sin dato configurado'),
+      ro ? null : h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4 } },
+        h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
+          h('input', { id: id + '-in', type: 'text', value: txt, list: id + '-sug', spellCheck: false, 'aria-label': 'Agregar dato de la solicitud', 'aria-invalid': err ? 'true' : undefined, 'aria-describedby': err ? id + '-err' : id + '-ayu', placeholder: P[0] + '<dato>',
+            onChange: (e) => { setTxt(e.target.value); if (err) setErr(''); }, onKeyDown: (e) => { if (e.key === 'Enter') { e.preventDefault(); agregar(); } }, onFocus: foco, onBlur: sinFoco, style: Object.assign(inp(false), { flex: 1, height: 36, fontFamily: 'ui-monospace,Menlo,monospace', fontSize: 13 }, err ? { borderColor: 'var(--color-danger)' } : {}) }),
+          h('datalist', { id: id + '-sug' }, (d.sugerencias || []).filter((s) => L.indexOf(s) < 0).map((s) => h('option', { key: s, value: s }))),
+          boton('Agregar', { variant: 'secondary', size: 'sm', onClick: agregar, 'data-dsol-agregar': '1' })),
+        err ? h('span', { id: id + '-err', role: 'alert', style: { fontSize: 12, color: 'var(--color-danger)' } }, err) : h('span', { id: id + '-ayu', style: AYU }, 'Forma: ' + forma)),
+      h('span', { style: AYU }, d.nota || 'Se usa el primero con valor; el informe lo trae con origen Solicitud')); }
+
+  W.SiriusFormSecRep = SiriusFormSecRep; W.SiriusFormCampoRep = SiriusFormCampoRep; W.SiriusFormCalif = SiriusFormCalif; W.SiriusFormRepTexto = textoIncluye; W.SiriusFormDatoSolicitud = SiriusFormDatoSolicitud;
 })();

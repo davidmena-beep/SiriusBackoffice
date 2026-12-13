@@ -4,6 +4,81 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 16:31 — ENVÍO RG-2p · Provincias desde Catálogos › Parámetros de cálculo (una sola fuente) y «Dato de la solicitud» editable en «Cómo se llena» · SQL 199
+
+Publiqué la versión 658 de SIRIUS. Los archivos subieron en la 657 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: con el SQL 199, la base devuelve el catálogo «provincias» con las claves de la tabla provincia_region de Parámetros de cálculo, la misma que usa `TABLA("provincia_region", …)` para la Región. En las pantallas, «provincias» seguía saliendo de `provinciaRegion` de los datos de ejemplo. La base también guarda en cada campo que se llena de la solicitud de qué dato de la solicitud se precarga (`llenado.dato`), y Formularios no lo mostraba.
+
+### Mapa de impacto
+
+- **`sirius-catalogo-valores.js` v1.2:**
+  - El catálogo «provincias» declara `tablaCalculo: 'provincia_region'`. `catalogoValores('provincias')` devuelve las claves de esa tabla de `SIRIUS_CATALOGOS_MAESTROS.parametrosCalculo`, en su orden. Si la tabla no existe o no tiene filas, sigue con `provinciaRegion`.
+  - Funciones nuevas: `clavesTabla(clave)` (con origen, lee las claves del otro catálogo) y `catsDeTabla(clave)` (qué catálogos leen una tabla).
+  - `usos(id)`: si la versión vigente de un formulario no tiene secciones (la v1 modular de Ramos Técnicos y Generales), cuenta la última versión no retirada que sí las tiene. Así, «En qué campos se usa» de Catálogos › Provincias incluye «Provincia» de la v2.
+- **`sirius-parametros-calculo.js` v1.1:**
+  - «Dónde se usa» de una tabla suma los campos del catálogo que la lee. provincia_region muestra «Región · Ramos Técnicos y Generales v2 · Ubicación · TABLA, columna «region»» y «Provincia · Ramos Técnicos y Generales v2 · Ubicación · catálogo «provincias»».
+  - Ese uso también impide eliminar la tabla o cambiar su clave. La ayuda lo dice: «No se puede eliminar: la usan «Región» y «Provincia» (catálogo provincias)».
+  - Cada uso se escribe como «campo · formulario vN · sección».
+  - Al guardar, las tarjetas abiertas siguen abiertas.
+- **`datos-rg-v2-secciones.js`** (como la base del SQL 199):
+  - «Provincia» con `catalogo: 'provincias'` y «Cantón» con `'zonas'`. «Región» y «Riesgo según CIIU» sin `catalogo`.
+  - Los 6 campos que se llenan de la solicitud llevan `llenado.dato`:
+    - asegurado: `caso.asegurado.nombre`;
+    - identificación: `caso.asegurado.identificacion`;
+    - giro: `riesgo.giro`, `caso.datos.giro`;
+    - dirección: `riesgo.direccion`, `caso.asegurado.direccion`;
+    - cantón: `caso.asegurado.canton`;
+    - provincia: `caso.asegurado.provincia`.
+- **Formularios, «Dato de la solicitud»:**
+  - Cuando «Cómo se llena» es «Precargado de la solicitud», Propiedades del campo muestra «Dato de la solicitud» (`SiriusFormDatoSolicitud`, nuevo en `sirius-form-rep.js` v1.1). Es la lista `llenado.dato` en filas numeradas, con ↑ ↓ (también Alt+↑/↓) y quitar, como «Fuente de precarga».
+  - Se agrega con un campo de texto (Enter o «Agregar»), que sugiere los datos ya usados en la versión. Valida la forma `caso.asegurado.<dato>`, `caso.datos.<dato>` o `riesgo.<dato>` y no acepta repetidos.
+  - Debajo va la nota «Se usa el primero con valor; el informe lo trae con origen Solicitud». Sin datos, se lee «Sin dato configurado».
+  - Prefijos y textos en `SIRIUS_LLENADO.opciones.datoSolicitud` (`datos-llenado.js`).
+  - Un cambio en la lista entra en la comparación de versiones («Dato de la solicitud: … → …»).
+- **Escena rg2p:**
+  - `Formularios.dc.html` la abre en el campo de catálogo «provincias» que se llena de la solicitud.
+  - `datos-cx-rg2b.js` v1.4 la registra como Administrador.
+  - `SIRIUS Back-office.dc.html` la incluye en las listas de Formularios, en la de escenas sin caso y en `KNOWN_ESC`.
+  - También está en `datos-escenas.js`.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg2c-informe › Ubicación › Provincia | ✔ La lista trae las 24 provincias de provincia_region en su orden (Esmeraldas, Manabí, Los Ríos, Guayas…). Ese orden no es el de `provinciaRegion` (Esmeraldas, Manabí, Santa Elena…). |
+| 2 | rg2c › provincia_region | ✔ Agregué la fila «Zona en estudio» (Costa) y guardé con motivo («Publicado…»). En el informe del mismo caso, sin recargar, la lista de Provincia tiene 25 opciones y la última es «Zona en estudio». |
+| 3 | rg2c › provincia_region › «Dónde se usa» | ✔ «Región · Ramos Técnicos y Generales v2 · Ubicación · TABLA, columna «region»» y «Provincia · Ramos Técnicos y Generales v2 · Ubicación · catálogo «provincias»». La insignia dice «Se usa en 2 campos». En Catálogos › Provincias, `usosAdmin('prov')` da «Ramos Técnicos y Generales v2 › Ubicación › Provincia». |
+| 4 | rg2p | ✔ «Cómo se llena»: Precargado de la solicitud · «Dato de la solicitud»: 1. caso.asegurado.provincia, más la nota. |
+| 5 | rg2p › agregar «riesgo.provincia» y subirlo | ✔ «provincia» sola da «Usa caso.asegurado.<dato>, caso.datos.<dato> o riesgo.<dato>». «riesgo.provincia» queda segundo y con ↑ pasa a primero: `llenado.dato` = [riesgo.provincia, caso.asegurado.provincia]. Con «Guardar» («Borrador guardado en la base») la lista sigue igual. |
+| 6 | form y formulariosfm10 | ✔ «Sucursal» (Vehículos livianos v5, «Precargado de la solicitud» sin dato) muestra «Dato de la solicitud · Sin dato configurado», con la forma para agregar uno. |
+| 7 | rg2p y rg2c-informe a 1280 × 720 y 1920 × 1080 | ✔ Sin desborde horizontal, sin «undefined» ni «NaN» y 0 errores de consola. En rg2p, el árbol abrevia con «…» los nombres largos de sección, igual que en rg2a. En rg2c-informe, a 1280, la cabecera del caso abrevia la dirección, igual que en rg2b. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base (lo publicado antes de esta etapa) con el trabajo en 13 escenas: rg2a, rg2a-campo, rg2b, rg2c, rg2c-informe, form, formulariosfm10, catalogos, catciiu, infequipo, infequipocalc, infrgev y calrg. 0 errores en todas.
+- **Iguales (12):** todas menos rg2c.
+- **rg2c cambia por la etapa:** «Dónde se usa» con el formato «campo · formulario vN · sección» y «TABLA, columna …», y la insignia de provincia_region en «Se usa en 2 campos».
+
+### Diferencias y pendientes
+
+- **Catálogos › Provincias (`provinciaRegion`)** sigue editable, pero mientras exista la tabla provincia_region la lista de provincias sale de la tabla. Propongo que ese catálogo pase a solo lectura con un enlace a Parámetros de cálculo, o que se retire. Queda para una etapa que lo decida.
+- **«Dato de la solicitud» en el informe:** el Back-office sigue precargando como antes. El orden de `llenado.dato` lo aplica la base al crear el informe (SQL 199); el prototipo solo lo configura.
+- **La forma del dato** solo se valida por prefijo (`caso.asegurado.`, `caso.datos.`, `riesgo.`) más un nombre con letras, números y _. No revisa que el dato exista en la solicitud.
+- **`usos()` con formularios modulares:** si la versión vigente no tiene secciones, cuenta la última versión no retirada que sí tiene. Para los formularios con secciones en la vigente, nada cambia.
+- **Al guardar en Parámetros de cálculo**, las tarjetas abiertas siguen abiertas. Antes se cerraban, salvo la de la escena.
+
+### Escenas
+
+- `rg2p`: Formularios › Ramos Técnicos y Generales v2 › Ubicación › «Provincia», con «Cómo se llena» y su «Dato de la solicitud».
+- `rg2c` y `rg2c-informe`, como en RG-2c: provincia_region y la lista de Provincia.
+
+### Tiempo
+
+Inicio 16:16 · fin 16:31 · 15 min.
+
 ## 13/12/2026 · 15:28 — ENVÍO RG-2c · Cálculos con parámetros: TABLA, PARAMETRO, REDONDEAR_ARRIBA, REDONDEAR, CONTAR_ANIOS, PORCENTAJE_SI y MAX/MIN por sección; «Parámetros de cálculo» en Catálogos; cálculos de texto en el informe · SQL 197
 
 Publiqué la versión 656 de SIRIUS. Los archivos subieron en la 655 y esta versión cierra el registro con el tiempo de la etapa.

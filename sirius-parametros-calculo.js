@@ -1,4 +1,5 @@
-// SIRIUS · Catálogos › Parámetros de cálculo (v1.0 · etapa RG-2c · SQL 197 · 13/12/2026).
+// SIRIUS · Catálogos › Parámetros de cálculo (v1.1 · etapa RG-2p · SQL 199: «Dónde se usa» de una tabla suma los campos del catálogo que la lee —provincias → provincia_region—
+//   y eso también bloquea eliminarla o cambiar su clave; cada uso como «campo · formulario vN · sección»; v1.0 · etapa RG-2c · SQL 197 · 13/12/2026).
 // Edita SIRIUS_CATALOGOS_MAESTROS.parametrosCalculo, lo que leen las fórmulas de los campos «Cálculo» con PARAMETRO("clave") y TABLA("tabla", {campo}, "columna") (sirius-formulas.js v1.3):
 //   · Parámetros: clave (fija una vez guardada), nombre, valor, unidad, fuente y nota.
 //   · Una tarjeta por tabla: nombre, fuente y nota; columnas (se renombran; la clave no cambia mientras una fórmula la use) y filas (se agregan, editan, quitan y ordenan).
@@ -11,7 +12,7 @@
 // Ninguna regla por nombre de tabla, columna ni parámetro. No toca React al cargar (HF-1).
 (function () {
   'use strict';
-  const W = window; if (W.SiriusParametrosCalculo) return;
+  const W = window; if (W.SiriusParametrosCalculo) return; const MEM = {};
   const h = function () { return W.React.createElement.apply(null, arguments); };
   const R = () => W.React;
   const NS = () => W.AseguradoraDelSurDesignSystem_4fbf29 || {};
@@ -48,11 +49,16 @@
       (v.secs || []).forEach((s) => (s.fields || []).forEach((f) => { if (!f || f.type !== 'Cálculo' || !String(f.formula || '').trim()) return; const r = SF.referencias(f.formula); if (!r.tablas.length && !r.parametros.length) return;
         out.push({ formulario: F.name || F.id, version: v.n, seccion: s.label || s.id, campo: f.label || f.key, clave: f.key, refs: r }); })); }); });
     return out; }
-  const usoTxt = (u) => u.formulario + ' v' + u.version + ' › ' + u.seccion + ' › ' + u.campo;
+  const usoTxt = (u) => u.campo + ' · ' + u.formulario + ' v' + u.version + ' · ' + u.seccion; /* RG-2p: «Provincia · Ramos Técnicos y Generales v2 · Ubicación» */
   const deTabla = (U, t) => U.filter((u) => u.refs.tablas.some((x) => norm(x.tabla) === norm(t)));
   const deColumna = (U, t, c) => U.filter((u) => u.refs.tablas.some((x) => norm(x.tabla) === norm(t) && norm(x.columna) === norm(c)));
   const deParam = (U, p) => U.filter((u) => u.refs.parametros.some((x) => norm(x) === norm(p)));
-  const quienes = (L) => L.length === 1 ? '«' + L[0].campo + '» (' + L[0].formulario + ' v' + L[0].version + ' › ' + L[0].seccion + ')' : L.slice(0, 3).map((u) => '«' + u.campo + '»').join(', ') + (L.length > 3 ? ' y ' + (L.length - 3) + ' más' : '');
+  const quienes = (L) => { if (L.length === 1) return '«' + L[0].campo + '» (' + L[0].formulario + ' v' + L[0].version + ' › ' + L[0].seccion + (L[0].catalogo ? ', con el catálogo ' + L[0].catalogo : '') + ')'; const n = L.slice(0, 3).map((u) => '«' + u.campo + '»' + (u.catalogo ? ' (catálogo ' + u.catalogo + ')' : ''));
+    return L.length > 3 ? n.join(', ') + ' y ' + (L.length - 3) + ' más' : n.slice(0, -1).join(', ') + ' y ' + n[n.length - 1]; };
+  // RG-2p · SQL 199: los campos cuyo catálogo lee la tabla (catálogo «provincias» → provincia_region: SiriusCatalogoValores.catsDeTabla y usos).
+  function deCatalogo(t) { const CV = W.SiriusCatalogoValores; if (!CV || !CV.catsDeTabla || !CV.usos) return []; const out = [];
+    CV.catsDeTabla(t).forEach((c) => (CV.usos(c.id) || []).forEach((u) => { if (!u.columna) out.push({ formulario: u.formulario, version: u.version, seccion: u.seccion, campo: u.campo, clave: u.clave, catalogo: c.id, refs: { tablas: [], parametros: [] } }); }));
+    return out; }
   const motivoUso = (L, el) => 'No se puede eliminar: ' + (L.length === 1 ? el + ' usa ' : el + ' usan ') + quienes(L);
 
   // ---------- Borrador: números como texto mientras se edita ----------
@@ -101,14 +107,14 @@
       'aria-label': p.aria, 'aria-invalid': err ? 'true' : undefined, 'aria-describedby': err ? errId : undefined, 'aria-required': p.req ? 'true' : undefined, onChange: (e) => { if (!p.ro) p.onCambio(e.target.value); }, onFocus: foco, onBlur: sinFoco(!!err), style: Object.assign(inp(p.ro, !!err, p.num), p.mono ? { fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 13 } : {}) });
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 } }, ctl, err ? h('span', { id: errId, style: ERR }, err) : null); }
   function Campo(p) { return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, flex: p.flex || '1 1 220px' } }, h('label', { htmlFor: p.id, style: LBL }, p.label), h(Celda, Object.assign({}, p, { aria: undefined })), p.ayuda ? h('span', { style: AYU }, p.ayuda) : null); }
-  function ListaUsos(p) { const L = p.lista || []; if (!L.length) return h('span', { style: AYU }, p.vacio || 'Sin usos: ninguna fórmula la nombra');
-    return h('ul', { style: { margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 2 } }, L.map((u, i) => h('li', { key: i, style: { fontSize: 13, lineHeight: 1.4, color: 'var(--text-body)' } }, usoTxt(u), p.col ? h('span', { style: { color: 'var(--text-muted)' } }, ' · columna «' + p.col(u) + '»') : null))); }
+  function ListaUsos(p) { const L = p.lista || []; if (!L.length) return h('span', { style: AYU }, p.vacio || 'Sin usos: ninguna fórmula ni catálogo la usa');
+    return h('ul', { style: { margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 2 } }, L.map((u, i) => h('li', { key: i, style: { fontSize: 13, lineHeight: 1.4, color: 'var(--text-body)' } }, usoTxt(u), p.col ? h('span', { style: { color: 'var(--text-muted)' } }, ' · ' + p.col(u)) : null))); }
   const iconoArriba = 'M12 19V5 M5 12l7-7 7 7', iconoAbajo = 'M12 5v14 M5 12l7 7 7-7', iconoQuitar = 'M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6', iconoMas = 'M12 5v14 M5 12h14', iconoChev = 'M9 6l6 6-6 6';
   function BotonIcono(p) { const off = !!p.off; return h('button', { type: 'button', 'aria-label': p.aria, 'aria-disabled': off ? 'true' : undefined, 'data-motivo': off ? p.offWhy || undefined : undefined, 'data-mover': p.mover || undefined, onClick: off ? undefined : p.onClick, onFocus: anillo, onBlur: sinAnillo,
     style: { width: 32, height: 32, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: '1.5px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: '#FFFFFF', color: off ? 'var(--text-muted)' : 'var(--text-strong)', cursor: off ? 'not-allowed' : 'pointer', opacity: off ? 0.55 : 1, padding: 0 } }, icono(p.icono, 15)); }
 
   // Tarjeta de una tabla.
-  function Tabla(p) { const t = p.t, i = p.i, U = p.U, E = p.E, ro = p.ro, roWhy = p.roWhy, abierta = p.abierta, uT = deTabla(U, t._clave0 || t.clave), cols = t.columnas || [], hid = 'par-t-' + i + '-h', bid = 'par-t-' + i + '-b';
+  function Tabla(p) { const t = p.t, i = p.i, U = p.U, E = p.E, ro = p.ro, roWhy = p.roWhy, abierta = p.abierta, uT = deTabla(U, t._clave0 || t.clave).concat(deCatalogo(t._clave0 || t.clave)), cols = t.columnas || [], hid = 'par-t-' + i + '-h', bid = 'par-t-' + i + '-b';
     const set = (fn) => p.cambia((b) => fn(b.tablas[i]));
     const filasOrigen = () => { const o = t.origen || {}, B = W[o.configuracion], L = B && Array.isArray(B[o.lista]) ? B[o.lista] : []; return L.map((r) => Object.assign({}, r, { clave: r ? r[o.clave || 'clave'] : '' })); };
     const filas = t.origen ? filasOrigen() : (t.filas || []), nF = filas.length;
@@ -164,11 +170,11 @@
                   h(BotonIcono, { aria: 'Bajar «' + nom + '»', icono: iconoAbajo, mover: 'down', off: ro || r === filas.length - 1, offWhy: ro ? roWhy : 'Ya es la última fila', onClick: () => mover(r, 1) }),
                   h(BotonIcono, { aria: 'Quitar «' + nom + '»', icono: iconoQuitar, off: ro, offWhy: roWhy, onClick: () => quitar(r) })))); })))),
         h('div', null, boton('Agregar fila', { variant: 'secondary', size: 'sm', iconLeft: icono(iconoMas, 16), unavailableReason: ro ? roWhy : undefined, onClick: agregar }))); }
-    const donde = h('div', { 'data-par-usos': t._clave0 || t.clave, style: { display: 'flex', flexDirection: 'column', gap: 6 } }, h('h4', { style: H4 }, 'Dónde se usa'), h(ListaUsos, { lista: uT, col: (u) => (u.refs.tablas.filter((x) => norm(x.tabla) === norm(t._clave0 || t.clave)).map((x) => x.columna).filter(Boolean).join(', ')) }));
+    const donde = h('div', { 'data-par-usos': t._clave0 || t.clave, style: { display: 'flex', flexDirection: 'column', gap: 6 } }, h('h4', { style: H4 }, 'Dónde se usa'), h(ListaUsos, { lista: uT, col: (u) => (u.catalogo ? 'catálogo «' + u.catalogo + '»' : 'TABLA, columna «' + u.refs.tablas.filter((x) => norm(x.tabla) === norm(t._clave0 || t.clave)).map((x) => x.columna).filter(Boolean).join('», «') + '»') }));
     return h('section', { 'aria-labelledby': hid, 'data-par-tabla': t._clave0 || t.clave, style: { display: 'flex', flexDirection: 'column', gap: 14, padding: '12px 16px 16px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: '#FFFFFF' } },
       encabezado, h('div', { id: bid, style: { display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 4, borderTop: '1px solid var(--border-subtle)' } }, datos, columnas, h('div', { style: { display: 'flex', flexDirection: 'column', gap: 8 } }, h('h4', { style: H4 }, 'Filas'), cuerpo), donde)); }
 
-  function Panel(p) { const d = p.d, React = R(); const [b, setB] = React.useState(() => borrador(d.pc)); const [ab, setAb] = React.useState(() => (d.abrir ? { [d.abrir]: true } : {}));
+  function Panel(p) { const d = p.d, React = R(); const [b, setB] = React.useState(() => borrador(d.pc)); const [ab, setAb] = React.useState(() => MEM.ab || (d.abrir ? { [d.abrir]: true } : {})); /* RG-2p: al guardar, las tarjetas abiertas siguen abiertas */
     const [motivo, setMotivo] = React.useState(''); const [guardando, setGuardando] = React.useState(false); const [sucio, setSucio] = React.useState(false);
     const ro = d.admin !== true, roWhy = 'Solo el Administrador edita los parámetros de cálculo', U = usos(), E = validar(b), nE = Object.keys(E).length, aviso = (t) => { if (d.onAviso) d.onAviso(t); };
     const cambia = (fn) => { if (ro) return; setB((x) => { const y = cl(x); fn(y); return y; }); setSucio(true); };
@@ -212,7 +218,7 @@
     // Tablas
     const tablas = h('section', { 'aria-labelledby': 'par-t-h', style: { display: 'flex', flexDirection: 'column', gap: 10 } },
       h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 14px' } }, h('h2', { id: 'par-t-h', style: { margin: 0, fontSize: 20, fontWeight: 700, color: 'var(--text-strong)' } }, 'Tablas'), h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, plural(b.tablas.length, 'tabla', 'tablas') + ' · TABLA("tabla", {campo}, "columna") da el valor de la fila del campo')),
-      b.tablas.length ? b.tablas.map((t, i) => h(Tabla, { key: (t._clave0 || 'n') + i, t, i, U, E, ro, roWhy, cambia, aviso, abierta: !!ab[t._clave0 || t.clave], abrir: (on) => setAb((x) => Object.assign({}, x, { [t._clave0 || t.clave]: on })) }))
+      b.tablas.length ? b.tablas.map((t, i) => h(Tabla, { key: (t._clave0 || 'n') + i, t, i, U, E, ro, roWhy, cambia, aviso, abierta: !!ab[t._clave0 || t.clave], abrir: (on) => setAb((x) => (MEM.ab = Object.assign({}, x, { [t._clave0 || t.clave]: on }))) }))
         : h('div', { role: 'status', style: { padding: 24, border: '1px dashed var(--border-default)', borderRadius: 'var(--radius-md)', textAlign: 'center', color: 'var(--text-muted)', fontSize: 15 } }, 'Todavía no hay tablas.'));
     return h('div', { 'data-par-panel': '1', style: { display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 } }, intro, barra, params, tablas); }
 

@@ -2,6 +2,7 @@
 //   v1.3 · RG-2c · SQL 197: rg2c (Catálogos › Parámetros de cálculo como Administrador, con la v2 en SIRIUS_FORMULARIOS para «Dónde se usa») y rg2c-informe (el caso con los datos de los cálculos)).
 // rg2c-informe: el caso 60081 con área 2.850 m² (Galpón 1 de 9 m y Oficinas de 6 m de altura), Pichincha, CIIU C1010, Zona V, riesgo Ordinario, 20 detectores, Lindero Norte «1–2 pisos»,
 //   siniestros del 10/05/2019, 01/02/2023 y 20/11/2025, inspección el 13/12/2026 y agravantes 3 Sí, 5 No y 1 vacío. Abre en Protección contra incendios.
+// v1.4 · RG-2p · SQL 199: rg2p abre Formularios como Administrador (la v2 › Ubicación › «Provincia» y su «Dato de la solicitud»).
 // rg2b: el caso 60081 con la conexión simulada (Textiles Andinos del Norte S.A., Incendio y líneas aliadas + Robo, giro Industrial) en «Informe por completar», con la v2 de
 //   «Ramos Técnicos y Generales» (SIRIUS_RG_V2, la que deja el SQL 194). Linderos: Norte completo, Sur a medias (falta la distancia) y Este con solo la descripción;
 //   Descripción constructiva: «Galpón 1» y «Oficinas». Abre en Linderos con la lista de secciones contraída.
@@ -11,7 +12,7 @@
 // del prototipo) y la v2 Borrador tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO, V2 = W.SIRIUS_RG_V2; if (!A || !A.cxSim || !A.formularios || !V2 || !Array.isArray(V2.secs)) return;
-  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
+  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
   const baseF = A.formularios;

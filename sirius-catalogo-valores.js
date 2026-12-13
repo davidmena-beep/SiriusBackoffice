@@ -1,4 +1,7 @@
-// SIRIUS · Valores de un catálogo vinculado (v1.1 · provisional · etapa AV-2 · 04/12/2026; v1.0: etapa CAT-1b · 03/12/2026).
+// SIRIUS · Valores de un catálogo vinculado (v1.2 · etapa RG-2p · SQL 199 · 13/12/2026; v1.1 · provisional · etapa AV-2 · 04/12/2026; v1.0: etapa CAT-1b · 03/12/2026).
+// RG-2p · SQL 199: un catálogo con «tablaCalculo» (provincias → provincia_region) sale de las claves de esa tabla de SIRIUS_CATALOGOS_MAESTROS.parametrosCalculo, en su orden
+//   (una sola fuente con TABLA("provincia_region", …)); si la tabla no existe o no tiene filas, sigue lo de antes (provinciaRegion). catsDeTabla(clave) dice qué catálogos leen una tabla.
+//   usos(id): si la versión vigente de un formulario no tiene secciones (la v1 modular de Ramos Técnicos y Generales), cuenta la última versión no retirada que sí tiene.
 // Una sola función, catalogoValores(id), con la misma regla que catalogo_valores(id) de la base (SQL 138): toda lista de un campo («catalogo») o de una
 // columna de grilla («Catálogo maestro» con «cat») sale de aquí: informe del Back-office, Nueva solicitud y su Excel, Formularios y su vista previa.
 // Si el catálogo viene vacío, quien la usa toma las opciones propias del campo (opcionesDe(id, propias)).
@@ -13,7 +16,7 @@
 // usos(id) lee SIRIUS_FORMULARIOS (versión vigente de cada formulario): los campos y columnas vinculados a ese catálogo («En qué campos se usa» de Catálogos).
 (function () {
   'use strict';
-  const W = window; if (W.SiriusCatalogoValores && W.SiriusCatalogoValores.__v >= 2) return;
+  const W = window; if (W.SiriusCatalogoValores && W.SiriusCatalogoValores.__v >= 3) return;
   const CM = () => W.SIRIUS_CATALOGOS_MAESTROS || {}, K = () => ((W.SIRIUS_EJEMPLO || {}).catalogos) || {};
   const nz = (t) => String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
   const txt = (x) => typeof x === 'string' ? x : (x && x.estado !== 'Inactivo' && (x.nombre || x.n)) || '';
@@ -52,7 +55,7 @@
     { id: 'motivosNoAsegurable', nombre: 'Motivos de no asegurable', grupo: 'Generales', admin: 'noaseg', fuente: 'SIRIUS_CATALOGOS · motivosNoAsegurable' },
     { id: 'zonas', nombre: 'Ciudades (cantones)', grupo: 'Generales', admin: 'zonas', fuente: 'Cantones · los activos' },
     { id: 'paises', nombre: 'Países', grupo: 'Generales', admin: 'paises', fuente: 'Catálogos maestros · paises' },
-    { id: 'provincias', nombre: 'Provincias', grupo: 'Generales', admin: 'prov', fuente: 'Provincia → región' },
+    { id: 'provincias', nombre: 'Provincias', grupo: 'Generales', admin: 'prov', tablaCalculo: 'provincia_region', fuente: 'Catálogos › Parámetros de cálculo · provincia_region (sin la tabla, Provincia → región)' }, /* RG-2p · SQL 199 */
     { id: 'inspectores', nombre: 'Inspectores activos', grupo: 'Generales', admin: null, usuarios: true, fuente: 'Usuarios activos con el rol Inspector' },
     // De antes (grillas y campos ya vinculados): se siguen resolviendo igual.
     { id: 'coberturas', nombre: 'Coberturas', grupo: 'Vehículos', admin: 'coberturas', fuente: 'SIRIUS_CATALOGOS · coberturas' },
@@ -63,7 +66,12 @@
   const ALIAS = { noaseg: 'motivosNoAsegurable' }; // ids de antes que ya estaban guardados (eqmarcas de las grillas sigue con su regla en SiriusGrilla)
   const def = (id) => CATS.find((c) => c.id === (ALIAS[id] || id)) || null;
   const modTxt = (o) => [o.modelo].concat((o.versiones || []).map((v) => o.modelo + ' ' + v));
-  function provincias() { const c = K(), m = c.provinciaRegion; if (m && !Array.isArray(m)) return Object.keys(m); const o = []; (Array.isArray(m) ? m : (c.prov || [])).forEach((r) => { if (r && r.provincia) o.push(r.provincia); }); return o; }
+  // RG-2p · SQL 199: claves de una tabla de Parámetros de cálculo (con origen, las del otro catálogo), en su orden; [] si no existe o no tiene filas.
+  function clavesTabla(clave) { const PC = CM().parametrosCalculo, T = PC && Array.isArray(PC.tablas) ? PC.tablas.find((t) => t && nz(t.clave) === nz(clave)) : null; if (!T) return [];
+    const o = T.origen, L = o && o.configuracion && o.lista ? ((W[o.configuracion] || {})[o.lista] || []) : (T.filas || []), kc = o ? (o.clave || 'clave') : 'clave';
+    return uniq((Array.isArray(L) ? L : []).map((r) => String(r && r[kc] != null ? r[kc] : '').trim()).filter(Boolean)); }
+  function catsDeTabla(clave) { return CATS.filter((c) => c.tablaCalculo && nz(c.tablaCalculo) === nz(clave)).map((c) => Object.assign({}, c)); }
+  function provincias() { const dT = def('provincias'), T = dT && dT.tablaCalculo ? clavesTabla(dT.tablaCalculo) : []; if (T.length) return T; const c = K(), m = c.provinciaRegion; if (m && !Array.isArray(m)) return Object.keys(m); const o = []; (Array.isArray(m) ? m : (c.prov || [])).forEach((r) => { if (r && r.provincia) o.push(r.provincia); }); return o; }
   function siluetas(grupo) { const S = W.SIRIUS_SILUETAS || {}; return (S.carrocerias || []).filter((c) => c && c.grupo === grupo && (c.estado || 'Vigente') === 'Vigente'); }
   function piezas(grupo, int) { const S = W.SIRIUS_SILUETAS || {}, Z = S.zonas || {}, z = [];
     siluetas(grupo).forEach((c) => { const id = S.dibujoDe ? S.dibujoDe(c.id) : (c.silueta || c.id); (Z[id] || []).forEach((x) => { if (x && x.nombre) z.push(x.nombre); }); });
@@ -109,7 +117,7 @@
   function catDeCampo(f) { return (f && (f.catalogo || (f.llenado && f.llenado.catalogo))) || ''; }
   function vigente(F, vig) { const vs = (F.versions || []).filter(Boolean), n = vig && vig[F.id] != null ? String(vig[F.id]) : null; return (n && vs.find((v) => String(v.n) === n)) || vs.filter((v) => v.estado === 'Vigente').slice(-1)[0] || null; }
   function camposVigentes() { const S = W.SIRIUS_FORMULARIOS, out = [];
-    if (S && Array.isArray(S.formularios) && S.formularios.length) { S.formularios.forEach((F) => { if (!F) return; const v = vigente(F, S.vigentes); if (!v) return;
+    if (S && Array.isArray(S.formularios) && S.formularios.length) { S.formularios.forEach((F) => { if (!F) return; const conSecs = (x) => !!(x && Array.isArray(x.secs) && x.secs.length), v0 = vigente(F, S.vigentes), v = conSecs(v0) ? v0 : (F.versions || []).filter((x) => x && x.estado !== 'Retirada' && conSecs(x)).slice(-1)[0] || v0; if (!v) return; /* RG-2p: la v1 modular no tiene secciones */
       (v.secs || []).forEach((s) => (s.fields || []).forEach((f) => out.push({ fid: F.id, formulario: F.name, version: v.n, seccion: s.label || s.id, sid: s.id, f: { k: f.key, l: f.label, t: f.type, catalogo: catDeCampo(f), colsT: f.colsT || null } }))); }); return out; }
     const E = W.SIRIUS_EJEMPLO || {}, P = E.plantillas || {}; Object.keys(P).forEach((k) => { const T = P[k], m = / v(\d+)$/.exec(k); if (!T || !T.campos) return; if (E.plantillaVigente && T.nombre && E.plantillaVigente(T.nombre) && E.plantillaVigente(T.nombre) !== k) return;
       const SEC = {}; (T.secciones || []).forEach((s) => { SEC[s[0]] = s[1]; }); Object.keys(T.campos).forEach((sid) => (T.campos[sid] || []).forEach((f) => out.push({ fid: k, formulario: T.nombre || k.replace(/ v\d+$/, ''), version: m ? Number(m[1]) : 1, seccion: SEC[sid] || sid, sid, f: { k: f.k, l: f.l, t: f.t, catalogo: catDeCampo(f), colsT: f.colsT || null } }))); });
@@ -124,6 +132,6 @@
   function usosAdmin(admin) { return [].concat(...CATS.filter((c) => c.admin === admin).map((c) => usos(c.id))); }
   function idsDeAdmin(admin) { return CATS.filter((c) => c.admin === admin).map((c) => c.id); }
   function texto(u) { return u.formulario + ' v' + u.version + ' › ' + u.seccion + ' › ' + u.campo + (u.columna ? ' › columna «' + u.columna + '»' + (u.segun ? ' (según ' + u.segun + ')' : '') : ''); }
-  W.SiriusCatalogoValores = { __v: 2, catalogoValores, catsDeColumna, opcionesDe, nombre, lista, def, usos, usosAdmin, idsDeAdmin, texto, nz, INTERIORES };
+  W.SiriusCatalogoValores = { __v: 3, catalogoValores, clavesTabla, catsDeTabla, catsDeColumna, opcionesDe, nombre, lista, def, usos, usosAdmin, idsDeAdmin, texto, nz, INTERIORES };
   W.catalogoValores = catalogoValores;
 })();
