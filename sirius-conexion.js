@@ -1,4 +1,5 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 13/12/2026 · CX-11 · SQL 201 (RG-3a): window.SIRIUS_MODELOS_CALIFICACION con los modelos de calificación vigentes de la base (sin archivo de datos propio).
 // 11/12/2026 · CX-10 · SQL 188 (Disk IO Budget): recarga por caso. Con la huella y bo_casos_cambiados se piden solo los casos que cambiaron (con su cronología,
 //   fotos, controles, informes y calificaciones) y solo las listas cuya tabla cambió (usuarios, agencias, honorarios/liquidaciones/facturas, garantías,
 //   notificaciones y la red); lo demás se reutiliza. Las acciones y el fin de una lectura usan la misma recarga por caso. La completa: al entrar, cada
@@ -156,6 +157,9 @@
   // P-6f-0 · DEC-216: la facultad publicada en Niveles de calificación (SIRIUS_FACULTADES) no tiene archivo de datos propio: se registra sin archivo
   // para que, al leer la base y al publicar, window.SIRIUS_FACULTADES tome lo vigente (si la base no la tiene, queda indefinida y manda el ejemplo).
   vigilar('SIRIUS_FACULTADES'); if (!Object.prototype.hasOwnProperty.call(ARCH, 'SIRIUS_FACULTADES')) ARCH.SIRIUS_FACULTADES = undefined;
+  // 13/12/2026 · CX-11 · RG-3a (SQL 201): los modelos de calificación de Ramos Técnicos y Generales (Scoring V3…) viven en la base sin archivo de datos
+  // propio: window.SIRIUS_MODELOS_CALIFICACION = { modelos, historial } vigente. Si la base no la tiene, queda indefinida y las pantallas usan los del ejemplo.
+  vigilar('SIRIUS_MODELOS_CALIFICACION'); if (!Object.prototype.hasOwnProperty.call(ARCH, 'SIRIUS_MODELOS_CALIFICACION')) ARCH.SIRIUS_MODELOS_CALIFICACION = undefined;
   // (SIRIUS_EJEMPLO y SIRIUS_MONITOR_EJEMPLO no se reemplazan: son datos de demostración; los casos salen de la base.
   //  Excepción: sus partes que publica Administración —plantillas (SIRIUS_FORMULARIOS) y catálogos (SIRIUS_CATALOGOS)— se aplican abajo.)
 
