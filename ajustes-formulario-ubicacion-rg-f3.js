@@ -1,11 +1,11 @@
-// SIRIUS · Ajuste F3 de la plantilla "Ubicación – Ramos Generales" v1 · Datos exactos
+// SIRIUS · Ajuste F3 de la plantilla "Ramos Técnicos y Generales" v1 · Datos exactos
 // Preparado en asesoría el 30/10/26 (bloque S, paso S0b) por DEC-067 (observaciones por capítulo) y DEC-070 (mapas y rutas).
 // Se aplica sobre v1 con el mismo mecanismo que F1 y F2 (ajuste con motivo, historial de la plantilla). Solo agrega: no cambia ni
 // quita campos, opciones, obligatoriedad ni etiquetas existentes, así que los conteos de obligatorios y de cobertura no cambian.
 // DEC-041 (rg_pci_tipo_riesgo como espejo) sigue en el backlog: no se incluye para no mover los conteos de 20195.
 
 window.SIRIUS_AJUSTE_F3 = {
-  plantilla: "Ubicación – Ramos Generales",
+  plantilla: "Ramos Técnicos y Generales",
   version: "1",
   ajuste: "F3",
   motivo: "Observaciones por capítulo y evidencias de contexto para el Informe técnico",

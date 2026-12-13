@@ -101,7 +101,7 @@ window.SIRIUS_INFORMES_RG = {
       },
       informe: {
         estado: "Borrador",
-        plantilla: "Ubicación – Ramos Generales",
+        plantilla: "Ramos Técnicos y Generales",
         versionPlantilla: "1",
         registradoPor: "Luis Andrade",
         canal: "App del inspector",

@@ -25,7 +25,7 @@ window.SIRIUS_TIPOS_FORMULARIO = {
    "camioneta",
    "camion"
   ],
-  "Ubicación – Ramos Generales": []
+  "Ramos Técnicos y Generales": []
  },
  "campoSistema": {
   "by": {

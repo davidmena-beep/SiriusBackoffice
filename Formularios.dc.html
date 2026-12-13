@@ -950,10 +950,10 @@ class Component extends DCLogic {
       v2.log.push({ what: 'Creó la versión 2 como borrador a partir de la versión 1', reason: '', by: 'Andrea Salazar', at: '2026-10-18' }); versions.push(v2); }
     return [{ id: 'f5', name: T.nombre, tipo: 'Ramos Generales', alcance: 'Equipo y maquinaria', tipoObjeto: T.tipoObjeto, modoCaptura: 'Guiado', compania: 'Aseguradora del Sur', noAuto: true, autoTaller: true, prefijo: 'em_', extraccion: (T.extraccion || []).slice(), versions }]; }
   seedRG() {
-    const D = window.SIRIUS_EJEMPLO || {}, T = (D.plantillasRG || {})['Ubicación – Ramos Generales v1']; if (!T) return [];
+    const D = window.SIRIUS_EJEMPLO || {}, T = Object.values(D.plantillasRG || {}).find(x => x && x.tipoObjeto === 'Ubicación' && String(x.version) === '1'); if (!T) return []; /* RG-2n: la v1 por su tipo de objeto, no por el nombre */
     const IR = (window.SIRIUS_INFORMES_RG || {}).casos || {}, nInf = Object.keys(IR).filter(k => IR[k].informe && IR[k].informe.plantilla === T.nombre && Number(IR[k].informe.versionPlantilla) === 1).length;
     const v = this.seedVersion(1, T.estado, T.desde || '', T.mod, T.by, nInf); Object.assign(v, { secs: [], steps: [], modulos: this.clone(T.modulos) }); v.auto.sel = [];
-    return [{ id: T.id, name: T.nombre, tipo: T.tipo, alcance: T.alcance, tipoObjeto: T.tipoObjeto, modoCaptura: T.modoCaptura || 'Libre', modular: true, compania: T.compania, versions: [v] }];
+    return [Object.assign({ id: T.id, name: T.nombre, tipo: T.tipo, alcance: T.alcance, tipoObjeto: T.tipoObjeto, modoCaptura: T.modoCaptura || 'Libre', modular: true, compania: T.compania, versions: [v] }, T.nombreAnterior ? { nombreAnterior: T.nombreAnterior } : {})];
   }
   state = (() => {
     const e = this.props.escena || '';     const s = { aplica: '', estadoF: '', histOpen: false, hist: [
@@ -1058,7 +1058,7 @@ class Component extends DCLogic {
     if (e === 'lechorometro') Object.assign(out, { view: 'editor', fid: 'f5', vn: 2, sec: null, tab: 1, step: 'eq_tablero' });
     if (e === 'lecpublicar') { const f5 = s.forms.find(x => x.id === 'f5'), v2 = f5 && f5.versions.find(x => x.n === 2), st2 = v2 && v2.steps.find(x => x.id === 'eq_placa_fabricante'); if (st2 && st2.lectura) st2.lectura.mapa = Object.assign({}, st2.lectura.mapa, { capacidad: 'em_capacidad_nominal' });
       Object.assign(out, { view: 'editor', fid: 'f5', vn: 2, sec: null, tab: 1, step: 'eq_placa_fabricante' }); }
-    // RG-2a · rg2a y rg2a-campo (conexión simulada: datos-cx-rg2b.js trae «Ubicación – Ramos Generales» con la v1 de módulos y la v2 de SIRIUS_RG_V2): la v2 en Campos ›
+    // RG-2a · rg2a y rg2a-campo (conexión simulada: datos-cx-rg2b.js trae «Ramos Técnicos y Generales» con la v1 de módulos y la v2 de SIRIUS_RG_V2): la v2 en Campos ›
     // Linderos con «Propiedades de la sección», o › Descripción constructiva con «Edad» seleccionado.
     if (e === 'rg2a' || e === 'rg2a-campo') { const V2 = window.SIRIUS_RG_V2 || {}, fR = s.forms.find(x => x.name === V2.formulario), v2 = fR && fR.versions.find(x => x.n === V2.version), sc = v2 && (v2.secs || []).find(x => x.rep && (e === 'rg2a' ? x.rep.tipo === 'fijo' : x.rep.tipo === 'libre')), fd = e === 'rg2a-campo' && sc ? sc.fields.find(x => x.type === 'Cálculo' && /A[ÑN]O\(HOY\(\)\)/.test(x.formula || '')) : null;
       if (sc) Object.assign(out, { view: 'editor', fid: fR.id, vn: v2.n, tab: 0, sec: sc.id, fld: fd ? fd.key : null, open: { [sc.id]: true } }); }
@@ -1184,7 +1184,7 @@ class Component extends DCLogic {
     if (d.dest === 'taller') { const f = this.state.forms.find(x => x.id === d.fid), v = f && (f.versions.find(x => x.estado === 'Borrador') || f.versions.find(x => x.estado === 'Vigente'));
       this.setState({ view: 'list' }, () => setTimeout(() => this.setState({ view: 'editor', fid: d.fid, vn: v ? v.n : 1, sec: null, tab: 2, aiSub: d.sub || 'recorrido', aiSel: d.sel || null, aiPanel: d.panel || 'General', irA: 'fm-taller' }), 0)); } }
   DP_ESC = ['dppresentacion', 'dpdocs', 'dpeditor', 'dpcondicion', 'dpestilo', 'dpborrador', 'dppublicar', 'dprg', 'dpnuevo', 'dpcondgrupo', 'dpcondmixta', 'dplogoder', 'dplogofondo'];
-  docPl(f) { if (!f) return ''; if (f.id === 'f1') return 'Vehículos livianos v1'; if (f.id === 'f5') return 'Equipo y maquinaria v1'; if (f.tipoObjeto === 'Ubicación') return 'Ubicación (Ramos Generales)'; return ''; } /* RG-2a: por el tipo de objeto, no por el nombre ni por «modular» */
+  docPl(f) { if (!f) return ''; if (f.id === 'f1') return 'Vehículos livianos v1'; if (f.id === 'f5') return 'Equipo y maquinaria v1'; if (f.tipoObjeto === 'Ubicación') return 'Ramos Técnicos y Generales'; return ''; } /* RG-2a: por el tipo de objeto, no por el nombre ni por «modular» */
   // RG-2a · SQL 194: una versión es modular solo si trae módulos y no trae secciones (la v1 de Ramos Generales); la v2, con secciones, se edita en «Campos».
   esModular(v) { return !!(v && (v.modulos || []).length && !(v.secs || []).length); }
   formModular(f) { const L = (f && f.versions) || []; return L.length > 0 && L.every(x => this.esModular(x)); }

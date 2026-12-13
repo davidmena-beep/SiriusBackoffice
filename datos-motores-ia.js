@@ -49,7 +49,7 @@
 // v1.11 (23/10/26): envío 5A-3. IA-01 agrega el umbral "Radio del predio" (200 m) para la marca "Fuera del predio" y las reglas de
 //   cómo cuentan las fotos marcadas en la cobertura de evidencia.
 // Solo datos: la interfaz los lee de aquí. No redactar ni modificar instrucciones desde el diseño.
-// Las claves de campo coinciden con las plantillas "Ubicación – Ramos Generales" v1 (rg_…) y "Vehículos livianos" v1 (veh_…).
+// Las claves de campo coinciden con las plantillas "Ramos Técnicos y Generales" v1 (rg_…) y "Vehículos livianos" v1 (veh_…).
 
 window.SIRIUS_DATOS_IA = {
   version: "1.18",
@@ -82,7 +82,7 @@ window.SIRIUS_DATOS_IA = {
   variantes: {
     regla: "Un motor puede tener una variante por plantilla (alcance). Cada variante tiene código propio (IA-02-VL), su propia línea de versiones, salidas, umbrales, documentos base e instrucciones, y comparte la conexión del motor base. Se publica, se programa y se da de baja por separado.",
     lista: [
-      { variante: "Ramos Generales", plantilla: "Ubicación – Ramos Generales", sufijo: "", motores: ["IA-01", "IA-02", "IA-03", "IA-04", "IA-05", "IA-06"] },
+      { variante: "Ramos Generales", plantilla: "Ramos Técnicos y Generales", sufijo: "", motores: ["IA-01", "IA-02", "IA-03", "IA-04", "IA-05", "IA-06"] },
       { variante: "Vehículos livianos", plantilla: "Vehículos livianos", sufijo: "-VL", motores: ["IA-02-VL", "IA-03-VL", "IA-04-VL"] },
     ],
     nombreVisible: "[código del motor base] · [variante] (\"IA-02 · Vehículos livianos\")",
@@ -621,7 +621,7 @@ window.SIRIUS_DATOS_IA = {
       estado: "Borrador",
       versiones: [{ version: "1", estado: "Borrador", vigenteDesde: null, publicadaPor: null, motivo: null, precisionPrueba: null }],
       conexion: "CNX-01",
-      alcance: { plantillas: ["Ubicación – Ramos Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Presencial", "Virtual guiada", "Documental"] },
+      alcance: { plantillas: ["Ramos Técnicos y Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Presencial", "Virtual guiada", "Documental"] },
       activador: "Al subir el set de fotos",
       entradas: [
         { tipo: "Evidencia", ref: "Set completo de fotos del informe" },
@@ -660,7 +660,7 @@ window.SIRIUS_DATOS_IA = {
       estado: "Borrador",
       versiones: [{ version: "1", estado: "Borrador", vigenteDesde: null, publicadaPor: null, motivo: null, precisionPrueba: null }],
       conexion: "CNX-01",
-      alcance: { plantillas: ["Ubicación – Ramos Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Presencial", "Virtual guiada", "Documental"] },
+      alcance: { plantillas: ["Ramos Técnicos y Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Presencial", "Virtual guiada", "Documental"] },
       activador: "Al clasificar una foto (por etiqueta)",
       entradas: [
         { tipo: "Evidencia", ref: "Fotos clasificadas, con su etiqueta e instancia" },
@@ -735,7 +735,7 @@ window.SIRIUS_DATOS_IA = {
       estado: "Borrador",
       versiones: [{ version: "1", estado: "Borrador", vigenteDesde: null, publicadaPor: null, motivo: null, precisionPrueba: null }],
       conexion: "CNX-01",
-      alcance: { plantillas: ["Ubicación – Ramos Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Todas"] },
+      alcance: { plantillas: ["Ramos Técnicos y Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Todas"] },
       activador: "Al subir un documento o al detectarse una foto de documento",
       entradas: [
         { tipo: "Documento", ref: "Permiso de bomberos, plan de emergencia, bitácoras, planos, certificados, listados valorados" },
@@ -809,7 +809,7 @@ window.SIRIUS_DATOS_IA = {
       versiones: [{ version: "1", estado: "Borrador", vigenteDesde: null, publicadaPor: null, motivo: null, precisionPrueba: null }],
       conexion: null,
       conexionesRequeridas: ["CNX-03", "CNX-04"],
-      alcance: { plantillas: ["Ubicación – Ramos Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Todas"] },
+      alcance: { plantillas: ["Ramos Técnicos y Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Todas"] },
       activador: "Al abrir el informe",
       entradas: [
         { tipo: "Solicitud", ref: "RUC, provincia, cantón y dirección" },
@@ -854,7 +854,7 @@ window.SIRIUS_DATOS_IA = {
       estado: "Borrador",
       versiones: [{ version: "1", estado: "Borrador", vigenteDesde: null, publicadaPor: null, motivo: null, precisionPrueba: null }],
       conexion: "CNX-01",
-      alcance: { plantillas: ["Ubicación – Ramos Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Todas"] },
+      alcance: { plantillas: ["Ramos Técnicos y Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Todas"] },
       activador: "Botón \"Generar informe\"",
       entradas: [
         { tipo: "Campo", ref: "Todos los campos del informe, con su valor, origen y evidencia" },
@@ -929,7 +929,7 @@ window.SIRIUS_DATOS_IA = {
       estado: "Borrador",
       versiones: [{ version: "1", estado: "Borrador", vigenteDesde: null, publicadaPor: null, motivo: null, precisionPrueba: null }],
       conexion: "CNX-01",
-      alcance: { plantillas: ["Ubicación – Ramos Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Todas"] },
+      alcance: { plantillas: ["Ramos Técnicos y Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Todas"] },
       activador: "Al abrir la calificación",
       visibleSolo: ["Ejecutivo de inspecciones", "Suscriptor", "Administrador"],
       entradas: [

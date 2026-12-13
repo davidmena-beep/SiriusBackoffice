@@ -32,8 +32,9 @@
 
   // ---------- Lógica ----------
   function inicial(f) { const P = DM().porPlantilla || {}; let b = f && P[f.name];
-    if (!b) b = f && (f.modular || f.tipo === 'Ramos Generales') ? P['Ubicación – Ramos Generales'] : P['Vehículos livianos'];
-    const x = clone(b || { modalidades: { P: true, V: false, A: false, D: false }, criteriosA: sinC(), documentos: {} }); x.criteriosA = Object.assign(sinC(), x.criteriosA || {}); return x; }
+    const porTipo = (t) => (t ? Object.keys(P).map((k) => P[k]).find((x) => x && x.tipoObjeto === t) : null) || null; /* RG-2n: por el tipo de objeto, no por el nombre */
+    if (!b) b = f && (porTipo(f.tipoObjeto) || (f.tipo === 'Ramos Generales' ? porTipo('Ubicación') : null)) || P['Vehículos livianos'];
+    const x = clone(b || { modalidades: { P: true, V: false, A: false, D: false }, criteriosA: sinC(), documentos: {} }); delete x.tipoObjeto; x.criteriosA = Object.assign(sinC(), x.criteriosA || {}); return x; }
   // Configuración de una versión: la guardada o la inicial de su plantilla (sin cambiar la versión).
   function cfgV(f, v) { const i = inicial(f), mo = v && v.modalidades ? Object.assign({ P: false, V: false, A: false, D: false }, v.modalidades) : i.modalidades;
     return { modalidades: mo, criteriosA: v && v.criteriosA ? Object.assign(sinC(), v.criteriosA) : i.criteriosA, documentos: v && v.documentos ? clone(v.documentos) : i.documentos }; }
@@ -58,7 +59,7 @@
     const vs = (E.vehiculos || []).filter((v) => v.caso === c.id), eq = (E.equipos || []).filter((q) => q.caso === c.id);
     if (vs[0] && vs[0].formulario) return { nombre: sinV(vs[0].formulario), fuente: 'ejemplo' }; if (eq[0]) return { nombre: sinV(eq[0].formulario) || 'Equipo y maquinaria', fuente: 'ejemplo' };
     if (c.ramo === 'Vehículos' || c.tipoRiesgo === 'Vehículos') return { nombre: 'Vehículos livianos', fuente: 'ramo' };
-    const RG = Object.values(E.plantillasRG || {})[0]; return { nombre: (RG && RG.nombre) || 'Ubicación – Ramos Generales', fuente: 'ramo' }; }
+    const RG = Object.values(E.plantillasRG || {})[0]; return { nombre: (RG && RG.nombre) || 'Ramos Técnicos y Generales', fuente: 'ramo' }; }
   function plantillaDeCaso(c) { return plantillaInfo(c).nombre; }
   // Riesgos del caso con la conexión: uno por posición de formularios[], carrocerias[], anios[] y placas[] (sumaAsegurada puede ser un número del caso o una lista por riesgo).
   function riesgosCx(c) { const sa = c.sumaAsegurada, F = lista(c.formularios), C = lista(c.carrocerias), A = lista(c.anios), PL = lista(c.placas), RS = Array.isArray(c.riesgos) ? c.riesgos : [], SAL = Array.isArray(sa) ? sa : null;

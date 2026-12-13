@@ -24,7 +24,7 @@
         documentos: { matricula: uso('requerido'), licencia: uso('requerido'), cedula: uso('otro'), contrato: uso('otro'), factura_extra: uso('otro'), ficha_tecnica: uso('no') } },
       'Equipo y maquinaria': { modalidades: { P: true, V: false, A: false, D: false }, criteriosA: sinCriterios(),
         documentos: { matricula: uso('no'), licencia: uso('no'), cedula: uso('no'), contrato: uso('no'), factura_extra: uso('no'), ficha_tecnica: uso('no') } },
-      'Ubicación – Ramos Generales': { modalidades: { P: true, V: false, A: false, D: false }, criteriosA: sinCriterios(),
+      'Ramos Técnicos y Generales': { tipoObjeto: 'Ubicación' /* RG-2n: se busca por el tipo de objeto */, modalidades: { P: true, V: false, A: false, D: false }, criteriosA: sinCriterios(),
         documentos: { matricula: uso('no'), licencia: uso('no'), cedula: uso('no'), contrato: uso('no'), factura_extra: uso('no'), ficha_tecnica: uso('no') } }
     },
     // Opciones del bloque «Cuándo se ofrece» (DEC-206).

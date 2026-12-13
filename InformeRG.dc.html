@@ -252,7 +252,7 @@ class Component extends DCLogic {
   E() { return window.SIRIUS_EJEMPLO || {}; }
   X() { const R = window.SIRIUS_INFORMES_RG; return R && R.casos ? R.casos[this.props.caseId || '20195'] : null; }
   MM() { if (!this._mm) { this._mm = {}; (this.E().modulos || []).forEach(m => { this._mm[m.id] = m; }); } return this._mm; }
-  T() { return (this.E().plantillasRG || {})['Ubicación – Ramos Generales v1'] || { modulos: [] }; }
+  T() { return Object.values(this.E().plantillasRG || {}).find(x => x && x.tipoObjeto === 'Ubicación' && String(x.version) === '1') || { modulos: [] }; } /* RG-2n: por el tipo de objeto, no por el nombre */
   now() { const E = this.E(), d = E.ahora ? E.ahora() : null; if (!d) return ''; const z = (n) => String(n).padStart(2, '0'); return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); }
   activos() { const X = this.X(), A = X ? X.informe.modulosActivos : []; return this.T().modulos.map(x => x.id).filter(id => A.includes(id) && this.MM()[id]); }
   instOf(s) { const I = this.state.inst; if (!s.rep) return [null]; if (s.rep.tipo === 'fijo') return s.rep.items.map(i => i.label); const p = s.rep.por; return ((p === 'edificación' ? I.edificaciones : p === 'escenario' ? I.escenarios : I.bodegas) || []).map(x => x.id); }

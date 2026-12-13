@@ -636,7 +636,7 @@
       ['ev_orden_aseo', 'Orden y aseo', 'Vista general de un área de trabajo o bodega que muestra su orden y limpieza.'],
     ].map(([id, nombre, descIA]) => ({ id, nombre, descIA, estado: 'Vigente', compania: 'Aseguradora del Sur' })),
     // Plantillas modulares de Ramos Generales. regla: cuándo se activa el módulo en un caso · rep: bloque repetible.
-    plantillasRG: { 'Ubicación – Ramos Generales v1': { id: 'f4', nombre: 'Ubicación – Ramos Generales', version: 1, estado: 'Vigente', desde: '2026-10-18', tipo: 'Ramos Generales', tipoObjeto: 'Ubicación', alcance: 'Ramos de ubicación', modoCaptura: 'Libre', compania: 'Aseguradora del Sur', mod: '2026-10-18', by: 'Andrea Salazar',
+    plantillasRG: { 'Ramos Técnicos y Generales v1': { id: 'f4', nombre: 'Ramos Técnicos y Generales', nombreAnterior: 'Ubicación – Ramos Generales' /* RG-2n · SQL 195 */, version: 1, estado: 'Vigente', desde: '2026-10-18', tipo: 'Ramos Generales', tipoObjeto: 'Ubicación', alcance: 'Ramos de ubicación', modoCaptura: 'Libre', compania: 'Aseguradora del Sur', mod: '2026-10-18', by: 'Andrea Salazar',
       modulos: (() => { // campos: activación por respuesta de un campo ({ k, l, op: '=' | 'incluye', vals }).
         const txt = (g, r, c) => { const p = []; if (g.length) p.push('Giro ' + g.join(' o ')); if (r.length) p.push((p.length ? 'si ' : 'Solo si ') + 'el caso incluye ' + r.join(' o ')); (c || []).forEach(x => p.push((p.length ? 'si ' : 'Solo si ') + x.l + ' ' + x.op + ' ' + x.vals.join(' o '))); return p.length ? p.join(', o ') : 'Siempre'; };
         const C = (giros, ramos, campos) => ({ tipo: giros.length ? 'giro' : ramos.length ? 'ramo' : (campos || []).length ? 'campo' : 'siempre', giros, ramos, campos: campos || [], texto: txt(giros, ramos, campos) }), S = C([], []), IC = ['Industrial', 'Comercial'];
@@ -897,7 +897,7 @@
 
 // Modelos de calificación (BO-25). Pesos de módulos y niveles en porcentaje; los puntos se derivan de la escala.
 (function () { window.SIRIUS_EJEMPLO.modelosCalificacion = [
-  { id: 'sv3', nombre: 'Scoring V3 – Ramos de ubicación', compania: 'Aseguradora del Sur', version: 1, estado: 'Borrador', vigenteDesde: null, plantilla: 'Ubicación – Ramos Generales', creado: '2026-10-18',
+  { id: 'sv3', nombre: 'Scoring V3 – Ramos de ubicación', compania: 'Aseguradora del Sur', version: 1, estado: 'Borrador', vigenteDesde: null, plantilla: 'Ramos Técnicos y Generales', creado: '2026-10-18',
     escala: { min: 0, max: 100, dec: 1, sentido: 'Mayor es mejor', agregacion: 'Suma' },
     bandas: [
       { id: 'pref', etiqueta: 'Preferente', desde: 85, hasta: 100, color: '#2F6A0F', resultado: 'Asegurable', seguimientos: 'Ninguno' },
@@ -921,7 +921,7 @@
       { ramo: 'Robo', mods: ['A', 'B', 'C2'] },
       { ramo: 'Equipo electrónico', mods: ['A', 'B', 'C3'] },
       { ramo: 'Incendio y Robo', mods: ['A', 'B', 'C1', 'C2'] } ] },
-  { id: 'eu5', nombre: 'Eurosurvey 1 a 5', compania: 'Aseguradora del Sur', version: 1, estado: 'Borrador', vigenteDesde: null, plantilla: 'Ubicación – Ramos Generales', creado: '2026-10-18',
+  { id: 'eu5', nombre: 'Eurosurvey 1 a 5', compania: 'Aseguradora del Sur', version: 1, estado: 'Borrador', vigenteDesde: null, plantilla: 'Ramos Técnicos y Generales', creado: '2026-10-18',
     escala: { min: 1, max: 5, dec: 1, sentido: 'Mayor es mejor', agregacion: 'Promedio' },
     bandas: [], niveles: [], modulos: [], composicion: [] } ];
   window.SIRIUS_EJEMPLO.historialModelos = [
@@ -979,7 +979,7 @@
     rg_pci_red_existe: 'No', rg_pci_red_tipo: [], rg_pci_reserva_m3: 60, rg_pci_reserva_exclusiva: 'No', rg_ges_brigadas: 'No', rg_ges_plan_emergencia: 'No existe', rg_bom_permiso: 'No presentado' };
   E.casos.push({ id: '20200', orden: '', ramo: 'Incendio y líneas aliadas', broker: 'Directo', asegurado: 'Alianza Francesa de Cuenca', ident: '0190117898001', placa: '', bien: 'Sede de la Alianza Francesa, Cuenca', fecha: '2026-10-16', sucursal: 'Cuenca', ciudad: 'Cuenca (Azuay)', giro: 'Educación', backoffice: 'Verónica Lema', estado: 'En calificación', responsable: 'Verónica Lema', comercial: 'Santiago Ortiz',
     nota: 'Resultado del informe original de Eurosurvey: 3,1 en escala 1 a 5',
-    informe: { estado: 'Enviado', plantilla: 'Ubicación – Ramos Generales', version: 1, inspector: 'Diana Cárdenas', agencia: 'Eurosurvey', fecha: '2026-10-17', valores: AF } });
+    informe: { estado: 'Enviado', plantilla: 'Ramos Técnicos y Generales', version: 1, inspector: 'Diana Cárdenas', agencia: 'Eurosurvey', fecha: '2026-10-17', valores: AF } });
   E.eventos = E.eventos || {}; E.eventos['20200'] = [['17/10/26 · 16:10', 'Nota: Resultado del informe original de Eurosurvey: 3,1 en escala 1 a 5', 'Diana Cárdenas'], ['17/10/26 · 16:05', 'Informe enviado a calificación · plantilla «Ubicación – Ramos Generales» v1', 'Diana Cárdenas']];
   const G = { rg_con_area: [1000], rg_con_paredes: ['Hormigón o bloque'], rg_con_techo: ['Losa de hormigón'], rg_con_conservacion: ['Excelente o nuevo'], rg_con_pisos: ['1–3'], rg_con_subsuelos: ['Sin subsuelos'], rg_con_medios_egreso: ['Existen y libres'],
     rg_lin_tipo_riesgo: ['Vía pública', 'Vía pública', 'Vía pública', 'Vía pública'], rg_ele_mantenimiento: 'Predictivo o termografía', rg_ges_orden_aseo: 'Excelente', rg_ocu_riesgo_ciiu: 'Bajo',
@@ -1111,7 +1111,7 @@
   if (base && !E.muestraSimulador.some(x => x.nombre === 'Hotel en Manta')) E.muestraSimulador.push({ id: 'M13', muestra: true, nombre: 'Hotel en Manta', ramo: INC, giro: 'HORECA',
     valores: Object.assign(JSON.parse(JSON.stringify(base.valores)), { rg_ubi_provincia: 'Manabí', rg_ubi_dist_mar: 120, rg_ubi_dist_rio: 900, rg_con_anio_construccion: [2015], rg_gen_ciiu: 'I5510.01 · Hoteles' }) }); })();
 
-// Corrección de la plantilla "Ubicación – Ramos Generales" v1 (23/10/26 · motivo: "Alineación con motores de IA"). Origen: ajustes-formulario-ubicacion-rg.js
+// Corrección de la plantilla "Ramos Técnicos y Generales" v1 (23/10/26 · motivo: "Alineación con motores de IA"). Origen: ajustes-formulario-ubicacion-rg.js
 (function () { const E = window.SIRIUS_EJEMPLO;
   E.definicionElegibleIA = 'El campo acepta propuestas de un motor con modelo de lenguaje (extracción visual, lectura de documentos o redacción). Los datos de contexto externo se rigen por su fuente.';
   const IA = ['rg_ele_chk_01', 'rg_ele_chk_02', 'rg_ele_chk_03', 'rg_ele_chk_04', 'rg_ele_chk_05', 'rg_ele_chk_06', 'rg_ele_chk_07', 'rg_ele_chk_08', 'rg_ele_chk_09', 'rg_ele_chk_15', 'rg_ele_chk_16', 'rg_ele_chk_17',
@@ -1128,7 +1128,7 @@
       if (e.etiqueta === 'ev_extintor_cuarto') { e.req = { k: 'rg_ee_extintor_tipo', op: '≠', v: 'No tiene' }; e.min = 1; }
       if (e.etiqueta === 'ev_cerramiento' && e.porInstancia) e.porInstancia = false; }); })); })();
 
-// Documentos esperados de lectura (IA-03) cargados en la plantilla "Ubicación – Ramos Generales" v1 (23/10/26). docId une las declaraciones de un mismo documento en varias secciones.
+// Documentos esperados de lectura (IA-03) cargados en la plantilla "Ramos Técnicos y Generales" v1 (23/10/26). docId une las declaraciones de un mismo documento en varias secciones.
 (function () { const E = window.SIRIUS_EJEMPLO, MM = {}; E.modulos.forEach(m => { MM[m.id] = m; });
   const SPEC = [
     ['doc_permiso_bomberos', 'Permiso de bomberos', '', [['m09', 'bom_per', 'rg_bom_doc_permiso', ['rg_bom_permiso', 'rg_bom_vigencia']]]],
@@ -1147,7 +1147,7 @@
 (function () { const E = window.SIRIUS_EJEMPLO, IA = ['rg_ges_brigadas', 'rg_ges_simulacros', 'rg_trc_tipo_obra', 'rg_trc_area', 'rg_trc_fecha_inicio', 'rg_trc_fecha_fin'];
   E.modulos.forEach(m => m.estructura.forEach(s => { (s.campos || []).forEach(c => { if (IA.includes(c.k)) c.ia = true; }); (s.documentos || []).forEach(x => { if (x.k === 'rg_trc_doc_cronograma') x.respalda = x.respalda.filter(k => k !== 'rg_trc_avance'); }); })); })();
 
-// Ajustes F1 (23/10/26 · motivo: "Correcciones previas al informe de Ramos Generales"): corrección de la plantilla "Ubicación – Ramos Generales" v1, sin versión nueva. Origen: ajustes-formulario-ubicacion-rg.js (v2)
+// Ajustes F1 (23/10/26 · motivo: "Correcciones previas al informe de Ramos Generales"): corrección de la plantilla "Ramos Técnicos y Generales" v1, sin versión nueva. Origen: ajustes-formulario-ubicacion-rg.js (v2)
 (function () { const E = window.SIRIUS_EJEMPLO, SECS = []; E.modulos.forEach(m => (m.estructura || []).forEach(s => SECS.push(s)));
   const F = (k) => { for (const s of SECS) { const c = (s.campos || []).find(x => x.k === k); if (c) return c; } return null; };
   // 1 · Espejos: una sola clave guarda el dato; estos lo muestran en solo lectura, sin valor propio, sin obligatoriedad ni "Elegible para IA", y no cuentan como campos de captura.
@@ -1164,7 +1164,7 @@
   Object.assign(F('rg_gen_ruc'), { l: 'Identificación (cédula o RUC)', origen: 'Solicitud', precarga: 'Solicitud: tipo y número de identificación del asegurado', fuente: 'tipo y número de identificación del asegurado', locked: true, nota: 'Se muestra con el tipo ("Cédula · 1309876543"). Contexto externo (CNX-03) solo consulta si el tipo es RUC de sociedad.' });
   Object.assign(F('rg_gen_asegurado'), { origen: 'Solicitud', precarga: 'Solicitud: nombre del asegurado', fuente: 'nombre del asegurado', locked: true }); })();
 
-// Ajustes F2 (24/10/26 · motivo: "Alineación del informe con los motores y la cobertura de evidencia"): corrección de la plantilla "Ubicación – Ramos Generales" v1, sin versión nueva. Origen: ajustes-formulario-ubicacion-rg.js (v3)
+// Ajustes F2 (24/10/26 · motivo: "Alineación del informe con los motores y la cobertura de evidencia"): corrección de la plantilla "Ramos Técnicos y Generales" v1, sin versión nueva. Origen: ajustes-formulario-ubicacion-rg.js (v3)
 (function () { const E = window.SIRIUS_EJEMPLO, SECS = []; E.modulos.forEach(m => (m.estructura || []).forEach(s => SECS.push(s)));
   const F = (k) => { for (const s of SECS) { const c = (s.campos || []).find(x => x.k === k); if (c) return c; } return null; };
   // 1 · Columna «Estado del manómetro» de la grilla de extintores (opción única, elegible para IA: la propone IA-02).
@@ -1181,7 +1181,7 @@
   // 4 · Riesgo según CIIU: la fórmula nombra la clave que guarda el dato.
   F('rg_ocu_riesgo_ciiu').formula = 'Según el catálogo CIIU de rg_gen_ciiu'; })();
 
-// Ajustes F3 (18/10/26 · motivo: "Observaciones por capítulo y evidencias de contexto para el Informe técnico"): corrección de la plantilla "Ubicación – Ramos Generales" v1, sin versión nueva. Origen: ajustes-formulario-ubicacion-rg-f3.js (DEC-067 y DEC-070). Solo agrega.
+// Ajustes F3 (18/10/26 · motivo: "Observaciones por capítulo y evidencias de contexto para el Informe técnico"): corrección de la plantilla "Ramos Técnicos y Generales" v1, sin versión nueva. Origen: ajustes-formulario-ubicacion-rg-f3.js (DEC-067 y DEC-070). Solo agrega.
 (function () { const E = window.SIRIUS_EJEMPLO;
   [['m03', 'rg_lin_observaciones', 'Observaciones de los linderos'], ['m04', 'rg_nat_observaciones', 'Observaciones de los riesgos de la naturaleza'], ['m16', 'rg_ocu_observaciones', 'Observaciones de la ocupación'], ['m18', 'rg_alm_observaciones', 'Observaciones del almacenamiento'], ['m19', 'rg_cmb_observaciones', 'Observaciones de combustibles e inflamables'], ['m15', 'rg_ee_observaciones', 'Observaciones del equipo electrónico'], ['m06', 'rg_ele_observaciones', 'Observaciones del sistema eléctrico'], ['m13', 'rg_rob_observaciones', 'Observaciones de la seguridad física'], ['m07', 'rg_pci_observaciones', 'Observaciones de la protección contra incendios'], ['m08', 'rg_ges_observaciones', 'Observaciones de los planes de gestión'], ['m09', 'rg_bom_observaciones', 'Observaciones del cuerpo de bomberos'], ['m10', 'rg_sin_observaciones', 'Observaciones de la siniestralidad']].forEach(([mid, k, l]) => { const m = E.modulos.find(x => x.id === mid); if (!m || (m.estructura || []).some(s => (s.campos || []).some(c => c.k === k))) return;
     m.estructura.push({ id: mid + '_obs', nombre: 'Observaciones', rep: null, campos: [{ k, l, t: 'Texto', req: false, origen: 'IA', fuente: '', ia: true, na: false, alias: '', locked: false, ro: false, opts: [], cols: [], unidad: '', formula: '', nota: 'Texto redactado', vis: null, pol: '', aplica: '' }], evidencias: [], documentos: [] });

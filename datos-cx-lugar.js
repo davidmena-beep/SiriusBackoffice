@@ -42,7 +42,7 @@
   const baseCC = CC.cxSim.bind(CC), baseAp = CC.aplicar.bind(CC);
   Object.keys(ESC).forEach((k) => { CC.cxEscenas[k] = [ESC[k][0], 'ninguna']; });
   CC.cxSim = function (escena) { const e = ESC[escena]; if (!e) return baseCC(escena); const p = prop(), casos = [];
-    if (e[0] === '50013') casos.push(caso('50013', 'En coordinación', { ramo: 'Incendio y líneas aliadas', tipoRiesgo: 'Ramos Generales', asegurado: 'Distribuidora Andina de Alimentos S.A.', ident: '1790012345001', placa: '', bien: 'Bodega y oficinas · La Carolina, Quito', solicitud: { formularios: ['Ubicación – Ramos Generales'] },
+    if (e[0] === '50013') casos.push(caso('50013', 'En coordinación', { ramo: 'Incendio y líneas aliadas', tipoRiesgo: 'Ramos Generales', asegurado: 'Distribuidora Andina de Alimentos S.A.', ident: '1790012345001', placa: '', bien: 'Bodega y oficinas · La Carolina, Quito', solicitud: { formularios: ['Ramos Técnicos y Generales'] },
       riesgosBase: [{ descripcion: 'Bodega y oficinas · Av. de los Shyris y Naciones Unidas', composicion: 'Ubicación', suma: 380000, datos: { tipoRiesgo: 'Bodega', direccion: 'Av. de los Shyris y Naciones Unidas, La Carolina', ciudad: 'Quito', giro: 'Distribución de alimentos', construccion: 'Hormigón armado', pisos: 3, areaM2: 1200, anioConstruccion: 2012, coberturas: ['Incendio y líneas aliadas'], valorEdificio: 300000, valorContenidos: 80000 } }] }));
     else casos.push(caso(e[0], 'En coordinación'));
     // Carga del día propuesto (ordena las sugerencias por menos visitas): Gabriela Toapanta 2, Luis Andrade 1, Mauricio Endara 1; los demás, ninguna.

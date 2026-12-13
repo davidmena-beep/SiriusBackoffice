@@ -4,6 +4,60 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 13:28 — ENVÍO RG-2n · Nombre «Ramos Técnicos y Generales» en escenas y datos de ejemplo; sin reglas por nombre del formulario · SQL 195
+
+Publiqué la versión 654 de SIRIUS. Los archivos subieron en la 653 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: el SQL 195 renombró en la base «Ubicación – Ramos Generales» a «Ramos Técnicos y Generales» (con nombreAnterior) y la base ya busca el formulario de una ubicación por su «Tipo de objeto». Las escenas y los datos de ejemplo seguían con el nombre anterior, y algunas pantallas buscaban la plantilla por la clave con el nombre.
+
+### Mapa de impacto
+
+- **Nombre nuevo** (datos, escenas, textos y la clave «Ramos Técnicos y Generales v1»):
+  - `datos-ejemplo.js`: plantillasRG, con nombreAnterior; modelos de ejemplo; el informe del caso de ejemplo; comentarios de las correcciones de la v1.
+  - Ajustes: `ajustes-formulario-ubicacion-rg.js` y `ajustes-formulario-ubicacion-rg-f3.js`.
+  - Escenas con conexión simulada: `datos-cx-colacal.js`, `datos-cx-cpmod.js`, `datos-cx-fases.js`, `datos-cx-garantias.js`, `datos-cx-lugar.js` y `datos-cx-rg2b.js`. En este último, el formulario lleva nombreAnterior y la v1 se busca por su tipo de objeto.
+  - `datos-rg-v2-secciones.js`: SIRIUS_RG_V2, con nombreAnterior.
+  - Otros datos: `datos-informe-rg.js`, `datos-modalidades.js`, `datos-motores-ia.js` (alcance de los 6 motores), `datos-tipos-formulario.js`, `datos-documentos-pdf.js` (plantilla de los documentos de ubicación) y `datos-escenas.js`.
+  - Textos: «Plantilla Ramos Técnicos y Generales» en `Catalogos.dc.html` y los comentarios del Back-office.
+- **Sin reglas por nombre del formulario:**
+  - `Formularios.dc.html`: seedRG toma la v1 por `tipoObjeto === 'Ubicación'` y pasa nombreAnterior al formulario; «Documento PDF» por el tipo de objeto, con el nombre nuevo.
+  - `InformeRG.dc.html` (`T()`) y `MotoresIA.dc.html` (`fieldInfo` y `plantillaDocs`): la plantilla v1 de ubicación por `tipoObjeto`, no por la clave con el nombre.
+  - `Modelos.dc.html`: un modelo nuevo se liga a la plantilla de ubicación por `tipoObjeto`, no a un texto fijo.
+  - `sirius-modalidades.js`: la configuración por defecto de un formulario se busca primero por su nombre y, si no hay, por su `tipoObjeto` (`datos-modalidades.js` marca «Ramos Técnicos y Generales» con `tipoObjeto: 'Ubicación'`). Ya no por `f.modular`. El texto de respaldo dice «Ramos Técnicos y Generales».
+  - `SIRIUS Back-office.dc.html`: `cxForm` también reconoce nombreAnterior, así un informe guardado con el nombre anterior encuentra su formulario.
+- **Historiales:** quedan como están: los 6 registros del historial de Formularios, el historial de los modelos y el evento «Informe enviado a calificación · plantilla «Ubicación – Ramos Generales» v1» del caso de ejemplo.
+- **«Ramos Generales» como grupo de ramos** (tipoRiesgo, tipo del formulario, «Ramos de ubicación») no cambia.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | `rg2a` | ✔ Formularios › «Ramos Técnicos y Generales» v2 (Borrador): miga «Ramos Técnicos y Generales · versión 2», título y «Versión 1 · Vigente» en el selector, sin cortes; el resto, igual. |
+| 2 | `rg2b` | ✔ «Plantilla v2» muestra «Ramos Técnicos y Generales · v2 · Presencial». Pestañas, tarjetas y pendientes, iguales a la versión anterior (texto idéntico). |
+| 3 | infrgev, infrgrev, infrgenviado, calrg, dprg y modulos | ✔ El nombre nuevo donde antes salía el anterior («Ramos Técnicos y Generales · versión 1», la nota del modelo en calrg, la plantilla en dprg); el resto del texto, igual; 0 errores. modulos no muestra el nombre en pantalla y quedó igual. |
+| 4 | Buscar «Ubicación – Ramos Generales» | ✔ Fuera de los registros (`registro-envios.md`, `inventario-proyecto.md`) solo queda en los historiales de `Formularios.dc.html` (6) y `datos-ejemplo.js` (3) y en nombreAnterior (`datos-ejemplo.js` y `datos-rg-v2-secciones.js`). |
+| 5 | infequipo y formulariosfm10 | ✔ Iguales a la versión anterior. |
+
+También: `cxForm('Ubicación – Ramos Generales · Presencial')` encuentra «Ramos Técnicos y Generales»; `cxForm('Vehículos livianos')`, como antes.
+
+### Regresión
+
+Comparé texto y errores de consola de la base (lo publicado antes de esta etapa) con el trabajo, a 1440 × 1000, en 15 escenas: rg2a, rg2a-campo, rg2b, rg2b-pend, infrgev, infrgrev, infrgenviado, calrg, dprg, modulos, formrg, infequipo, formulariosfm10, formmodalidades y coordcpauto. 0 errores en todas.
+- **Iguales (6):** rg2b, rg2b-pend, modulos, infequipo, formulariosfm10 y coordcpauto.
+- **Solo cambia el nombre (9):** las otras 9.
+
+### Diferencias y pendientes
+
+- **Registros con el nombre anterior:** `registro-envios.md` e `inventario-proyecto.md` lo conservan en las entradas de etapas anteriores, porque son registros de lo que pasó.
+- **«Documento PDF»:** la plantilla de los documentos de ubicación pasó de «Ubicación (Ramos Generales)» a «Ramos Técnicos y Generales», en Formularios y en `datos-documentos-pdf.js`, y se elige por el tipo de objeto.
+- **Otras reglas por nombre:** la búsqueda no encontró ninguna sobre este formulario. Queda `/Veh/.test(d.plantilla)` en DocumentoPdf, que es de Vehículos y no lo toqué.
+
+### Tiempo
+
+Inicio 13:15 · fin 13:28 · 13 min.
+
 ## 13/12/2026 · 12:16 — ENVÍO RG-2a · Formularios: Ramos Generales en el editor estándar; secciones que se repiten (filas fijas y libres), «Se incluye», «Grupo», «No se repite» y «Datos para la calificación»; SUMA y CONTAR por sección · DEC-240 a DEC-244 · SQL 194
 
 Publiqué la versión 652 de SIRIUS. Los archivos subieron en la 651 y esta versión cierra el registro con el tiempo de la etapa.

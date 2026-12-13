@@ -530,7 +530,7 @@ class Component extends DCLogic {
   caseVals(id) { const E = this.E(), C = (this.P().casos || []).find(x => x.id === id); const c = (E.casos || []).find(x => x.id === id); if (c && c.informe) return { v: c.informe.valores || {}, ramo: c.ramo, giro: c.giro, nombre: C ? C.nombre : id };
     const s = (E.muestraSimulador || []).find(x => C && x.nombre === C.nombre); return s ? { v: s.valores || {}, ramo: s.ramo, giro: s.giro, nombre: C.nombre } : { v: {}, nombre: C ? C.nombre : id }; }
   P() { return window.SIRIUS_PRUEBAS_IA || {}; }
-  fieldInfo() { if (this._fi) return this._fi; const E = this.E(), T = (E.plantillasRG || {})['Ubicación – Ramos Generales v1'], MM = {}, F = {}; if (!T) return {}; (E.modulos || []).forEach(x => { MM[x.id] = x; });
+  fieldInfo() { if (this._fi) return this._fi; const E = this.E(), T = Object.values(E.plantillasRG || {}).find(x => x && x.tipoObjeto === 'Ubicación' && String(x.version) === '1'), MM = {}, F = {}; if (!T) return {}; (E.modulos || []).forEach(x => { MM[x.id] = x; });
     T.modulos.forEach(x => { const mo = MM[x.id]; if (mo) (mo.estructura || []).forEach(sc => (sc.campos || []).forEach(c => { F[c.k] = { f: c, rep: sc.rep, mod: mo, regla: x.regla }; })); }); if (Object.keys(F).length) this._fi = F; return F; }
   modActive(rg, cv) { if (!rg || rg.tipo === 'siempre') return true; const g = rg.giros || [], r = rg.ramos || []; const okG = !g.length || g.includes(cv.giro), okR = !r.length || r.some(x => String(cv.ramo || '').includes(x) || x === cv.ramo);
     const okC = (rg.campos || []).every(c => { const v = [].concat(cv.v[c.k] === undefined ? [] : cv.v[c.k]); return c.op === 'incluye' ? (c.vals || []).some(x => v.includes(x)) : (c.vals || []).some(x => v.includes(x)); }); return okG && okR && okC; }
@@ -743,7 +743,7 @@ class Component extends DCLogic {
     return { k, l: f ? f.mod + ' › ' + String(f.l).replace(/^¿|\?$/g, '') + (f.t === 'Grilla' ? ' · grilla' : '') : 'No existe en Formularios', aria: 'Abrir ' + base + ' en Formularios', go: () => this.props.onGoCampo && this.props.onGoCampo(base) }; }
   ramosOpts() { return ['Todos'].concat(this.E().ramosRG || []); }
   usadoPor(st, code) { return st.motores.filter(m => (m.documentosBase || []).some(x => x.codigo === code)); }
-  plantillaDocs() { const E = this.E(), T = (E.plantillasRG || {})['Ubicación – Ramos Generales v1']; if (!T) return []; const MM = {}, groups = [], idx = {}; (E.modulos || []).forEach(m => { MM[m.id] = m; });
+  plantillaDocs() { const E = this.E(), T = Object.values(E.plantillasRG || {}).find(x => x && x.tipoObjeto === 'Ubicación' && String(x.version) === '1'); if (!T) return []; const MM = {}, groups = [], idx = {}; (E.modulos || []).forEach(m => { MM[m.id] = m; });
     T.modulos.forEach(x => { const mo = MM[x.id]; if (!mo) return; (mo.estructura || []).forEach(sc => (sc.documentos || []).forEach(d => { if (!d.lectura) return; const id = d.docId || d.k; let g = idx[id];
       if (!g) { g = idx[id] = { id, nombre: d.name, seguimiento: '', secs: [], campos: [] }; groups.push(g); } const s = mo.nombre + ' › ' + sc.nombre; if (!g.secs.includes(s)) g.secs.push(s); if (d.seguimiento) g.seguimiento = d.seguimiento;
       (d.respalda || []).forEach(k => { const tx = k + ((d.detalle || {})[k] ? ' · ' + d.detalle[k] : ''); if (!g.campos.includes(tx)) g.campos.push(tx); }); })); }); return groups; }

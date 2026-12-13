@@ -1,4 +1,4 @@
-// SIRIUS · Ajustes de la plantilla "Ubicación – Ramos Generales" v1 (BO-23) · v3
+// SIRIUS · Ajustes de la plantilla "Ramos Técnicos y Generales" v1 (BO-23) · v3
 // Preparado en asesoría el 23/10/26 sobre export-plantilla-ubicacion-rg.md con el F1 aplicado (226 de captura + 3 espejos).
 // v2 (23/10/26, F1, aplicada): espejos, etiquetas, documentos de Todo riesgo construcción e identificación.
 // v3 (23/10/26, F2): trae solo los ajustes nuevos. Corrección de la v1 de la plantilla (sin versión nueva): prototipo sin informes reales.
@@ -6,7 +6,7 @@
 // Solo datos: aplicar tal cual. No cambiar diseño, orden de módulos ni otros campos.
 
 window.SIRIUS_AJUSTES_FORMULARIO_RG = {
-  plantilla: "Ubicación – Ramos Generales",
+  plantilla: "Ramos Técnicos y Generales",
   version: "1",
   ajustesVersion: "3",
   motivoHistorial: "Alineación del informe con los motores y la cobertura de evidencia",

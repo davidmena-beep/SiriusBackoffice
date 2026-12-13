@@ -24,7 +24,7 @@
     solicitud: { formularios: placas.map(() => 'Vehículos livianos') },
     riesgos: placas.map((p, i) => ({ id: id + '-V' + (i + 1), label: p[0], nowrap: true, detalle: p[1], cobertura: 'Todo riesgo', total: 20000 + i * 1500, estado: p[2] || 'Inspeccionado', visita: p[2] === 'Por coordinar' ? null : { n: 1, estado: 'Realizada', inicio: '2026-10-14T10:00', inspector: 'Mauricio Endara' } })) }, extra || {}));
   const rg = (id, estado, aseg, bien, resp, extra) => base(id, estado, Object.assign({ ramo: 'Incendio y líneas aliadas', ramos: ['Incendio y líneas aliadas'], tipoRiesgo: 'Ramos Generales', asegurado: aseg, placa: '', bien,
-    responsable: resp, solicitud: { formularios: ['Ubicación – Ramos Generales'] }, riesgos: [{ id: id + '-R1', label: bien, detalle: bien, cobertura: 'Incendio y líneas aliadas', estado }] }, extra || {}));
+    responsable: resp, solicitud: { formularios: ['Ramos Técnicos y Generales'] }, riesgos: [{ id: id + '-R1', label: bien, detalle: bien, cobertura: 'Incendio y líneas aliadas', estado }] }, extra || {}));
   // Informe de un vehículo: completo, con por qué llegó (fuera de facultad, enviado a calificación o determinado dentro de la facultad) y desde cuándo.
   const inf = (rid, placa, como, desde) => Object.assign({ riesgoId: rid, riesgo: placa, estado: 'Completo', plantilla: 'Vehículos livianos · Presencial', plantillaClave: 'Vehículos livianos · Presencial', plantillaVersion: 1,
     enviadoEn: desde, enviadoPor: 'Mauricio Endara', completadoPor: 'Mauricio Endara', completadoEn: desde, criterioInspector: { valor: 'Asegurable', comentario: 'Sin daños visibles.', por: 'Mauricio Endara', hora: desde },
@@ -44,7 +44,7 @@
       '50052': [inf('50052-V1', 'GBF2201', 'enviar', '2026-10-14T10:00'), inf('50052-V2', 'GBF2202', 'enviar', '2026-10-16T16:00')],
       '50053': [inf('50053-V1', 'PCA3301', 'fuera', '2026-10-15T09:00'), inf('50053-V2', 'PCA3302', 'fuera', '2026-10-16T14:30')] };
     // Ramos Generales: el informe completo (desde cuándo corre el SLA de calificación) y, para 50055 y 50056, la calificación de nivel 1 (desde cuándo corre el de suscripción).
-    const infRG = (id, desde) => ({ riesgoId: id + '-R1', riesgo: 'Ubicación', estado: 'Completo', plantilla: 'Ubicación – Ramos Generales · Presencial', enviadoEn: desde, enviadoPor: 'Mauricio Endara', completadoPor: 'Mauricio Endara', completadoEn: desde, criterio: 'Enviar a calificación', decision: 'enviar' });
+    const infRG = (id, desde) => ({ riesgoId: id + '-R1', riesgo: 'Ubicación', estado: 'Completo', plantilla: 'Ramos Técnicos y Generales · Presencial', enviadoEn: desde, enviadoPor: 'Mauricio Endara', completadoPor: 'Mauricio Endara', completadoEn: desde, criterio: 'Enviar a calificación', decision: 'enviar' });
     informes['50054'] = [infRG('50054', '2026-10-16T10:00')]; informes['50055'] = [infRG('50055', '2026-10-15T10:00')]; informes['50056'] = [infRG('50056', '2026-10-12T10:00')];
     const cal1 = { '50055': [{ riesgo: '50055-R1', nivel: 1, veredicto: 'Asegurable', por: DR, rol: 'Ejecutivo de inspecciones', hora: '2026-10-16T11:00', resultado: 'Pendiente calificación de suscripción' }], '50056': [{ riesgo: '50056-R1', nivel: 1, veredicto: 'Asegurable', por: DR, rol: 'Ejecutivo de inspecciones', hora: '2026-10-13T09:00', resultado: 'Pendiente calificación de suscripción' }] };
     const X = { usuario: usuario(), casos, detalles: {}, eventos: {}, evidencias: {}, controles: {}, informes: {}, calificaciones: {}, inspectores: [], notificaciones: [] };

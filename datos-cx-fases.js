@@ -444,7 +444,7 @@
   CC.cxSim = function (escena) {
     if (escena !== 'coordriesgorg') return prev(escena);
     const X = prev('coordfases'), c = (X.casos || []).find((x) => x && String(x.id) === '50012'); if (!c) return X;
-    Object.assign(c, { ramo: 'Incendio y líneas aliadas', tipoRiesgo: 'Ramos Generales', placa: '', bien: 'Bodega y oficinas · Quito', estado: 'En coordinación', formularios: ['Ubicación – Ramos Generales', 'Ubicación – Ramos Generales'], sumaAsegurada: RG.map((r) => r[2]), dir: RG[0][1] });
+    Object.assign(c, { ramo: 'Incendio y líneas aliadas', tipoRiesgo: 'Ramos Generales', placa: '', bien: 'Bodega y oficinas · Quito', estado: 'En coordinación', formularios: ['Ramos Técnicos y Generales', 'Ramos Técnicos y Generales'], sumaAsegurada: RG.map((r) => r[2]), dir: RG[0][1] });
     delete c.anios; delete c.placas;
     c.riesgos = RG.map((r, i) => ({ id: '50012-R' + (i + 1), label: r[0], detalle: r[1], cobertura: 'Incendio y líneas aliadas', estado: i === 0 ? 'Agendado' : 'En coordinación' }));
     c.riesgosBase = RG.map((r) => ({ descripcion: r[0] + ' · ' + r[1], composicion: 'Ubicación', suma: r[2], datos: { tipoRiesgo: 'Bodega', direccion: r[1], ciudad: 'Quito' } }));

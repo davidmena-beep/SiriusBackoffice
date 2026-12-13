@@ -180,9 +180,9 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'texto', contenido: 'Este resumen no reemplaza las condiciones de la póliza. Consulta el informe completo con tu ejecutivo comercial.' },
       ] },
     // ===== Ramos Generales (base: el diseño vigente del bloque S) =====
-    { id: 'rg-informe', plantilla: 'Ubicación (Ramos Generales)', nombre: 'Informe técnico de inspección', destino: 'Uso interno y emisión', estado: 'Vigente', version: 1, base: true,
+    { id: 'rg-informe', plantilla: 'Ramos Técnicos y Generales', nombre: 'Informe técnico de inspección', destino: 'Uso interno y emisión', estado: 'Vigente', version: 1, base: true,
       desde: 'SIRIUS_SALIDA_RG (documento «Informe técnico», 18 capítulos y anexo)', nota: 'Se expresa en este modelo sin cambiar el resultado: los PDF de 20195 deben quedar idénticos.' },
-    { id: 'rg-resumen', plantilla: 'Ubicación (Ramos Generales)', nombre: 'Resumen para el APS', destino: 'Bróker (APS)', estado: 'Vigente', version: 1, base: true,
+    { id: 'rg-resumen', plantilla: 'Ramos Técnicos y Generales', nombre: 'Resumen para el APS', destino: 'Bróker (APS)', estado: 'Vigente', version: 1, base: true,
       desde: 'SIRIUS_SALIDA_RG (documento «Resumen para el APS»)', nota: 'Idéntico al vigente.' },
   ],
 

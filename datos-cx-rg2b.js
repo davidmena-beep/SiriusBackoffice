@@ -1,6 +1,6 @@
-// SIRIUS · Escenas del informe de Ramos Generales con secciones que se repiten (v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026).
+// SIRIUS · Escenas del informe de Ramos Generales con secciones que se repiten (v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026; v1.2 · RG-2n · SQL 195: «Ramos Técnicos y Generales» con nombreAnterior).
 // rg2b: el caso 60081 con la conexión simulada (Textiles Andinos del Norte S.A., Incendio y líneas aliadas + Robo, giro Industrial) en «Informe por completar», con la v2 de
-//   «Ubicación – Ramos Generales» (SIRIUS_RG_V2, la que deja el SQL 194). Linderos: Norte completo, Sur a medias (falta la distancia) y Este con solo la descripción;
+//   «Ramos Técnicos y Generales» (SIRIUS_RG_V2, la que deja el SQL 194). Linderos: Norte completo, Sur a medias (falta la distancia) y Este con solo la descripción;
 //   Descripción constructiva: «Galpón 1» y «Oficinas». Abre en Linderos con la lista de secciones contraída.
 // rg2b-pend: el mismo caso con «Secciones del informe» abierta: los pendientes por fila («Lindero Sur › Distancia al colindante») e «Ir al siguiente pendiente».
 // RG-2a (v1.1): rg2a y rg2a-campo abren Formularios como Administrador con la misma base simulada.
@@ -13,10 +13,10 @@
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
   const baseF = A.formularios;
   A.formularios = function (E) { const r = baseF.call(this, E); if (!r || !ESC[esc0()] || !Array.isArray(r.formularios)) return r;
-    if (r.formularios.some((f) => f && f.name === FORM)) return r; const PL = ((E || W.SIRIUS_EJEMPLO || {}).plantillasRG) || {}, T = Object.keys(PL).map((k) => PL[k]).find((x) => x && x.nombre === FORM) || {};
+    if (r.formularios.some((f) => f && f.name === FORM)) return r; const PL = ((E || W.SIRIUS_EJEMPLO || {}).plantillasRG) || {}, T = Object.keys(PL).map((k) => PL[k]).find((x) => x && x.tipoObjeto === 'Ubicación' && String(x.version) === '1') || {}; /* RG-2n: la v1 por su tipo de objeto */
     const v1 = { n: 1, estado: 'Vigente', desde: T.desde || '2026-08-01', vigenteDesde: T.desde || '2026-08-01', mod: T.mod || '', by: T.by || 'Andrea Salazar', motivo: 'Plantilla modular', informes: 0, log: [], secs: [], steps: [], modulos: JSON.parse(JSON.stringify(T.modulos || [])) };
     const v2 = { n: VER, estado: V2.estado || 'Borrador', desde: '', vigenteDesde: '', mod: '2026-12-12', by: 'Andrea Salazar', motivo: '', informes: 0, log: [], secs: JSON.parse(JSON.stringify(V2.secs)), steps: [] };
-    const id = T.id || 'frg'; r.formularios.push({ id, name: FORM, tipo: T.tipo || 'Ramos Generales', alcance: T.alcance || 'Ubicación', tipoObjeto: T.tipoObjeto || 'Ubicación', modoCaptura: T.modoCaptura || 'Libre', compania: T.compania || 'Aseguradora del Sur', prefijo: 'rg_', modular: false, versions: [v1, v2] }); r.vigentes[id] = 1;
+    const id = T.id || 'frg'; r.formularios.push({ id, name: FORM, tipo: T.tipo || 'Ramos Generales', alcance: T.alcance || 'Ubicación', tipoObjeto: T.tipoObjeto || 'Ubicación', modoCaptura: T.modoCaptura || 'Libre', compania: T.compania || 'Aseguradora del Sur', prefijo: 'rg_', modular: false, nombreAnterior: V2.nombreAnterior || T.nombreAnterior || '' /* RG-2n · SQL 195 */, versions: [v1, v2] }); r.vigentes[id] = 1;
     return r; };
   const R = (valor, org) => ({ valor, org: org || 'Campo' });
   const baseSim = A.cxSim;
