@@ -4,6 +4,91 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 15:28 — ENVÍO RG-2c · Cálculos con parámetros: TABLA, PARAMETRO, REDONDEAR_ARRIBA, REDONDEAR, CONTAR_ANIOS, PORCENTAJE_SI y MAX/MIN por sección; «Parámetros de cálculo» en Catálogos; cálculos de texto en el informe · SQL 197
+
+Publiqué la versión 656 de SIRIUS. Los archivos subieron en la 655 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: el SQL 197 agrega a `SIRIUS_CATALOGOS_MAESTROS` la clave `parametrosCalculo`, con 1 parámetro, 5 tablas, la regla de coincidencia y su historial. También cambia las fórmulas de la v2 de «Ramos Técnicos y Generales» para que lean esos parámetros. Las fórmulas de la v2 eran descriptivas («Área construida ÷ 84 m²», «Por definir»…) y el motor no tenía funciones para leer una tabla ni un parámetro.
+
+### Mapa de impacto
+
+- **Motor de fórmulas** (`sirius-formulas.js` v1.3):
+  - Texto entre comillas como argumento de una función. Fuera de una función, el error es «El texto entre comillas solo va dentro de una función».
+  - Funciones nuevas: `REDONDEAR_ARRIBA(x [, decimales])`, `REDONDEAR(x, decimales)`, `PARAMETRO("clave")`, `TABLA("tabla", {campo}, "columna")`, `CONTAR_ANIOS({grilla}.columna, n)` y `PORCENTAJE_SI({campo}, …)`. `MAX` y `MIN` aceptan `{sección}.campo` y `{grilla}.columna`, sin los vacíos.
+  - TABLA usa el valor del campo tal como está (en una fila, primero el de la fila). Busca la fila cuya clave es igual al valor, o con la que empieza el valor seguida de espacio, «·» o «-», sin distinguir mayúsculas ni tildes. Los separadores salen de `coincidencia`.
+  - Una tabla con `origen` lee las filas de `window[configuracion][lista]`, con la clave en `origen.clave`.
+  - `evaluarValor(s, ctx)` da número o texto. El texto solo vale si toda la fórmula es una TABLA de columna «Texto»; una operación con texto da vacío. `evaluar` sigue solo con números.
+  - `errores()` revisa la cantidad y la forma de los argumentos. Con los parámetros disponibles, también revisa tabla, columna y parámetro con los 3 textos de la base.
+  - `referencias(texto)` devuelve las tablas (con su columna) y los parámetros que nombra una fórmula. Lo usa «Dónde se usa».
+- **Datos** (como los deja el SQL 197):
+  - `datos-catalogos-maestros.js` v1.7: `parametrosCalculo` con `m2_por_detector_humo` (84 m²) y las tablas `nfpa10_cobertura`, `nec15_zona_sismica`, `altura_por_pisos`, `provincia_region` y `ciiu`. `ciiu` no tiene filas: las lee del catálogo CIIU (`codigo` → `riesgo`). Las demás claves no cambian.
+  - `datos-rg-v2-secciones.js`: las 7 fórmulas de la v2 y dos cálculos nuevos en Protección contra incendios: «Cobertura real por extintor» (área ÷ extintores requeridos, m²) y «Área por detector instalado» (área ÷ detectores instalados, m²).
+- **Informe:**
+  - `SIRIUS Back-office.dc.html`: `genCalcV` calcula con `evaluarValor` y pasa `parametros`, `crudo`, `columna` (fechas de la grilla como texto, `genColumnaTxt`) e `inspeccion`. Un resultado de texto se muestra tal cual, sin unidad ni formato. `REDONDEAR_ARRIBA` da enteros, que se muestran sin decimales.
+  - Las secciones que se repiten leen primero las filas de todas, y después arman la vista de cada una con el mismo contexto. Así, un cálculo de Linderos lee `MAX({rg_con}.rg_con_altura_m)`.
+  - `sirius-cx-informe.js` v1.9: `repVista` usa `evaluarValor` y recibe crudo, columna, parametros e inspeccion.
+  - `sirius-seccion-rep.js` v1.1: en una fila, un número sale con coma decimal y su unidad; un texto sale tal cual.
+- **Formularios:** «Funciones que puedes usar» suma TABLA, PARAMETRO, REDONDEAR_ARRIBA, REDONDEAR, CONTAR_ANIOS, PORCENTAJE_SI, MAX/MIN por sección y el texto entre comillas, cada uno con un ejemplo de la v2. La vista previa de una sección que se repite calcula con `evaluarValor` y los parámetros.
+- **Catálogos:**
+  - `Catalogos.dc.html` tiene la pestaña nueva «Parámetros de cálculo», que sale de `sirius-parametros-calculo.js` (nuevo, `SiriusParametrosCalculo`).
+  - Parámetros: tabla con clave fija, nombre, valor, unidad, fuente y nota, más «Dónde se usa» debajo de cada uno.
+  - Tablas: una tarjeta por tabla con nombre, fuente y nota; sus columnas, que se renombran; sus filas, que se agregan, editan, quitan y ordenan con ↑ ↓; y «Dónde se usa». La tabla `ciiu` muestra sus filas en solo lectura, con «Las filas se editan en el catálogo CIIU».
+  - Bloqueos: lo que una fórmula usa no se elimina, y la clave de una tabla o columna en uso no cambia. El motivo sale en la ayuda del control.
+  - Guardado: los cambios quedan en borrador hasta «Guardar cambios», que pide el motivo. Se guarda como los demás maestros: `parametrosCalculo` en memoria (el informe lo lee al calcular), una entrada en `parametrosCalculo.historial` y otra en el historial de la pantalla. Con la conexión, se publica `SIRIUS_CATALOGOS_MAESTROS` completo, con las demás claves como están y lo editado en la sesión.
+- **Escenas:** rg2c y rg2c-informe en `datos-cx-rg2b.js` v1.3, en el Back-office (lista de escenas sin caso, `KNOWN_ESC`, la apertura y la escena de Catálogos) y en `datos-escenas.js`.
+- `inventario-proyecto.md`: tamaños, la fila de `sirius-parametros-calculo.js` y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Región | ✔ «Sierra», como texto, sin unidad ni formato de número. |
+| 2 | Riesgo según CIIU | ✔ «Medio», el riesgo de C1010 en el catálogo CIIU. El valor del campo es «C1010 · Procesamiento y conservación de carne» y coincide por la clave seguida de «·». |
+| 3 | Extintores y detectores | ✔ Extintores requeridos 11; Cobertura real por extintor 259,09 m²; Detectores requeridos 34; Área por detector instalado 142,5 m². |
+| 4 | Linderos | ✔ Norte: Distancia mínima por colapso 6 m (0,40 × (6 + 9)). Este y Oeste, sin altura colindante, quedan vacíos («—»). Sur («3–5 pisos») da 9,6 m. |
+| 5 | Siniestros en los últimos 5 años | ✔ 2: 01/02/2023 y 20/11/2025. 10/05/2019 queda fuera con la inspección del 13/12/2026. |
+| 6 | Porcentaje de agravantes | ✔ 37,5 % (3 Sí ÷ 8 respuestas; el vacío no cuenta). |
+| 7 | Ordinario a 200 m² en rg2c | ✔ Guardado con motivo: historial «nfpa10_cobertura › Ordinario › m2: 278,7 → 200». En el informe del mismo caso, sin recargar: Extintores requeridos 15 y Cobertura real por extintor 190 m². |
+| 8 | Eliminar `nfpa10_cobertura` | ✔ No se puede: el botón queda enfocable con aria-disabled y la ayuda dice «No se puede eliminar: la usa «Extintores requeridos» (Ramos Técnicos y Generales v2 › Protección contra incendios)». Al pulsarlo, siguen las 5 tablas. |
+| 9 | Formularios v2 › «Extintores requeridos» | ✔ Sin error. Las demás fórmulas de cálculo de la v2 (13 en total) tampoco tienen errores, salvo «Distancia mínima por golpeteo», que sigue «Por definir» porque no está en el SQL 197. La lista de funciones muestra las nuevas. |
+| 10 | `TABLA("nope", {rg_ubi_provincia}, "x")` | ✔ En el editor: «Fórmula con una tabla que no está en Catálogos › Parámetros de cálculo». La columna inexistente y el parámetro inexistente dan los otros 2 textos de la base. |
+| 11 | infequipocalc, valorestotal y formulariosfm10 | ✔ Iguales a la versión anterior. |
+| 12 | rg2c y rg2c-informe a 1280 × 720 y 1920 × 1080 | ✔ Sin desborde horizontal ni textos cortados, sin «undefined» ni «NaN» y 0 errores de consola. A 1280, la cabecera del caso abrevia la dirección con «…», igual que en rg2b. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base (lo publicado antes de esta etapa) con el trabajo en 12 escenas: infequipocalc, valorestotal, formulariosfm10, rg2b, rg2b-pend, rg2a, rg2a-campo, catalogos, catciiu, catrecom, infequipo y formulas. 0 errores en todas.
+- **Iguales (8):** infequipocalc, valorestotal, formulariosfm10, rg2b, rg2b-pend, catciiu, infequipo y formulas.
+- **Cambian por la etapa (4):**
+  - rg2a y rg2a-campo: la v2 tiene 243 campos (los 2 cálculos nuevos), Protección contra incendios pasa de 17 a 19 y aparecen las fórmulas del SQL 197 en lugar de las descripciones. rg2a-campo también muestra las funciones nuevas.
+  - catalogos y catrecom: la pestaña «Parámetros de cálculo».
+
+### Diferencias y pendientes
+
+- **Valores de las tablas:** el pedido no traía las filas del SQL 197, así que las puse de ejemplo y van marcadas así en el archivo:
+  - `nfpa10_cobertura` (m² por extintor 2-A): Ligero 557,4; Ordinario 278,7; Extra 185,8. Ordinario 278,7 es el que da las 11 del ejemplo. La descripción del SQL 194 decía «Ligero 278,7».
+  - `nec15_zona_sismica`: Zona I a VI con Z 0,15 / 0,25 / 0,30 / 0,35 / 0,40 / 0,50, más la columna de texto «Peligro sísmico».
+  - `altura_por_pisos`: «1–2 pisos» 6 m, «3–5 pisos» 15 m, «Más de 5» 18 m, que son las opciones de «Altura del colindante».
+  - `provincia_region`: las 24 provincias, con la misma región que `provinciaRegion` de los datos de ejemplo.
+  - Si la base trae otros valores, mandan los de la base.
+- **Provincia → región en dos lugares:** la tabla `provincia_region` (SQL 197) repite lo que ya tiene el catálogo «Provincias» (`provinciaRegion`). El pedido define la tabla con filas propias; para una sola fuente, podría leer del catálogo con `origen` cuando ese catálogo sea una lista.
+- **Campos nuevos en la v2:** «Cobertura real por extintor» y «Área por detector instalado» no estaban en la v2 del SQL 194. Los agregué a los datos de escena con las fórmulas que dan 259,09 y 142,5. La v2 de la escena queda en 243 campos.
+- **Fecha del historial:** un cambio guardado en Catálogos toma la hora del reloj del prototipo (18/10/2026 20:30), como los demás catálogos. Por eso queda después de la carga del SQL 197 (13/12/2026 09:00) aunque su fecha sea anterior.
+- **«Dónde se usa»** revisa todas las versiones de cada formulario menos las retiradas, para que cuente la v2 en Borrador. Sin la base (sin `SIRIUS_FORMULARIOS`) muestra «Sin usos».
+- **Tabla de parámetros con controles propios:** usa la tabla editable de Catálogos (inputs en celdas) en lugar de DataTable, porque DataTable no edita en línea. Los botones son el Button del sistema de diseño. Cuando no están disponibles, usan el botón con motivo de Catálogos (`data-motivo`): la ayuda del Button del sistema de diseño se salía de la pantalla en el borde derecho.
+- **rg2c lleva los datos del informe de rg2c-informe** en el caso 60081, para poder ver el informe después de cambiar una tabla en la misma página.
+- **Agregar tabla o columna:** no está en la pantalla, porque el pedido pide editar filas y renombrar columnas. Se puede agregar un parámetro.
+
+### Escenas
+
+- `rg2c`: Catálogos › «Parámetros de cálculo» como Administrador, con `nfpa10_cobertura` abierta y su «Dónde se usa».
+- `rg2c-informe`: el informe del caso 60081 en Protección contra incendios.
+
+### Tiempo
+
+Inicio 14:58 · fin 15:28 · 29 min.
+
 ## 13/12/2026 · 13:28 — ENVÍO RG-2n · Nombre «Ramos Técnicos y Generales» en escenas y datos de ejemplo; sin reglas por nombre del formulario · SQL 195
 
 Publiqué la versión 654 de SIRIUS. Los archivos subieron en la 653 y esta versión cierra el registro con el tiempo de la etapa.

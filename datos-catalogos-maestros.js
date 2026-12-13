@@ -1,4 +1,4 @@
-// SIRIUS · Catálogos maestros (etapa 10a) · v1.6 · PROVISIONAL (v1.6: piezas de averías externas e internas, SQL 140, etapa AV-2 · v1.5: catálogos nuevos de los campos vinculados, SQL 138, etapa CAT-1b · v1.4: catálogo central de la base 1.2 — marcas, wmi, colores y extras —, etapa EX-0b3 · DEC-326 · CT-1 · DEC-308: Países y Marcas y modelos de maquinaria, SQL 108; versión de datos 1.1 · v1.3: motivos de no inspección de un vehículo, etapa R-0 · v1.1: Sail, Soluto y CX-30, etapa 16g · v1.2: catálogo Colores, etapa C2-7b)
+// SIRIUS · Catálogos maestros (etapa 10a) · v1.7 · PROVISIONAL (v1.7: parámetros y tablas de cálculo, SQL 197, etapa RG-2c · v1.6: piezas de averías externas e internas, SQL 140, etapa AV-2 · v1.5: catálogos nuevos de los campos vinculados, SQL 138, etapa CAT-1b · v1.4: catálogo central de la base 1.2 — marcas, wmi, colores y extras —, etapa EX-0b3 · DEC-326 · CT-1 · DEC-308: Países y Marcas y modelos de maquinaria, SQL 108; versión de datos 1.1 · v1.3: motivos de no inspección de un vehículo, etapa R-0 · v1.1: Sail, Soluto y CX-30, etapa 16g · v1.2: catálogo Colores, etapa C2-7b)
 // Preparado en asesoría el 31/10/26. Solo datos: la interfaz los lee de aquí. Fuente única de cada catálogo; nada se duplica en otro archivo.
 // Todo el contenido es provisional (insumos del negocio por conseguir: Suscripción, ANT, catálogo WMI completo, fuentes oficiales de mapas).
 // Decisiones: DEC-077 a DEC-082. Los resultados ya guardados de los casos no se recalculan.
@@ -204,6 +204,63 @@ window.SIRIUS_CATALOGOS_MAESTROS = {
   //     no cambia campos, obligatoriedad ni etiquetas. "Elegible para IA" y "Cédula o RUC" siguen en el backlog.
   //     Etapa C2-7b: el vínculo ya no está programado en datos-ejemplo.js; lo declaran los atributos «Catálogo de origen» y «Depende de» de cada
   //     campo (datos-llenado.js) y lo aplica sirius-llenado.js. Este bloque queda como registro del ajuste.
+  // RG-2c · SQL 197 · 13/12/2026: Catálogos › Parámetros de cálculo. Los leen las fórmulas de los campos «Cálculo» con PARAMETRO("clave") y TABLA("tabla", {campo}, "columna")
+  //     (sirius-formulas.js v1.3). Cada tabla: columnas { clave, nombre, tipo: 'Número' | 'Texto' } y filas { clave, <columna>: valor }; con origen, las filas son las de otro
+  //     catálogo (window[configuracion][lista], la clave en su campo origen.clave) y se editan allí. coincidencia: cómo se busca la fila por el valor del campo.
+  //     Las filas de las tablas son de ejemplo hasta que el negocio confirme sus valores.
+  parametrosCalculo: {
+    parametros: [
+      { clave: "m2_por_detector_humo", nombre: "Área por detector de humo", valor: 84, unidad: "m²", fuente: "NFPA 72", nota: "Detector puntual, techo liso" },
+    ],
+    tablas: [
+      { clave: "nfpa10_cobertura", nombre: "Cobertura por extintor según el tipo de riesgo", fuente: "NFPA 10", nota: "Área máxima que cubre un extintor 2-A",
+        columnas: [{ clave: "m2", nombre: "Área por extintor (m²)", tipo: "Número" }],
+        filas: [{ clave: "Ligero", m2: 557.4 }, { clave: "Ordinario", m2: 278.7 }, { clave: "Extra", m2: 185.8 }] },
+      { clave: "nec15_zona_sismica", nombre: "Factor Z por zona sísmica", fuente: "NEC-15 · NEC-SE-DS", nota: "Aceleración máxima en roca esperada, como fracción de g",
+        columnas: [{ clave: "z", nombre: "Factor Z", tipo: "Número" }, { clave: "peligro", nombre: "Peligro sísmico", tipo: "Texto" }],
+        filas: [{ clave: "Zona I", z: 0.15, peligro: "Intermedia" }, { clave: "Zona II", z: 0.25, peligro: "Alta" }, { clave: "Zona III", z: 0.30, peligro: "Alta" },
+          { clave: "Zona IV", z: 0.35, peligro: "Alta" }, { clave: "Zona V", z: 0.40, peligro: "Alta" }, { clave: "Zona VI", z: 0.50, peligro: "Muy alta" }] },
+      { clave: "altura_por_pisos", nombre: "Altura según el número de pisos", fuente: "Suscripción técnica", nota: "3 m por piso, con el mayor número de pisos del rango",
+        columnas: [{ clave: "m", nombre: "Altura (m)", tipo: "Número" }],
+        filas: [{ clave: "1–2 pisos", m: 6 }, { clave: "3–5 pisos", m: 15 }, { clave: "Más de 5", m: 18 }] },
+      { clave: "provincia_region", nombre: "Región según la provincia", fuente: "INEC · división político-administrativa", nota: "",
+        columnas: [{ clave: "region", nombre: "Región", tipo: "Texto" }],
+        filas: [
+        { clave: "Esmeraldas", region: "Costa" },
+        { clave: "Manabí", region: "Costa" },
+        { clave: "Los Ríos", region: "Costa" },
+        { clave: "Guayas", region: "Costa" },
+        { clave: "Santa Elena", region: "Costa" },
+        { clave: "El Oro", region: "Costa" },
+        { clave: "Santo Domingo de los Tsáchilas", region: "Costa" },
+        { clave: "Carchi", region: "Sierra" },
+        { clave: "Imbabura", region: "Sierra" },
+        { clave: "Pichincha", region: "Sierra" },
+        { clave: "Cotopaxi", region: "Sierra" },
+        { clave: "Tungurahua", region: "Sierra" },
+        { clave: "Bolívar", region: "Sierra" },
+        { clave: "Chimborazo", region: "Sierra" },
+        { clave: "Cañar", region: "Sierra" },
+        { clave: "Azuay", region: "Sierra" },
+        { clave: "Loja", region: "Sierra" },
+        { clave: "Sucumbíos", region: "Oriente" },
+        { clave: "Napo", region: "Oriente" },
+        { clave: "Orellana", region: "Oriente" },
+        { clave: "Pastaza", region: "Oriente" },
+        { clave: "Morona Santiago", region: "Oriente" },
+        { clave: "Zamora Chinchipe", region: "Oriente" },
+        { clave: "Galápagos", region: "Galápagos" },
+        ] },
+      { clave: "ciiu", nombre: "Riesgo según la actividad CIIU", fuente: "Catálogo CIIU", nota: "Las filas son las del catálogo CIIU",
+        columnas: [{ clave: "descripcion", nombre: "Descripción", tipo: "Texto" }, { clave: "riesgo", nombre: "Riesgo", tipo: "Texto" }],
+        filas: [], origen: { configuracion: "SIRIUS_CATALOGO_CIIU", lista: "actividades", clave: "codigo" } },
+    ],
+    coincidencia: { separadores: [" ", "·", "-"], mayusculas: false, tildes: false, texto: "La fila cuya clave es igual al valor del campo o con la que empieza el valor, seguida de espacio, «·» o «-»; sin distinguir mayúsculas ni tildes" },
+    historial: [
+      { fecha: "13/12/2026 09:00", persona: "Andrea Salazar", motivo: "Carga de Parámetros de cálculo (SQL 197)", detalle: "1 parámetro y 5 tablas" },
+    ],
+  },
+
   ajustePlantillaVL: {
     plantilla: "Vehículos livianos", version: "1", ajuste: "VL-F1", fecha: "18/10/2026 20:20", persona: "Andrea Salazar",
     motivo: "Opciones desde los catálogos maestros",

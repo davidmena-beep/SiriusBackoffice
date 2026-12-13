@@ -1,4 +1,4 @@
-// SIRIUS · Secciones del informe que se repiten (v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026 · maquetas B y C aprobadas por David).
+// SIRIUS · Secciones del informe que se repiten (v1.1 · RG-2c · 13/12/2026: un cálculo de texto se muestra tal cual, sin unidad; v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026 · maquetas B y C aprobadas por David).
 // SiriusSeccionRep pinta las filas de una sección con rep (SiriusCxInforme.repDe):
 //   · fija (rep.tipo 'fijo', maqueta B): una pestaña por fila con un punto de estado (completa, pendiente o con error); las flechas ← → (e Inicio y Fin) cambian de pestaña;
 //     desde la segunda, «Copiar de <fila anterior>» copia solo lo que está vacío en la fila.
@@ -45,7 +45,7 @@
     const dis = !d.can || calc || !!fd.ro, errId = id + '-err', ayId = id + '-ay', desc = [err ? errId : '', fd.help ? ayId : ''].filter(Boolean).join(' ') || undefined;
     const pon = (x) => d.on && d.on.cambio && d.on.cambio(v._fila, fd.k, x);
     let ctl;
-    if (calc) ctl = h('output', { id, 'aria-describedby': desc, title: fd.f ? 'Se calcula: ' + fd.f : 'Se calcula', style: { display: 'flex', alignItems: 'center', height: 40, padding: '0 10px', border: '1.5px dashed var(--border-default)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontSize: 14, color: 'var(--text-strong)' } }, vacio(valor) ? '—' : String(valor) + (fd.unidad ? ' ' + fd.unidad : ''));
+    if (calc) ctl = h('output', { id, 'aria-describedby': desc, title: fd.f ? 'Se calcula: ' + fd.f : 'Se calcula', style: { display: 'flex', alignItems: 'center', height: 40, padding: '0 10px', border: '1.5px dashed var(--border-default)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontSize: 14, color: 'var(--text-strong)' } }, vacio(valor) ? '—' : numCalc(valor) != null ? fmtCalc(numCalc(valor)) + (fd.unidad ? ' ' + fd.unidad : '') : String(valor)); /* RG-2c: un número con coma decimal y su unidad; un cálculo de texto, tal cual y sin unidad */
     else if (['Catálogo', 'Opción única', 'Sí/No'].indexOf(fd.t) >= 0) { const ops = (fd.opts && fd.opts.length ? fd.opts : fd.t === 'Sí/No' ? ['Sí', 'No'] : []).slice(), x = vacio(valor) ? '' : String(valor); if (x && ops.indexOf(x) < 0) ops.unshift(x);
       ctl = h('select', { id, value: x, disabled: dis, 'aria-invalid': err ? 'true' : undefined, 'aria-describedby': desc, 'aria-required': req ? 'true' : undefined, onChange: (e) => pon(e.target.value), onFocus: foco, onBlur: sinFoco(!!err), style: ctlBase(!!err, dis) }, [h('option', { key: '', value: '' }, 'Selecciona')].concat(ops.map((o) => h('option', { key: o, value: o }, o)))); }
     else if (fd.t === 'Opción múltiple') { const L = Array.isArray(valor) ? valor.map(String) : vacio(valor) ? [] : String(valor).split(/\s*[;·]\s*/);
@@ -115,6 +115,9 @@
       F.map(tarjeta),
       h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 } }, d.faltaMin ? h('span', { 'data-inf-pend': '1', 'data-rep-falta': d.sid, role: 'status', style: { display: 'inline-flex' } }, DS.Badge ? h(DS.Badge, { tone: 'danger' }, h('span', { style: { whiteSpace: 'nowrap' } }, d.faltaMin)) : d.faltaMin) : null, agregar)); }
 
+  // RG-2c: el resultado de un cálculo de la fila (texto «9.6» como lo guarda repVista) se muestra 9,6; miles con punto.
+  function numCalc(v) { const t = String(v == null ? '' : v).trim(); if (!/^-?\d+(\.\d+)?$/.test(t)) return null; return Number(t); }
+  function fmtCalc(n) { const r = Math.round(n * 100) / 100, e = String(Math.trunc(Math.abs(r))).replace(/\B(?=(\d{3})+(?!\d))/g, '.'), dd = Math.abs(r) % 1 ? ',' + String(Math.round(Math.abs(r) % 1 * 100)).padStart(2, '0').replace(/0$/, '') : ''; return (r < 0 ? '−' : '') + e + dd; }
   function SiriusSeccionRep(p) { const R = W.React, d = p && p.datos; if (!R || !d || typeof d !== 'object' || !d.on) return null; return d.tipo === 'fijo' ? h(Pestanas, { d }) : h(Tarjetas, { d }); }
   W.SiriusSeccionRep = SiriusSeccionRep;
 })();
