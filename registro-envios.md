@@ -4,6 +4,51 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 20:31 — ENVÍO RG-3u · Calificación: el modelo se busca por el formulario del informe sin la modalidad (« · Presencial») ni la versión; en producción el bloque no aparecía en el caso 60058
+
+Publiqué la versión 670 de SIRIUS. Los archivos subieron en la versión 669 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en producción, el informe del 60058 llega con `plantillaClave` «Ramos Técnicos y Generales · Presencial» y `plantilla` «Ramos Técnicos y Generales · Presencial v2». `SiriusScoring.formularioDe` solo quitaba el « vN», así que `modeloDe` devolvía null. Por eso no aparecía el bloque «Calificación · …», el calificador no veía el resultado y el 60058 no salía en «Casos» del Simulador. El Back-office ya toma el nombre del formulario como la parte antes de « · » (`cxInfForm`, `cxFormularioCaso`).
+
+### Mapa de impacto
+
+- **`sirius-scoring.js` v1.3:**
+  - `limpio(t)` quita el « vN» final y se queda con la parte antes del primer « · », la misma regla de `cxInfForm`, sin nombres de modalidades escritos.
+  - `formularioDe(inf)` devuelve `limpio(plantillaClave)` o, si falta, `limpio(plantilla)`; `nombres` limpia el nombre que recibe.
+  - Lo usan, sin otros cambios, el cálculo en vivo del informe, la pestaña del calificador y el selector «Casos» del Simulador y de «Probar con un caso».
+- **`datos-cx-rg2b.js` v1.10:** el informe del 60081 trae `plantillaClave` «Ramos Técnicos y Generales · Presencial» y `plantilla` «Ramos Técnicos y Generales · Presencial v2» (la modalidad sale del caso), como el 60058 en producción.
+- Sin cambios visuales. `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | `formularioDe({ plantillaClave: 'Ramos Técnicos y Generales · Presencial', plantilla: '… · Presencial v2' })` | ✔ «Ramos Técnicos y Generales». En la versión anterior devolvía «Ramos Técnicos y Generales · Presencial». |
+| 2 | `modeloDe('Ramos Técnicos y Generales · Presencial v2')` | ✔ Scoring V3 – Ramos de ubicación v1. En la versión anterior, null (el fallo de producción). |
+| 3 | rg3b | ✔ Con el informe en la forma de producción, «Calificación · Scoring V3 – Ramos de ubicación v1», 48,6 y «Provisional: 6 criterios sin dato no cuentan todavía». |
+| 4 | rg3b › Cantidad de extintores | ✔ Sin recargar: con mantenimiento «Vigente con etiqueta» y Cantidad 11, C.2 = 5 y el total pasa a 55 (Subestándar); con Cantidad 5, C.2 = 2 y vuelve a 48,6. Solo con la Cantidad, el valor leído cambia (instalados 11) pero C.2 sigue en 2 por la regla. |
+| 5 | rg3b-cal | ✔ Resultado guardado (33,3, final), «El modelo vigente es v2» y «Recalcular» (v1 33,3 · v2 31,3). |
+| 6 | rg3s › «Casos» | ✔ «Caso 60081 · Textiles Andinos del Norte S.A. · Informe por completar»; 33,3 en modo final. |
+| 7 | Equipo y Vehículos | ✔ infequipo, infequipocalc y form, iguales a la versión anterior y sin errores de consola. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base con el trabajo en 13 escenas: rg3b, rg3b-cal, rg3s, rg3s-final, rg3a-sim, rg2b, rg2c-informe, rg2q, infequipo, infequipocalc, form, calgarrg y mcalsim. 12 quedan iguales y todas sin errores de consola. rg3s-final cambia solo la línea de la plantilla del informe enviado: antes «Ramos Técnicos y Generales · v2» y «… · v2 · Presencial», ahora «Ramos Técnicos y Generales · Presencial · v2», que es como el Back-office muestra un informe con la clave de producción. Con la clave nueva, rg3b, rg3b-cal y rg3s muestran lo mismo que antes; la versión anterior no encuentra el modelo (validaciones 1 y 2).
+
+### Diferencias y pendientes
+
+- **Caso 60058 de producción:** no lo pude abrir desde aquí; la escena reproduce la forma en que llega su informe (clave y plantilla con « · Presencial» y « v2»).
+- **El orden de la limpieza:** primero el « vN» y después la parte antes de « · ». Un formulario cuyo nombre lleve « · » (sin ser la modalidad) se cortaría ahí, igual que en `cxInfForm`.
+
+### Escenas
+
+- `rg3b`, `rg3b-cal` y `rg3s` (y las demás del 60081), con el informe en la forma de producción.
+
+### Tiempo
+
+Inicio 20:22 · fin 20:31 · 9 min.
+
 ## 13/12/2026 · 20:03 — ENVÍO RG-3t · Calificación: el modelo se busca por plantillaClave (o plantilla sin « vN»); en producción el bloque no aparecía con informes v2
 
 Publiqué la versión 668 de SIRIUS. Los archivos subieron en la versión 667 y esta versión cierra el registro con el tiempo de la etapa.

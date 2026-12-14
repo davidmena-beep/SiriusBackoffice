@@ -5,6 +5,7 @@
 // v1.4 · RG-2p · SQL 199: rg2p abre Formularios como Administrador (la v2 › Ubicación › «Provincia» y su «Dato de la solicitud»).
 // v1.5 · RG-2q · SQL 200: rg2q (los datos de rg2c-informe con Provincia Tungurahua y Cantón Ambato; abre en Ubicación con el foco en Cantón) y rg2q-num
 //   (Descripción constructiva con una sola edificación, «Bodega de producto terminado», con el área como la escribió la app: «1.320»).
+// v1.10 · RG-3u: plantillaClave «<formulario> · Presencial» y plantilla «<formulario> · Presencial v2», como el 60058 en producción.
 // v1.9 · RG-3t: el informe del 60081 trae plantilla como la entrega la conexión («Ramos Técnicos y Generales v2») y plantillaClave = el formulario.
 // v1.8 · RG-3s: rg3s (Simulador como Administrador) y rg3s-final (el informe enviado, con el resultado final); rg3a-sim toma el 60081 de aquí (Galpón 1 con 4–6 pisos).
 // v1.7 · RG-3b: rg3b (el informe de rg2c-informe en «Criterio y decisión») y rg3b-cal (el mismo informe completado, «Pendiente calificación»).
@@ -38,7 +39,7 @@
       riesgos: [{ id: RID, label: 'Planta Carapungo', detalle: 'Ubicación 1 · Panamericana Norte km 12', cobertura: 'Incendio y líneas aliadas · Robo', estado: 'Informe por completar' }],
       riesgosBase: [{ id: RID, descripcion: 'Planta textil · Panamericana Norte km 12, Carapungo, Quito', composicion: 'Ubicación', suma: 2850000, datos: { direccion: 'Panamericana Norte km 12, Carapungo', ciudad: 'Quito', giro: 'Industrial' } }] });
     c.visita = Object.assign({}, c.visita, { modalidad: 'Presencial', inspector: 'Mauricio Endara', inicio: '2026-12-11T09:05', llegada: '2026-12-11T09:05', fin: '2026-12-11T11:40', quienRecibe: 'Gabriela Torres' });
-    Object.assign(inf, { riesgo: RID, riesgoId: RID, plantilla: VER !== 1 && String(VER) !== '1' ? FORM + ' v' + VER : FORM, plantillaClave: FORM, plantillaVersion: VER, /* RG-3t: como la entrega la conexión (plantilla con « vN» si la versión no es 1) */ enviadoEn: '2026-12-11T11:40', enviadoPor: 'Mauricio Endara', canal: 'App del inspector' });
+    Object.assign(inf, { riesgo: RID, riesgoId: RID, plantillaClave: FORM + ' · ' + c.modalidad, plantilla: FORM + ' · ' + c.modalidad + (VER !== 1 && String(VER) !== '1' ? ' v' + VER : ''), plantillaVersion: VER, /* RG-3t/RG-3u: como la entrega la base: «<formulario> · <modalidad>» y « vN» si la versión no es 1 */ enviadoEn: '2026-12-11T11:40', enviadoPor: 'Mauricio Endara', canal: 'App del inspector' });
     inf.respuestas = {
       rg_gen_asegurado: R('Textiles Andinos del Norte S.A.', 'solicitud'), rg_gen_ruc: R('1792456780001', 'solicitud'), rg_gen_entrevistado: R('Gabriela Torres'), rg_gen_cargo_entrevistado: R('Jefa de mantenimiento'),
       rg_gen_tipo_propiedad: R('Propio'), rg_gen_anio_inicio: R('1998'), rg_gen_giro: R('Industrial'), rg_gen_ciiu: R('C1312 · Tejedura de productos textiles'),

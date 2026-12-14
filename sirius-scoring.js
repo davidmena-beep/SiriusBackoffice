@@ -1,4 +1,4 @@
-// SIRIUS · Calificación de un informe de Ramos Técnicos y Generales con el modelo vigente (v1.0 · etapa RG-3b · 13/12/2026; v1.1 · RG-3s: modo provisional y final, casosBase; v1.2 · RG-3t: formularioDe, el modelo por el formulario sin la versión).
+// SIRIUS · Calificación de un informe de Ramos Técnicos y Generales con el modelo vigente (v1.0 · etapa RG-3b · 13/12/2026; v1.1 · RG-3s: modo provisional y final, casosBase; v1.2 · RG-3t: formularioDe, el modelo por el formulario sin la versión; v1.3 · RG-3u: sin la modalidad).
 // SiriusScoring: el modelo vigente del formulario del informe (por su nombre o su nombreAnterior), los valores del informe para el motor (una lista por fila en las
 // secciones que se repiten; los Cálculo ya calculados), el giro desde el campo que usan las reglas «giros» del modelo, el resumen que se guarda en
 // respuestas.__scoring y la comparación con otra versión. SiriusCalifResumen: el bloque «Calificación · <modelo> v<n>» (total y banda con el color del
@@ -17,8 +17,10 @@
   // RG-3t: el formulario de un informe: plantillaClave o, si falta, plantilla sin el « vN» final (la conexión entrega plantilla = clave + ' v' + versión
   //   cuando la versión no es 1). Como el Back-office al leer los informes enviados, pero solo con « v» + número.
   S.sinVersion = (t) => String(t == null ? '' : t).replace(/\s+v\d+(?:\.\d+)*$/i, '').trim(); /* solo « v» + número: un nombre que termine en una palabra con v (« vehículos») no se corta */
-  S.formularioDe = (inf) => (inf ? String(inf.plantillaClave || '').trim() || S.sinVersion(inf.plantilla) : '');
-  S.nombres = (nombre) => { const out = [S.sinVersion(nombre)].filter(Boolean), F = ((W.SIRIUS_FORMULARIOS || {}).formularios || []).find((f) => f && out.length && (f.name === out[0] || f.nombreAnterior === out[0])), V2 = W.SIRIUS_RG_V2;
+  // RG-3u: además, solo la parte antes del primer « · » (la modalidad: «… · Presencial»), la misma regla de cxInfForm en el Back-office.
+  S.limpio = (t) => S.sinVersion(t).split(' · ')[0].trim();
+  S.formularioDe = (inf) => (inf ? S.limpio(inf.plantillaClave) || S.limpio(inf.plantilla) : '');
+  S.nombres = (nombre) => { const out = [S.limpio(nombre)].filter(Boolean), F = ((W.SIRIUS_FORMULARIOS || {}).formularios || []).find((f) => f && out.length && (f.name === out[0] || f.nombreAnterior === out[0])), V2 = W.SIRIUS_RG_V2;
     if (F) [F.name, F.nombreAnterior].forEach((x) => { if (x && out.indexOf(x) < 0) out.push(x); });
     if (V2 && out.length && (V2.formulario === out[0] || V2.nombreAnterior === out[0])) [V2.formulario, V2.nombreAnterior].forEach((x) => { if (x && out.indexOf(x) < 0) out.push(x); });
     return out; };
