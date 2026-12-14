@@ -4,6 +4,55 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 23:40 — ENVÍO RG-3d · PDF de Ramos Técnicos y Generales: el registro en la base usa la referencia del bien (riesgoId, _rid o la del primer bien del caso), nunca su descripción; en producción el 60058 respondía «El vehículo no está en el caso»
+
+Publiqué la versión 676 de SIRIUS. Los archivos subieron en la versión 675 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en producción, el caso 60058 › «Criterio y decisión» › «Revisa el PDF antes de enviar» › «Ver PDF» › «Informe técnico» mostraba «El vehículo no está en el caso» y no generaba el PDF. `sirius-documentos-pdf-rg.js` tomaba `inf.riesgoId || inf.riesgo || c.riesgos[0].id`. Cuando el informe llega sin `riesgoId`, usaba `inf.riesgo`, que con la conexión es la descripción del bien («Vivienda · Incendio y líneas aliadas, Robo»). `documento_registrar` resuelve el bien con `sirius_riesgo_ref` (el número final de «60058-U1»), así que con la descripción no lo encontraba. En rg3c-tec el informe trae `riesgoId`, por eso pasó en RG-3c.
+
+### Mapa de impacto
+
+- **`sirius-documentos-pdf-rg.js` v1.1:**
+  - `rid` = `inf.riesgoId` || el bien abierto (`c._rid`) || la referencia del primer bien del caso (`c.riesgos[0].id`), que son las referencias «<caso>-U<n>» que entrega la conexión. Nunca `inf.riesgo` ni otra descripción.
+  - `riesgo` y `riesgosBase` se buscan con esa referencia.
+  - Sin referencia, el PDF no se registra ni se genera y muestra «No se encontró el bien del informe en el caso». El mensaje de la base se sigue mostrando tal cual.
+- **Back-office:** `rgPdfCtx` pasa el bien abierto (`c._rid`), porque el caso que lee de la base no lo trae. Escena rg3c-sinref en `KNOWN_ESC` y en la apertura, con la vista previa del Informe técnico.
+- **Escena rg3c-sinref** (`datos-cx-rg2b.js` v1.13, `datos-cx-modelos.js` y `datos-escenas.js`): los datos de rg3c-tec con el informe sin `riesgoId` y con `riesgo` = «Planta textil · Incendio y líneas aliadas, Robo», como llega de producción.
+- Sin cambios visuales. `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg3c-sinref › «Ver PDF» › «Informe técnico» | ✔ Se genera (6 páginas, RG-60081-U1-720E3401). `documentoRegistrar` recibe documento «rgt-informe» y riesgo «60081-U1». |
+| 2 | rg3c-sinref › «Resumen para el APS» | ✔ Se genera (2 páginas, RA-60081-U1-C130BD15) con riesgo «60081-U1». |
+| 3 | rg3c-tec y rg3c-aps | ✔ Iguales que en RG-3c: los mismos códigos (la misma huella) y la misma pantalla (regresión de texto). |
+| 4 | PDF de Vehículos y Equipo | ✔ pdfvehvector (407 textos) y pdfeqcxfinal (264), idénticos a la base y con el mismo código. |
+| 5 | Consola | ✔ 0 errores en rg3c-sinref a 1280 × 720 y 1920 × 1080 (las dos pestañas), y en rg3c-tec y rg3c-aps. |
+
+Además:
+
+- Con un caso sin bienes y el informe sin `riesgoId`, sale «No se encontró el bien del informe en el caso» y no se llama a `documentoRegistrar`.
+- Si la base responde «El vehículo no está en el caso», el mensaje se muestra tal cual.
+
+### Regresión
+
+rg3c-tec, rg3c-aps, rg3s-final y rg3b: iguales a la base, sin errores de consola.
+
+### Diferencias y pendientes
+
+- **Mensaje de la base:** «El vehículo no está en el caso» es su texto para cualquier bien; el prototipo lo muestra tal cual.
+- **Caso 60058:** no lo pude abrir desde aquí. Con esta versión, el registro va con la referencia de su primer bien («60058-U1»).
+
+### Escenas
+
+- `rg3c-sinref`: Caso 60081 › Informe con la vista previa del Informe técnico, con el informe sin `riesgoId`.
+
+### Tiempo
+
+Inicio 23:32 · fin 23:40 · 7 min.
+
 ## 13/12/2026 · 23:20 — ENVÍO RG-3c · PDF de Ramos Técnicos y Generales: Informe técnico y Resumen para el APS en el motor vectorial, con medidor y módulos, garantías del catálogo con «Aplica a» por fila, secciones que se repiten como tarjetas, linderos y riesgos de la naturaleza
 
 Publiqué la versión 674 de SIRIUS. Los archivos subieron en la versión 673 y esta versión cierra el registro con el tiempo de la etapa.

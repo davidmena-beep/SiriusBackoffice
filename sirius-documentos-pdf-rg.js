@@ -1,4 +1,5 @@
-// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.0 · etapa RG-3c · 13/12/2026): «Informe técnico» (uso interno) y «Resumen para el APS» con el diseño
+// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.1 · etapa RG-3d: la referencia del bien —riesgoId, _rid o la del primer bien del caso, «<caso>-U<n>»—, nunca su descripción;
+//   sin referencia, el PDF no se registra y avisa «No se encontró el bien del informe en el caso»; v1.0 · etapa RG-3c · 13/12/2026): «Informe técnico» (uso interno) y «Resumen para el APS» con el diseño
 // de los PDF de Vehículos y Equipo, dibujados por el motor vectorial (sirius-pdf-vector.js: jsPDF, Helvetica, A4, paleta K, márgenes del documento).
 // · Las secciones de cada documento viven en SIRIUS_DOCUMENTOS_PDF (rgt-informe y rgt-resumen, plantilla «Ramos Técnicos y Generales v2»): portada, calificación,
 //   garantías, criterio y decisión, capítulos del formulario, resultado por ramo, tarjetas, fotos y firmas, con sus opciones (campos, textos, colores por nivel…).
@@ -55,7 +56,8 @@
     let secs = (T.secciones || []).map((x) => (Array.isArray(x) ? { id: x[0], label: x[1] } : { id: x.id, label: x.label || x.nombre })).map((x) => ({ id: x.id, label: x.label, campos: ((T.campos || {})[x.id] || []).slice(), rep: repDe(x.id) }));
     if (!secs.length) secs = fSecs.map((x) => ({ id: x.id, label: x.label, rep: x.rep || null, campos: (x.fields || []).map((f) => ({ k: f.key, l: f.label, t: f.type, unidad: f.unidad, opts: f.opts })) }));
     const fd = {}; secs.forEach((sc) => sc.campos.forEach((f) => { fd[f.k] = Object.assign({ sid: sc.id }, f); }));
-    const rid = sd(inf.riesgoId || inf.riesgo || ((c.riesgos || [])[0] || {}).id || ''), riesgo = (c.riesgos || []).find((r) => sd(r.id) === rid) || (c.riesgos || [])[0] || {}, rb = (c.riesgosBase || []).find((r) => sd(r.id) === rid) || (c.riesgosBase || [])[0] || {};
+    /* RG-3d: la referencia del bien (riesgoId del informe, el bien abierto o el primero del caso), nunca inf.riesgo: con la conexión es la descripción del bien */
+    const rid = sd(inf.riesgoId || o.rid || c._rid || ((c.riesgos || [])[0] || {}).id || '').trim(), riesgo = (rid && (c.riesgos || []).find((r) => sd(r.id) === rid)) || {}, rb = (rid && (c.riesgosBase || []).find((r) => sd(r.id) === rid)) || {};
     const CXI = W.SiriusCxInforme, cacheF = {};
     const filas = (sid) => { if (cacheF[sid]) return cacheF[sid]; const sc = secs.find((x) => x.id === sid), rep = sc && sc.rep; if (!rep) return (cacheF[sid] = []);
       let L = []; if (CXI && CXI.filasSeccion) { const r = CXI.filasSeccion(val, { id: sid, rep }); L = (r && r.filas) || []; } else L = (lista(val[sid]).length ? JSON.parse(sd(val[sid])) : []).map((o0) => ({ _fila: o0._fila, _nombre: o0._nombre, vals: o0 }));
@@ -242,7 +244,8 @@
   async function documentoVector(id, ctx, opts) {
     const PV = V(); if (!PV || !(await PV.listo())) throw new Error('No se pudo cargar el generador de PDF');
     const o = opts || {}, D = DPm(), did = DOCS[id] || id, def = o.def || (D.vigentePara ? D.vigentePara(did) : null); if (!def || !def.secciones || !ctx) return null;
-    const d = preparar(ctx), K = PV.K, es = Object.assign({}, D.estiloBase ? D.estiloBase() : {}, def.estiloDoc || {}), ver = def.version || 1, resumen = id === 'resumen' || /resumen/.test(did);
+    const d = preparar(ctx); if (!d.rid) return { ok: false, mensaje: 'No se encontró el bien del informe en el caso' }; /* RG-3d: sin referencia no se registra ni se genera */
+    const K = PV.K, es = Object.assign({}, D.estiloBase ? D.estiloBase() : {}, def.estiloDoc || {}), ver = def.version || 1, resumen = id === 'resumen' || /resumen/.test(did);
     const secs = def.secciones.filter((s) => !s.oculta), sP = secs.find((s) => s.tipo === 'rgPortada') || {}, cfgG = secs.find((s) => s.tipo === 'rgGarantias' || s.tipo === 'rgGarantiasAps') || {};
     const G = garantias(d, cfgG), RI = resultadoInfo(d, G);
     let estado = d.estado, insp = FIN.includes(estado), borrador = !insp, veredicto = RI.veredicto;
@@ -428,5 +431,5 @@
           h('div', { id: 'rgpdf-panel', role: 'tabpanel', 'aria-labelledby': 'rgpdf-tab-' + tab, ref: this.cont, tabIndex: 0, style: { flex: '1 1 auto', overflowY: 'auto', padding: 16, background: 'var(--neutral-100, #EEF2F6)' } }, cuerpo))); }
   });
   W.SiriusPdfRGVisor = function (p) { return p && p.datos && p.datos.caso ? h(crear(), { datos: p.datos }) : null; };
-  W.SiriusDocumentosPdfRG = { version: '1.0', DOCS, aplica, preparar, garantias, aplicaA, ptsFila, documentoVector };
+  W.SiriusDocumentosPdfRG = { version: '1.1', DOCS, aplica, preparar, garantias, aplicaA, ptsFila, documentoVector };
 })();
