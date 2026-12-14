@@ -4,6 +4,105 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 23:20 — ENVÍO RG-3c · PDF de Ramos Técnicos y Generales: Informe técnico y Resumen para el APS en el motor vectorial, con medidor y módulos, garantías del catálogo con «Aplica a» por fila, secciones que se repiten como tarjetas, linderos y riesgos de la naturaleza
+
+Publiqué la versión 674 de SIRIUS. Los archivos subieron en la versión 673 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: los informes de Ramos Técnicos y Generales v2 (secciones que se repiten, cálculos y calificación en `respuestas.__scoring`) no tenían un PDF a la altura de los de Vehículos y Equipo. Se mantienen los dos documentos de SIRIUS_SALIDA_RG (DEC-056): el Informe técnico, de uso interno, y el Resumen para el APS, sin puntajes, bandas, módulos, criterios ni nombres de reglas. El diseño es el de la maqueta aprobada (4 páginas). El prototipo (CalificacionRG, caso 20195) no cambia.
+
+### Mapa de impacto
+
+- **`datos-documentos-pdf.js` v1.9 (SIRIUS_DOCUMENTOS_PDF):**
+  - Documentos `rgt-informe` («Informe técnico», código RG) y `rgt-resumen` («Resumen para el APS», código RA), con la plantilla «Ramos Técnicos y Generales v2».
+  - 9 tipos de sección nuevos, cada uno con sus opciones:
+    - portada: medidor, módulos, tarjetas, identificación y fotos;
+    - calificación;
+    - garantías;
+    - criterio y decisión;
+    - capítulos del formulario: omitir, resumen de la fila, croquis de linderos y fichas con los colores por nivel;
+    - resultado por ramo;
+    - garantías para el asegurado;
+    - tarjetas, con «Siguiente paso» por resultado;
+    - fotos.
+  - `rg-informe` y `rg-resumen` (el prototipo) no cambian.
+- **`sirius-documentos-pdf-rg.js` (nuevo, v1.0):**
+  - Arma los dos documentos con el Lienzo de `sirius-pdf-vector.js`, que no cambia (paleta K, Helvetica, A4 y márgenes de 14 mm).
+  - Portada:
+    - franja con logos, asegurado y sello con estado y resultado;
+    - medidor de 0 a 100 con la escala, las bandas y los colores del modelo vigente;
+    - barras por módulo con la línea del umbral de la regla de severidad por módulo («Módulo crítico»);
+    - tarjetas Ubicación, Actividad, Suma asegurada y Resultado;
+    - identificación con mapa (teselas o recuadro) y coordenadas a 6 decimales;
+    - 3 fotos.
+  - Calificación criterio por criterio, agrupada por módulo («Sin dato · 0» en modo final), con los avisos de severidad.
+  - Garantías:
+    - salen de las reglas de severidad que se cumplieron y de las garantías de la base para el caso;
+    - el ítem del modelo se cruza con el código del catálogo sin distinguir mayúsculas;
+    - el hallazgo sale con sus `{campo}` llenados;
+    - cada una trae «Aplica a» por fila, evidencia, origen, plazo y prioridad.
+  - Criterio y decisión.
+  - Capítulos por las secciones del formulario v2, en su orden y solo con datos:
+    - una tarjeta por fila («1 de N»), con resumen, los puntos del criterio y sus fotos;
+    - croquis de linderos, con el lado bajo la distancia mínima en rojo;
+    - fichas de amenazas por nivel.
+  - Firmas.
+  - Encabezado en las páginas 2…n, marca BORRADOR y pie con el código y «Página N de M».
+  - Registro con `documentoRegistrar` (huella SHA-256), con la regla de Vehículos.
+  - `SiriusPdfRGVisor`: panel lateral con las páginas (pdf.js) de los dos documentos, pestañas y Descargar PDF.
+- **Back-office (`rgPdfOk` y `rgPdfCtx`):**
+  - En un informe de Ramos Técnicos y Generales v2 conectado, «Criterio y decisión» › «Revisa el PDF antes de enviar» y el menú (Ver PDF del informe y Descargar PDF) usan estos documentos. Antes del envío, la calificación del PDF es la final en vivo.
+  - Con el informe enviado o en solo lectura, la tarjeta «Informe en PDF» va arriba de la pestaña Informe, con Ver PDF y Descargar PDF.
+  - No aplica a Vehículos ni a Equipo.
+- **Escenas:**
+  - rg3c-tec y rg3c-aps: el 60081 de rg3s-final con la vista previa abierta. Agregan fotos de la visita por sección y fila, el Lindero Sur a 4 m, el Oeste, el nivel de cada amenaza y el criterio del inspector; la calificación no cambia.
+  - Base simulada: `documentoRegistrar` simulado para el 60081.
+  - Archivos: `datos-cx-rg2b.js` v1.12, `datos-cx-modelos.js`, `datos-escenas.js` y `KNOWN_ESC`.
+- `inventario-proyecto.md`: tamaños, el archivo nuevo y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg3c-tec › portada | ✔ Medidor con 33,3 y «Crítico» en las bandas del modelo. Módulos A 25,3/30, B 6,0/35, C1 2,0/20 y C2 0,0/15, con la línea del 40 % y «bajo el 40 %» en rojo. 4 tarjetas, recuadro del mapa con -0,092100 · -78,449500 (en la prueba no cargan las teselas) y 3 fotos. |
+| 2 | rg3c-tec › calificación y garantías | ✔ 15 criterios agrupados por módulo, 6 de ellos con «Sin dato · 0». Avisos «Módulo crítico», «Sin detección…» y «Riesgo crítico». GAR-INC-03 (90 días, prioridad alta, hallazgo llenado) y GAR-ROB-05 (45 días), con «Aplica a», evidencia y origen. |
+| 3 | rg3c-tec › capítulos | ✔ Tarjetas «1 de 2» Galpón 1, con 3 fotos y los puntos 4/4, 5/8, 8/8, 5/7 y 3/3, y «2 de 2» Oficinas, con 2 fotos. Croquis con «SUR · BAJO EL MÍNIMO» (4 m de 9,6 m) y el lado sur en rojo. 6 fichas de amenazas. |
+| 4 | rg3c-aps › Resumen | ✔ Resultado por ramo y garantías con su plazo. El texto del PDF no tiene puntajes, bandas, módulos, criterios ni nombres de reglas. |
+| 5 | Descargar el PDF | ✔ Desde el visor y desde el menú: Informe-tecnico-60081-U1.pdf con texto que se puede buscar, código RG-60081-U1-… y «Página N de M». Ninguna palabra queda en la zona de corte; las tarjetas, garantías y filas de fotos no se parten. |
+| 6 | Criterio sin dato | ✔ El 60081 tiene 6 criterios sin dato: «Sin dato · 0». |
+| 7 | Prototipo 20195 y PDF de Vehículos y Equipo | ✔ `sirius-pdf-vector.js`, `sirius-documentos-pdf.js`, `SalidaVeh.dc.html`, `CalificacionRG.dc.html` y `datos-salida-rg.js` sin cambios. Los textos de los PDF de pdfvehvector (407), pdfvehresumen (114) y pdfeqcxfinal (264) son idénticos a la base, con el mismo código. calrgsalida y calrg, iguales. |
+| 8 | rg3c-tec y rg3c-aps a 1280 × 720 y 1920 × 1080 | ✔ Sin desborde, sin «undefined» ni «NaN» y 0 errores de consola. |
+
+También probé el caso determinado (Inspeccionado, «Asegurable con garantías», calificación y una garantía de la base): sello INSPECCIONADO, sin BORRADOR, «Emitir con garantías» y la garantía de la base con «Definida por el calificador». Probé además «Aplica a» por fila: con una condición sobre el techo, «Galpón 1»; con el criterio de linderos, «Sur, Oeste».
+
+### Regresión
+
+Comparé texto y errores de consola de la base con el trabajo en 17 escenas, todas sin errores de consola. 14 son iguales: calrgsalida, calrg, pdfvehvector, pdfvehresumen, pdfvehcx, pdfeqcx, pdfeqcxfinal, pdfeqcxflota, cxinfextras, dp1veh, dp1aps, infrgenviado, rg2c-informe y rg3s (pdfeqcx y pdfeqcxfinal, en la segunda corrida, después de la corrección de abajo).
+
+Diferencias esperadas:
+
+- **rg3b y rg3v:** la nota de «Revisa el PDF antes de enviar» ahora nombra los dos documentos.
+- **rg3s-final:** aparece la tarjeta «Informe en PDF».
+
+Una diferencia la corregí: en la primera corrida, la tarjeta aparecía en Equipo (pdfeqcx), porque el formulario de Equipo también es por secciones. Ahora los documentos se ofrecen solo para su formulario («Ramos Técnicos y Generales»).
+
+### Diferencias y pendientes
+
+- **Datos que la maqueta muestra y el 60081 no tiene:** parroquia, precisión del GPS y una tercera edificación. Se imprime solo lo que está. El caso real da 33,3 · Crítico (la maqueta muestra 55,0 · Subestándar).
+- **El 60081 está «Pendiente calificación»:** el sello dice «EN CALIFICACIÓN», el PDF lleva BORRADOR y la columna de decisión muestra la del ejecutivo. Es la regla de Vehículos.
+- **Mapa:** en la prueba no cargan las teselas, así que sale el recuadro con las coordenadas. Con red, sale el mapa como en Equipo.
+- **Catálogo de seguimientos:** es el de la base si la conexión lo entrega (`catalogoSeguimientos`); si no, el del prototipo.
+- **«Aplica a»:** GAR-INC-03 y GAR-ROB-05 dependen de campos que no se repiten, así que dicen «Predio completo».
+
+### Escenas
+
+- `rg3c-tec`: Caso 60081 › Informe, con la vista previa del Informe técnico.
+- `rg3c-aps`: el mismo caso, con la vista previa del Resumen para el APS.
+
+### Tiempo
+
+Inicio 22:40 · fin 23:20 · 39 min.
+
 ## 13/12/2026 · 21:45 — ENVÍO RG-3v · Nueva solicitud manda ramos (todos los de la solicitud); con SQL 203 y CX-12, el caso trae la lista y la calificación y el informe usan todos sus ramos
 
 Publiqué la versión 672 de SIRIUS. Los archivos subieron en la versión 671 y esta versión cierra el registro con el tiempo de la etapa.

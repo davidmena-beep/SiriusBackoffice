@@ -1,4 +1,7 @@
-// SIRIUS · Documentos PDF de los formularios (v1.8 · provisional · etapa PE-2d · 29/11/2026; v1.7 · etapa PE-2c; v1.3 · etapa DP · 02/11/2026)
+// SIRIUS · Documentos PDF de los formularios (v1.9 · provisional · etapa RG-3c · 13/12/2026; v1.8 · etapa PE-2d · 29/11/2026; v1.7 · etapa PE-2c; v1.3 · etapa DP · 02/11/2026)
+// v1.9 (RG-3c): «Informe técnico» (rgt-informe) y «Resumen para el APS» (rgt-resumen) de «Ramos Técnicos y Generales v2» (el formulario por secciones), con el diseño de
+//       Vehículos y Equipo y el motor vectorial (sirius-documentos-pdf-rg.js). Secciones nuevas: rgPortada, rgCalificacion, rgGarantias, rgDecision, rgSecciones,
+//       rgResultadoRamos, rgGarantiasAps, rgTarjetas y rgFotos; sus opciones (campos, textos, colores por nivel, croquis) viven aquí. rg-informe y rg-resumen (el prototipo) no cambian.
 // v1.8 (PE-2d · DEC-320): «Seguimientos del caso» también en el Resumen de Equipo (y en Vehículos, por sirius-documentos-pdf.js); con la conexión muestra las
 //       garantías de la base (SIRIUS_CONEXION.garantias) del caso y del bien; sin la conexión no cambia nada.
 // v1.7 (PE-2c · DEC-320): Asegurabilidad de Equipo sin «Condiciones y recomendaciones» ni «Detalle de las condiciones» (la base los retiró en SQL 119;
@@ -16,7 +19,7 @@
 // Bases: Vehículos (diseño nuevo de SIRIUS a partir de SIAERP, Eurosurvey y el formulario físico antiguo) y Ramos Generales
 // (el diseño vigente del bloque S, expresado en este modelo sin cambiar su resultado).
 window.SIRIUS_DOCUMENTOS_PDF = {
-  version: '1.8', vigencia: 'Provisional',
+  version: '1.9', vigencia: 'Provisional',
 
   // ---------- Principios del diseño de SIRIUS (DEC-125) ----------
   principios: [
@@ -56,6 +59,15 @@ window.SIRIUS_DOCUMENTOS_PDF = {
     { id: 'fotos', nombre: 'Fotos', opciones: ['grupos', 'porFila', 'tamaño', 'leyenda'] },
     { id: 'firmas', nombre: 'Firmas o declaración', opciones: ['segunModalidad', 'espacio'], nota: 'Bloque que no se parte entre páginas; 16 mm de separación del contenido anterior y 20 mm de espacio para firmar sobre cada línea' },
     { id: 'salto', nombre: 'Salto de página', opciones: [] },
+    { id: 'rgPortada', nombre: 'Portada de Ramos Técnicos y Generales', opciones: ['titulo', 'medidor', 'modulos', 'notaModulos', 'tarjetas', 'identificacion', 'fotos'], nota: 'Franja con logos, asegurado y sello; medidor de 0 a 100 con las bandas del modelo vigente, barras por módulo con el umbral de «Módulo crítico», tarjetas, mapa con coordenadas y fotos de portada (RG-3c)' },
+    { id: 'rgCalificacion', nombre: 'Calificación del riesgo', opciones: ['titulo', 'avisosSeveridad'], nota: 'Criterio por criterio, agrupado por módulo, con el dato del informe y los puntos («Sin dato · 0»); avisos de las reglas de severidad que se cumplieron' },
+    { id: 'rgGarantias', nombre: 'Garantías y recomendaciones', opciones: ['titulo', 'aplicaTodo'], nota: 'Del catálogo de seguimientos: código, tipo, norma, hallazgo con sus marcadores llenados, qué hacer, aplica a, evidencia, origen, plazo y prioridad' },
+    { id: 'rgDecision', nombre: 'Criterio y decisión', opciones: ['titulo', 'nota'] },
+    { id: 'rgSecciones', nombre: 'Capítulos del formulario', opciones: ['omitir', 'resumenFila', 'especiales'], nota: 'Las secciones del formulario en su orden y solo con datos; una sección que repite, una tarjeta por fila; croquis y fichas según «especiales»' },
+    { id: 'rgResultadoRamos', nombre: 'Resultado por ramo', opciones: ['titulo', 'nota'] },
+    { id: 'rgGarantiasAps', nombre: 'Garantías para el asegurado', opciones: ['titulo', 'aplicaTodo'], nota: 'Código, garantía con su solución, dónde y plazo (sin reglas ni puntajes)' },
+    { id: 'rgTarjetas', nombre: 'Tarjetas', opciones: ['tarjetas', 'siguiente'] },
+    { id: 'rgFotos', nombre: 'Fotos de portada', opciones: ['titulo', 'cantidad', 'secciones', 'aspecto'] },
     { id: 'seguimientos', nombre: 'Seguimientos del caso', opciones: ['soloAceptados'], nota: 'Con la conexión: las garantías de la base del caso y del bien. Sin conexión (Equipo y maquinaria): los seguimientos sugeridos desde los hallazgos que se aceptaron en la calificación' },
   ],
 
@@ -177,6 +189,33 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'asegurabilidad', titulo: 'Asegurabilidad' } /* PE-2c · DEC-320: decisión, cobertura y motivos; sin condiciones */,
         { tipo: 'campos', titulo: 'Identificación del equipo', columnas: 3, campos: [['em_categoria', 'conValor'], ['em_tipo', 'conValor'], ['em_marca', 'conValor'], ['em_modelo', 'conValor'], ['em_anio_fabricacion', 'conValor'], ['em_anio_servicio', 'conValor'], ['em_serie_chasis', 'conValor'], ['em_numero_motor', 'conValor'], ['em_marca_motor', 'conValor'], ['em_potencia', 'conValor'], ['em_capacidad', 'conValor'], ['em_peso_operativo', 'conValor'], ['em_horometro', 'conValor'], ['em_color', 'conValor'], ['em_pais', 'conValor']] },
         { tipo: 'seguimientos', titulo: 'Seguimientos del caso', soloAceptados: true, soloConexion: true }, /* PE-2d · DEC-320: solo con la conexión (las garantías de la base) */
+        { tipo: 'texto', contenido: 'Este resumen no reemplaza las condiciones de la póliza. Consulta el informe completo con tu ejecutivo comercial.' },
+      ] },
+    // ===== Ramos Técnicos y Generales v2 · Informe técnico (RG-3c: formulario por secciones; motor vectorial con sirius-documentos-pdf-rg.js) =====
+    { id: 'rgt-informe', plantilla: 'Ramos Técnicos y Generales v2', nombre: 'Informe técnico', destino: 'Uso interno de la compañía', estado: 'Vigente', version: 1, base: true, codigo: 'RG', archivo: 'Informe-tecnico',
+      secciones: [
+        { tipo: 'rgPortada', titulo: 'Informe técnico de inspección', medidor: true, modulos: true, notaModulos: 'La línea roja marca el {umbral} % de cada módulo (regla de severidad «{regla}»). Módulos por los ramos del caso.',
+          tarjetas: ['ubicacion', 'actividad', 'suma', 'resultado'],
+          identificacion: { titulo: 'Identificación del riesgo', campos: [['rg_ubi_direccion', 'Dirección'], ['rg_ubi_parroquia', 'Parroquia'], ['rg_gen_ruc', 'RUC'], ['rg_gen_giro', 'Giro'], ['rg_gen_ciiu', 'Ocupación (CIIU)'], ['{inspeccion}', 'Inspección'], ['{atendio}', 'Atendió']] },
+          fotos: { titulo: 'Registro fotográfico de la portada', cantidad: 3, secciones: ['rg_gen', 'rg_ubi'], aspecto: 1.6 } },
+        { tipo: 'rgCalificacion', titulo: 'Calificación del riesgo', avisosSeveridad: true },
+        { tipo: 'rgGarantias', titulo: 'Garantías y recomendaciones', aplicaTodo: 'Predio completo' },
+        { tipo: 'rgDecision', titulo: 'Criterio y decisión', nota: 'queda en el Historial del caso' },
+        { tipo: 'rgSecciones', omitir: [], resumenFila: { rg_con: ['{rg_con_area}', '{rg_con_pisos} pisos', 'altura {rg_con_altura_m}'], rg_alm: ['{rg_alm_area}'], rg_pmp: [] },
+          especiales: { rg_lin: { tipo: 'croquis', distancia: 'rg_lin_distancia', minimo: 'rg_lin_dist_min_colapso', riesgo: 'rg_lin_tipo_riesgo', descripcion: 'rg_lin_descripcion', extra: ['rg_lin_altura_colindante', 'rg_lin_tipo_estructura'], izquierda: ['norte', 'oeste'], derecha: ['este', 'sur'] },
+            rg_nat: { tipo: 'fichas', nivel: 'rg_nat_exposicion', descripcion: 'rg_nat_descripcion', colores: { Alta: 'bad', Media: 'warn', Baja: 'ok' } } } },
+        { tipo: 'firmas', titulo: 'Firmas' },
+      ] },
+    // ===== Ramos Técnicos y Generales v2 · Resumen para el APS (sin puntajes, bandas, módulos, criterios ni nombres de reglas) =====
+    { id: 'rgt-resumen', plantilla: 'Ramos Técnicos y Generales v2', nombre: 'Resumen para el APS', destino: 'Bróker (APS)', estado: 'Vigente', version: 1, base: true, codigo: 'RA', archivo: 'Resumen-APS',
+      secciones: [
+        { tipo: 'rgPortada', titulo: 'Resumen para el APS', medidor: false, modulos: false, tarjetas: [] },
+        { tipo: 'rgResultadoRamos', titulo: 'Resultado por ramo', nota: 'Este documento no muestra puntajes, bandas, módulos ni criterios (regla del Resumen para el APS).' },
+        { tipo: 'rgGarantiasAps', titulo: 'Garantías que debe cumplir el asegurado', aplicaTodo: 'Predio completo' },
+        { tipo: 'rgTarjetas', tarjetas: ['suma', 'actividad', 'siguiente'],
+          siguiente: { 'Asegurable': ['Emitir', 'Sin garantías pendientes'], 'Asegurable con garantías': ['Emitir con garantías', 'Seguimiento en SIRIUS hasta su cumplimiento'], 'No asegurable': ['No emitir', 'El riesgo no se acepta en estas condiciones'], '': ['Esperar la calificación', 'La compañía define el resultado y las garantías'] } },
+        { tipo: 'rgFotos', titulo: 'Registro fotográfico', cantidad: 3, secciones: ['rg_gen', 'rg_ubi'], aspecto: 1.6 },
+        { tipo: 'firmas', titulo: 'Firmas' },
         { tipo: 'texto', contenido: 'Este resumen no reemplaza las condiciones de la póliza. Consulta el informe completo con tu ejecutivo comercial.' },
       ] },
     // ===== Ramos Generales (base: el diseño vigente del bloque S) =====
