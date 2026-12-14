@@ -42,6 +42,7 @@
 // 16/11/2026 · P-6g · SQL 53b: los honorarios se leen con liq_honorarios() (con caso, asegurado, línea, sucursal, ramo y placa aunque el usuario no vea los casos); si la base no la tiene, se leen de la tabla.
 // 19/11/2026 · SQL 65: visitas.riesgos_en_curso: en Riesgos, un vehículo con fotos de autoinspección queda «En curso».
 // 19/11/2026 · SQL 64: subirImagenCorreo(archivo, nombre) → { ok, url } en el almacén público «correo».
+// 13/12/2026 · CX-12 · SQL 203: casos[].ramos = casos.datos.ramos (todos los ramos de la solicitud); sin la lista, solo casos[].ramo como antes.
 // 19/11/2026 · SQL 62: CX.usuarios trae sucursal, modalidades, ramos, recibeOfertas y jornada (todos los campos de la ficha única).
 // 19/11/2026 · N-1c · SQL 61: SIRIUS_CONEXION.avisos[] = { id, caso, regla, titulo, texto, fecha, leido, rol } (canal App del usuario actual); acciones marcarAvisoLeido { ids } y marcarAvisosLeidos {}.
 // 19/11/2026 · N-2d: contextoNotificacion(caso, plantilla) y notificacionContexto(id) para la vista previa y «Ver correo»; salir() conserva ?caso.
@@ -301,7 +302,7 @@
     var id = String(k.numero), a = k.asegurado || {}, c = a.contacto || {}, d = k.datos || {}, rs = ordenRiesgos(k.riesgos || []), r0 = rs[0] || { datos: {} },
         placas = rs.map(function (r) { return (r.datos || {}).placa; }).filter(Boolean), base = fichaEjemplo(id), resp = (k.responsable && k.responsable.nombre) || '';   // 15/11: solo el responsable de la base; si no hay, el prototipo aplica la regla del flujo según el estado (en coordinación, el coordinador; agendado, el inspector)
     var x = base ? JSON.parse(JSON.stringify(base)) : {};
-    x.id = id; x.ramo = k.ramo; x.estado = k.estado; x.asegurado = a.nombre || x.asegurado || ''; x.ident = a.identificacion || x.ident || '';
+    x.id = id; x.ramo = k.ramo; if (Array.isArray(d.ramos) && d.ramos.length) x.ramos = d.ramos.filter(function (r) { return typeof r === 'string' && r.trim(); });   /* CX-12 · SQL 203: todos los ramos de la solicitud (el primero es casos.ramo) */ x.estado = k.estado; x.asegurado = a.nombre || x.asegurado || ''; x.ident = a.identificacion || x.ident || '';
     x.orden = d.orden || x.orden || ''; x.fecha = (k.creado ? fechaIso(k.creado) : '') || x.fecha; x.registrado = isoLocal(k.creado); x.responsable = resp || x.responsable || '';   // C2-21: la fecha del caso sale de la base (corregido 12/11: este comentario tapaba la asignación del responsable)
     x.comercial = d.comercial || x.comercial || ''; x.backoffice = d.backoffice || x.backoffice || ''; x.broker = d.broker || x.broker || 'Directo'; x.sucursal = d.sucursal || x.sucursal || '';
     x.tipoRiesgo = k.grupo_ramo === 'Vehículos' ? 'Vehículos' : 'Ramos Generales';   // P-6f-0: la bandeja rotula «3 vehículos» (no «3 ramos») y muestra «PRB1212 +2»

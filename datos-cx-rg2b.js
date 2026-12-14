@@ -5,6 +5,7 @@
 // v1.4 · RG-2p · SQL 199: rg2p abre Formularios como Administrador (la v2 › Ubicación › «Provincia» y su «Dato de la solicitud»).
 // v1.5 · RG-2q · SQL 200: rg2q (los datos de rg2c-informe con Provincia Tungurahua y Cantón Ambato; abre en Ubicación con el foco en Cantón) y rg2q-num
 //   (Descripción constructiva con una sola edificación, «Bodega de producto terminado», con el área como la escribió la app: «1.320»).
+// v1.11 · RG-3v: rg3v (el 60081 con ramos ['Incendio y líneas aliadas', 'Robo'], como los entrega CX-12 desde casos.datos.ramos) y rg3v-ns (Nueva solicitud con dos ramos).
 // v1.10 · RG-3u: plantillaClave «<formulario> · Presencial» y plantilla «<formulario> · Presencial v2», como el 60058 en producción.
 // v1.9 · RG-3t: el informe del 60081 trae plantilla como la entrega la conexión («Ramos Técnicos y Generales v2») y plantillaClave = el formulario.
 // v1.8 · RG-3s: rg3s (Simulador como Administrador) y rg3s-final (el informe enviado, con el resultado final); rg3a-sim toma el 60081 de aquí (Galpón 1 con 4–6 pisos).
@@ -19,7 +20,7 @@
 // del prototipo) y la v2 Borrador tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO, V2 = W.SIRIUS_RG_V2; if (!A || !A.cxSim || !A.formularios || !V2 || !Array.isArray(V2.secs)) return;
-  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
+  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1, rg3v: 1, 'rg3v-ns': 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1, 'rg3v-ns': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
   const baseF = A.formularios;
@@ -29,6 +30,9 @@
     const v2 = { n: VER, estado: V2.estado || 'Borrador', desde: '', vigenteDesde: '', mod: '2026-12-12', by: 'Andrea Salazar', motivo: '', informes: 0, log: [], secs: JSON.parse(JSON.stringify(V2.secs)), steps: [] };
     const id = T.id || 'frg'; r.formularios.push({ id, name: FORM, tipo: T.tipo || 'Ramos Generales', alcance: T.alcance || 'Ubicación', tipoObjeto: T.tipoObjeto || 'Ubicación', modoCaptura: T.modoCaptura || 'Libre', compania: T.compania || 'Aseguradora del Sur', prefijo: 'rg_', modular: false, nombreAnterior: V2.nombreAnterior || T.nombreAnterior || '' /* RG-2n · SQL 195 */, versions: [v1, v2] }); r.vigentes[id] = 1;
     return r; };
+  // RG-3v: en rg3v-ns, crearCaso lo aplica la base simulada de coordinación (como en cxnuevarg); las demás acciones siguen igual.
+  const baseAp = A.aplicar; A.aplicar = function (X, tipo, d) { const CCx = W.SIRIUS_CX_COORD; if (tipo === 'crearCaso' && esc0() === 'rg3v-ns' && CCx && CCx.aplicar) { const r = CCx.aplicar(X, tipo, d), lim = (L) => (Array.isArray(L) ? L : []).map((x) => String(x || '').trim()).filter((x, i, a) => x && a.indexOf(x) === i); /* como el SQL 203 (casos.datos.ramos, sin vacíos ni repetidos) y CX-12 (casos[].ramos) */
+    const c = r && r.ok !== false && r.caso ? (X.casos || []).find((x) => x && String(x.id) === String(r.caso)) : null, L = lim(d && d.ramos); if (c && L.length) { c.ramos = L; c.ramo = L[0]; } return r; } return baseAp ? baseAp.call(this, X, tipo, d) : null; };
   const R = (valor, org) => ({ valor, org: org || 'Campo' });
   const baseSim = A.cxSim;
   A.cxSim = function (escena) { if (!ESC[escena]) return baseSim.call(this, escena);
@@ -53,7 +57,7 @@
       rg_con: { valor: [
         { _fila: 'edif1', _nombre: 'Galpón 1', rg_con_nombre: 'Galpón 1', rg_con_area: '2400', rg_con_descripcion: 'Tejeduría y bodega de hilos', rg_con_pisos: '1–3', rg_con_altura_m: '9', rg_con_anio_construccion: '2008', rg_con_conservacion: 'Bueno', rg_con_paredes: 'Hormigón o bloque', rg_con_techo: 'Metálico o teja', rg_con_estructura: 'Acero protegido', rg_con_medios_egreso: 'Existen y libres' },
         { _fila: 'edif2', _nombre: 'Oficinas', rg_con_nombre: 'Oficinas', rg_con_area: '450', rg_con_pisos: '1–3', rg_con_conservacion: 'Bueno', rg_con_paredes: 'Hormigón o bloque', rg_con_techo: 'Losa de hormigón', rg_con_medios_egreso: 'Existen y libres' }], org: 'Campo' } };
-    if (escena === 'rg2c-informe' || escena === 'rg2c' || escena === 'rg2q' || escena === 'rg2q-num' || escena === 'rg3b' || escena === 'rg3b-cal' || escena === 'rg3a-sim' || escena === 'rg3s' || escena === 'rg3s-final') { /* RG-3s: también rg3a-sim, rg3s y rg3s-final */ /* RG-3b: rg3b y rg3b-cal con los datos de rg2c-informe */ /* RG-2c · SQL 197: los datos que leen los cálculos con parámetros (rg2c también, para ver el informe después de cambiar una tabla) */
+    if (escena === 'rg2c-informe' || escena === 'rg2c' || escena === 'rg2q' || escena === 'rg2q-num' || escena === 'rg3b' || escena === 'rg3b-cal' || escena === 'rg3a-sim' || escena === 'rg3s' || escena === 'rg3s-final' || escena === 'rg3v') { /* RG-3v: rg3v */ /* RG-3s: también rg3a-sim, rg3s y rg3s-final */ /* RG-3b: rg3b y rg3b-cal con los datos de rg2c-informe */ /* RG-2c · SQL 197: los datos que leen los cálculos con parámetros (rg2c también, para ver el informe después de cambiar una tabla) */
       const RS = inf.respuestas, si = (v) => R(v);
       Object.assign(RS, { rg_gen_ciiu: R('C1010 · Procesamiento y conservación de carne'), rg_nat_zona_sismica: R('Zona V'), rg_pci_ext_existe: R('Sí'), rg_pci_tipo_riesgo: R('Ordinario'), rg_pci_det_existe: R('Sí'), rg_pci_det_instalados: R('20'),
         rg_sin_siniestros: { valor: [{ ramo: 'Incendio y líneas aliadas', fecha: '10/05/2019', estado: 'Pagado', monto: '18500' }, { ramo: 'Robo', fecha: '01/02/2023', estado: 'Liquidado', monto: '4200' }, { ramo: 'Incendio y líneas aliadas', fecha: '20/11/2025', estado: 'Pago parcial', monto: '12750' }], org: 'Campo' },
@@ -67,7 +71,7 @@
     if (escena === 'rg3b-cal' || escena === 'rg3s-final') { /* RG-3b: el informe ya completado y enviado a calificación por el Ejecutivo; respuestas.__scoring lo pone datos-cx-modelos.js */
       c.estado = 'Pendiente calificación'; (c.riesgos || []).forEach((r0) => { r0.estado = 'Pendiente calificación'; });
       Object.assign(inf, { estado: 'Completo', completadoPor: 'Daniela Ruiz', completadoEn: '2026-12-13T15:10', decision: { tipo: 'cambiar', criterio: 'No asegurable', motivo: 'Sin extintores instalados ni mantenimiento; detección sin central.', por: 'Daniela Ruiz', rol: 'Ejecutivo de inspecciones', hora: '2026-12-13T15:10' } }); }
-    const hist = [{ hora: ['rg2c-informe', 'rg2q', 'rg2q-num', 'rg3b', 'rg3b-cal', 'rg3a-sim', 'rg3s', 'rg3s-final'].indexOf(escena) >= 0 ? '2026-12-13T11:40' : '2026-12-11T11:40', accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · ' + FORM + ' v' + VER, actor: 'Mauricio Endara', rol: 'Inspector' },
+    const hist = [{ hora: ['rg2c-informe', 'rg2q', 'rg2q-num', 'rg3b', 'rg3b-cal', 'rg3a-sim', 'rg3s', 'rg3s-final', 'rg3v'].indexOf(escena) >= 0 ? '2026-12-13T11:40' : '2026-12-11T11:40', accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · ' + FORM + ' v' + VER, actor: 'Mauricio Endara', rol: 'Inspector' },
       { hora: '2026-12-08T09:20', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión · Incendio y líneas aliadas + Robo', actor: 'BPM de Emisión', rol: 'Sistema' }];
     const out = { usuario: X.usuario, casos: [c], detalles: {}, eventos: {}, evidencias: {}, controles: {}, informes: {}, calificaciones: {} };
     out.eventos[ID] = hist; out.evidencias[ID] = []; out.controles[ID] = []; out.informes[ID] = [inf]; out.calificaciones[ID] = [];

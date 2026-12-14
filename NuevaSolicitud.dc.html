@@ -374,6 +374,7 @@ class Component extends DCLogic {
     const obs = String(d.cxObs || '').trim(), otros = !veh && d.ramosSel.length > 1 ? 'Ramos de la solicitud: ' + d.ramosSel.join(', ') : '';
     const M = this.modo(), dup = M && M.tipo === 'duplicar' ? 'Duplicado del caso ' + M.caso : ''; /* S-1b: «Duplicado del caso N» al inicio de las observaciones */
     return Object.assign({ grupoRamo: veh ? 'Vehículos' : 'Ramos Generales', ramo: veh ? 'Vehículos' : d.ramosSel[0] || '', sucursal: d.sucursal, asegurado: this.cxPersona(ase) /* S-1b: la persona completa */ },
+      veh ? {} : { ramos: d.ramosSel.slice() } /* RG-3v · SQL 203: todos los ramos elegidos, en su orden (casos.datos.ramos); Vehículos no lo manda */,
       d.mismo ? {} : { solicitante: this.cxPersona(d.sol) /* S-1b: solo si no es el asegurado */ }, { poliza: this.cxPoliza(d),
       solicitud: mov ? this.cxSin(L0) : L0, riesgos, modalidadSugerida: d.cxModalidad || 'Presencial', observaciones: [dup, obs, otros].filter(Boolean).join(' · '), origen: 'Back-office' }); }
   // L-2 · DEC-295: placas de los vehículos de la solicitud (las que se envían a la base), sin repetir el formato.
@@ -427,12 +428,16 @@ class Component extends DCLogic {
     if (!pr) { d.fechaSol = this.ahoraIso(); return s; }
     Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Manta', tipo: 'Emisión nueva' });
     d.sol = Object.assign(this.person(), { idNum: '1309876543' }, this.c360db['1309876543']); s.c360.sol = 'found';
-    if (/^(cxnueva|cxexcel|nuevasindir|nuevasinzonas|nuevalugarcontraido|solicitudtipos)/.test(pr)) { /* T-2c: solicitudtipos */ /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
+    if (/^(cxnueva|cxexcel|nuevasindir|nuevasinzonas|nuevalugarcontraido|solicitudtipos|rg3v-ns)/.test(pr)) { /* RG-3v: rg3v-ns */ /* T-2c: solicitudtipos */ /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
       const UIO = { provincia: '17', ciudad: '1701', direccion: 'Av. Amazonas N36-152 y Naciones Unidas', referencia: 'Edificio Torre Azul, parqueadero de visitas', punto: [-0.1765, -78.4845], origen: 'Búsqueda' };
       Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Quito', tipo: 'Emisión nueva', orden: '' }); d.cp = { canal_venta: 'Agencia' };
       d.sol = Object.assign(this.person(), { idType: 'Cédula', idNum: '1710034065', nombres: 'Gabriela', apellidos: 'Salazar Ortega', prov: 'Pichincha', canton: 'Quito', dir: 'Av. De los Shyris N36-120 y Suecia', correo: 'gsalazar@gmail.com', cel: '0987766554' }); s.c360.sol = 'idle';
       const V = (id, placa, marca, modelo, anio, casco, tipoVeh, cob) => ({ id, sinPlaca: false, placa, marca, modelo, anio, cobertura: cob || 'Todo riesgo', casco, extras: '', ackDup: true, cp: { uso_comercial: 'No' }, tipoVeh: tipoVeh || 'Sin tipo' });
       if (pr === 'cxnuevaramos') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos' }); return s; }
+      if (pr === 'rg3v-ns') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: ['Incendio y líneas aliadas', 'Robo'] }); /* RG-3v: dos ramos, lista para registrar */
+        d.ramoData = { 'Incendio y líneas aliadas': { detalles: 'Planta textil con galpón de 2.400 m² y oficinas de 450 m².', valor: 2850000, extras: [] }, 'Robo': { detalles: 'Contenidos y maquinaria de la planta; guardianía en el día.', valor: 850000, extras: [] } };
+        d.ubics = [{ id: 'u1', tipoBien: 'Galpón industrial', suma: 2850000, lugar: { provincia: '17', ciudad: '1701', direccion: 'Panamericana Norte km 12, Carapungo', referencia: 'Junto a la estación de servicio', punto: [-0.0921, -78.4495], origen: 'Búsqueda' } }];
+        d.cxModalidad = 'Presencial'; s.step = 4; s.maxStep = 4; return s; } /* en «Revisión y envío» */
       if (pr === 'cxnuevarg') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: ['Incendio y líneas aliadas'] });
         d.ramoData = { 'Incendio y líneas aliadas': { detalles: 'Bodega de hormigón con cubierta metálica en Quito y local comercial en Guayaquil; alarma monitoreada en ambos.', valor: 370000, extras: [] } };
         d.ubics = [{ id: 'u1', tipoBien: 'Bodega', suma: 250000, lugar: { provincia: '17', ciudad: '1701', direccion: 'Av. Mariscal Sucre S12-45 y Ajaví', referencia: 'Galpón 3, junto a la gasolinera', punto: [-0.2620, -78.5340], origen: 'Búsqueda' } },

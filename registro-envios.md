@@ -4,6 +4,60 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 21:45 — ENVÍO RG-3v · Nueva solicitud manda ramos (todos los de la solicitud); con SQL 203 y CX-12, el caso trae la lista y la calificación y el informe usan todos sus ramos
+
+Publiqué la versión 672 de SIRIUS. Los archivos subieron en la versión 671 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la base guardaba un solo ramo por caso (`casos.ramo`, el primero elegido); los demás quedaban solo en las observaciones («Ramos de la solicitud: A, B») y en la descripción del bien. Con un caso de Incendio y líneas aliadas + Robo, la calificación no sumaba el módulo de Robo (C2) y no aparecían las secciones del informe que se incluyen por Robo. Fuera de este envío ya están el SQL 203 (`crearCaso` guarda `casos.datos.ramos` con la lista de `p_datos.ramos` y completa los casos antiguos desde «Ramos de la solicitud») y CX-12 (`sirius-conexion.js` en GitHub entrega `casos[].ramos`).
+
+### Mapa de impacto
+
+- **`NuevaSolicitud.dc.html › cxPayload`:**
+  - Agrega `ramos`, una copia de `d.ramosSel` en el orden elegido, para Ramos Generales, incluido Equipo y maquinaria. Vehículos no lo manda (la clave no va en el payload).
+  - `ramo` sigue siendo `d.ramosSel[0]`, y las observaciones siguen con «Ramos de la solicitud: …».
+- **Back-office con la conexión:** lo revisé sin cambiar código del prototipo. Los lugares que ya leen `c.ramos` funcionan con la lista que trae la base:
+  - «Varios (N)», con la lista en el texto de ayuda, en la bandeja y en la ficha;
+  - «Duplicar», que preselecciona todos los ramos (`solFormDe`);
+  - las secciones del informe con «incluye» por ramos (`ramosC` = `c.ramos` + `c.ramo`);
+  - la calificación (`SiriusScoring.ramos`: los módulos de todos los ramos del caso).
+- **Escenas** (conexión simulada):
+  - rg3v: el 60081 con `ramos` ['Incendio y líneas aliadas', 'Robo'] como lo entrega CX-12, en «Criterio y decisión».
+  - rg3v-ns: Nueva solicitud con los dos ramos, en «Revisión y envío», como Administrador. Al registrar, `crearCaso` lo aplica la base simulada de coordinación (como en cxnuevarg), y la escena guarda la lista en el caso como lo harían el SQL 203 y CX-12, así que el caso nuevo se abre con «Varios (2)».
+  - Están en `datos-cx-rg2b.js` v1.11, `datos-cx-modelos.js`, el Back-office (apertura, `KNOWN_ESC`, la lista sin caso y el preset de Nueva solicitud) y `datos-escenas.js`.
+- Sin cambios visuales. `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg3v-ns › Registrar | ✔ `crearCaso` lleva grupoRamo «Ramos Generales», ramo «Incendio y líneas aliadas», ramos ['Incendio y líneas aliadas', 'Robo'] y observaciones «Ramos de la solicitud: Incendio y líneas aliadas, Robo». La base simulada crea el 60082, que se abre con «Ramo: Varios (2)». |
+| 2 | Vehículos (cxnuevaveh) › Registrar | ✔ `crearCaso` con grupoRamo y ramo «Vehículos», sin la clave `ramos`; observaciones y riesgos como antes. |
+| 3 | rg3v › «Criterio y decisión» | ✔ «Calificación · Scoring V3 – Ramos de ubicación v1» con los módulos A, B, C1 y C2 (48,6 provisional). El informe muestra la sección «Seguridad física (Robo)», que se incluye por el ramo Robo. |
+| 4 | rg3v › bandeja | ✔ Fila del 60081 con ramo «Varios (2)» y texto de ayuda «Incendio y líneas aliadas, Robo». La ficha muestra lo mismo. |
+| 5 | rg3v › ficha › «Duplicar» | ✔ Como Administrador: Nueva solicitud «duplicado de 60081» con los dos ramos preseleccionados. (La escena abre como Ejecutivo de inspecciones; para duplicar cambié el rol a Administrador, que tiene «Duplicar» en el menú ⋮.) |
+| 6 | rg3b, rg3b-cal, rg3s, rg3s-final | ✔ Iguales a RG-3u (regresión de texto). |
+| 7 | rg3v y rg3v-ns a 1280 × 720 y 1920 × 1080 | ✔ Sin desborde horizontal, sin «undefined» ni «NaN» y 0 errores de consola. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base con el trabajo en 11 escenas: rg3b, rg3b-cal, rg3s, rg3s-final, cxnuevarg, cxnuevaveh, cxnuevaimpl, cxnuevaramos, rg2c-informe, infequipo y form. Todas sin errores de consola y 10 iguales; cxnuevaramos solo difiere en la hora de la solicitud (21:42 → 21:43, la hora de la corrida). El payload de crearCaso de cxnuevarg y cxnuevaimpl suma `ramos`, que no se ve en pantalla.
+
+### Diferencias y pendientes
+
+- **El 60081 de las escenas** ya traía `ramos` desde RG-2b, así que rg3v muestra lo que verá un caso de la base con CX-12. Un caso sin la lista (antes del SQL 203) sigue con su único `ramo`, como hoy.
+- **rg3v-ns:** la base simulada de coordinación es anterior al SQL 203 y no guarda la lista; la escena la agrega al caso creado para reproducir el SQL 203 y CX-12.
+- **Caso 60058 de producción:** no lo pude abrir desde aquí. Con el SQL 203 aplicado, sus ramos salen de «Ramos de la solicitud».
+
+### Escenas
+
+- `rg3v`: Caso 60081 › Informe › «Criterio y decisión», con dos ramos.
+- `rg3v-ns`: Nueva solicitud con Incendio y líneas aliadas y Robo, lista para registrar.
+
+### Tiempo
+
+Inicio 21:32 · fin 21:45 · 13 min.
+
 ## 13/12/2026 · 20:31 — ENVÍO RG-3u · Calificación: el modelo se busca por el formulario del informe sin la modalidad (« · Presencial») ni la versión; en producción el bloque no aparecía en el caso 60058
 
 Publiqué la versión 670 de SIRIUS. Los archivos subieron en la versión 669 y esta versión cierra el registro con el tiempo de la etapa.
