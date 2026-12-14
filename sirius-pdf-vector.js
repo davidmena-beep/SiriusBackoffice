@@ -1,4 +1,5 @@
-// SIRIUS · Motor vectorial de los PDF de Vehículos y de Equipo y maquinaria (v1.4 · etapa FM-5b · 06/12/2026: pieza «largo» —el párrafo de un campo «Texto largo» con su etiqueta, sus saltos de línea y que sigue en la página siguiente línea por línea si no cabe—; v1.3 · etapa PDF-1 · 05/12/2026: tarjetas de firmas con el nombre en hasta 3 líneas dentro de su ancho, la misma altura en la fila y la firma de quien atiende con su fecha y hora; v1.2 · etapa PE-2a · DEC-310 · 29/11/2026; v1.1 · etapa P-1f · DEC-273 · 22/11/2026; v1.0 · etapa P-1c1 · DEC-272 · 21/11/2026)
+// SIRIUS · Motor vectorial de los PDF de Vehículos y de Equipo y maquinaria (v1.5 · etapa RG-3f: «¹ ² ³» y los superíndices ⁰ y ⁴ a ⁹ —m², m³ de las unidades— se dibujan como
+//   superíndice: el dígito al 62 % y 36 % más arriba, porque los visores no traen ese glifo de Helvetica y mostraban «m»; LP.w mide igual; v1.4 · etapa FM-5b · 06/12/2026: pieza «largo» —el párrafo de un campo «Texto largo» con su etiqueta, sus saltos de línea y que sigue en la página siguiente línea por línea si no cabe—; v1.3 · etapa PDF-1 · 05/12/2026: tarjetas de firmas con el nombre en hasta 3 líneas dentro de su ancho, la misma altura en la fila y la firma de quien atiende con su fecha y hora; v1.2 · etapa PE-2a · DEC-310 · 29/11/2026; v1.1 · etapa P-1f · DEC-273 · 22/11/2026; v1.0 · etapa P-1c1 · DEC-272 · 21/11/2026)
 // PE-2a: una tabla con menos columnas en la cabecera que en sus filas completa la cabecera; listas en «tarjetas» (de dos en dos); mapa del lugar (teselas
 // de OpenStreetMap o, si no cargan, un recuadro con el pie); la tarjeta de identificación reduce la letra (hasta 2 líneas) para que nada se salga; ningún
 // texto se dibuja sin posición (se cuenta en sinPosicion).
@@ -137,8 +138,13 @@
   const LP = Lienzo.prototype;
   LP.reg = function (t, diseno) { const s = limpio(t); if (s) this.log.push({ sec: this.sec, t: s, d: !!diseno, pg: this.doc.getNumberOfPages(), y: Math.round(this.y * 10) / 10 }); };
   LP.f = function (s, b, c, fam) { this.doc.setFont(fam || 'helvetica', b ? 'bold' : 'normal'); this.doc.setFontSize(s); this.doc.setTextColor(c || K.ink); };
-  LP.w = function (t, s, b, fam) { this.f(s, b, null, fam); return this.doc.getTextWidth(san(t)); };
-  LP.t = function (t, x, y, o) { if (!isFinite(x) || !isFinite(y)) { this.sinPos = (this.sinPos || 0) + 1; return; } /* PE-2a: nunca un texto sin posición */ o = o || {}; this.f(o.s || 9, o.b, o.c, o.fam); const op = {}; if (o.a) op.align = o.a; if (o.cs) op.charSpace = o.cs; if (o.ang) op.angle = o.ang; this.doc.text(san(t), x, y, op); };
+  // RG-3f: superíndices (unidades m², m³): partes del texto { t, sup }; el superíndice va al 62 % del tamaño y 0,36 del alto más arriba.
+  const SUPS = { '¹': '1', '²': '2', '³': '3', '⁰': '0', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' }, SUP_RE = /[¹²³⁰⁴-⁹]/, SUP_K = 0.62, SUP_Y = 0.36;
+  const partesSup = (s) => String(s).split(/([¹²³⁰⁴-⁹]+)/).filter((x) => x !== '').map((x) => (SUP_RE.test(x) ? { t: x.split('').map((c) => SUPS[c] || c).join(''), sup: true } : { t: x, sup: false }));
+  LP.w = function (t, s, b, fam) { const s0 = String(t == null ? '' : t); if (SUP_RE.test(s0)) return partesSup(s0).reduce((a, p) => { this.f(p.sup ? s * SUP_K : s, b, null, fam); return a + this.doc.getTextWidth(san(p.t)); }, 0); this.f(s, b, null, fam); return this.doc.getTextWidth(san(t)); };
+  LP.tSup = function (s0, x, y, o) { const sz = o.s || 9, W = this.w(s0, sz, o.b, o.fam); let xx = o.a === 'right' ? x - W : o.a === 'center' ? x - W / 2 : x;
+    partesSup(s0).forEach((p) => { const sp = p.sup ? sz * SUP_K : sz; this.f(sp, o.b, o.c, o.fam); const tt = san(p.t); this.doc.text(tt, xx, p.sup ? y - sz * 0.3528 * SUP_Y : y); xx += this.doc.getTextWidth(tt); }); };
+  LP.t = function (t, x, y, o) { if (!isFinite(x) || !isFinite(y)) { this.sinPos = (this.sinPos || 0) + 1; return; } /* PE-2a: nunca un texto sin posición */ o = o || {}; if (!o.ang && !o.cs && SUP_RE.test(String(t == null ? '' : t))) { this.tSup(String(t), x, y, o); return; } /* RG-3f */ this.f(o.s || 9, o.b, o.c, o.fam); const op = {}; if (o.a) op.align = o.a; if (o.cs) op.charSpace = o.cs; if (o.ang) op.angle = o.ang; this.doc.text(san(t), x, y, op); };
   LP.nueva = function () { this.doc.addPage('a4', 'portrait'); this.y = this.top; };
   LP.libre = function () { return LIM_PIE - this.y; };
   LP.cabe = function (h) { if (this.y + h > LIM_PIE && this.y > this.top + 0.5) { this.nueva(); return false; } return true; };
@@ -386,5 +392,5 @@
   async function listo() { if (window.jspdf && window.jspdf.jsPDF) return true; const P = window.SiriusPdf; if (P && P.cargar) { await P.cargar(JSPDF); return !!(window.jspdf && window.jspdf.jsPDF); } return false; }
   function guardar(doc, nombre) { const u = URL.createObjectURL(doc.output('blob')), a = document.createElement('a'); a.href = u; a.download = nombre; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 
-  window.SiriusPdfVector = { version: '1.2', mapaData, K, san, piezas, resultadoDe, textosHtml, textoRuns, runsDe, lienzo: (o) => new Lienzo(o), precargar, fotoData, logoData, svgData, listo, guardar };
+  window.SiriusPdfVector = { version: '1.3', partesSup, mapaData, K, san, piezas, resultadoDe, textosHtml, textoRuns, runsDe, lienzo: (o) => new Lienzo(o), precargar, fotoData, logoData, svgData, listo, guardar };
 })();

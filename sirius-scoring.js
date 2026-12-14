@@ -1,4 +1,5 @@
-// SIRIUS · Calificación de un informe de Ramos Técnicos y Generales con el modelo vigente (v1.0 · etapa RG-3b · 13/12/2026; v1.1 · RG-3s: modo provisional y final, casosBase; v1.2 · RG-3t: formularioDe, el modelo por el formulario sin la versión; v1.3 · RG-3u: sin la modalidad).
+// SIRIUS · Calificación de un informe de Ramos Técnicos y Generales con el modelo vigente (v1.4 · RG-3f: valores.__filas —el _fila de cada posición de las listas— y crits[].filas
+//   [{ fila, pts }] en el resumen: los puntos por fila del mismo cálculo de la tabla; v1.0 · etapa RG-3b · 13/12/2026; v1.1 · RG-3s: modo provisional y final, casosBase; v1.2 · RG-3t: formularioDe, el modelo por el formulario sin la versión; v1.3 · RG-3u: sin la modalidad).
 // SiriusScoring: el modelo vigente del formulario del informe (por su nombre o su nombreAnterior), los valores del informe para el motor (una lista por fila en las
 // secciones que se repiten; los Cálculo ya calculados), el giro desde el campo que usan las reglas «giros» del modelo, el resumen que se guarda en
 // respuestas.__scoring y la comparación con otra versión. SiriusCalifResumen: el bloque «Calificación · <modelo> v<n>» (total y banda con el color del
@@ -36,7 +37,7 @@
   S.valores = (val) => { const o = {}, un = (x) => (x && typeof x === 'object' && !Array.isArray(x) && 'valor' in x ? x.valor : x);
     Object.keys(val || {}).forEach((k) => { if (k.indexOf('__') === 0) return; const x = un(val[k]);
       if (Array.isArray(x) && x.length && x.every((f) => f && typeof f === 'object' && !Array.isArray(f) && '_fila' in f)) { const ks = []; x.forEach((f) => Object.keys(f).forEach((q) => { if (q[0] !== '_' && ks.indexOf(q) < 0) ks.push(q); }));
-        ks.forEach((q) => { o[q] = x.map((f) => { const y = un(f[q]); return y == null ? '' : y; }); }); return; }
+        ks.forEach((q) => { o[q] = x.map((f) => { const y = un(f[q]); return y == null ? '' : y; }); }); o.__filas = o.__filas || {}; ks.forEach((q) => { o.__filas[q] = x.map((f) => String(f._fila)); }); /* RG-3f: la fila de cada posición */ return; }
       if (o[k] === undefined) o[k] = x; });
     return o; };
   S.ramos = (caso) => { const L = caso && Array.isArray(caso.ramos) && caso.ramos.length ? caso.ramos : caso && caso.ramo ? String(caso.ramo).split(' + ') : []; return L.filter(Boolean); };
@@ -56,11 +57,13 @@
 
   // ---------- Resumen (lo que se guarda en respuestas.__scoring) ----------
   const banda = (B) => (B ? { id: B.id, etiqueta: B.etiqueta, resultado: B.resultado || '', color: B.color || '', desde: B.desde, hasta: B.hasta } : null);
+  // RG-3f: los puntos de cada fila del criterio (del mismo cálculo), con su _fila; solo para los campos de una sección que se repite.
+  const filasDe = (x, k) => { const F = ((x.inf || {}).valores || {}).__filas || {}, kq = ((k.c || {}).campos || []).find((q) => F[q]); if (!kq || !Array.isArray(k.filas) || k.na || k.sinDato) return undefined; return k.filas.map((p, i) => ({ fila: F[kq][i], pts: r2(p) })).filter((z) => z.fila != null); };
   S.resumen = (x, cuando) => { if (!x || !x.r) return null; const M = MO(), md = x.md, m = md.m, r = x.r, T = (id) => ((M && M.catItem ? M.catItem(id) : null) || {}).titulo || id;
     return { modelo: md.id, nombre: md.nombre, version: md.version, modo: x.modo || (r.provisional ? 'provisional' : 'final'), calculado: cuando || new Date().toISOString(), escala: { min: m.escala.min, max: m.escala.max, dec: m.escala.dec },
       total: r2(r.total), banda: banda(r.band), bandaFinal: banda(r.final),
       mods: r.mods.map((z) => ({ id: z.id, nombre: z.nombre, pts: r2(z.pts), max: r2(z.max), pct: r2(z.pct), sinDato: !!z.sinDato, color: (z.band || {}).color || '' })),
-      crits: r.crits.map((k) => ({ id: k.c.id, nombre: k.c.nombre, mod: k.mod, pts: k.na ? null : r2(k.pts || 0), max: k.na ? null : r2(k.max || 0), valor: k.valor == null ? '' : String(k.valor), na: !!k.na, sinDato: !!k.sinDato })),
+      crits: r.crits.map((k) => ({ id: k.c.id, nombre: k.c.nombre, mod: k.mod, pts: k.na ? null : r2(k.pts || 0), max: k.na ? null : r2(k.max || 0), valor: k.valor == null ? '' : String(k.valor), na: !!k.na, sinDato: !!k.sinDato, filas: filasDe(x, k) })),
       severidad: r.fired.map((f) => ({ id: f.r.id, nombre: f.r.nombre, msg: f.msg || f.r.msg || '', efectos: cl(f.r.efectos || {}), tope: f.r.efectos && f.r.efectos.tope ? ((m.bandas || []).find((b) => b.id === f.r.efectos.banda) || {}).etiqueta || '' : '', detalle: f.detalle || '', efectosTxt: f.efectos || '',
         garantias: (r.garItems || []).filter((g) => g.reglaId === f.r.id).map((g) => ({ id: g.id, nombre: T(g.id), modulo: g.modulo || '' })) })),
       sugerencia: (r.final || r.band || {}).resultado || '', nivel2: !!r.nivel2, sinDato: r.sinDato || 0, ramos: x.inf.ramos.slice(), giro: x.inf.giro || '' }; };

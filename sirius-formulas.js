@@ -161,5 +161,7 @@
     return out; }
   // Claves de campo que usa la fórmula (para saber qué la recalcula).
   function claves(s) { const out = []; try { tokens(s).forEach((x) => { if (x.t === 'campo' && out.indexOf(x.k) < 0) out.push(x.k); }); } catch (e) { /* nada */ } return out; }
-  window.SiriusFormula = { version: '1.3', evaluar, evaluarValor, valida, claves, referencias, coincide, depreciacionEquipo, anioActual, edad, parseFecha, errores };
+  // RG-3f: unidad con singular y plural («edificación|edificaciones»): con 1 la primera y con otro valor la segunda; sin número (etiqueta), el plural. Sin «|», igual que antes.
+  function unidad(u, n) { const s = String(u == null ? '' : u); if (s.indexOf('|') < 0) return s; const p = s.split('|').map((x) => x.trim()), x = n == null || n === '' ? null : Number(n); return (x != null && Math.abs(x) === 1 ? p[0] : (p[1] || p[0])) || ''; }
+  window.SiriusFormula = { version: '1.4', unidad, evaluar, evaluarValor, valida, claves, referencias, coincide, depreciacionEquipo, anioActual, edad, parseFecha, errores };
 })();

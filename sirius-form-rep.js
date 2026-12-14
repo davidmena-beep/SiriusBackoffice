@@ -155,7 +155,8 @@
       h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, h('span', { id: polId, style: LBL }, 'Respuesta favorable'),
         h(Segmento, { labelId: polId, nombre: 'pol', valor: polV, dis: ro, disWhy: d.roWhy, opciones: [{ v: 'si', l: 'Sí' }, { v: 'no', l: 'No' }, { v: 'sin', l: 'Sin polaridad' }], onCambio: (v) => set({ pol: v === 'si' ? '+' : v === 'no' ? '-' : '' }) }),
         h('span', { style: AYU }, 'Qué respuesta favorece al riesgo en la calificación.')),
-      h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10 } }, txt('factor', 'Factor', { inputMode: 'decimal', placeholder: 'Sin factor' }), txt('unidad', 'Unidad', { placeholder: 'Ej. m²' })),
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10 } }, txt('factor', 'Factor', { inputMode: 'decimal', placeholder: 'Sin factor' }), txt('unidad', 'Unidad', { placeholder: 'Ej. m² o extintor|extintores' })),
+      h('span', { style: AYU, 'data-fp-unidad-ayuda': '' }, 'Para singular y plural, escribe «singular|plural» (p. ej. «edificación|edificaciones»): con 1 se usa la primera y con otro valor la segunda.'), /* RG-3f */
       txt('alias', 'Alias para motores', { spellCheck: false, placeholder: 'Sin alias', style: Object.assign(inp(ro), { fontFamily: 'ui-monospace,Menlo,monospace', fontSize: 13 }) }),
       d.esEsp ? h('div', { 'data-fp-cal': 'ia' }, DS.Switch ? h(DS.Switch, { checked: false, label: 'Elegible para IA', unavailableReason: 'Un espejo no tiene valor propio', onChange: () => {} }) : null) : sw('ia', 'Elegible para IA'),
       d.iaAyuda && !d.esEsp ? h('span', { style: Object.assign({}, AYU, { marginTop: -6 }) }, d.iaAyuda) : null,

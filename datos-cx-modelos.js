@@ -9,10 +9,12 @@
 (function () {
   const W = window, E = W.SIRIUS_EJEMPLO; if (!E) return;
   const esc = (() => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } })();
-  if (['rg3a', 'rg3a-sim', 'rg3b', 'rg3b-cal', 'rg3s', 'rg3s-final', 'rg3v', 'rg3c-tec', 'rg3c-aps', 'rg3c-sinref', 'rg3c-unbien'].indexOf(esc) < 0) return; /* RG-3e: rg3c-unbien (el modelo; el resultado es el de «Criterio y decisión») */ /* RG-3d: rg3c-sinref */ /* RG-3v: rg3v */ /* RG-3c: rg3c-tec y rg3c-aps */
+  if (['rg3a', 'rg3a-sim', 'rg3b', 'rg3b-cal', 'rg3s', 'rg3s-final', 'rg3v', 'rg3c-tec', 'rg3c-aps', 'rg3c-sinref', 'rg3c-unbien', 'rg3f'].indexOf(esc) < 0) return; /* RG-3f: rg3f, con la regla de A.4 de producción */ /* RG-3e: rg3c-unbien (el modelo; el resultado es el de «Criterio y decisión») */ /* RG-3d: rg3c-sinref */ /* RG-3v: rg3v */ /* RG-3c: rg3c-tec y rg3c-aps */
   const cl = (x) => JSON.parse(JSON.stringify(x));
   if (!W.SIRIUS_MODELOS_CALIFICACION) W.SIRIUS_MODELOS_CALIFICACION = { version: 1, modelos: cl(E.modelosCalificacion || []), historial: cl(E.historialModelos || []), nota: 'SQL 201: modelos de calificación en la base (CX-11). Las pantallas los leen de aquí; publicar guarda el objeto completo.' };
   const B = W.SIRIUS_MODELOS_CALIFICACION, i = B.modelos.findIndex((x) => x && x.id === 'sv3'); if (i < 0) return; const v1 = cl(B.modelos[i]);
+  if (esc === 'rg3f') { const m = B.modelos[i], con = (L) => { const a4 = (L || []).find((c) => c.id === 'A.4'); if (a4 && !(a4.tabla || []).some((t) => t.cuando === 'Con subsuelos')) a4.tabla.unshift({ cuando: 'Con subsuelos', p: 0, prov: false, manual: false, si: { une: 'todas', conds: [{ k: 'rg_con_subsuelos', op: 'no es', vals: ['Sin subsuelos', ''] }] } }); };
+    con(m.criterios); if (m.publicado) con(m.publicado.criterios); } /* RG-3f: A.4 da 0 si los subsuelos «no es» ['Sin subsuelos', ''] (como en producción): con el campo sin llenar ya no se cumple */
   if (esc === 'rg3b-cal') { const m = cl(v1), otro = (L) => { const c2 = (L || []).find((c) => c.id === 'C.2'), t = c2 && (c2.tabla || []).find((r) => !r.si); if (t) { t.p = 0; t.cuando = 'En otro caso (sin extintores suficientes)'; } };
     otro(m.criterios); if (m.publicado) otro(m.publicado.criterios); Object.assign(m, { version: 2, estado: 'Vigente', vigenteVersion: 2, vigenteDesde: '13/12/26' }); B.modelos[i] = m;
     B.historial.unshift({ when: '13/12/26 · 16:20', by: 'Andrea Salazar', where: 'Scoring V3 – Ramos de ubicación · versión 2', what: 'Publicó la versión 2, vigente desde hoy y ligada a la plantilla «Ramos Técnicos y Generales»; la versión 1 pasó a histórica', motivo: 'C.2: sin extintores suficientes ya no suma puntos' }); }

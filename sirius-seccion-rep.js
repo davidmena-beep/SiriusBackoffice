@@ -12,6 +12,7 @@
 // data-inf-pend y data-rep-abrir="<sección>:<fila>" (una pestaña, una marca oculta después del panel, ver marcasPend), y su contenido abierto, data-rep-panel con el mismo valor.
 // Como los demás módulos (HF-1), no toca React al cargar: lo lee al pintar. Componentes del sistema de diseño: Button y Badge.
 (function () {
+  const uniTxt = (u, n) => { const F = window.SiriusFormula; return F && F.unidad ? F.unidad(u, n) : String(u || ''); }; /* RG-3f: unidad «singular|plural» */
   const W = window;
   const h = function () { return W.React.createElement.apply(null, arguments); };
   const NS = () => W.AseguradoraDelSurDesignSystem_4fbf29 || {};
@@ -47,7 +48,7 @@
     const dis = !d.can || calc || !!fd.ro, errId = id + '-err', ayId = id + '-ay', desc = [err ? errId : '', fd.help ? ayId : ''].filter(Boolean).join(' ') || undefined;
     const pon = (x) => d.on && d.on.cambio && d.on.cambio(v._fila, fd.k, x);
     let ctl, avisoCat = '', notaCat = '', avisoNum = '';
-    if (calc) ctl = h('output', { id, 'aria-describedby': desc, title: fd.f ? 'Se calcula: ' + fd.f : 'Se calcula', style: { display: 'flex', alignItems: 'center', height: 40, padding: '0 10px', border: '1.5px dashed var(--border-default)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontSize: 14, color: 'var(--text-strong)' } }, vacio(valor) ? '—' : numCalc(valor) != null ? fmtCalc(numCalc(valor)) + (fd.unidad ? ' ' + fd.unidad : '') : String(valor)); /* RG-2c: un número con coma decimal y su unidad; un cálculo de texto, tal cual y sin unidad */
+    if (calc) ctl = h('output', { id, 'aria-describedby': desc, title: fd.f ? 'Se calcula: ' + fd.f : 'Se calcula', style: { display: 'flex', alignItems: 'center', height: 40, padding: '0 10px', border: '1.5px dashed var(--border-default)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle)', fontSize: 14, color: 'var(--text-strong)' } }, vacio(valor) ? '—' : numCalc(valor) != null ? fmtCalc(numCalc(valor)) + (fd.unidad ? ' ' + uniTxt(fd.unidad, numCalc(valor)) : '') /* RG-3f: singular|plural */ : String(valor)); /* RG-2c: un número con coma decimal y su unidad; un cálculo de texto, tal cual y sin unidad */
     else if (['Catálogo', 'Opción única', 'Sí/No'].indexOf(fd.t) >= 0) { const oc = d.opciones ? d.opciones(fd, v.vals) : null; /* RG-2q: catálogo que depende de otro campo (de la fila o de la sección) */ const ops = (oc && oc.opts ? oc.opts : fd.opts && fd.opts.length ? fd.opts : fd.t === 'Sí/No' ? ['Sí', 'No'] : []).slice(), x = vacio(valor) ? '' : String(valor); if (x && ops.indexOf(x) < 0) ops.unshift(x); if (oc) { avisoCat = oc.fuera && x ? oc.fuera : ''; notaCat = oc.nota || ''; }
       ctl = h('select', { id, value: x, disabled: dis, 'aria-invalid': err ? 'true' : undefined, 'aria-describedby': desc, 'aria-required': req ? 'true' : undefined, onChange: (e) => pon(e.target.value), onFocus: foco, onBlur: sinFoco(!!err), style: ctlBase(!!err, dis) }, [h('option', { key: '', value: '' }, 'Selecciona')].concat(ops.map((o) => h('option', { key: o, value: o }, o)))); }
     else if (fd.t === 'Opción múltiple') { const L = Array.isArray(valor) ? valor.map(String) : vacio(valor) ? [] : String(valor).split(/\s*[;·]\s*/);
@@ -64,7 +65,7 @@
     const ancho = fd.t === 'Texto largo' || fd.t === 'Opción múltiple' ? '1 / -1' : 'auto';
     return h('div', { 'data-rep-campo': fd.k, style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, gridColumn: ancho } },
       h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } },
-        h(fd.t === 'Opción múltiple' ? 'span' : 'label', Object.assign({ id: id + '-lb', style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, fd.t === 'Opción múltiple' ? {} : { htmlFor: id }), fd.l, fd.unidad && !calc ? h('span', { style: SR }, ' (' + fd.unidad + ')') : null, req ? h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, ' *') : null),
+        h(fd.t === 'Opción múltiple' ? 'span' : 'label', Object.assign({ id: id + '-lb', style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, fd.t === 'Opción múltiple' ? {} : { htmlFor: id }), fd.l, fd.unidad && !calc ? h('span', { style: SR }, ' (' + uniTxt(fd.unidad) + ')') : null, req ? h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, ' *') : null),
         pend ? h('span', { 'data-inf-pend': '1', style: { display: 'inline-flex' } }, DS.Badge ? h(DS.Badge, { tone: 'danger' }, h('span', { style: { whiteSpace: 'nowrap' } }, 'Obligatorio pendiente')) : 'Obligatorio pendiente') : null),
       ctl,
       err ? h('span', { id: errId, style: { fontSize: 13, color: 'var(--color-danger)' } }, err) : null,

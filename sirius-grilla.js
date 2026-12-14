@@ -118,6 +118,11 @@
       if (!x) return 'No existe la columna {' + k + '} en esta grilla';
       if (x.t !== 'Número' && x.t !== 'Moneda') return '{' + k + '} es de tipo ' + x.t + ': usa columnas de Número o Moneda'; }
     return ''; };
+  // RG-3f: el nombre de una columna sin su definición de opciones («Estado (opción única: A ¦ B)», «Agente (PQS, CO2)» o «(selección múltiple: …)» → el nombre);
+  // una unidad entre paréntesis («Capacidad (lb)», «Monto (USD)») se queda. Paréntesis anidados en las opciones se respetan.
+  SG.nombreCol = function (l) { var s = String(l == null ? '' : l).trim(); if (s.charAt(s.length - 1) !== ')') return s; var dep = 0, i = s.length - 1;
+    for (; i >= 0; i--) { var ch = s.charAt(i); if (ch === ')') dep++; else if (ch === '(') { dep--; if (dep === 0) break; } } if (i <= 0) return s;
+    var par = s.slice(i + 1, -1).trim(); return /^(opci[oó]n [uú]nica|selecci[oó]n m[uú]ltiple)\s*:/i.test(par) || /[,¦]/.test(par) ? s.slice(0, i).trim() : s; };
   window.SiriusGrilla = SG;
 
   function SiriusGrillaEditor(props) {

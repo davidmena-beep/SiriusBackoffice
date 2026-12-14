@@ -4,6 +4,89 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 14/12/2026 · 09:29 — ENVÍO RG-3f · PDF de Ramos Técnicos y Generales: unidades con superíndice, puntos por fila del mismo cálculo (campo sin llenar = vacío en las comparaciones), unidades «singular|plural», cabeceras de grillas sin definición de opciones y en dos líneas, cantón en la cabecera
+
+Publiqué la versión 680 de SIRIUS. Los archivos subieron en la versión 679 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: David generó en producción el Informe técnico del caso 60058 (4 páginas). El diseño cumple la maqueta; quedaban cinco detalles: «m²» salía «m», A.4 daba 0/4 en la tabla y 4/4 en la tarjeta de la edificación, «1 edificaciones», la tabla de extintores se pisaba y cortaba, y la cabecera decía la sucursal en vez del cantón.
+
+### Mapa de impacto
+
+- **Superíndices (`sirius-pdf-vector.js` v1.5):**
+  - El PDF ya traía el código WinAnsi de «²» (comprobado en el PDF del 60058), pero los visores no tienen ese glifo de Helvetica sin incrustar y mostraban «m».
+  - Ahora ¹ ² ³ (y ⁰, ⁴ a ⁹) se dibujan como superíndice: el dígito al 62 % del tamaño y 0,36 del alto más arriba, en todos los PDF del motor. `LP.w` mide igual, así que la alineación no cambia.
+  - Unidades revisadas en formularios y modelos: m², m³, m, %, km, kg, psi, gpm, años, días, horas, min, USD y «m s. n. m.». Solo m² y m³ llevan superíndice.
+  - Al buscar en el PDF, el texto se lee «m2».
+- **Puntos por fila (`motor-calificacion.js`, `sirius-scoring.js` v1.4 y el PDF):**
+  - En «es», «no es», «es uno de» e «incluye» (también en las condiciones de campo de la severidad), un campo sin llenar (undefined, null o '') se compara como vacío (''). Un criterio sin ningún dato sigue «sin dato».
+  - `evalCrit` devuelve los puntos de cada instancia, y `__scoring.crits[].filas` guarda [{ fila, pts }] con el `_fila` de cada posición.
+  - La píldora de cada fila en el PDF y «Aplica a» salen de ahí, ya no de una evaluación aparte.
+  - En el Back-office no hay puntos por fila a la vista; el bloque de calificación sigue con el resultado del criterio.
+- **Unidad «singular|plural» (`SiriusFormula.unidad`):** con 1 se usa la primera y con otro valor la segunda; sin «|», igual que antes. Se aplica en:
+  - los cálculos del informe (`genFmt`);
+  - las filas que se repiten (`sirius-seccion-rep.js`: el cálculo y la etiqueta);
+  - la ayuda de «Unidad» en Formularios (`sirius-form-rep.js` y `Formularios.dc.html`);
+  - los dos PDF.
+
+  Los datos los cambia el SQL 204.
+- **Grillas en el PDF:**
+  - `SiriusGrilla.nombreCol` quita «(opción única: …)», «(selección múltiple: …)» y la lista de opciones. Las unidades entre paréntesis («(lb)», «(USD)») se quedan.
+  - La cabecera va en hasta dos líneas y los anchos se reparten por contenido; nada se pisa ni se corta.
+- **Cabecera de las páginas internas:** asegurado · cantón de la ubicación (`rg_ubi_canton`); si no hay, la sucursal.
+- **Escena rg3f** (`datos-cx-rg2b.js` v1.15, `datos-cx-modelos.js`, el Back-office y `datos-escenas.js`):
+  - Un caso como el 60058: un solo bien, Ambato · Tungurahua con sucursal Quito, la edificación «Casa» de 1.320 m² con los subsuelos sin llenar.
+  - Extintores PQS 3 y CO2 4, con «Estado del manómetro».
+  - Unidades «singular|plural» en la versión del formulario.
+  - A.4 con la regla de producción («Con subsuelos»: 0 si los subsuelos «no es» ['Sin subsuelos', '']).
+  - Está en «Informe por completar», con el Informe técnico en vista previa.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg3f › área y cobertura | ✔ «1.320 m²» (área de construcción y de la edificación) y «264 m²» (cobertura real por extintor), con el ² dibujado. |
+| 2 | rg3f › A.4 en la tabla y en la tarjeta | ✔ 4/4 en los dos lugares (`crits[].filas` = [{ fila: edif1, pts: 4 }]). Antes de la corrección, la regla «Con subsuelos» se cumplía con el campo vacío (0 pts en la tabla). |
+| 3 | «Número de edificaciones» con 1 y con 2 | ✔ «1 edificación» y «2 edificaciones» en el PDF y en el Back-office (también «1 extintor» y «7 extintores»). |
+| 4 | Tabla de extintores | ✔ Cabecera «Agente», «Capacidad (lb)», «Cantidad», «Ubicación», «Fecha de última recarga» (en dos líneas) y «Estado del manómetro», sin opciones. Anchos por contenido, nada pisado ni cortado. |
+| 5 | Cabecera de las páginas internas | ✔ «TEXTILES ANDINOS DEL NORTE S.A. · Ambato · inspección 13/12/2026». |
+| 6 | rg3b, rg3b-cal, rg3s, rg3s-final, rg3a-sim (Simulador) y mcalsimimpacto (Impacto) | ✔ Iguales a la base (regresión de texto). Ninguna regla del modelo de las escenas lista '' en «es» o «no es», así que ningún criterio cambia de valor. La diferencia aparece con la regla de producción. |
+| 7 | PDF de Vehículos y Equipo | ✔ Textos y códigos idénticos (pdfvehvector 407 textos, pdfeqcxfinal 264). Única diferencia visual: en pdfvehvector, «3,1 dm²» y «1,5 dm²» (superficie de averías) ahora muestran el ². |
+| 8 | Consola | ✔ 0 errores en rg3f a 1280 × 720 y 1920 × 1080, sin «undefined». |
+
+Comparación antes y después de la regla (`reglaCumple` con «no es» ['Sin subsuelos', '']):
+
+| Subsuelos | Antes | Ahora |
+|---|---|---|
+| Sin llenar | Se cumple (0 pts) | No se cumple (sigue a «1–3 pisos y sin subsuelos») |
+| «1» | Se cumple | Se cumple |
+| «Sin subsuelos» | No se cumple | No se cumple |
+
+La regla del prototipo («no es» ['1', '2 o más']) da lo mismo antes y después.
+
+### Regresión
+
+Comparé 11 escenas, todas sin errores de consola. Son iguales: rg3b, rg3b-cal, rg3s, rg3s-final, rg3a-sim, mcalsimimpacto, rg3c-aps, rg3c-unbien y calrg (prototipo 20195).
+
+Diferencias esperadas:
+
+- **rg3c-tec:** cambia el código del Informe técnico (RG-60081-U1-B0FC8B0D), porque la huella incluye `__scoring`, que ahora trae las filas. El texto del PDF es el mismo, salvo «m²», que al buscar se lee «m2»; las píldoras por fila (8/8, 5/7, 4/4…) son las de antes.
+- **rg2a-campo:** aparece la ayuda «singular|plural» de «Unidad».
+
+### Diferencias y pendientes
+
+- **Un `__scoring` guardado antes de esta versión** no trae `filas`. Su PDF no muestra píldoras por fila hasta que se vuelve a calcular (Guardar borrador, Completar y enviar o Recalcular). Los datos de toda la sección siguen con sus puntos.
+- **Modelo de producción:** la regla de A.4 con '' en la lista está solo en rg3f; el modelo del prototipo no cambia.
+- **Unidades «singular|plural»:** las deja el SQL 204 (asesoría); en las escenas, solo rg3f.
+
+### Escenas
+
+- `rg3f`: el caso como el 60058 › «Criterio y decisión», con el Informe técnico en vista previa.
+
+### Tiempo
+
+Inicio 09:10 · fin 09:29 · 19 min.
+
 ## 14/12/2026 · 07:43 — ENVÍO RG-3e · PDF de Ramos Técnicos y Generales: con un caso de un solo bien (la conexión no arma c.riesgos), la referencia es «<caso>-U1» y los datos del bien salen del caso; en producción el 60058 respondía «No se encontró el bien del informe en el caso»
 
 Publiqué la versión 678 de SIRIUS. Los archivos subieron en la versión 677 y esta versión cierra el registro con el tiempo de la etapa.
