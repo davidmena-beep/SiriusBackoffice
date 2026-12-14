@@ -4,6 +4,56 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 14/12/2026 · 07:43 — ENVÍO RG-3e · PDF de Ramos Técnicos y Generales: con un caso de un solo bien (la conexión no arma c.riesgos), la referencia es «<caso>-U1» y los datos del bien salen del caso; en producción el 60058 respondía «No se encontró el bien del informe en el caso»
+
+Publiqué la versión 678 de SIRIUS. Los archivos subieron en la versión 677 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en producción, el caso 60058 › «Criterio y decisión» › «Revisa el PDF antes de enviar» › «Ver PDF» mostraba «No se encontró el bien del informe en el caso». La conexión (`sirius-conexion.js` en GitHub, que no se toca) arma `c.riesgos` con referencias «<caso>-U<n>» solo cuando el caso tiene más de un bien. Con uno solo:
+
+- no hay `c.riesgos` ni `c._rid`;
+- `c.riesgosBase` no trae el bien;
+- el informe llega con `riesgoId` null y `riesgo` = la descripción del bien.
+
+RG-3d buscaba la referencia en `c.riesgos` y no la encontraba. La base (`documento_registrar` › `sirius_riesgo_ref`) resuelve «<caso>-U1» por el número final: el primer bien del caso. rg3c-sinref había pasado porque su caso trae `c.riesgos`.
+
+### Mapa de impacto
+
+- **`sirius-documentos-pdf-rg.js` v1.2 (`refBien`):**
+  - La referencia se toma en este orden: `riesgoId` del informe → el bien abierto (`o.rid`, `c._rid`) → en `c.riesgos`, el único bien o el que coincide con la referencia o con la descripción del informe → sin `c.riesgos` (un solo bien), «<caso>-U1».
+  - «No se encontró el bien del informe en el caso» queda solo para un caso con varios bienes y ninguno que coincida.
+  - Con un solo bien, `riesgo` y `riesgosBase` salen del caso: suma asegurada `c.total` (o la suma del bien si existe), estado `c.estado` y descripción `c.bien`.
+  - La misma regla vale para el Informe técnico, el Resumen para el APS, la tarjeta «Informe en PDF» y «Descargar PDF»: todos pasan por `documentoVector`.
+- **Escena rg3c-unbien** (`datos-cx-rg2b.js` v1.14, `datos-cx-modelos.js`, el Back-office y `datos-escenas.js`):
+  - El 60081 con un solo bien en la forma exacta de la conexión: sin `c.riesgos` ni `c._rid`, `riesgosBase` sin el bien, el total en el caso e informe con `riesgoId` null y `riesgo` = la descripción. Las fotos llegan sin bien.
+  - Está en «Informe por completar», en «Criterio y decisión».
+  - El `documentoRegistrar` simulado resuelve «<caso>-U<n>» por el número, como `sirius_riesgo_ref`.
+- Sin cambios visuales. `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg3c-unbien › «Ver PDF» › «Informe técnico» | ✔ Se genera (6 páginas, RG-60081-U1-…). `documentoRegistrar` recibe riesgo «60081-U1». La portada muestra la suma del caso (USD 2.850.000) y su estado en el sello («POR COMPLETAR»), sin «undefined». |
+| 2 | rg3c-unbien › «Resumen para el APS» y «Descargar PDF» | ✔ Se genera y se descarga Resumen-APS-60081-U1.pdf con RA-60081-U1-C130BD15 (riesgo «60081-U1»). El Informe técnico también se descarga desde el visor y desde el menú (Informe-tecnico-60081-U1.pdf). |
+| 3 | rg3c-sinref, rg3c-tec y rg3c-aps | ✔ Iguales que en RG-3d: los mismos códigos y la misma pantalla (regresión de texto, también rg3b). |
+| 4 | Caso con 2 bienes y un informe sin referencia que coincida | ✔ «No se encontró el bien del informe en el caso», sin llamar a la base. Si la descripción coincide con un bien, usa su referencia («60081-U2»). |
+| 5 | PDF de Vehículos y Equipo | ✔ pdfvehvector (407 textos) y pdfeqcxfinal (264), idénticos a la base y con el mismo código. |
+| 6 | Consola a 1280 × 720 y 1920 × 1080 | ✔ 0 errores, sin «undefined» ni desborde. |
+
+### Diferencias y pendientes
+
+- **Código del Informe técnico en rg3c-unbien:** cambia entre corridas, porque el informe está por completar y la calificación en vivo cambia la huella (como en rg3b).
+- **Caso 60058:** no lo pude abrir desde aquí. Con esta versión, un caso de un solo bien registra «60058-U1».
+
+### Escenas
+
+- `rg3c-unbien`: Caso 60081 de un solo bien › Informe › «Criterio y decisión» › «Ver PDF».
+
+### Tiempo
+
+Inicio 07:35 · fin 07:43 · 7 min.
+
 ## 13/12/2026 · 23:40 — ENVÍO RG-3d · PDF de Ramos Técnicos y Generales: el registro en la base usa la referencia del bien (riesgoId, _rid o la del primer bien del caso), nunca su descripción; en producción el 60058 respondía «El vehículo no está en el caso»
 
 Publiqué la versión 676 de SIRIUS. Los archivos subieron en la versión 675 y esta versión cierra el registro con el tiempo de la etapa.

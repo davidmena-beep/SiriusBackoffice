@@ -1,4 +1,6 @@
-// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.1 · etapa RG-3d: la referencia del bien —riesgoId, _rid o la del primer bien del caso, «<caso>-U<n>»—, nunca su descripción;
+// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.2 · etapa RG-3e: con un solo bien la conexión no arma c.riesgos —ni _rid, ni el bien en riesgosBase—: la referencia es «<caso>-U1»
+//   (la regla de la conexión y de documento_registrar › sirius_riesgo_ref) y los datos del bien salen del caso (c.total, c.estado, c.bien); con varios bienes, el que coincide con
+//   la referencia o la descripción del informe; si ninguno coincide, «No se encontró el bien del informe en el caso»; v1.1 · etapa RG-3d: la referencia del bien —riesgoId, _rid o la del primer bien del caso, «<caso>-U<n>»—, nunca su descripción;
 //   sin referencia, el PDF no se registra y avisa «No se encontró el bien del informe en el caso»; v1.0 · etapa RG-3c · 13/12/2026): «Informe técnico» (uso interno) y «Resumen para el APS» con el diseño
 // de los PDF de Vehículos y Equipo, dibujados por el motor vectorial (sirius-pdf-vector.js: jsPDF, Helvetica, A4, paleta K, márgenes del documento).
 // · Las secciones de cada documento viven en SIRIUS_DOCUMENTOS_PDF (rgt-informe y rgt-resumen, plantilla «Ramos Técnicos y Generales v2»): portada, calificación,
@@ -48,6 +50,12 @@
   function aplica(inf) { if (!inf) return false; const SS = W.SiriusScoring, D = DPm(), def = D.vigentePara ? D.vigentePara(DOCS.informe) : null, form = SS && SS.formularioDe ? SS.formularioDe(inf) : ''; if (!def || !form) return false;
     const pl = SS.limpio ? SS.limpio(def.plantilla) : sd(def.plantilla), F = W.SIRIUS_FORMULARIOS || {}, f = (F.formularios || []).find((x) => x && SS.limpio(x.name) === form), nomAnt = f && f.nombreAnterior ? SS.limpio(f.nombreAnterior) : '';
     return (form === pl || nomAnt === pl) && secsFormulario(form, inf).length > 0; }
+  // RG-3e: la referencia del bien como la arma la conexión («<caso>-U<n>»). 1) riesgoId del informe; 2) el bien abierto (o.rid o c._rid); 3) en c.riesgos, el único bien
+  // o el que coincide con la referencia o la descripción del informe; 4) sin c.riesgos (un solo bien: la conexión no arma la lista), «<caso>-U1». Con varios bienes y ninguno que coincida, ''.
+  function refBien(inf, c, o) { const i0 = inf || {}, c0 = c || {}, dir = sd(i0.riesgoId || (o && o.rid) || c0._rid || '').trim(); if (dir) return dir;
+    const RL = Array.isArray(c0.riesgos) ? c0.riesgos.filter((r) => r && r.id != null) : [], RB = Array.isArray(c0.riesgosBase) ? c0.riesgosBase : []; if (!RL.length) return c0.id != null ? sd(c0.id) + '-U1' : '';
+    if (RL.length === 1) return sd(RL[0].id); const q = norm(i0.riesgo); if (!q) return '';
+    const r = RL.find((x) => [x.id, x.label, x.placa, x.detalle, x.descripcion, (RB.find((b) => sd(b.id) === sd(x.id)) || {}).descripcion].some((t) => t && norm(t) === q)); return r ? sd(r.id) : ''; }
   function preparar(o) {
     const c = o.caso || {}, inf = o.informe || {}, val = o.val || {}, T = o.tpl || {}, X = W.SIRIUS_CONEXION || {}, SS = W.SiriusScoring;
     const form = SS && SS.formularioDe ? SS.formularioDe(inf) : '', fSecs = secsFormulario(form, inf), md = SS && SS.modeloDe && form ? SS.modeloDe(form) : null, m = md && md.m ? md.m : null;
@@ -56,8 +64,11 @@
     let secs = (T.secciones || []).map((x) => (Array.isArray(x) ? { id: x[0], label: x[1] } : { id: x.id, label: x.label || x.nombre })).map((x) => ({ id: x.id, label: x.label, campos: ((T.campos || {})[x.id] || []).slice(), rep: repDe(x.id) }));
     if (!secs.length) secs = fSecs.map((x) => ({ id: x.id, label: x.label, rep: x.rep || null, campos: (x.fields || []).map((f) => ({ k: f.key, l: f.label, t: f.type, unidad: f.unidad, opts: f.opts })) }));
     const fd = {}; secs.forEach((sc) => sc.campos.forEach((f) => { fd[f.k] = Object.assign({ sid: sc.id }, f); }));
-    /* RG-3d: la referencia del bien (riesgoId del informe, el bien abierto o el primero del caso), nunca inf.riesgo: con la conexión es la descripción del bien */
-    const rid = sd(inf.riesgoId || o.rid || c._rid || ((c.riesgos || [])[0] || {}).id || '').trim(), riesgo = (rid && (c.riesgos || []).find((r) => sd(r.id) === rid)) || {}, rb = (rid && (c.riesgosBase || []).find((r) => sd(r.id) === rid)) || {};
+    /* RG-3d/RG-3e: la referencia del bien (riesgoId del informe, el bien abierto, la del bien de c.riesgos o «<caso>-U1» con un solo bien), nunca inf.riesgo como referencia */
+    const rid = refBien(inf, c, o), RL = Array.isArray(c.riesgos) ? c.riesgos : [], RB = Array.isArray(c.riesgosBase) ? c.riesgosBase : [], uno = RL.length <= 1;
+    const r0 = (rid && RL.find((r) => sd(r.id) === rid)) || null, b0 = (rid && RB.find((r) => sd(r.id) === rid)) || null;
+    /* un solo bien: lo que falte de la lista sale del caso (suma c.total o la del bien, estado y descripción) */
+    const riesgo = r0 || (rid && uno ? { id: rid, estado: c.estado, label: c.bien || '' } : {}), sumaC = c.total != null ? c.total : c.suma, rb = b0 ? (b0.suma == null && uno && sumaC != null ? Object.assign({}, b0, { suma: sumaC }) : b0) : (rid && uno ? { id: rid, suma: sumaC, descripcion: c.bien || '' } : {});
     const CXI = W.SiriusCxInforme, cacheF = {};
     const filas = (sid) => { if (cacheF[sid]) return cacheF[sid]; const sc = secs.find((x) => x.id === sid), rep = sc && sc.rep; if (!rep) return (cacheF[sid] = []);
       let L = []; if (CXI && CXI.filasSeccion) { const r = CXI.filasSeccion(val, { id: sid, rep }); L = (r && r.filas) || []; } else L = (lista(val[sid]).length ? JSON.parse(sd(val[sid])) : []).map((o0) => ({ _fila: o0._fila, _nombre: o0._nombre, vals: o0 }));
@@ -431,5 +442,5 @@
           h('div', { id: 'rgpdf-panel', role: 'tabpanel', 'aria-labelledby': 'rgpdf-tab-' + tab, ref: this.cont, tabIndex: 0, style: { flex: '1 1 auto', overflowY: 'auto', padding: 16, background: 'var(--neutral-100, #EEF2F6)' } }, cuerpo))); }
   });
   W.SiriusPdfRGVisor = function (p) { return p && p.datos && p.datos.caso ? h(crear(), { datos: p.datos }) : null; };
-  W.SiriusDocumentosPdfRG = { version: '1.1', DOCS, aplica, preparar, garantias, aplicaA, ptsFila, documentoVector };
+  W.SiriusDocumentosPdfRG = { version: '1.2', DOCS, refBien, aplica, preparar, garantias, aplicaA, ptsFila, documentoVector };
 })();

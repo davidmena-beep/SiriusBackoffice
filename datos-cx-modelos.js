@@ -9,7 +9,7 @@
 (function () {
   const W = window, E = W.SIRIUS_EJEMPLO; if (!E) return;
   const esc = (() => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } })();
-  if (['rg3a', 'rg3a-sim', 'rg3b', 'rg3b-cal', 'rg3s', 'rg3s-final', 'rg3v', 'rg3c-tec', 'rg3c-aps', 'rg3c-sinref'].indexOf(esc) < 0) return; /* RG-3d: rg3c-sinref */ /* RG-3v: rg3v */ /* RG-3c: rg3c-tec y rg3c-aps */
+  if (['rg3a', 'rg3a-sim', 'rg3b', 'rg3b-cal', 'rg3s', 'rg3s-final', 'rg3v', 'rg3c-tec', 'rg3c-aps', 'rg3c-sinref', 'rg3c-unbien'].indexOf(esc) < 0) return; /* RG-3e: rg3c-unbien (el modelo; el resultado es el de «Criterio y decisión») */ /* RG-3d: rg3c-sinref */ /* RG-3v: rg3v */ /* RG-3c: rg3c-tec y rg3c-aps */
   const cl = (x) => JSON.parse(JSON.stringify(x));
   if (!W.SIRIUS_MODELOS_CALIFICACION) W.SIRIUS_MODELOS_CALIFICACION = { version: 1, modelos: cl(E.modelosCalificacion || []), historial: cl(E.historialModelos || []), nota: 'SQL 201: modelos de calificación en la base (CX-11). Las pantallas los leen de aquí; publicar guarda el objeto completo.' };
   const B = W.SIRIUS_MODELOS_CALIFICACION, i = B.modelos.findIndex((x) => x && x.id === 'sv3'); if (i < 0) return; const v1 = cl(B.modelos[i]);
