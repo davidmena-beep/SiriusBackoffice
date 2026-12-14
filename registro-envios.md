@@ -4,6 +4,81 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 19:14 — ENVÍO RG-3b · Calificación de un caso real de Ramos Técnicos y Generales: bloque de calificación en «Criterio y decisión», resultado guardado en respuestas.__scoring y la pantalla del calificador con el resultado guardado, la versión del modelo y «Recalcular»
+
+Publiqué la versión 664 de SIRIUS. Los archivos subieron en la versión 663 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: va después de RG-3a. El modelo vigente está en la base (`SIRIUS_MODELOS_CALIFICACION`: sv3 Scoring V3 v1, plantilla «Ramos Técnicos y Generales»), con bandas que traen resultado y seguimientos y reglas de severidad con efectos y mensaje. El informe conectado de Ramos Técnicos y Generales usa la v2 (filas en `respuestas[<sección>].valor` y cálculos con Parámetros de cálculo); en producción ya hay un caso real, el 60058. El resultado se guarda dentro del informe, en `respuestas.__scoring`, sin SQL.
+
+### Mapa de impacto
+
+- **`sirius-scoring.js` (nuevo):**
+  - `SiriusScoring.modeloDe(formulario)`: el modelo vigente cuya plantilla es el nombre del formulario del informe o su `nombreAnterior` (de `SIRIUS_FORMULARIOS` o de la v2). Si no hay, `null` y nada cambia.
+  - `valores(val)`: cada campo con su valor. Una sección que se repite (`[{ _fila, … }]`) pasa a una lista por campo, en el orden de las filas (vacío donde la fila no lo trae). Las claves `__…` no son campos.
+  - `campoGiro(modelo)`: el `campoGiro` del modelo o, si no lo declara, el campo de la versión ligada cuyas opciones contienen todos los giros que usan las reglas de severidad. En Scoring V3 resulta `rg_gen_giro`. Si las reglas no usan giros, sin giro. Ramos = los ramos del caso.
+  - `calcular` (motor en modo provisional: «Sin dato» donde falta), `resumen` (lo que se guarda), `enInforme` (recalcula solo si cambian los valores, el modelo o los ramos), `guardadoDe` y `recalcular`.
+  - `SiriusCalifResumen`: el bloque «Calificación · <modelo> v<n>», con el patrón de Calificación RG:
+    - total de 0 a 100, banda con el color del modelo y resultado sugerido de la banda;
+    - barra por módulo (puntos de máximo y %). Al abrir un módulo, sus criterios con «Valor leído» y puntos, o «Sin dato» / «No aplica»;
+    - severidad que se dispara: mensaje, efectos («Banda tope …», «Nivel 2», «Alerta al calificador») y garantías que pide, con el nombre del catálogo de seguimientos;
+    - «Criterio sugerido» (resultado de la banda final, después de la severidad) y «Hay N criterios sin dato; la calificación puede cambiar».
+- **Informe conectado** (`SIRIUS Back-office.dc.html`):
+  - Carga `motor-calificacion.js` y `sirius-scoring.js`.
+  - En cada render del informe calcula con lo que está en pantalla (`_cpVals`, los Cálculo ya resueltos por SiriusFormula y Parámetros de cálculo). Cambiar un campo recalcula sin recargar.
+  - El paso «Criterio y decisión» muestra el bloque arriba de la decisión, con ancho de lectura (hasta 1.040 px).
+  - «Guardar borrador» y «Completar y enviar» mandan `respuestas.__scoring` con la fecha ISO del envío. «Completar y enviar» deja en el historial y en un aviso «Hay N criterios sin dato; la calificación puede cambiar», sin bloquear.
+- **Criterio sugerido** (`sirius-completar.js`):
+  - La decisión muestra «Criterio sugerido por la calificación: …».
+  - El sugerido se lleva a una de las opciones de determinación: la más larga igual o al comienzo («Asegurable con garantías» → «Asegurable»).
+  - Si el criterio elegido (el del inspector al confirmar, o el nuevo al cambiar) es otro, el comentario pasa a obligatorio: «Escribe un comentario: tu criterio (…) es distinto del sugerido (…)». «Enviar a calificación» no se compara. El criterio sigue siendo de la persona.
+- **Calificación** (pestaña del calificador de un caso conectado):
+  - Con `respuestas.__scoring`, arriba de la calificación de siempre: el resultado guardado (total, banda, módulos, criterios y severidad) y, debajo, «Calculado con <modelo> v<n> el <fecha>».
+  - Si el modelo vigente tiene otra versión: «El modelo vigente es v<m>» y «Recalcular», que muestra la comparación (total, banda, banda final, criterio sugerido, módulos, criterios que cambian y severidad) sin guardar ni llamar a la base.
+  - «Grabar calificación» no cambia (`calificar`).
+- **Motor** (`motor-calificacion.js`): en modo provisional, un módulo sin dato ya no cuenta como crítico ni cumple una condición de módulo de la severidad. Antes, «Módulo crítico» lo listaba «en 0 %».
+- **Escenas:**
+  - rg3b: el informe de rg2c-informe en «Criterio y decisión», con el criterio del inspector en campo «Asegurable».
+  - rg3b-cal: el mismo informe completado, el caso «Pendiente calificación», Scoring V3 con una v2 vigente (C.2 «En otro caso» de 2 a 0 puntos) y `__scoring` calculado con la v1 el 13/12/2026 a las 15:10.
+  - Están en `datos-cx-rg2b.js` v1.7, `datos-cx-modelos.js` v1.1, el Back-office (apertura y `KNOWN_ESC`) y `datos-escenas.js`.
+- `inventario-proyecto.md`: tamaños, la fila de `sirius-scoring.js` y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg3b › «Criterio y decisión» | ✔ «Calificación · Scoring V3 – Ramos de ubicación v1»: total 48,6, banda Crítico (color del modelo), resultado sugerido «No asegurable». Módulos: A 25,3 de 30, B 12,3 de 35, C1 3,6 de 20 (abierto) y C2 «Sin dato». Severidad: Módulo crítico, Sin detección en ocupaciones con público y Riesgo crítico. |
+| 2 | 11 extintores en la grilla y mantenimiento «Vigente con etiqueta» | ✔ Sin recargar: C.2 pasa de 2 a 5 (instalados 11 · requeridos 11). El total sube de 48,6 a 55, la banda pasa a Subestándar y el sugerido a «Asegurable con garantías». |
+| 3 | Criterio distinto del sugerido | ✔ «Confirmar el criterio del inspector» (Asegurable) con sugerido «No asegurable»: «Elegiste Asegurable: escribe un comentario con el motivo», la etiqueta dice «comentario obligatorio (distinto del sugerido)» y el pendiente queda «Escribe un comentario: tu criterio (Asegurable) es distinto del sugerido (No asegurable)». Con el comentario, el pendiente se va. |
+| 4 | «Guardar borrador» | ✔ `guardarInforme` lleva `respuestas.__scoring` con modelo sv3, nombre, versión 1, calculado (ISO), total 55,01, banda y banda final Subestándar (con resultado), mods (A, B, C1, C2), 15 crits (id, nombre, mod, pts, max, valor, na, sinDato), severidad (id, nombre, msg, efectos) y sugerencia. «Completar y enviar» también lo manda y, después del aviso de la base, avisa «Hay 6 criterios sin dato; la calificación puede cambiar». |
+| 5 | rg3b-cal | ✔ Arriba de la calificación de siempre: el resultado guardado (48,6, Crítico, módulos, criterios y severidad) y «Calculado con Scoring V3 – Ramos de ubicación v1 el 13/12/2026 · 15:10». |
+| 6 | «Recalcular» | ✔ «Comparación · v1 (guardada) y v2 (vigente)»: total 48,6 → 44,3, C1 3,6 → 0, C.2 2 → 0 y la v2 suma «Sin extintores» a la severidad. No se llama a la base y el resultado guardado no cambia. |
+| 7 | infequipo e infequipocalc | ✔ «Criterio y decisión» sin bloque de calificación ni criterio sugerido (sus formularios no tienen modelo). Las dos escenas, iguales a la versión anterior. |
+| 8 | rg3b y rg3b-cal a 1280 × 720 y 1920 × 1080 | ✔ Sin desborde horizontal, sin «undefined» ni «NaN» y 0 errores de consola. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base (lo publicado antes de esta etapa) con el trabajo en 17 escenas: rg2c-informe, rg2b, rg2q, infequipo, infequipocalc, form, autodevolver, caldeterminado, caldeterminadoflujo, calcxcalif, calgarrg, calgarnueva, calrg, mcalsim, rg3a, rg3a-sim y gpolprueba20195. Las 17 quedan iguales y sin errores. rg2c-informe abre en el paso «Informe», donde el bloque no aparece; el bloque se ve en rg3b.
+
+### Diferencias y pendientes
+
+- **Nombre del modelo:** el bloque dice el nombre completo del modelo, «Scoring V3 – Ramos de ubicación v1», no «Scoring V3 v1».
+- **Total provisional:** el informe y lo guardado usan el modo provisional del motor. Los criterios sin dato no suman y su módulo se normaliza; un módulo sin ningún dato (C2 en el 60081) queda «Sin dato». Por eso el 60081 da 48,6 aquí y 34,3 en el Simulador de RG-3a, que cuenta lo que falta como 0.
+- **Criterio sugerido con «Asegurable con garantías»:** se compara como «Asegurable», la opción de determinación que lo empieza. Elegir «Asegurable» no pide comentario.
+- **Aviso de criterios sin dato:** sale en el bloque, en el historial del caso y en un aviso unos segundos después del de la base, para no taparlo.
+- **«Grabar calificación»** no cambió y no lo grabé en esta etapa; las escenas de calificación conectada de la regresión quedan iguales.
+- **Caso 60058 de producción:** no lo pude abrir desde aquí. La escena usa el 60081 con los mismos campos y formulario.
+- **Escena rg3b-cal:** el `__scoring` guardado lo calcula la escena con la v1 a partir de las respuestas, como lo haría «Completar y enviar».
+
+### Escenas
+
+- `rg3b`: el informe del 60081 en «Criterio y decisión», con el bloque de calificación abierto en C1.
+- `rg3b-cal`: la calificación del 60081 con el resultado guardado y «El modelo vigente es v2».
+
+### Tiempo
+
+Inicio 18:51 · fin 19:14 · 23 min.
+
 ## 13/12/2026 · 18:05 — ENVÍO RG-3a · Modelos de calificación desde la base (SQL 201, CX-11); criterios «Condición» como reglas de datos editables; motor sin reglas escritas ni cálculos propios; composición por la unión de los ramos del caso
 
 Publiqué la versión 662 de SIRIUS. Los archivos subieron en la versión 661 y esta versión cierra el registro con el tiempo de la etapa.
