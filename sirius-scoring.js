@@ -1,4 +1,4 @@
-// SIRIUS · Calificación de un informe de Ramos Técnicos y Generales con el modelo vigente (v1.0 · etapa RG-3b · 13/12/2026).
+// SIRIUS · Calificación de un informe de Ramos Técnicos y Generales con el modelo vigente (v1.0 · etapa RG-3b · 13/12/2026; v1.1 · RG-3s: modo provisional y final, casosBase; v1.2 · RG-3t: formularioDe, el modelo por el formulario sin la versión).
 // SiriusScoring: el modelo vigente del formulario del informe (por su nombre o su nombreAnterior), los valores del informe para el motor (una lista por fila en las
 // secciones que se repiten; los Cálculo ya calculados), el giro desde el campo que usan las reglas «giros» del modelo, el resumen que se guarda en
 // respuestas.__scoring y la comparación con otra versión. SiriusCalifResumen: el bloque «Calificación · <modelo> v<n>» (total y banda con el color del
@@ -14,7 +14,11 @@
   const S = {};
 
   // ---------- Modelo vigente del formulario del informe ----------
-  S.nombres = (nombre) => { const out = [String(nombre || '').trim()].filter(Boolean), F = ((W.SIRIUS_FORMULARIOS || {}).formularios || []).find((f) => f && out.length && (f.name === out[0] || f.nombreAnterior === out[0])), V2 = W.SIRIUS_RG_V2;
+  // RG-3t: el formulario de un informe: plantillaClave o, si falta, plantilla sin el « vN» final (la conexión entrega plantilla = clave + ' v' + versión
+  //   cuando la versión no es 1). Como el Back-office al leer los informes enviados, pero solo con « v» + número.
+  S.sinVersion = (t) => String(t == null ? '' : t).replace(/\s+v\d+(?:\.\d+)*$/i, '').trim(); /* solo « v» + número: un nombre que termine en una palabra con v (« vehículos») no se corta */
+  S.formularioDe = (inf) => (inf ? String(inf.plantillaClave || '').trim() || S.sinVersion(inf.plantilla) : '');
+  S.nombres = (nombre) => { const out = [S.sinVersion(nombre)].filter(Boolean), F = ((W.SIRIUS_FORMULARIOS || {}).formularios || []).find((f) => f && out.length && (f.name === out[0] || f.nombreAnterior === out[0])), V2 = W.SIRIUS_RG_V2;
     if (F) [F.name, F.nombreAnterior].forEach((x) => { if (x && out.indexOf(x) < 0) out.push(x); });
     if (V2 && out.length && (V2.formulario === out[0] || V2.nombreAnterior === out[0])) [V2.formulario, V2.nombreAnterior].forEach((x) => { if (x && out.indexOf(x) < 0) out.push(x); });
     return out; };
@@ -42,14 +46,16 @@
     return k; };
   S.primero = (x) => (Array.isArray(x) ? x.find((y) => y != null && y !== '') : x);
   // Califica: { md, inf, r } (r: resultado del motor en modo provisional, con «Sin dato» donde falta).
-  S.calcular = (nombre, val, caso, md0) => { const M = MO(), md = md0 || S.modeloDe(nombre); if (!M || !md || !md.m) return null;
+  // modo: 'provisional' (mientras se llena el informe: un criterio sin dato no cuenta y su módulo se normaliza) o 'final' (al enviar, en la calificación y en el Simulador:
+  //   cuenta 0 y el módulo no se normaliza). RG-3s.
+  S.calcular = (nombre, val, caso, md0, modo) => { const M = MO(), md = md0 || S.modeloDe(nombre); if (!M || !md || !md.m) return null;
     const v = S.valores(val), kg = S.campoGiro(md.m, nombre), g = kg ? S.primero(v[kg]) : '', inf = { ramos: S.ramos(caso), giro: g == null ? '' : String(g), valores: v };
-    const r = M.calc(md.m, inf, { preview: true }); if (!r || r.sinModelo) return null; return { md, inf, r, campoGiro: kg }; };
+    const fin = modo === 'final', r = M.calc(md.m, inf, fin ? { final: true } : { preview: true }); if (!r || r.sinModelo) return null; return { md, inf, r, campoGiro: kg, modo: fin ? 'final' : 'provisional' }; };
 
   // ---------- Resumen (lo que se guarda en respuestas.__scoring) ----------
   const banda = (B) => (B ? { id: B.id, etiqueta: B.etiqueta, resultado: B.resultado || '', color: B.color || '', desde: B.desde, hasta: B.hasta } : null);
   S.resumen = (x, cuando) => { if (!x || !x.r) return null; const M = MO(), md = x.md, m = md.m, r = x.r, T = (id) => ((M && M.catItem ? M.catItem(id) : null) || {}).titulo || id;
-    return { modelo: md.id, nombre: md.nombre, version: md.version, calculado: cuando || new Date().toISOString(), escala: { min: m.escala.min, max: m.escala.max, dec: m.escala.dec },
+    return { modelo: md.id, nombre: md.nombre, version: md.version, modo: x.modo || (r.provisional ? 'provisional' : 'final'), calculado: cuando || new Date().toISOString(), escala: { min: m.escala.min, max: m.escala.max, dec: m.escala.dec },
       total: r2(r.total), banda: banda(r.band), bandaFinal: banda(r.final),
       mods: r.mods.map((z) => ({ id: z.id, nombre: z.nombre, pts: r2(z.pts), max: r2(z.max), pct: r2(z.pct), sinDato: !!z.sinDato, color: (z.band || {}).color || '' })),
       crits: r.crits.map((k) => ({ id: k.c.id, nombre: k.c.nombre, mod: k.mod, pts: k.na ? null : r2(k.pts || 0), max: k.na ? null : r2(k.max || 0), valor: k.valor == null ? '' : String(k.valor), na: !!k.na, sinDato: !!k.sinDato })),
@@ -58,10 +64,24 @@
       sugerencia: (r.final || r.band || {}).resultado || '', nivel2: !!r.nivel2, sinDato: r.sinDato || 0, ramos: x.inf.ramos.slice(), giro: x.inf.giro || '' }; };
   // Para el informe: recalcula solo si cambian los valores, el modelo o los ramos.
   S.enInforme = (nombre, val, caso, prev) => { const md = S.modeloDe(nombre); if (!md) return null; const key = JSON.stringify([md.id, md.version, S.ramos(caso), val]);
-    if (prev && prev.key === key) return prev; const x = S.calcular(nombre, val, caso, md); if (!x) return null; return { key, md, s: S.resumen(x) }; };
+    if (prev && prev.key === key) return prev; const x = S.calcular(nombre, val, caso, md); if (!x) return null; const xf = S.calcular(nombre, val, caso, md, 'final');
+    return { key, md, s: S.resumen(x), sf: xf ? S.resumen(xf) : null }; }; /* RG-3s: s, provisional (bloque y «Guardar borrador»); sf, final («Completar y enviar») */
   // Para la pestaña Calificación: el guardado, la versión vigente y, con «Recalcular», el resultado con la vigente (sin guardar).
   S.guardadoDe = (respuestas) => { const x = respuestas && respuestas.__scoring; return x && typeof x === 'object' && x.modelo ? x : null; };
-  S.recalcular = (nombre, respuestas, caso) => { const x = S.calcular(nombre, respuestas, caso); return x ? S.resumen(x) : null; };
+  S.recalcular = (nombre, respuestas, caso) => { const x = S.calcular(nombre, respuestas, caso, null, 'final'); return x ? S.resumen(x) : null; };
+  // RG-3s: casos de la base (SIRIUS_CONEXION activa) con un informe del formulario de la plantilla del modelo (o su nombreAnterior), con los valores como en RG-3b.
+  //   Sin conexión, null: las pantallas siguen con los casos del prototipo.
+  S.conectado = () => !!(W.SIRIUS_CONEXION && W.SIRIUS_CONEXION.activo === true);
+  S.casosBase = (m) => { if (!S.conectado() || !m) return null; const X = W.SIRIUS_CONEXION, noms = S.nombres(m.plantilla), F = W.SIRIUS_FLUJO, kg = S.campoGiro(m, m.plantilla), out = [];
+    const txt = (x) => (x == null ? '' : typeof x === 'object' ? String(x.nombre || x.razonSocial || x.texto || x.valor || '') : String(x));
+    (Array.isArray(X.casos) ? X.casos : []).forEach((c) => { if (!c || c.id == null) return; const id = String(c.id), L = ((X.informes || {})[id] || (X.informes || {})[c.id] || []).filter((i) => i && noms.indexOf(S.formularioDe(i)) >= 0); /* RG-3t */ if (!L.length) return;
+      const inf = L[0], v = S.valores(inf.respuestas || {}), e0 = txt(c.estado), rb = (c.riesgosBase || [])[0] || {}, g = kg ? S.primero(v[kg]) : '';
+      out.push({ id, asegurado: txt(c.asegurado) || '—', estado: F && F.normalizar && e0 ? F.normalizar(e0) : e0, ramos: S.ramos(c), giro: g == null ? '' : String(g), ciudad: txt(c.ciudad || (rb.datos || {}).ciudad), informe: inf, valores: v,
+        inspector: txt(inf.enviadoPor || (c.visita || {}).inspector), estadoInforme: txt(inf.estado), formulario: S.formularioDe(inf) }); });
+    return out; };
+  S.sinCasos = (m) => 'Todavía no hay casos con informe de ' + ((m && m.plantilla) || 'este formulario');
+  S.notaMuestra = 'Informes inventados para medir impacto; se reemplazan por los informes reales en RG-5.';
+  S.grupoMuestra = 'Muestra sintética (ejemplo)';
 
   // ---------- Textos ----------
   const fmt = (n, d) => { const M = MO(); if (n == null || isNaN(n)) return '—'; return M && M.fmt ? M.fmt(n, d == null ? 1 : d) : String(n); };
@@ -76,7 +96,7 @@
   const chip = (t, tono, k) => h('span', { key: k, style: { display: 'inline-flex', alignItems: 'center', minHeight: 22, padding: '1px 8px', borderRadius: 999, fontSize: 12, fontWeight: 700, lineHeight: 1.3,
     background: tono === 'danger' ? 'var(--red-100, #FDECEA)' : tono === 'warning' ? 'var(--gold-100, #FDF3DC)' : tono === 'brand' ? 'var(--cyan-50, #F0FAFE)' : 'var(--neutral-100, #EEF1F5)', color: 'var(--text-strong)' } }, t);
   const cuadro = (color) => h('span', { 'aria-hidden': 'true', style: { width: 14, height: 14, flex: '0 0 auto', borderRadius: 3, background: color || 'var(--neutral-400)' } });
-  const ptsTxt = (k) => (k.na ? 'No aplica' : k.sinDato ? 'Sin dato' : fmt(k.pts, 1) + ' de ' + fmt(k.max, 1));
+  const ptsTxt = (k, modo) => (k.na ? 'No aplica' : k.sinDato ? (modo === 'final' ? 'Sin dato · 0 de ' + fmt(k.max, 1) : 'Sin dato') : fmt(k.pts, 1) + ' de ' + fmt(k.max, 1));
   let uid = 0;
   let Resumen = null;
   const crear = () => Resumen || (Resumen = class extends W.React.Component {
@@ -97,7 +117,7 @@
             h('thead', null, h('tr', null, ['Código', 'Criterio', 'Valor leído', 'Puntos'].map((t, i) => h('th', { key: t, scope: 'col', style: { textAlign: i === 3 ? 'right' : 'left', padding: '6px 8px', borderBottom: '1px solid var(--border-subtle)', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' } }, t)))),
             h('tbody', null, cs.map((k) => h('tr', { key: k.id, 'data-cal-crit': k.id }, h('td', { style: { padding: '6px 8px', fontWeight: 700, color: 'var(--text-strong)', verticalAlign: 'top', whiteSpace: 'nowrap' } }, k.id), h('td', { style: { padding: '6px 8px', color: 'var(--text-strong)', verticalAlign: 'top' } }, k.nombre),
               h('td', { style: { padding: '6px 8px', color: 'var(--text-body)', verticalAlign: 'top', overflowWrap: 'anywhere' } }, k.sinDato ? 'Sin dato' : k.valor || '—'),
-              h('td', { style: { padding: '6px 8px', textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', verticalAlign: 'top', color: k.sinDato ? '#7A4F0E' : 'var(--text-strong)' } }, ptsTxt(k))))))) : null); }));
+              h('td', { style: { padding: '6px 8px', textAlign: 'right', fontWeight: 700, whiteSpace: 'nowrap', verticalAlign: 'top', color: k.sinDato ? '#7A4F0E' : 'var(--text-strong)' } }, ptsTxt(k, s.modo))))))) : null); }));
       const sev = (s.severidad || []).length ? h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 } }, s.severidad.map((x) => { const efs = S.efectos(x);
         return h('li', { key: x.id, 'data-cal-sev': x.id, style: { display: 'flex', flexDirection: 'column', gap: 4, padding: '8px 12px', borderRadius: 'var(--radius-sm)', borderLeft: '3px solid var(--color-danger)', background: 'var(--surface-subtle, #F7F9FB)' } },
           h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } }, h('strong', { style: { fontSize: 14, color: 'var(--text-strong)' } }, x.nombre), x.detalle ? h('span', { style: MUT }, x.detalle) : null),
@@ -108,14 +128,14 @@
       const cmp = d.comparar, comp = cmp && cmp.a && cmp.b ? (() => { const a = cmp.a, b = cmp.b, fila = (t, x, y, k) => h('tr', { key: k }, h('th', { scope: 'row', style: { textAlign: 'left', padding: '5px 8px', fontWeight: 600, color: 'var(--text-strong)' } }, t), h('td', { style: { padding: '5px 8px' } }, x), h('td', { style: { padding: '5px 8px', fontWeight: x !== y ? 700 : 400, color: x !== y ? 'var(--text-strong)' : 'var(--text-body)' } }, y));
         const rows = [fila('Total', fmt(a.total, dec), fmt(b.total, dec), 't'), fila('Banda', (a.banda || {}).etiqueta || '—', (b.banda || {}).etiqueta || '—', 'b'), fila('Banda final', (a.bandaFinal || {}).etiqueta || '—', (b.bandaFinal || {}).etiqueta || '—', 'bf'), fila('Criterio sugerido', a.sugerencia || '—', b.sugerencia || '—', 's')]
           .concat((b.mods || []).map((z) => { const y = (a.mods || []).find((q) => q.id === z.id); const mt = (q) => (q.sinDato ? 'Sin dato' : fmt(q.pts, 1) + ' de ' + fmt(q.max, 1)); return fila(z.id + ' · ' + z.nombre, y ? mt(y) : '—', mt(z), 'm' + z.id); }))
-          .concat((b.crits || []).filter((k) => { const y = (a.crits || []).find((q) => q.id === k.id); return !y || ptsTxt(y) !== ptsTxt(k); }).map((k) => { const y = (a.crits || []).find((q) => q.id === k.id); return fila(k.id + ' · ' + k.nombre, y ? ptsTxt(y) : '—', ptsTxt(k), 'c' + k.id); }))
+          .concat((b.crits || []).filter((k) => { const y = (a.crits || []).find((q) => q.id === k.id); return !y || ptsTxt(y, a.modo) !== ptsTxt(k, b.modo); }).map((k) => { const y = (a.crits || []).find((q) => q.id === k.id); return fila(k.id + ' · ' + k.nombre, y ? ptsTxt(y, a.modo) : '—', ptsTxt(k, b.modo), 'c' + k.id); }))
           .concat([fila('Severidad', (a.severidad || []).map((x) => x.nombre).join(' · ') || 'Ninguna', (b.severidad || []).map((x) => x.nombre).join(' · ') || 'Ninguna', 'sv')]);
         return h('div', { 'data-cal-comparar': '', role: 'region', 'aria-label': 'Comparación de versiones', style: { display: 'flex', flexDirection: 'column', gap: 6, padding: 12, border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: '#FFFFFF' } },
           h('h4', { style: H4 }, 'Comparación · v' + a.version + ' (guardada) y v' + b.version + ' (vigente)'), h('div', { style: { overflowX: 'auto' } }, h('table', { style: { width: '100%', borderCollapse: 'collapse', fontSize: 13 } },
             h('thead', null, h('tr', null, h('th', { scope: 'col', style: { textAlign: 'left', padding: '5px 8px', fontSize: 12, color: 'var(--text-muted)' } }, 'Concepto'), h('th', { scope: 'col', style: { textAlign: 'left', padding: '5px 8px', fontSize: 12, color: 'var(--text-muted)' } }, 'v' + a.version), h('th', { scope: 'col', style: { textAlign: 'left', padding: '5px 8px', fontSize: 12, color: 'var(--text-muted)' } }, 'v' + b.version))), h('tbody', null, rows))),
           h('span', { style: MUT }, cmp.nota || 'Comparación sin guardar: el resultado guardado no cambia.')); })() : null;
       return h('section', { 'data-cal-informe': s.modelo, 'aria-labelledby': id + '-t', style: { display: 'flex', flexDirection: 'column', gap: 14, padding: 16, border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', background: '#FFFFFF', minWidth: 0 } },
-        h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 } }, h('h3', { id: id + '-t', style: { margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--text-strong)' } }, d.titulo || S.titulo(s)), d.etiqueta ? chip(d.etiqueta, 'brand') : null),
+        h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 } }, h('h3', { id: id + '-t', style: { margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--text-strong)' } }, d.titulo || S.titulo(s)), d.etiqueta ? chip(d.etiqueta, d.etiquetaTono || 'brand') : null),
         d.aviso ? h('div', { role: 'status', 'data-cal-aviso': '', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--gold-100, #FDF3DC)' } },
           h('span', { style: { fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, d.aviso.texto), d.aviso.accion ? (B ? h(B, { variant: 'secondary', size: 'sm', onClick: d.aviso.accion.onClick }, d.aviso.accion.label) : h('button', { type: 'button', onClick: d.aviso.accion.onClick }, d.aviso.accion.label)) : null) : null,
         comp,
@@ -128,10 +148,10 @@
         h('div', { 'data-cal-sugerido': bf.resultado || '', style: { display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px', borderRadius: 'var(--radius-sm)', border: '1.5px solid var(--color-brand)', background: 'var(--cyan-50, #F0FAFE)' } },
           h('span', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }, h('span', { style: { fontSize: 14, color: 'var(--text-strong)' } }, 'Criterio sugerido: '), h('strong', { style: { fontSize: 16, color: 'var(--text-strong)' } }, s.sugerencia || '—')),
           h('span', { style: MUT }, (cambia ? 'Banda final ' + bf.etiqueta + ' después de la severidad (la del total es ' + s.banda.etiqueta + '). ' : 'Banda final ' + (bf.etiqueta || '—') + ' después de la severidad. ') + (d.notaSugerido || ''))),
-        s.sinDato && d.avisoSinDato !== false ? h('p', { role: 'status', 'data-cal-sindato': String(s.sinDato), style: { margin: 0, padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--gold-100, #FDF3DC)', fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, S.avisoSinDato(s.sinDato)) : null,
+        s.sinDato && d.avisoSinDato !== false ? h('p', { role: 'status', 'data-cal-sindato': String(s.sinDato), style: { margin: 0, padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--gold-100, #FDF3DC)', fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, S.avisoSinDato(s.sinDato, s.modo)) : null,
         d.pie ? h('p', { 'data-cal-pie': '', style: Object.assign({}, MUT, { margin: 0 }) }, d.pie) : null); }
   });
-  S.avisoSinDato = (n) => (n === 1 ? 'Hay 1 criterio sin dato; la calificación puede cambiar' : 'Hay ' + n + ' criterios sin dato; la calificación puede cambiar');
+  S.avisoSinDato = (n, modo) => (modo === 'final' ? (n === 1 ? 'Hay 1 criterio sin dato: cuenta 0 en la calificación' : 'Hay ' + n + ' criterios sin dato: cuentan 0 en la calificación') : (n === 1 ? 'Provisional: 1 criterio sin dato no cuenta todavía' : 'Provisional: ' + n + ' criterios sin dato no cuentan todavía')); /* RG-3s */
   W.SiriusScoring = S;
   W.SiriusCalifResumen = function (p) { return p && p.datos && p.datos.s ? h(crear(), { datos: p.datos }) : null; };
 })();

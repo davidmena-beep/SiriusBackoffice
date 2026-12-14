@@ -4,6 +4,136 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 13/12/2026 · 20:03 — ENVÍO RG-3t · Calificación: el modelo se busca por plantillaClave (o plantilla sin « vN»); en producción el bloque no aparecía con informes v2
+
+Publiqué la versión 668 de SIRIUS. Los archivos subieron en la versión 667 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en producción, la conexión (`sirius-conexion.js`, que no se toca) entrega cada informe con `plantillaClave` = la clave del formulario y `plantilla` = clave + « v» + versión cuando la versión no es 1. RG-3b tomaba `plantilla || plantillaClave`. Con el informe v2 del 60058 llegaba «Ramos Técnicos y Generales v2», `SiriusScoring.modeloDe` devolvía null y el bloque «Calificación · …» no aparecía. Pasaba lo mismo en la pestaña del calificador y pasaría en el selector «Casos» de RG-3s. Las escenas no lo mostraban porque el informe del 60081 venía sin versión.
+
+### Mapa de impacto
+
+- **`sirius-scoring.js` v1.2:**
+  - `formularioDe(inf)` devuelve `plantillaClave` o, si falta, `plantilla` sin el « vN» final. `sinVersion` sigue la regla del Back-office al leer los informes enviados, pero solo quita « v» seguido de un número (`/\s+v\d+(?:\.\d+)*$/i`).
+  - `nombres` quita un « vN» final antes de buscar, como defensa.
+  - `casosBase` filtra los informes por `formularioDe`.
+- **Back-office:** el cálculo en vivo del informe (`enInforme`) y la pestaña del calificador (`rgScoCal`) buscan el modelo con `formularioDe`.
+- **`datos-cx-modelos.js`:** el `__scoring` de las escenas también se calcula con `formularioDe`.
+- **`datos-cx-rg2b.js` v1.9:** el informe del 60081 trae `plantilla` «Ramos Técnicos y Generales v2» y `plantillaClave` «Ramos Técnicos y Generales», como los entrega la conexión. Así rg3b, rg3b-cal, rg3s y las demás escenas del 60081 reproducen producción.
+- Sin cambios visuales. `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg3b (informe con plantilla «… v2») | ✔ La escena trae plantilla «Ramos Técnicos y Generales v2» y plantillaClave «Ramos Técnicos y Generales». «Criterio y decisión» muestra «Calificación · Scoring V3 – Ramos de ubicación v1» con 48,6 y «Provisional: 6 criterios sin dato no cuentan todavía». |
+| 2 | rg3b › Cantidad de la grilla de extintores | ✔ Sin recargar: con mantenimiento «Vigente con etiqueta» y Cantidad 11, C.2 = 5 y el total pasa a 55 (Subestándar); al bajar la Cantidad a 5, C.2 vuelve a 2 y el total a 48,6. Solo con la Cantidad (sin mantenimiento) el valor leído cambia a «instalados 11», pero C.2 sigue en 2 por la regla. |
+| 3 | rg3b-cal | ✔ Resultado guardado (33,3, final), «El modelo vigente es v2» y «Recalcular» con la comparación v1 33,3 y v2 31,3. |
+| 4 | rg3s › selector «Casos» | ✔ «Caso 60081 · Textiles Andinos del Norte S.A. · Informe por completar» con su informe v2; 33,3 en modo final. |
+| 5 | Consola | ✔ `SiriusScoring.modeloDe('Ramos Técnicos y Generales v2')` devuelve «Scoring V3 – Ramos de ubicación» v1. En la versión anterior devolvía null. |
+| 6 | Equipo y Vehículos | ✔ infequipo, infequipocalc y form, iguales a la versión anterior y sin errores de consola. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base con el trabajo en 13 escenas: rg3b, rg3b-cal, rg3s, rg3s-final, rg3a-sim, rg2b, rg2c-informe, rg2q, infequipo, infequipocalc, form, calgarrg y mcalsim. Las 13 quedan iguales y sin errores de consola: con el informe en la forma de la conexión («… v2»), las pantallas muestran lo mismo que antes con el informe sin versión. La versión anterior, con un informe «… v2», no encuentra el modelo (validación 5).
+
+### Diferencias y pendientes
+
+- **La regla de la versión:** la del Back-office (`/\s+v[^\s·]*$/i`) también quitaría una última palabra que empiece con «v» (p. ej. «… de vehículos»). Por eso `sinVersion` solo quita « v» seguido de un número (« v2», « v10», « v2.1»), que es lo que agrega la conexión.
+- **Caso 60058 de producción:** no lo pude abrir desde aquí; la escena reproduce la forma en que llega su informe.
+
+### Escenas
+
+- `rg3b` y `rg3b-cal` (y las demás del 60081), con el informe en la forma de la conexión: plantilla con « v2».
+
+### Tiempo
+
+Inicio 19:52 · fin 20:03 · 11 min.
+
+## 13/12/2026 · 19:43 — ENVÍO RG-3s · Calificación: «sin dato» cuenta 0 al «Completar y enviar», en la pestaña del calificador y en el Simulador (provisional solo mientras se llena el informe); Simulador y «Probar con un caso» con los casos reales de la base
+
+Publiqué la versión 666 de SIRIUS. Los archivos subieron en la versión 665 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: va después de RG-3b. El informe y lo guardado usaban el modo provisional del motor, y el Simulador contaba lo que falta según la regla de cada criterio. Decisión de David: mientras se llena el informe, provisional; al «Completar y enviar», en la calificación y en el Simulador, un criterio sin dato cuenta 0. Además, en producción el Simulador y «Probar con un caso» listaban en «Casos» el 20200 y el 20195 del prototipo y, en «Muestra del simulador», M01–M13; deben salir los casos reales de la base.
+
+### Mapa de impacto
+
+- **Motor** (`motor-calificacion.js`): `calc(m, inf, { final: true })` es el modo final.
+  - Un criterio sin dato (ninguno de sus campos tiene valor) cuenta 0 sobre su máximo y su módulo no se normaliza.
+  - El resultado trae `modo` ('provisional' o 'final'). Sin opción, el motor sigue como antes (Calificación RG del prototipo).
+- **`sirius-scoring.js` v1.1:**
+  - `calcular(…, modo)`. `enInforme` da `s` (provisional, para el bloque y «Guardar borrador») y `sf` (final, para «Completar y enviar»). `recalcular` va en final.
+  - El resumen guarda `modo` y `sinDato`.
+  - El bloque:
+    - dice «Provisional: N criterios sin dato no cuentan todavía» o «Hay N criterios sin dato: cuentan 0 en la calificación», según el modo;
+    - en final, un criterio sin dato se ve «Sin dato · 0 de X»;
+    - lleva la etiqueta «Provisional (borrador)» (tono de aviso) cuando lo guardado es provisional.
+  - `casosBase(modelo)`: con `SIRIUS_CONEXION` activa, los casos de la base con un informe del formulario de la plantilla del modelo (o su `nombreAnterior`). Trae número, asegurado, estado y ramos del caso; los valores salen como en RG-3b (filas por campo y Cálculo que faltan, con el motor).
+  - Sin conexión, `null`: las pantallas siguen con los casos del prototipo.
+- **Informe conectado** (Back-office):
+  - «Guardar borrador» manda `__scoring` provisional; «Completar y enviar» manda el final, con el aviso «Hay N criterios sin dato: cuentan 0 en la calificación».
+  - Con el informe ya enviado (solo lectura), lo guardado se ve arriba de «Criterio y decisión».
+  - La pestaña del calificador usa `rgScoDatos`, con «Resultado guardado» o «Provisional (borrador)», y el pie dice el modo.
+- **Simulador** (Modelos de calificación):
+  - Calcula en final.
+  - Con la conexión, «Casos» son los de la base: «Caso <número> · <asegurado> · <estado>».
+  - «Muestra del simulador» pasa a «Muestra sintética (ejemplo)», con la nota bajo el selector, y se sigue usando en «Impacto».
+  - Sin casos reales: «Todavía no hay casos con informe de <formulario>».
+  - El selector es un poco más ancho, para que se lea el estado.
+- **Garantías y políticas › «Probar con un caso»:** el mismo selector (grupos «Casos» y «Muestra sintética (ejemplo)», con la misma nota), los casos de la base con la conexión, y cálculo en final.
+- **Escenas:**
+  - rg3s: Simulador como Administrador con la base simulada.
+  - rg3s-final: el 60081 enviado, «Pendiente calificación», con su `__scoring` final calculado con la v1; abre en lo guardado.
+  - rg3b-cal ahora guarda en final, como «Completar y enviar».
+  - rg3a-sim toma el 60081 de la base simulada (Galpón 1 con 4–6 pisos); `datos-cx-modelos.js` ya no lo agrega a los datos de ejemplo.
+  - Están en `datos-cx-rg2b.js` v1.8, `datos-cx-modelos.js` v1.2, el Back-office (apertura, `KNOWN_ESC` y la lista sin caso) y `datos-escenas.js`.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg3s › selector «Informe» | ✔ «Casos»: «Caso 60081 · Textiles Andinos del Norte S.A. · Informe por completar» (sin 20200 ni 20195). Debajo, «Muestra sintética (ejemplo)» (M01–M13) y la nota «… informes inventados para medir impacto; se reemplazan por los informes reales en RG-5». |
+| 2 | rg3s › 60081 | ✔ en modo final: **33,3**, banda Crítico. A 25,3 de 30, B 6 de 35, C1 2 de 20, C2 0 de 15. Los criterios sin dato (B.1, B.2, C.3, C.4, C.5 y C.6) en 0. No da 34,3: ver Diferencias. |
+| 3 | rg3b › bloque del informe | ✔ 48,6 con «Provisional: 6 criterios sin dato no cuentan todavía». |
+| 4 | rg3s-final › lo guardado | ✔ `__scoring` con modo 'final', sinDato 6, total 33,32, Crítico. El bloque dice «Hay 6 criterios sin dato: cuentan 0 en la calificación». También probé el envío en rg3b: `guardarInforme` lleva modo 'provisional' (48,59) y `completarInforme` modo 'final' (33,32), con el aviso después del de la base. |
+| 5 | rg3b-cal | ✔ Lo guardado (final) con «Resultado guardado». Al marcarlo provisional en la página, sale «Provisional (borrador)» con «Provisional: 6 criterios sin dato no cuentan todavía». «Recalcular» (final) compara v1 33,3 con v2 31,3. |
+| 6 | Sin conexión › Simulador (mcalsim) | ✔ «Casos»: 20200 y 20195, como antes; la muestra con su nombre nuevo y la nota. |
+| 7 | Garantías › «Probar con un caso» | ✔ gpolprueba: mismos grupos y nota. Con la conexión (rg3s › Garantías): «Casos» con el 60081 y la prueba calcula la matriz con sus valores (Industrial · 8 de 14 garantías aplican). |
+| 8 | rg3s y rg3s-final a 1280 × 720 y 1920 × 1080 | ✔ Sin desborde horizontal, sin «undefined» ni «NaN» y 0 errores de consola. |
+
+### Regresión
+
+Comparé texto y errores de consola de la base con el trabajo en 16 escenas, sin errores de consola en ninguna:
+
+- **Iguales (6):** gpolpoliticas, rg3a, rg2c-informe, calrg, infequipo y calgarrg.
+- **Solo la nota de la muestra sintética (7):** mcalsim, mcalsimhotel, mcalpub, gpolprueba, gpolprueba20195, gpolprueba20200 y gpolpruebahotel. Los totales del prototipo y de la muestra no cambian en modo final (lo comprobé también con un script sobre 20200 y M01–M13).
+- **Con cambios esperados (3):**
+  - rg3a-sim: selector con el 60081 de la base y total 34,3 → 31,3 (C.5 sin dato de 3 a 0).
+  - rg3b: la nota provisional.
+  - rg3b-cal: lo guardado en final, 48,6 → 33,3.
+
+### Diferencias y pendientes
+
+- **33,3 y no 34,3:** el 34,3 de RG-3a tenía dos cosas que ya no están.
+  - C.5 «Seguridad física» sin ningún dato caía en «En otro caso» y sumaba 3 de 5; con la regla nueva cuenta 0.
+  - La escena rg3a-sim tiene el Galpón 1 con 4–6 pisos (A.4 = 2). rg3s usa el informe tal como está (1–3, A.4 = 4).
+  - Con los mismos datos de rg3a-sim, el modo final da 31,3.
+- **«Sin dato»:** un criterio es sin dato cuando ninguno de sus campos tiene valor. Uno con algún campo lleno se evalúa con su regla.
+- **Calificación RG del prototipo** (20195) sigue con el cálculo de antes; no estaba en el pedido.
+- **rg3s-final** muestra lo guardado arriba de la sección «Criterio y decisión» del informe enviado (solo lectura); el informe enviado ya no tiene el paso «Criterio y decisión».
+- **Varios informes:** en un caso con varios informes del formulario, el selector toma el primero.
+
+### Escenas
+
+- `rg3s`: Simulador con el 60081 de la base y la muestra sintética.
+- `rg3s-final`: el 60081 enviado, con el resultado final guardado.
+
+### Tiempo
+
+Inicio 19:23 · fin 19:43 · 20 min.
+
 ## 13/12/2026 · 19:14 — ENVÍO RG-3b · Calificación de un caso real de Ramos Técnicos y Generales: bloque de calificación en «Criterio y decisión», resultado guardado en respuestas.__scoring y la pantalla del calificador con el resultado guardado, la versión del modelo y «Recalcular»
 
 Publiqué la versión 664 de SIRIUS. Los archivos subieron en la versión 663 y esta versión cierra el registro con el tiempo de la etapa.

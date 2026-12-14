@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/styles.css">
 <script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="sirius-historial.js"></script><script src="sirius-motivo.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-ejemplo.js"></script>
-<script src="sirius-vis.js"></script><script src="motor-calificacion.js"></script>
+<script src="sirius-vis.js"></script><script src="motor-calificacion.js"></script><script src="sirius-scoring.js"></script>
 <style>html,body{margin:0}*{box-sizing:border-box}a{color:var(--color-brand);text-decoration:none}a:hover{opacity:.8}</style>
 <script src="sirius-limite.js"></script>
 </helmet>
@@ -243,7 +243,7 @@
 
 <sc-if value="{{ sim.isCaso }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 16px">
-<div style="flex:0 1 460px;min-width:260px;display:flex;flex-direction:column;gap:6px"><label for="sim-inf" style="font-size:13px;font-weight:700;color:var(--text-strong)">Informe</label><select id="sim-inf" key="{{ sim.selKey }}" defaultValue="{{ sim.sel }}" onChange="{{ sim.onSel }}" style="width:100%;height:40px;padding:0 8px;border:1.5px solid var(--input-outlined-border);border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:14px;color:var(--text-strong)" style-focus="border-color:var(--color-brand);outline:none;box-shadow:0 0 0 3px var(--cyan-100)"><sc-for list="{{ sim.infGroups }}" as="g" hint-placeholder-count="2"><optgroup label="{{ g.l }}"><sc-for list="{{ g.items }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></optgroup></sc-for></select></div>
+<div style="flex:0 1 580px;min-width:260px;display:flex;flex-direction:column;gap:6px"><label for="sim-inf" style="font-size:13px;font-weight:700;color:var(--text-strong)">Informe</label><select id="sim-inf" key="{{ sim.selKey }}" defaultValue="{{ sim.sel }}" onChange="{{ sim.onSel }}" style="width:100%;height:40px;padding:0 8px;border:1.5px solid var(--input-outlined-border);border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:14px;color:var(--text-strong)" style-focus="border-color:var(--color-brand);outline:none;box-shadow:0 0 0 3px var(--cyan-100)"><sc-for list="{{ sim.infGroups }}" as="g" hint-placeholder-count="2"><optgroup label="{{ g.l }}"><sc-for list="{{ g.items }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></optgroup></sc-for></select><span data-sim-nota-sel="1" style="font-size:12px;line-height:1.4;color:var(--text-muted)">{{ sim.notaSel }}</span></div>
 <sc-if value="{{ sim.notManual }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" on-click="{{ sim.toManual }}" hint-size="190px,40px">Cargar valores a mano</x-import></sc-if>
 <span style="font-size:14px;color:var(--text-body)">{{ sim.meta }}</span>
 </div>
@@ -473,6 +473,7 @@ class Component extends DCLogic {
     if (['escala', 'estructura', 'escala5'].includes(e)) { s.view = 'editor'; s.selId = 'sv3'; s.tab = e === 'estructura' ? 1 : 0; if (e === 'escala5') s.draft = { min: 0, max: 5 }; }
     if (e === 'eu') { s.view = 'editor'; s.selId = 'eu5'; }
     if (e === 'rg3a') { s.view = 'editor'; s.selId = 'sv3'; s.tab = 2; s.crSel = 'C.2'; } /* RG-3a: C.2 Extintores con sus reglas */
+    if (e === 'rg3s') { s.view = 'editor'; s.selId = 'sv3'; s.tab = 4; s.simMode = 'caso'; s.simSel = ''; } /* RG-3s: el Simulador con los casos de la base */
     if (e === 'rg3a-sim') { s.view = 'editor'; s.selId = 'sv3'; s.tab = 4; s.simMode = 'caso'; s.simSel = '60081'; } /* RG-3a: el 60081 de rg2c-informe en el Simulador */
     return s;
   })();
@@ -491,11 +492,14 @@ class Component extends DCLogic {
   snap(m) { return JSON.parse(JSON.stringify({ escala: m.escala, bandas: m.bandas, niveles: m.niveles, modulos: m.modulos, composicion: m.composicion, criterios: m.criterios || [], severidad: m.severidad || [] })); }
   RAMO_MAP = {};
   sinModelo(m) { const c = m.composicion.map(x => x.ramo); return ((window.SIRIUS_EJEMPLO || {}).ramosRG || []).filter(r => !c.includes(r)); }
-  informes() { const E = window.SIRIUS_EJEMPLO || {}; const cs = (E.casos || []).filter(c => c.informe && c.informe.valores).map(c => ({ id: c.id, caso: true, nombre: 'Caso ' + c.id + ' · ' + c.asegurado, corto: c.asegurado, ramo: this.RAMO_MAP[c.ramo] || c.ramo, ramos: c.ramos || undefined /* RG-3a: varios ramos */, ramoCaso: c.ramo, giro: c.giro, valores: c.informe.valores, nota: c.nota, meta: c.ciudad + ' · ' + c.giro + ' · ' + c.ramo + ' · informe ' + c.informe.estado + ' · ' + c.informe.inspector + ' (' + c.informe.agencia + ')' }));
+  // RG-3s: con la conexión, «Casos» son los de la base con un informe del formulario del modelo (SiriusScoring.casosBase); sin conexión, los del prototipo.
+  informes() { const E = window.SIRIUS_EJEMPLO || {}, SS = window.SiriusScoring, m0 = this.state && this.state.selId ? this.sel() : null, BC = SS && m0 ? SS.casosBase(m0) : null;
+    const cs = BC ? BC.map(x => ({ id: x.id, caso: true, base: true, nombre: 'Caso ' + x.id + ' · ' + x.asegurado + (x.estado ? ' · ' + x.estado : ''), corto: x.asegurado, ramo: this.RAMO_MAP[x.ramos[0]] || x.ramos[0] || '', ramos: x.ramos, ramoCaso: x.ramos.join(' + '), giro: x.giro, valores: x.valores,
+      meta: [x.ciudad, x.giro, x.ramos.join(' + '), 'informe ' + (x.estadoInforme || '—') + (x.inspector ? ' · ' + x.inspector : '')].filter(Boolean).join(' · ') })) : (E.casos || []).filter(c => c.informe && c.informe.valores).map(c => ({ id: c.id, caso: true, nombre: 'Caso ' + c.id + ' · ' + c.asegurado, corto: c.asegurado, ramo: this.RAMO_MAP[c.ramo] || c.ramo, ramos: c.ramos || undefined /* RG-3a: varios ramos */, ramoCaso: c.ramo, giro: c.giro, valores: c.informe.valores, nota: c.nota, meta: c.ciudad + ' · ' + c.giro + ' · ' + c.ramo + ' · informe ' + c.informe.estado + ' · ' + c.informe.inspector + ' (' + c.informe.agencia + ')' }));
     return cs.concat((E.muestraSimulador || []).map(x => ({ id: x.id, caso: false, nombre: 'Muestra ' + x.id + ' · ' + x.nombre, corto: x.nombre, ramo: x.ramo, ramos: x.ramos || undefined, giro: x.giro, valores: x.valores, meta: 'Informe sintético · ' + x.giro + ' · ' + x.ramo + ' · sin caso enlazado' }))); }
   arr(v) { return window.SIRIUS_MOTOR.arr(v); }
   evalCrit(c, v) { return window.SIRIUS_MOTOR.evalCrit(c, v); }
-  calc(m, inf) { const M = window.SIRIUS_MOTOR; if (!M) { clearTimeout(this._mw); this._mw = setTimeout(() => this.forceUpdate(), 120); return { sinModelo: true, fired: [], notFired: [], mods: [], crits: [], pol: { todas: [], hits: [] } }; } return M.calc(m, inf); }
+  calc(m, inf) { const M = window.SIRIUS_MOTOR; if (!M) { clearTimeout(this._mw); this._mw = setTimeout(() => this.forceUpdate(), 120); return { sinModelo: true, fired: [], notFired: [], mods: [], crits: [], pol: { todas: [], hits: [] } }; } return M.calc(m, inf, { final: true }); } /* RG-3s: modo final (un criterio sin dato cuenta 0) */
   check(items, min, max, step, unit) {
     const eps = step / 10, f = (n) => this.fmt(n, step < 1 ? String(step).split('.')[1].length : 0) + (unit || ''), out = [], bad = {};
     const s = items.slice().sort((a, b) => b.desde - a.desde);
@@ -739,9 +743,10 @@ class Component extends DCLogic {
     const base = infs.find(i => i.id === st.simSel) || infs[0], inf = st.simMan || base;
     const sim = { modes: [pill(st.simMode === 'caso', () => this.setState({ simMode: 'caso' }), 'Probar con un caso'), pill(st.simMode === 'imp', () => { this.setState({ simMode: 'imp' }); if (!st.impact || st.impact.modelId !== m.id) setTimeout(() => this.runImpact(), 0); }, 'Impacto')],
       isCaso: st.simMode === 'caso', isImp: st.simMode === 'imp', selKey: 'sim' + st.simSel + (st.simMan ? 'm' : ''), sel: st.simMan ? '__man' : (base ? base.id : ''),
-      infGroups: [{ l: 'Casos', items: infs.filter(i => i.caso).map(i => ({ v: i.id, l: i.nombre })) }, { l: 'Muestra del simulador', items: infs.filter(i => !i.caso).map(i => ({ v: i.id, l: i.nombre })) }].concat(st.simMan ? [{ l: 'Manual', items: [{ v: '__man', l: 'Valores cargados a mano' }] }] : []),
+      infGroups: [{ l: 'Casos', items: infs.filter(i => i.caso).map(i => ({ v: i.id, l: i.nombre })) }, { l: (window.SiriusScoring || {}).grupoMuestra || 'Muestra sintética (ejemplo)', items: infs.filter(i => !i.caso).map(i => ({ v: i.id, l: i.nombre })) }].filter(g => g.items.length).concat(st.simMan ? [{ l: 'Manual', items: [{ v: '__man', l: 'Valores cargados a mano' }] }] : []),
       onSel: (e) => { const v = e.target.value; if (v === '__man') return; this.setState({ simSel: v, simMan: null }); },
       isManual: !!st.simMan, notManual: !st.simMan, toManual: () => base && this.setState({ simMan: JSON.parse(JSON.stringify(Object.assign({}, base, { id: '__man', nombre: 'Valores cargados a mano', caso: false, nota: '', meta: 'Valores cargados a mano a partir de ' + base.nombre }))) }),
+      notaSel: (() => { const SS = window.SiriusScoring; if (!SS) return ''; const sinC = SS.conectado() && !infs.some(i => i.caso); return (sinC ? SS.sinCasos(m) + '. ' : '') + (infs.some(i => !i.caso) ? SS.grupoMuestra + ': ' + SS.notaMuestra.charAt(0).toLowerCase() + SS.notaMuestra.slice(1) : ''); })(), /* RG-3s */
       meta: inf ? inf.meta : '', hasNota: !!(inf && inf.nota), nota: inf && inf.nota ? 'Nota del caso: ' + inf.nota : '',
       ramos: m.composicion.map(c => c.ramo), giros: (window.SIRIUS_EJEMPLO || {}).girosRG || [], ramo: inf ? inf.ramo : '', giro: inf ? inf.giro : '',
       onRamo: (e) => { const v = e.target.value; this.setState(s => ({ simMan: Object.assign({}, s.simMan, { ramo: v, ramos: [v] }) })); }, onGiro: (e) => { const v = e.target.value; this.setState(s => ({ simMan: Object.assign({}, s.simMan, { giro: v }) })); } };
