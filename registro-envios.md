@@ -4,6 +4,103 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 14/12/2026 · 20:13 — ENVÍO RG-4f · Publicar un formulario con campos de catálogo maestro
+
+Publiqué la versión 690 de SIRIUS. Los archivos subieron en la versión 689 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: Formularios no dejaba publicar la versión 2 de «Ramos Técnicos y Generales». La lista «Corrige antes de publicar» decía «"Ocupación (CIIU)" no tiene opciones», «"Provincia" no tiene opciones» y «"Cantón" no tiene opciones». Son campos «Catálogo» con catálogo maestro (ciiu, provincias, zonas): sus opciones vienen del catálogo, no de opts, pero la regla de publicación los bloqueaba igual.
+
+### Mapa de impacto
+
+- **`Formularios.dc.html`, regla única `opcionesBloqueo(x)`** (la usa el bloque de publicación en lugar de la condición anterior):
+  - «Opción única» y «Opción múltiple» sin opciones bloquean: «"X" no tiene opciones».
+  - «Catálogo» sin opciones ni catálogo maestro bloquea igual.
+  - «Catálogo» con catálogo maestro (`x.catalogo`, o el del llenado, como en la vista previa) no necesita opciones.
+  - Si ese catálogo no está entre los que Formularios conoce (los del selector «Catálogo maestro», `SiriusLlenado.catalogos()`; no hay ninguna lista escrita en el código), bloquea: «"X" usa el catálogo "k", que no existe».
+  - Si la lista de catálogos no está disponible, no bloquea: no hay con qué comprobar.
+- **Revisión de la versión:** la del navegador (`revLocal`) no tiene regla de opciones, así que no se contradice con la publicación. No encontré otra validación con la misma regla en el proyecto. La de la base (`formularioValidar`) va por la conexión y no se toca desde aquí.
+- **`datos-rg-v2-secciones.js`:** «Clase MRL» (rg_ocu_clase_mrl) pasa de «Catálogo» sin opciones a «Texto», como la dejó el SQL 211, para que la v2 de la base simulada sea la misma que la de producción.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg2p (Formularios › «Ramos Técnicos y Generales» v2, borrador) › Publicar | ✔ No aparece «Corrige antes de publicar». Antes salían «Ocupación (CIIU)», «Provincia», «Cantón» y «Clase MRL». Quedan la revisión de la versión (0 errores, 13 avisos que se confirman con la casilla) y el motivo. |
+| 2 | Misma pantalla, «Ocupación (CIIU)» con el catálogo «prueba_inexistente» | ✔ «"Ocupación (CIIU)" usa el catálogo "prueba_inexistente", que no existe.» |
+| 3 | Misma pantalla, «Tipo de propiedad» («Opción única») sin opciones | ✔ Sigue bloqueando: «"Tipo de propiedad" no tiene opciones.» |
+| 4 | formpubgrilla (Formularios › «Vehículos livianos» v5, borrador) › Publicar | ✔ El texto del diálogo es idéntico al de la versión anterior (156 líneas). |
+| 5 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+Comparé 10 escenas, todas sin errores de consola. Son iguales a la base: rg2a, formpubgrilla, formcolumnas, fmclave, rg2c-informe, rg3c-tec, rg3s-final, rg4d-app y autoporseccion. En rg2p solo sale «Clase MRL» de la lista donde aparecía como campo de catálogo, porque ahora es Texto (SQL 211).
+
+### Diferencias y pendientes
+
+- **Mensajes:** usan comillas «», como los demás de Formularios.
+- **Revisión en la base:** si `formularioValidar` (en la base) tiene su propia regla de opciones, habría que alinearla allá con esta.
+
+### Escenas
+
+- `rg2p`: Formularios › «Ramos Técnicos y Generales» v2 (borrador).
+- `formpubgrilla`: Formularios › «Vehículos livianos» v5 (borrador), para regresión.
+
+### Tiempo
+
+Inicio 20:00 · fin 20:13 · 13 min.
+
+## 14/12/2026 · 19:57 — ENVÍO RG-4e · El punto de Coordinación en el mapa del predio
+
+Publiqué la versión 688 de SIRIUS. Los archivos subieron en la versión 687 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la solicitud no siempre trae la ubicación; la confirma Coordinación al agendar (visitas.lugar.punto, con su origen). predio_de_caso (SQL 210) devuelve por cada bien una Feature Point con properties.tipo = 'coordinacion' (riesgo, origen, direccion, referencia, fecha), aunque el bien no se haya inspeccionado. La base calcula V11 «Punto de la inspección frente al de Coordinación» (Aviso, distanciaMax 150 m) al guardar la ubicación.
+
+### Mapa de impacto
+
+- **`sirius-mapa-predio.js` v1.3:**
+  - `leerFC` lee las features 'coordinacion' como `coordinacion: [{ lat, lng, origen, direccion, referencia, fecha, riesgo }]`.
+  - Funciones nuevas en `SiriusPredio`: `coordDe` (la del bien abierto, o la primera), `distM`, `distMax` (la distanciaMax de V11 en SIRIUS_PREDIO_REGLAS) y `fechaTxt`.
+  - Punto de Coordinación: círculo gris neutro del sistema (`--neutral-500`) con borde blanco. Al tocarlo: «Punto de Coordinación» con origen · dirección · referencia · fecha.
+  - Con punto de la inspección: línea discontinua gris (`--neutral-600`) entre los dos, con la distancia en metros (en ámbar si pasa la distanciaMax de V11). Al arrastrar el punto en el editor, la línea lo sigue y la distancia se recalcula al soltarlo.
+  - Sin inspección todavía (solo 'coordinacion'): el mapa se centra en el punto con «Aún sin inspección: punto confirmado por Coordinación (origen) · dirección». No muestra lote, huellas, nivel, validaciones ni «Editar en el mapa».
+  - Leyenda: «Punto de la inspección» y «Punto de Coordinación» cuando están en el mapa, junto a los tipos de estructura. Se oculta mientras hay una ventana abierta, para no taparla. La atribución sigue libre.
+  - V11 se muestra como las demás validaciones, sin código especial.
+- **Informe técnico (`sirius-documentos-pdf-rg.js` v1.6, `datos-documentos-pdf.js` v1.12):** si el bien no tiene punto de la inspección (ni latitud y longitud en el informe, ni punto en predio_de_caso), el mapa de identificación usa el de Coordinación, con «Punto de Coordinación (origen)» en la píldora (`identificacion.coordinacion.etiqueta`). Con punto de la inspección, nada cambia.
+- **Base simulada (`datos-cx-predio.js` v1.3):** la feature 'coordinacion' del 60081 y del 60082, a 60 m del punto (origen Búsqueda, dirección, referencia y fecha), y V11 (Cumple · «A 60 m del punto de Coordinación (Búsqueda)»).
+- **Escena nueva rg4e-sininsp:** `datos-cx-rg2b.js` v1.19 (el 60081 solo con los datos de la solicitud), el Back-office (abre en Ubicación) y `datos-escenas.js`.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4b-mapa › Ubicación | ✔ Punto azul de la inspección, punto gris de Coordinación y la línea discontinua con «60 m». V11 Cumple: «A 60 m del punto de Coordinación (Búsqueda)». |
+| 2 | Tocar el punto gris | ✔ «Punto de Coordinación · Búsqueda · Panamericana Norte km 12, Carapungo, Quito · Frente a la estación de servicio · 09/12/2026 · 15:20». La leyenda se oculta mientras la ventana está abierta. |
+| 3 | rg4e-sininsp › Ubicación | ✔ Mapa centrado en el punto gris con «Aún sin inspección: punto confirmado por Coordinación (Búsqueda) · Panamericana Norte km 12, Carapungo, Quito». No muestra lote, huellas, nivel, validaciones ni el botón de editar. El Informe técnico de esta escena usa el punto de Coordinación en la portada. |
+| 4 | rg4d-app › Predio y huellas | ✔ Leyenda con «Punto de la inspección», «Punto de Coordinación», «Galpón o nave industrial» y «Oficinas». También la línea de 60 m y V11. |
+| 5 | rg3c-tec › Informe técnico | ✔ Sin cambios: el mismo código (RG-60081-U1-B0FC8B0D) y el mismo texto del PDF que en RG-4c. |
+| 6 | Consola | ✔ 0 errores a 1280 × 720 y 1920 × 1080; sin scroll horizontal; la llave no aparece en la página. |
+
+### Regresión
+
+Comparé 10 escenas, todas sin errores de consola. Son iguales a la base: rg4d-app (abre en Descripción constructiva), rg3c-tec, rg3c-aps, rg3s-final, rg2c-informe, rg2q y rg3b. En rg4b-mapa, rg4b-sinlote y rg4b-editar solo se suman los textos esperados: «60 m», los dos puntos de la leyenda y V11. Los PDF de Vehículos (407 textos) y Equipo (264) son idénticos.
+
+### Diferencias y pendientes
+
+- **Bien con varios puntos de Coordinación:** el mapa usa el del bien abierto (`riesgo`) y, si no hay ninguno con ese riesgo, el primero.
+- **rg4e-sininsp:** la escena reutiliza el 60081, así que su portada todavía muestra la hora de la visita del caso base.
+- **Sin inspección:** no se puede editar en el mapa, porque todavía no hay un punto de la inspección que guardar.
+
+### Escenas
+
+- `rg4e-sininsp`: el 60081 sin inspección, en Ubicación.
+- `rg4b-mapa` y `rg4d-app` (`&sec=rg_ubi`): con los dos puntos y la línea.
+
+### Tiempo
+
+Inicio 19:43 · fin 19:57 · 14 min.
+
 ## 14/12/2026 · 19:18 — ENVÍO RG-4d · Lo que manda la app del inspector en el informe de Ramos Técnicos y Generales
 
 Publiqué la versión 686 de SIRIUS. Los archivos subieron en la versión 685 y esta versión cierra el registro con el tiempo de la etapa.

@@ -1,4 +1,5 @@
-// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.5 · etapa RG-4c: las huellas de la portada con el color de su tipo de estructura (SiriusPredio.colorEstructura) y la
+// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.6 · etapa RG-4e: si el bien no tiene punto de la inspección (ni latitud y longitud en el informe, ni punto en predio_de_caso), el mapa
+//   de identificación usa el punto que confirmó Coordinación, con «<etiqueta> (origen)» en la píldora (identificacion.coordinacion del documento); v1.5 · etapa RG-4c: las huellas de la portada con el color de su tipo de estructura (SiriusPredio.colorEstructura) y la
 //   etiqueta «nombre / largo × ancho m · área m²» con el texto de contraste AA; debajo de la identificación, la leyenda de los tipos presentes y la tabla «Estructuras del predio»
 //   (Estructura, Tipo, Área dibujada, Largo × ancho, Pisos, Altura; cuadro del color en cada fila; «—» si falta un dato), vectorial y sin partirse entre páginas; v1.4 · etapa RG-4b: si el predio del caso tiene lote o huellas (SiriusPredio.paraPdf: predio_de_caso y las capas de sirius-mapas),
 //   el mapa de identificación de la portada los dibuja —lote con el acento, huellas azul oscuro al 40 %, punto con su círculo de precisión— sobre la imagen satelital de las mismas
@@ -322,8 +323,9 @@
     // Imágenes: mapa y fotos con url.
     const lat = Number(sd(d.val.rg_ubi_latitud).replace(',', '.')), lng = Number(sd(d.val.rg_ubi_longitud).replace(',', '.')), conMapa = !vacio(d.val.rg_ubi_latitud) && !vacio(d.val.rg_ubi_longitud) && isFinite(lat) && isFinite(lng);
     const tareas = []; if (conMapa && !resumen && (sP.identificacion || {}).mapa !== false) tareas.push(PV.mapaData(lat, lng).then((r) => { if (r) L.img['mapa:' + lat + ',' + lng] = r; }));
-    let predio = null; const SPr = W.SiriusPredio; if (SPr && SPr.paraPdf && !resumen && sP.identificacion) tareas.push(SPr.paraPdf(sd(d.c.id), { ancho: 720, alto: 480 }).then((r) => { predio = r; }, () => { predio = null; })); /* RG-4b */
+    let predio = null; const SPr = W.SiriusPredio; if (SPr && SPr.paraPdf && !resumen && sP.identificacion) tareas.push(SPr.paraPdf(sd(d.c.id), { ancho: 720, alto: 480, riesgo: d.rid }).then((r) => { predio = r; }, () => { predio = null; })); /* RG-4b */
     d.fotos.forEach((f) => { if (f.url) tareas.push(PV.fotoData(f.url, 4 / 3).then((r) => { if (r) L.img[f.url] = r; })); }); await Promise.all(tareas);
+    let mpCoord = null; { const K = predio && predio.coordinacion, I1 = sP.identificacion; if (!conMapa && !resumen && I1 && I1.mapa !== false && K && !predio.punto && isFinite(K.lat) && isFinite(K.lng)) { const r = await PV.mapaData(K.lat, K.lng); if (r) L.img['mapa:' + K.lat + ',' + K.lng] = r; const et = ((I1.coordinacion || {}).etiqueta) || 'Punto de Coordinación'; mpCoord = { lat: K.lat, lng: K.lng, txt: miles(K.lat, 6) + ' · ' + miles(K.lng, 6) + ' · ' + et + (K.origen ? ' (' + K.origen + ')' : '') }; } } /* RG-4e: el bien sin punto de la inspección */
     const usrDoc = (registro && registro.por) || d.usuario || '', ins = d.visita.inicio ? soloFecha(d.visita.inicio) : '', aseg = sd(d.val.rg_gen_asegurado || d.c.asegurado).toUpperCase();
     const fotosPortada = (cfg) => { if (!cfg) return []; const n = Number(cfg.cantidad) || 3, S0 = cfg.secciones || [], A = d.fotos.filter((f) => f.portada), B = d.fotos.filter((f) => !f.fila && S0.includes(f.seccion)), C0 = d.fotos.filter((f) => !f.fila); return (A.length ? A : B.length ? B : C0).slice(0, n); };
     const ciiu = sd(d.val.rg_gen_ciiu), ciiuCod = (/^([A-Z]\d{3,4})/.exec(ciiu) || [])[1] || '', ciiuTxt = ciiu.replace(/^[A-Z]\d{3,4}\s*·\s*/, '');
@@ -351,7 +353,7 @@
         medidor(L, { bandas: BD.B, min: BD.min, max: BD.max, total: d.s.total, totalTxt: scoreTxt(d.s), banda: bb.etiqueta || bf.etiqueta || '', color: bb.color || bf.color || K.muted }, M + 3, y0 + 1); modulos(L, Mo, M + 80, y0 + 1, L.CW - 84); L.y = y0 + hB + 3; }
       const TT = (s.tarjetas || []).map((k) => (TJ[k] ? TJ[k](s) : null)).filter(Boolean); if (TT.length) { const hT = tarjetas(L, TT, L.y); L.y += hT + 5; }
       const I0 = s.identificacion; if (I0) { const fil = (I0.campos || []).map(([k, l]) => { let v = ''; if (k === '{inspeccion}') v = [d.visita.inicio ? fechaHora(d.visita.inicio) : '', d.visita.fin ? sd(fechaHora(d.visita.fin)).split(' · ')[1] : ''].filter(Boolean).join(' – '); else if (k === '{predio}') v = predio ? sd(predio.codigo) : ''; else if (k === '{nivel}') v = predio && predio.nivel ? predio.nivel + (predio.nivelNombre ? ' · ' + predio.nivelNombre : '') : ''; /* RG-4b */ else if (k === '{atendio}') v = [d.val.rg_gen_entrevistado || d.visita.quienRecibe, d.val.rg_gen_cargo_entrevistado].filter((x) => !vacio(x)).join(' · '); else v = txt(d, k); return { l: l || lab(d, k), v }; }).filter((x) => !vacio(x.v));
-        const mp = conMapa ? { lat, lng, txt: miles(lat, 6) + ' · ' + miles(lng, 6) } : null; subTit(L, I0.titulo || 'Identificación del riesgo', 50); identificacion(L, { filas: fil, mapa: mp, predio }); estructurasPdf(L, predio, I0.estructuras); } /* RG-4c */
+        const mp = conMapa ? { lat, lng, txt: miles(lat, 6) + ' · ' + miles(lng, 6) } : mpCoord; subTit(L, I0.titulo || 'Identificación del riesgo', 50); identificacion(L, { filas: fil, mapa: mp, predio }); estructurasPdf(L, predio, I0.estructuras); } /* RG-4c */
       const FP = fotosPortada(s.fotos); if (FP.length) { const asp = Number((s.fotos || {}).aspecto) || 1.6, hf = altoFotos(L, FP.slice(0, 3), 3, asp); subTit(L, s.fotos.titulo || 'Registro fotográfico de la portada', hf); galeria(L, FP, 3, asp); } };
     R.rgCalificacion = (s) => { if (!d.s) return; const U = umbralDe(d), modoF = d.s.modo === 'final', cm = (id) => d.crits.find((x) => x.id === id) || {};
       const rows = []; (d.s.mods || []).forEach((mo) => { const bajo = U && !mo.sinDato && mo.pct < U.v; rows.push({ grupo: mo.id + ' · ' + mo.nombre, der: mo.sinDato ? 'Sin dato' : f1(mo.pts) + ' / ' + fP(mo.max), derC: bajo ? K.bad : null });
@@ -484,5 +486,5 @@
           h('div', { id: 'rgpdf-panel', role: 'tabpanel', 'aria-labelledby': 'rgpdf-tab-' + tab, ref: this.cont, tabIndex: 0, style: { flex: '1 1 auto', overflowY: 'auto', padding: 16, background: 'var(--neutral-100, #EEF2F6)' } }, cuerpo))); }
   });
   W.SiriusPdfRGVisor = function (p) { return p && p.datos && p.datos.caso ? h(crear(), { datos: p.datos }) : null; };
-  W.SiriusDocumentosPdfRG = { version: '1.5', txt, DOCS, refBien, aplica, preparar, garantias, aplicaA, ptsFila, documentoVector };
+  W.SiriusDocumentosPdfRG = { version: '1.6', txt, DOCS, refBien, aplica, preparar, garantias, aplicaA, ptsFila, documentoVector };
 })();

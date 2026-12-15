@@ -1551,6 +1551,12 @@ class Component extends DCLogic {
       .catch((e) => { if (hecho) return; hecho = true; clearTimeout(corte); fin(local('No se pudo revisar en la base (' + ((e && e.message) || 'error') + '); se revisó en el navegador')); }); }
   // FM-6: revisión del navegador, con la misma forma que la de la base ({ ok, errores, avisos, cambios, filas: [{ e, a, c, d }] }). Solo campos (los pasos los revisa la base).
   // «Tocado» = campo nuevo o con algún cambio de los que lista «Campo cambiado». Textos iguales a los de la base (SQL 151).
+  // RG-4f: bloqueo por opciones de un campo de elección (una sola regla para la publicación y cualquier otra revisión): «Opción única» y «Opción múltiple» sin opciones,
+  // y «Catálogo» sin opciones ni catálogo maestro, bloquean («no tiene opciones»); un «Catálogo» con catálogo maestro (x.catalogo o el del llenado) no necesita opciones, salvo que ese
+  // catálogo no esté entre los que Formularios conoce (los del selector «Catálogo maestro», SiriusLlenado.catalogos()): «usa el catálogo «k», que no existe».
+  opcionesBloqueo(x) { if (!x || !['Catálogo', 'Opción única', 'Opción múltiple'].includes(x.type)) return ''; const et = '«' + (x.label || x.key || 'Sin etiqueta') + '»', cat = x.type === 'Catálogo' ? String(x.catalogo || (x.llenado && x.llenado.catalogo) || '').trim() : '';
+    if (cat) { const SL = window.SiriusLlenado, CATS = (SL && typeof SL.catalogos === 'function' && SL.catalogos()) || []; if (!CATS.length) return ''; /* sin la lista de catálogos no se puede comprobar: no bloquea */ return CATS.some(c => c && String(c.id) === cat) ? '' : et + ' usa el catálogo «' + cat + '», que no existe.'; }
+    return (x.opts || []).length ? '' : et + ' no tiene opciones.'; }
   revLocal(base, v) { const filas = [], add = (e, c, d) => filas.push({ e, a: 'B · Campos', c, d }), PL = window.SiriusPasoLectura; if (PL) PL.revisar(v, this.lecCampos(v)).forEach(x => filas.push(x)); /* IA-5b: grupo «D · Lectura» (en la base, formulario_revision_lectura) */
     const lista = (ver) => { const L = []; ((ver && ver.secs) || []).forEach(s => (s.fields || []).forEach(x => { if (x) L.push({ x, s }); })); return L; };
     const LV = lista(v), LB = base ? lista(base) : [], mV = {}, mB = {}; LV.forEach(o => { if (o.x.key && !mV[o.x.key]) mV[o.x.key] = o; }); LB.forEach(o => { if (o.x.key && !mB[o.x.key]) mB[o.x.key] = o; });
@@ -2602,7 +2608,7 @@ class Component extends DCLogic {
         if (reps.length) warns.push({ tone: 'info', text: (i.kind === 'Sección' ? 'Sección renombrada a «' : 'Campo renombrado a «') + i.name + '»: ' + reps.length + (reps.length === 1 ? ' reporte' : ' reportes') + ' (' + reps.join(', ') + ') mostrará la nueva etiqueta. Las claves no cambian.' });
       });
       const blockers = this.lecBloqueos(v); /* LP-4: lectura con campos inexistentes o repetidos no se publica */
-      this.all(v).forEach(x => { if (!x.label.trim()) blockers.push('Hay un campo sin etiqueta (' + x.key + ').'); if (x.type === 'Cálculo' && !x.formula.trim()) blockers.push('«' + x.label + '» es un cálculo sin fórmula.'); if (['Catálogo', 'Opción única', 'Opción múltiple'].includes(x.type) && !x.opts.length) blockers.push('«' + x.label + '» no tiene opciones.'); });
+      this.all(v).forEach(x => { if (!x.label.trim()) blockers.push('Hay un campo sin etiqueta (' + x.key + ').'); if (x.type === 'Cálculo' && !x.formula.trim()) blockers.push('«' + x.label + '» es un cálculo sin fórmula.'); { const ob = this.opcionesBloqueo(x); if (ob) blockers.push(ob); } }); /* RG-4f: un «Catálogo» con catálogo maestro conocido no necesita opciones */
       const p = st.pub, today = this.todayISO();
       const setP = (o) => this.setState({ pub: Object.assign({}, p, o, { err: false }) });
       const prog = f.versions.find(x => x.estado === 'Programada');

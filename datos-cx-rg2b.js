@@ -5,6 +5,7 @@
 // v1.4 · RG-2p · SQL 199: rg2p abre Formularios como Administrador (la v2 › Ubicación › «Provincia» y su «Dato de la solicitud»).
 // v1.5 · RG-2q · SQL 200: rg2q (los datos de rg2c-informe con Provincia Tungurahua y Cantón Ambato; abre en Ubicación con el foco en Cantón) y rg2q-num
 //   (Descripción constructiva con una sola edificación, «Bodega de producto terminado», con el área como la escribió la app: «1.320»).
+// v1.19 · RG-4e: rg4e-sininsp (el 60081 aún sin inspección: solo los datos de la solicitud; el predio solo trae el punto de Coordinación, datos-cx-predio.js).
 // v1.18 · RG-4d: el tipo de estructura va en rg_con_tipo (SQL 207); rg4d-app usa la v2 de aquí (el caso lo arma datos-cx-rg4d.js).
 // v1.17 · RG-4c: en rg4b-*, cada fila de Descripción constructiva con su tipo de estructura (rg_con_tipo desde RG-4d, el campo de SIRIUS_PREDIO_REGLAS.huellas.rg_con.campos.tipo).
 // v1.16 · RG-4b: rg4b-mapa, rg4b-sinlote y rg4b-editar (el 60081 de rg2c-informe en Ubicación; el predio, el lote y las huellas los entrega datos-cx-predio.js).
@@ -31,7 +32,7 @@
 // del prototipo) y la v2 Borrador tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO, V2 = W.SIRIUS_RG_V2; if (!A || !A.cxSim || !A.formularios || !V2 || !Array.isArray(V2.secs)) return;
-  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1, rg3v: 1, 'rg3v-ns': 1, 'rg3c-tec': 1, 'rg3c-aps': 1, 'rg3c-sinref': 1, 'rg3c-unbien': 1, rg3f: 1, 'rg4b-mapa': 1, 'rg4b-sinlote': 1, 'rg4b-editar': 1, 'rg4d-app': 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1, 'rg3v-ns': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
+  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1, rg3v: 1, 'rg3v-ns': 1, 'rg3c-tec': 1, 'rg3c-aps': 1, 'rg3c-sinref': 1, 'rg3c-unbien': 1, rg3f: 1, 'rg4b-mapa': 1, 'rg4b-sinlote': 1, 'rg4b-editar': 1, 'rg4d-app': 1, 'rg4e-sininsp': 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1, 'rg3v-ns': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
   const baseF = A.formularios;
@@ -84,6 +85,7 @@
       RS.rg_con.valor[1].rg_con_altura_m = '6';
       c.visita = Object.assign({}, c.visita, { inicio: '2026-12-13T09:05', llegada: '2026-12-13T09:05', fin: '2026-12-13T11:40' }); Object.assign(inf, { enviadoEn: '2026-12-13T11:40' }); }
     if (escena.indexOf('rg4b-') === 0) { const T = { edif1: 'Galpón o nave industrial', edif2: 'Oficinas' }; inf.respuestas.rg_con.valor.forEach((f) => { if (T[f._fila]) f.rg_con_tipo = T[f._fila]; }); } /* RG-4c (SQL 207) */
+    if (escena === 'rg4e-sininsp') { const RS = inf.respuestas; Object.keys(RS).forEach((k) => { if (!(RS[k] && RS[k].org === 'solicitud') && !/^rg_ubi_(direccion|canton|provincia)$/.test(k)) delete RS[k]; }); Object.assign(inf, { canal: 'Back-office', enviadoPor: '', enviadoEn: '' }); } /* RG-4e: sin inspección, solo lo que vino de la solicitud */
     if (escena === 'rg2q') Object.assign(inf.respuestas, { rg_ubi_provincia: R('Tungurahua'), rg_ubi_canton: R('Ambato'), rg_ubi_direccion: R('Av. Indoamérica km 4, Izamba') }); /* RG-2q · SQL 200 */
     if (escena === 'rg2q-num') inf.respuestas.rg_con = { valor: [{ _fila: 'edif1', _nombre: 'Bodega de producto terminado', rg_con_nombre: 'Bodega de producto terminado', rg_con_area: '1.320', rg_con_pisos: '1–3', rg_con_altura_m: '9', rg_con_anio_construccion: '2015', rg_con_conservacion: 'Bueno', rg_con_paredes: 'Hormigón o bloque', rg_con_techo: 'Metálico o teja', rg_con_estructura: 'Acero protegido', rg_con_medios_egreso: 'Existen y libres' }], org: 'Campo' }; /* RG-2q: el área como la escribió la app */
     if (escena === 'rg3b') { const ciI = { valor: 'Asegurable', comentario: 'Planta ordenada; los extintores se están recargando.', por: 'Mauricio Endara', hora: '2026-12-13T11:40' }; inf.criterioInspector = ciI; c.criterioInspector = Object.assign({}, ciI, { hora: '13/12/2026 · 11:40' }); } /* RG-3b: el criterio del inspector en campo (Asegurable), para comparar con el sugerido */
