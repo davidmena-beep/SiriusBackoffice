@@ -1,4 +1,4 @@
-// SIRIUS · Evidencias unificadas y visor único (v1.0 · provisional · etapa C2-6 · 09/11/2026) · DEC-184
+// SIRIUS · Evidencias unificadas y visor único (v1.0 · provisional · etapa C2-6 · 09/11/2026) · DEC-184 · RG-4j: gpsFuenteDirecta (la fuente del GPS que no se anota).
 // Fuente única de las evidencias de un caso (fotos y documentos de la app del inspector, del portal del cliente, del back-office y, más adelante,
 // de la virtual guiada). Aquí solo hay datos; la lógica está en sirius-evidencias.js. En Ramos Generales «paso» se lee como «grupo de insumos».
 window.SIRIUS_EVIDENCIAS = {
@@ -7,6 +7,8 @@ window.SIRIUS_EVIDENCIAS = {
   // Nombres de canal que llegan de otras fuentes y su canal unificado.
   sinonimos: { 'Videollamada guiada': 'Virtual guiada', 'Videollamada': 'Virtual guiada', 'Portal': 'Portal del cliente', 'App': 'App del inspector' },
   estados: ['Asignada', 'Confirmada', 'Excluida'],
+  // RG-4j · app V8.6 (CX-14): evidencia.gpsFuente dice de dónde salió la ubicación; con esta fuente (la directa) no se agrega nada junto a la ubicación; con otra, va entre paréntesis.
+  gpsFuenteDirecta: 'GPS al tomar la foto',
   // Estados de origen (Ramos Generales y conexión) y su estado unificado; el de origen se muestra como nota en el visor.
   estadoDe: { 'Por confirmar': 'Asignada', 'Sin clasificar': 'Asignada', 'Documento detectado': 'Asignada', 'Asignada por el inspector': 'Asignada', 'Pendiente': 'Asignada' },
   filtrosFotos: [['todas', 'Todas'], ['asig', 'Asignadas'], ['conf', 'Confirmadas'], ['excl', 'Excluidas'], ['sgps', 'Sin GPS'], ['ctl', 'Con control']],

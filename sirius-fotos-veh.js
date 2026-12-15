@@ -1,4 +1,5 @@
 // SIRIUS · Fotos y evidencias de Vehículos (etapa VF). Arma el modelo `ec` que muestra el componente de S5 (FotosEvidencias.dc.html).
+// RG-4j (14/12/2026): junto a la ubicación de cada foto, el origen del GPS (f.gpsFuente, app V8.6 · CX-14) con SiriusEvidencias.gpsFuenteTxt.
 // Datos: SIRIUS_EJEMPLO.evidencias[riesgo].fotos[pasoId] y los pasos de SIRIUS_EJEMPLO.plantillas['Vehículos livianos v1'].pasos;
 // con la conexión (etapa C2-16) ec() recibe o.fuente con las evidencias de SIRIUS_CONEXION.evidencias del caso y los pasos de la plantilla del caso.
 // (req por modalidad, sec: la primera es la principal, rep, link). Valores del vehículo (para «Visible si»): SiriusSalidaVeh.contexto.
@@ -28,7 +29,7 @@
   function cumplimiento(lista, ps, M) { const req = ps.filter(s => necesita(s, M) > 0), falta = req.filter(s => lista.filter(x => x.s.id === s.id && cuenta(x)).length < necesita(s, M)); return { req: req.length, ok: req.length - falta.length, falta: falta.map(s => s.name) }; }
   function textoCumpl(c, modTxt) { if (!c.req) return 'Sin fotos exigidas en ' + modTxt; const f = c.falta, ft = f.length > 3 ? f.slice(0, 3).join(', ') + ' y ' + (f.length - 3) + ' más' : f.join(', '); return c.ok + ' de ' + c.req + (f.length ? ' · falta ' + ft : ' · completo'); }
   function fecha(at) { const m = /^(\d\d\/\d\d\/(?:\d{4}|\d\d))(?!\d)[\s\u00A0]*·[\s\u00A0]*(\d\d:\d\d)/.exec(at || ''); return m ? { d: m[1], h: m[2] } : { d: at || '', h: '' }; }
-  function gps(f) { return f.gps ? f.gps.lat.toFixed(5) + ', ' + f.gps.lng.toFixed(5) + (f.gps.prec != null ? ' · ± ' + f.gps.prec + ' m' : '') + (f.marca === 'gpssim' ? ' · simulado (sin permiso de ubicación)' : '') : 'Sin GPS'; }
+  function gps(f) { return f.gps ? f.gps.lat.toFixed(5) + ', ' + f.gps.lng.toFixed(5) + (f.gps.prec != null ? ' · ± ' + f.gps.prec + ' m' : '') + (window.SiriusEvidencias && window.SiriusEvidencias.gpsFuenteTxt ? window.SiriusEvidencias.gpsFuenteTxt(f.gpsFuente) : '') /* RG-4j */ + (f.marca === 'gpssim' ? ' · simulado (sin permiso de ubicación)' : '') : 'Sin GPS'; }
   // Paso y, en Extras y Daños (rep), la fila de la grilla a la que se vincula la foto.
   function etiqueta(x) { return x.f.fila ? x.s.name + ' · ' + x.f.fila.label : x.s.name; }
   function grupo(x) { return x.s.group === x.s.name ? '' : x.s.group + ' · '; }

@@ -4,6 +4,177 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 14/12/2026 · 23:12 — ENVÍO RG-4j · Informe de Ramos Generales antes de que el inspector lo envíe
+
+Publiqué la versión 700 de SIRIUS. Los archivos subieron en la versión 699 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: con la conexión, el caso 60060 de Ramos Técnicos y Generales («Sin informe») mostraba «Versión del formulario: Vehículos livianos · v1 (vigente)» y las secciones vacías.
+- Sin informe, cxPlantilla usaba c.formulario, que la conexión no manda, y caía en «Vehículos livianos».
+- cxInfForm devolvía null si no había informes.
+- La conexión sí manda c.formularios[] (el formulario de cada riesgo, SQL 214).
+- Además, desde la app V8.6 cada foto trae el origen del GPS (meta.gpsFuente; con CX-14, evidencia.gpsFuente).
+
+### Mapa de impacto
+
+- **`SIRIUS Back-office.dc.html`:**
+  - `cxPlantilla(c)`: sin informe, el nombre sale de c.formulario o, si no viene, del primer valor no vacío de c.formularios (`cxFormRiesgo`; en un caso de varios riesgos, el del riesgo activo). Solo al final, «Vehículos livianos». La versión es la vigente de Formularios. Marca deRiesgo cuando el formulario salió del riesgo.
+  - `cxInfForm(c)`: ya no exige un informe. Sin informe solo vale el formulario del riesgo con su versión vigente (cxVerInforme) si esa versión tiene secciones con campos. Así un caso de vehículos sin formulario en el riesgo sigue igual.
+  - `cxInfFormVacia(c)`: la vigente del formulario del riesgo sin secciones.
+  - Informe › Formulario:
+    - Sin informe, aviso informativo del sistema (Alert info) arriba de las secciones: «El inspector aún no envía el informe · Las secciones se llenan cuando lo envíe desde la app.»
+    - Con la vigente vacía, en lugar del cuerpo en blanco: «La versión vigente (v1) de este formulario no tiene secciones: publica la versión nueva en Formularios» (Alert warning).
+    - «Guardar borrador» y «Enviar informe» funcionan como hoy.
+  - `evCx`: gpsFuente de la evidencia, o de meta.gpsFuente. Informe › Fotos pasa f.gpsFuente, y el visor de Fotos lo agrega a «GPS».
+  - Escenas rg4j, rg4j-informe y rg4j-vacia (KNOWN_ESC, el caso en la pestaña Informe) y `<script src="datos-cx-rg4j.js">`.
+- **`sirius-evidencias.js`:** `gpsFuenteTxt(fuente)`. Si la fuente no es SIRIUS_EVIDENCIAS.gpsFuenteDirecta («GPS al tomar la foto»), va entre paréntesis junto a las coordenadas del visor: «-0.21234, -78.49876 · ± 12 m (última posición, 40 s)». «Sin GPS» sigue igual.
+- **`sirius-fotos-veh.js`:** lo mismo en las tarjetas y el visor de Informe › Fotos.
+- **`datos-evidencias.js`:** gpsFuenteDirecta.
+- **`datos-cx-rg4j.js` v1.0 (nuevo):** el 60060 (Vivienda · Incendio y líneas aliadas, Robo, Equipo electrónico; visita Presencial en curso; c.formularios sin c.formulario).
+  - rg4j: sin informe.
+  - rg4j-informe: con el informe de la app (Ramos Técnicos y Generales · Presencial v2).
+  - rg4j-vacia: sin informe y con la vigente v1 vacía.
+  - Fotos con gpsFuente «Última posición (40 s)», «GPS al tomar la foto» y una sin GPS.
+- **`datos-cx-rg2b.js` v1.21:** las tres escenas usan la v2. En rg4j y rg4j-informe la v2 es la vigente y la v1 queda Histórica.
+- **`datos-escenas.js`:** las tres escenas.
+- `inventario-proyecto.md`: tamaños, la fila nueva y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4j › Informe (sin informe) | ✔ «Versión del formulario: Ramos Técnicos y Generales · v2 (vigente)», plantilla «… · Presencial», las 15 secciones con sus campos vacíos (64 obligatorios pendientes · 0 de 157 campos) y el aviso «El inspector aún no envía el informe». «Guardar borrador» y «Enviar informe» visibles, como en un caso de vehículos sin informe. |
+| 2 | rg4j-informe › Informe | ✔ Como hoy: «Informe por completar», Plantilla v2 y las secciones con las respuestas de la app (asegurado, entrevistado, giro…); sin el aviso. |
+| 3 | Casos de vehículos sin informe | ✔ cxPlantilla y cxInfForm de cada caso iguales a la versión anterior en cxr0b, cxr0cvacio, cxcabecera, cxestadofases, cxvariosveh, cxautoavance, cxnuevarg y cxlimpio (40 casos sin informe, 0 distintos). |
+| 4 | rg4j-vacia (vigente v1 sin secciones) | ✔ «La versión vigente (v1) de este formulario no tiene secciones: publica la versión nueva en Formularios»; sin el cuerpo en blanco. |
+| 5 | Evidencias e Informe › Fotos, foto con gpsFuente «Última posición (40 s)» | ✔ «-0.21234, -78.49876 · ± 12 m (última posición, 40 s)» en la tarjeta de Fotos y en «Coordenadas» del visor. Con «GPS al tomar la foto», sin paréntesis. |
+| 6 | Foto sin coordenadas | ✔ «Sin GPS», como hoy. |
+| 7 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+- 9 escenas iguales a la base y sin errores (TOTAL 0): rg4b-mapa, rg4d-app, rg4i-areas, rg2b, rg3c-tec, infcxfotos, cxinfaverias, autoporseccion y cxr0b.
+- PDF de Vehículos 407/407 y de Equipo 264/264.
+
+### Diferencias y pendientes
+
+- **Formato de las coordenadas:** usa el formato actual con punto decimal («-0.21234»), no la coma del ejemplo, para no cambiar las demás fotos.
+- **Sin informe, los campos que vienen de la solicitud** (Asegurado, Identificación) salen vacíos, como las secciones. Se llenan cuando la app envía el informe.
+- **Casos de varios riesgos:** cxInfForm sigue devolviendo null, como hoy. cxPlantilla ya toma el formulario del riesgo activo.
+
+### Escenas
+
+- `rg4j`: Informe › Formulario y Fotos, y Evidencias.
+- `rg4j-informe` y `rg4j-vacia`.
+
+### Tiempo
+
+Inicio 22:53 · fin 23:12 · 19 min.
+
+## 14/12/2026 · 22:52 — ENVÍO RG-4i · Áreas medidas en el mapa (Back-office)
+
+Publiqué la versión 698 de SIRIUS. Los archivos subieron en la versión 697 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: con SQL 215 la app del inspector (V8.5) ya no pide escribir las áreas.
+- El «Área del terreno» (rg_ubi_area_predio) sale del lote dibujado y llega con el origen «Inspector · medida en el mapa». El inspector puede anotar «Área según documento» y «Fuente del área».
+- En cada estructura llegan «Número de plantas» (rg_con_plantas, número exacto) y «Área de construcción». Si el área salió de la huella, la fila trae _areaOrigen «Huella × N plantas».
+- En la base, V04 compara el terreno medido con el documento, y V05 y V10 usan huella × plantas (porPlantas).
+- Decisión de David: el Back-office puede reemplazar el área medida y el número de plantas es exacto.
+
+### Mapa de impacto
+
+- **`datos-rg-v2-secciones.js` (formulario v2, como lo deja SQL 215):**
+  - «Área del predio» pasa a «Área del terreno».
+  - Campos nuevos: «Área según documento» (rg_ubi_area_documento, m²), «Fuente del área» (rg_ubi_area_documento_fuente: Comprobante predial, Escritura, Lo dice el cliente) y «Número de plantas» (rg_con_plantas, Número, obligatorio en Presencial), antes de «Número de pisos».
+  - «Área» de la estructura pasa a «Área de construcción».
+- **`datos-cx-predio.js` v1.6:**
+  - SIRIUS_PREDIO_REGLAS.app.areas:
+    - terreno: campo, documento, fuente, origenMapa, origenEditado y la validación V04.
+    - estructuras: sección, campos, _areaOrigen, textos de origen y rangosPisos (hasta 3 → «1–3», hasta 6 → «4–6», más → «Más de 6»).
+  - huellas.rg_con.campos.plantas.
+  - V04 «Terreno medido frente al documento» con diferenciaMax 0,25 (fracción: ±25 %).
+  - La regla «Huellas dentro del lote» pasa a V12 (Error).
+  - V05 y V10 con porPlantas.
+  - Los nombres salen de REGLAS. Las huellas traen datos.plantas.
+  - Escena `rg4i-areas`, caso 60083:
+    - Lote de 6.371 m² y documento de 3.900 m² (Comprobante predial).
+    - Galpón 1: huella de 1.592,5 m² × 2 plantas, declarada 3.185 m².
+    - Oficinas: huella de 398 m² × 1 planta, declarada 300 m².
+  - Las áreas van con un decimal.
+- **`datos-cx-rg4d.js` v1.2:** escena `rg4i-areas` con el 60083 como lo manda la app V8.5.
+  - Área del terreno 6371 con el origen de mapa, documento 3900 y su fuente.
+  - Galpón 1: 3185 m², 2 plantas, pisos «1–3» y _areaOrigen «Huella × 2 plantas».
+  - Oficinas: 300 m² escritos a mano y 1 planta.
+- **`datos-cx-rg2b.js` v1.20 y `datos-escenas.js`:** la escena nueva.
+- **`sirius-cx-informe.js` v1.11:**
+  - spec guarda el origen tal como llega (org).
+  - Las filas de una sección que se repite conservan sus marcas «_…» en meta: no se pintan como campos y filaGuardar las vuelve a guardar.
+- **`SIRIUS Back-office.dc.html`:**
+  - Ubicación, bajo «Área del terreno»:
+    - «Origen: Inspector · medida en el mapa», «Medida en el mapa: 6.371 m²» y «Según documento: 3.900 m² · Comprobante predial».
+    - Una etiqueta con la diferencia y el margen de V04 (verde dentro, ámbar fuera; se lee de SIRIUS_PREDIO_REGLAS en cada pintado).
+    - Al editar el área, el origen pasa a «Editado · Back-office · <usuario>» y la medida original sigue a la vista.
+    - Un informe sin medida del mapa se ve como siempre.
+  - Descripción constructiva (`rgRepExtra`):
+    - Bajo «Área de construcción», el origen y la huella dibujada (de predio_de_caso, leída una vez por caso).
+    - «Número de pisos» queda de solo lectura como dato derivado («Dato derivado: 2 plantas → 1–3») y cambia solo al cambiar las plantas.
+    - Si el analista cambia el área, la fila queda con _areaOrigen «Editado · Back-office».
+  - El bloque del predio recibe las plantas de cada fila.
+- **`sirius-seccion-rep.js` v1.5:** d.extra(fila, campo) agrega notas bajo el campo y puede dejarlo de solo lectura.
+- **`sirius-mapa-predio.js` v1.6:**
+  - Plantas de cada huella: datos.plantas o, si no viene, rg_con_plantas de su fila.
+  - «Plantas» y «Huella × plantas» en la ficha y en la tabla «Estructuras del predio». Las columnas solo aparecen si alguna estructura tiene plantas.
+  - Funciones nuevas: areas(), rangoPisos(n), difTerreno(medida, documento) y pctTxt.
+- **`sirius-documentos-pdf-rg.js` v1.8 y `datos-documentos-pdf.js` v1.13 (Informe técnico):**
+  - Fila «Terreno»: «6.371 m² medido en el mapa · Comprobante predial 3.900 m² · +63,4 % (fuera de ±25 %)».
+  - Tabla «Estructuras del predio» por etiqueta de columna: «Área dibujada» con largo × ancho debajo, «Plantas» y «Área de construcción» con su origen.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4i-areas › Ubicación › Área del terreno | ✔ «Origen: Inspector · medida en el mapa», «Medida en el mapa: 6.371 m²», «Según documento: 3.900 m² · Comprobante predial» y etiqueta ámbar «+63,4 % · fuera de ±25 %». |
+| 2 | Cambiar el área a 4.000 | ✔ Etiqueta «Editado», «Origen: Editado · Back-office · Daniela Ruiz» y sigue «Medida en el mapa: 6.371 m²». |
+| 3 | Descripción constructiva › Galpón 1 | ✔ 3.185 m² · «Huella × 2 plantas · medida en el mapa» · «Huella dibujada: 1.593 m²»; plantas 2; pisos «1–3» de solo lectura («Dato derivado: 2 plantas → 1–3»). Con 5 plantas, pisos pasa a «4–6»; al cambiar el área a 3.200, «Editado · Back-office». |
+| 4 | Descripción constructiva › Oficinas | ✔ 300 m² · «Escrita por el inspector» · huella 398 m²; «_areaOrigen» no aparece en la página. |
+| 5 | Mapa del predio › tabla y ficha | ✔ «Plantas» y «Huella × plantas»: Galpón 1 con 2 y 3.185 m²; Oficinas con 1 y 398 m². La ficha de Oficinas muestra lo mismo. |
+| 6 | Mapa del predio › validaciones | ✔ V04 No cumple: «Terreno 6.371 m² medido en el mapa · Comprobante predial 3.900 m² (+63,4 %, margen ±25 %)». V10 No cumple: «Oficinas: huella 398 m² × 1 planta = 398 m² · declarada 300 m² (+33 %)». V05 lista la huella × plantas de cada estructura. |
+| 7 | SIRIUS_PREDIO_REGLAS › V04.diferenciaMax = 0,7 | ✔ La etiqueta pasa a verde: «+63,4 % · dentro de ±70 %». |
+| 8 | Informe técnico del 60083 | ✔ Fila «Terreno» con medida, documento y diferencia. En la página 2, la tabla con plantas y área de construcción con su origen. 5 páginas. |
+| 9 | Formularios › «Ramos Técnicos y Generales» v2 (rg2p) | ✔ Publicar no pide correcciones con los 3 campos nuevos. |
+| 10 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+- Igual a la base y sin errores: infcxfotos, cxinfaverias y autoporseccion. PDF de Vehículos 407/407 y de Equipo 264/264.
+- Las escenas de RG cambian por el formulario de SQL 215; todas sin errores:
+  - En Ubicación, «Área del terreno», «Área según documento» y «Fuente del área»: rg4b-mapa, rg4b-editar, rg4b-sinlote, rg4e-sininsp y rg2b.
+  - 4 campos aplicables más: 2 en Ubicación y 1 por estructura.
+  - «Número de plantas» es obligatorio: las estructuras de informes de antes de V8.5 quedan con 1 obligatorio pendiente (rg4d-app: 2 pendientes más).
+  - V04 «Terreno medido frente al documento» sale como No aplica sin documento, y aparece V12.
+  - El detalle de V10 del 60081 pasa a «Oficinas: huella 520 m² × 1 planta = 520 m² · declarada 450 m² (+16 %)».
+  - En el 60082, «Escrita por el inspector» y «Huella dibujada: 2.400 m²» bajo el área de construcción.
+  - El código del PDF de rg3c-tec cambia: tiene la fila «Terreno» y las columnas nuevas.
+
+### Diferencias y pendientes
+
+- **V06 sigue sin plantas:** la base solo le pone porPlantas a V05 y V10. En el 60083 sale No cumple: «Huellas 1.991 m² · declarado 3.485 m²». Si en la base V06 también va por plantas, basta poner porPlantas: true en su regla.
+- **V12 «Huellas dentro del lote»:** es un supuesto de la base simulada, porque V04 cambió de significado. Hay que confirmar el código real en SQL 215.
+- **«Número de plantas» obligatorio en Presencial:** los informes de antes de V8.5 quedan con un pendiente por estructura hasta completarlo.
+- **diferenciaMax como fracción** (0,25 = ±25 %), como pide la validación 7. Un valor mayor que 1 se lee como porcentaje.
+- **Diferencia del terreno:** se calcula con la medida del mapa, como V04, no con el valor editado.
+- **Huella dibujada:** sale de predio_de_caso. Al cambiar las plantas no se recalcula el área de construcción; el analista la ajusta si hace falta.
+
+### Escenas
+
+- `rg4i-areas`: Ubicación, `&sec=rg_con` y el Informe técnico.
+- `rg2p`: Formularios.
+- Regresión: rg4b-mapa, rg4b-editar, rg4b-sinlote, rg4d-app, rg4e-sininsp, rg3c-tec, rg2b, infcxfotos, cxinfaverias y autoporseccion.
+
+### Tiempo
+
+Inicio 22:27 · fin 22:52 · 25 min.
+
 ## 14/12/2026 · 22:11 — ENVÍO RG-4h · El rumbo de las fotos y los lados del lote en el Back-office
 
 Publiqué la versión 696 de SIRIUS. Los archivos subieron en la versión 695 y esta versión cierra el registro con el tiempo de la etapa.

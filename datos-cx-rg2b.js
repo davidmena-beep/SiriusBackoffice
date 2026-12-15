@@ -5,6 +5,8 @@
 // v1.4 · RG-2p · SQL 199: rg2p abre Formularios como Administrador (la v2 › Ubicación › «Provincia» y su «Dato de la solicitud»).
 // v1.5 · RG-2q · SQL 200: rg2q (los datos de rg2c-informe con Provincia Tungurahua y Cantón Ambato; abre en Ubicación con el foco en Cantón) y rg2q-num
 //   (Descripción constructiva con una sola edificación, «Bodega de producto terminado», con el área como la escribió la app: «1.320»).
+// v1.21 · RG-4j: rg4j, rg4j-informe y rg4j-vacia usan la v2 de aquí; en rg4j y rg4j-informe la v2 queda Vigente (la v1 Histórica), como ya publicada en la base.
+// v1.20 · RG-4i: rg4i-areas usa la v2 de aquí (el 60083 lo arma datos-cx-rg4d.js).
 // v1.19 · RG-4e: rg4e-sininsp (el 60081 aún sin inspección: solo los datos de la solicitud; el predio solo trae el punto de Coordinación, datos-cx-predio.js).
 // v1.18 · RG-4d: el tipo de estructura va en rg_con_tipo (SQL 207); rg4d-app usa la v2 de aquí (el caso lo arma datos-cx-rg4d.js).
 // v1.17 · RG-4c: en rg4b-*, cada fila de Descripción constructiva con su tipo de estructura (rg_con_tipo desde RG-4d, el campo de SIRIUS_PREDIO_REGLAS.huellas.rg_con.campos.tipo).
@@ -32,7 +34,7 @@
 // del prototipo) y la v2 Borrador tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO, V2 = W.SIRIUS_RG_V2; if (!A || !A.cxSim || !A.formularios || !V2 || !Array.isArray(V2.secs)) return;
-  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1, rg3v: 1, 'rg3v-ns': 1, 'rg3c-tec': 1, 'rg3c-aps': 1, 'rg3c-sinref': 1, 'rg3c-unbien': 1, rg3f: 1, 'rg4b-mapa': 1, 'rg4b-sinlote': 1, 'rg4b-editar': 1, 'rg4d-app': 1, 'rg4e-sininsp': 1 }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1, 'rg3v-ns': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
+  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1, rg3v: 1, 'rg3v-ns': 1, 'rg3c-tec': 1, 'rg3c-aps': 1, 'rg3c-sinref': 1, 'rg3c-unbien': 1, rg3f: 1, 'rg4b-mapa': 1, 'rg4b-sinlote': 1, 'rg4b-editar': 1, 'rg4d-app': 1, 'rg4e-sininsp': 1, 'rg4i-areas': 1 /* RG-4i: el caso lo arma datos-cx-rg4d.js */, rg4j: 1, 'rg4j-informe': 1, 'rg4j-vacia': 1 /* RG-4j: el caso lo arma datos-cx-rg4j.js */ }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1, 'rg3v-ns': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
   const baseF = A.formularios;
@@ -42,6 +44,7 @@
     const v2 = { n: VER, estado: V2.estado || 'Borrador', desde: '', vigenteDesde: '', mod: '2026-12-12', by: 'Andrea Salazar', motivo: '', informes: 0, log: [], secs: JSON.parse(JSON.stringify(V2.secs)), steps: [] };
     if (esc0() === 'rg3f') { const UN = { rg_ubi_num_edificaciones: 'edificación|edificaciones', rg_pci_ext_instalados: 'extintor|extintores', rg_pci_ext_requeridos: 'extintor|extintores', rg_pci_det_instalados: 'detector|detectores', rg_pci_det_requeridos: 'detector|detectores', rg_sin_cantidad_5_anios: 'siniestro|siniestros' }; v2.secs.forEach((s) => (s.fields || []).forEach((f) => { if (UN[f.key]) f.unidad = UN[f.key]; })); } /* RG-3f: unidades «singular|plural», como las dejará el SQL 204 */
     const id = T.id || 'frg'; r.formularios.push({ id, name: FORM, tipo: T.tipo || 'Ramos Generales', alcance: T.alcance || 'Ubicación', tipoObjeto: T.tipoObjeto || 'Ubicación', modoCaptura: T.modoCaptura || 'Libre', compania: T.compania || 'Aseguradora del Sur', prefijo: 'rg_', modular: false, nombreAnterior: V2.nombreAnterior || T.nombreAnterior || '' /* RG-2n · SQL 195 */, versions: [v1, v2] }); r.vigentes[id] = 1;
+    if (esc0() === 'rg4j' || esc0() === 'rg4j-informe') { v1.estado = 'Histórica'; Object.assign(v2, { estado: 'Vigente', desde: '2026-12-13', vigenteDesde: '2026-12-13' }); r.vigentes[id] = v2.n; } /* RG-4j: la v2 ya publicada */
     return r; };
   // RG-3v: en rg3v-ns, crearCaso lo aplica la base simulada de coordinación (como en cxnuevarg); las demás acciones siguen igual.
   const baseAp = A.aplicar; A.aplicar = function (X, tipo, d) { const CCx = W.SIRIUS_CX_COORD; if (tipo === 'crearCaso' && esc0() === 'rg3v-ns' && CCx && CCx.aplicar) { const r = CCx.aplicar(X, tipo, d), lim = (L) => (Array.isArray(L) ? L : []).map((x) => String(x || '').trim()).filter((x, i, a) => x && a.indexOf(x) === i); /* como el SQL 203 (casos.datos.ramos, sin vacíos ni repetidos) y CX-12 (casos[].ramos) */

@@ -1,4 +1,6 @@
-// SIRIUS · Escena rg4d-app (v1.1 · etapa RG-4h · 14/12/2026: las fotos de los linderos con rumbo y rumboPrec, como la app V8.4 (Norte 4°, Sur 182°, Este 88°, Oeste 271°,
+// SIRIUS · Escenas rg4d-app y rg4i-areas (v1.2 · etapa RG-4i · 14/12/2026: rg4i-areas, el 60083 como lo manda la app V8.5 (SQL 215): «Área del terreno» 6.371 m² con origen
+//   «Inspector · medida en el mapa», «Área según documento» 3.900 m² del «Comprobante predial»; Galpón 1 con 3.185 m², 2 plantas, pisos 1–3 y _areaOrigen «Huella × 2 plantas»;
+//   Oficinas con 300 m² escritos a mano y 1 planta; v1.1 · etapa RG-4h · 14/12/2026: las fotos de los linderos con rumbo y rumboPrec, como la app V8.4 (Norte 4°, Sur 182°, Este 88°, Oeste 271°,
 //   el de Oeste en meta como lo guarda evidencias.meta) y una segunda de «Este» con rumbo 174° (mira al Sur: el Back-office la marca); 13 fotos; v1.0 · etapa RG-4d · 14/12/2026): el caso 60082 de Ramos Técnicos y Generales tal como lo manda la app del inspector (V8), con la conexión simulada.
 // · Informe «Datos de campo» con la plantilla «Ramos Técnicos y Generales · Presencial» v2 y el criterio del inspector en informe.criterio { valor, comentario, por, hora }.
 // · Respuestas: respuestas[clave] = { valor, org: 'Inspector' } ('Solicitud · confirmado en campo' si vino de la solicitud y el inspector lo confirmó); secciones que se repiten
@@ -10,7 +12,7 @@
 // Arma el caso sobre el de datos-cx-rg2b.js (la v2 del formulario y la forma del caso) con otro número, asegurado y ubicación.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO, esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
-  const ESC = 'rg4d-app', ID = '60082', VIEJO = '60081'; if (!A || !A.cxSim || esc0() !== ESC) return;
+  const ESCS = { 'rg4d-app': '60082', 'rg4i-areas': '60083' }, ESC = esc0(), ID = ESCS[ESC], VIEJO = '60081', AR = ESC === 'rg4i-areas'; if (!A || !A.cxSim || !ID) return; /* RG-4i */
   A.cxEscenas[ESC] = [ID, 'interno', 'ejecutivo'];
   // El nombre de la foto del comprobante (en la base, en el catálogo de etiquetas de evidencia).
   const E = W.SIRIUS_EJEMPLO; if (E && Array.isArray(E.etiquetasEvidencia) && !E.etiquetasEvidencia.some((y) => (Array.isArray(y) ? y[0] : y && y.id) === 'ev_comprobante_predial')) E.etiquetasEvidencia.push(['ev_comprobante_predial', 'Comprobante predial', 'Comprobante del impuesto predial con la clave catastral legible.']);
@@ -39,6 +41,9 @@
       rg_pci_extintores: { valor: [{ agente: 'PQS', capacidad: '20', cantidad: '8', ubicacion: 'Galpón 1', fecha_de_ultima_recarga: '15/03/2026', estado_del_manometro_descarg: 'En zona de operación (verde)' },
         { agente: 'CO2', capacidad: '10', cantidad: '2', ubicacion: 'Oficinas', fecha_de_ultima_recarga: '15/03/2026', estado_del_manometro_descarg: 'En zona de operación (verde)' }] },
       __app: { version: 'V8.4', en: 'Ubicación', fotos: 13, enviado: hora } };
+    if (AR) { const R = inf.respuestas, C = R.rg_con.valor; /* RG-4i · SQL 215: las áreas medidas en el mapa (app V8.5) */
+      R.rg_ubi_area_predio = { valor: '6371', org: 'Inspector · medida en el mapa' }; R.rg_ubi_area_documento = I('3900'); R.rg_ubi_area_documento_fuente = I('Comprobante predial');
+      Object.assign(C[0], { rg_con_area: '3185', rg_con_plantas: '2', rg_con_pisos: '1–3', _areaOrigen: 'Huella × 2 plantas' }); Object.assign(C[1], { rg_con_area: '300', rg_con_plantas: '1', rg_con_pisos: '1–3' }); R.__app.version = 'V8.5'; }
     Object.assign(inf, { estado: 'Datos de campo', canal: 'App del inspector', enviadoEn: hora, enviadoPor: 'Mauricio Endara', criterio: { valor: 'Asegurable', comentario: 'Bodega ordenada y extintores con recarga vigente; la cubierta del Galpón 1 tiene filtraciones menores.', por: 'Mauricio Endara', hora } });
     delete inf.criterioInspector; delete inf.decision;
     // Fotos como las manda la app: paso = etiqueta o etiqueta@fila; solo el comprobante trae su sección.
