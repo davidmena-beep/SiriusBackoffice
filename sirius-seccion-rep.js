@@ -1,4 +1,4 @@
-// SIRIUS · Secciones del informe que se repiten (v1.2 · RG-2q · SQL 200: Número y Moneda con el formato de Ecuador —se escribe con punto de miles y coma decimal, se guarda el número y al salir se ve con formato; «Revisa: el punto se leyó como decimal»— y las opciones de un campo de catálogo que depende de otro (d.opciones); v1.1 · RG-2c · 13/12/2026: un cálculo de texto se muestra tal cual, sin unidad; v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026 · maquetas B y C aprobadas por David).
+// SIRIUS · Secciones del informe que se repiten (v1.3 · RG-4d: en la tarjeta o pestaña de cada fila, «n fotos» con las fotos de la app de esa fila (d.fotos[fila] = { n, txt, abrir }) abre el visor en las suyas; v1.2 · RG-2q · SQL 200: Número y Moneda con el formato de Ecuador —se escribe con punto de miles y coma decimal, se guarda el número y al salir se ve con formato; «Revisa: el punto se leyó como decimal»— y las opciones de un campo de catálogo que depende de otro (d.opciones); v1.1 · RG-2c · 13/12/2026: un cálculo de texto se muestra tal cual, sin unidad; v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026 · maquetas B y C aprobadas por David).
 // SiriusSeccionRep pinta las filas de una sección con rep (SiriusCxInforme.repDe):
 //   · fija (rep.tipo 'fijo', maqueta B): una pestaña por fila con un punto de estado (completa, pendiente o con error); las flechas ← → (e Inicio y Fin) cambian de pestaña;
 //     desde la segunda, «Copiar de <fila anterior>» copia solo lo que está vacío en la fila.
@@ -80,6 +80,11 @@
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 18 } }, G.map((x, i) => h('div', { key: x.g || i, role: 'group', 'aria-labelledby': d.idBase + '-' + v._fila + '-g' + i, style: { display: 'flex', flexDirection: 'column', gap: 10 } },
       h('h5', { id: d.idBase + '-' + v._fila + '-g' + i, style: { margin: 0, fontSize: 13, fontWeight: 700, letterSpacing: '.02em', textTransform: 'uppercase', color: 'var(--text-muted)' } }, x.g || 'Otros datos'), grilla(x.L)))); }
 
+  // RG-4d: «n fotos» de una fila (las de la app del inspector con «@fila»); abre el visor solo con las suyas.
+  const fotosBtn = (d, v) => { const f = d.fotos && d.fotos[v._fila]; if (!f || !f.n) return null;
+    return h('button', { type: 'button', 'data-rep-fotos': v._fila, onClick: f.abrir, onFocus: anillo, onBlur: sinAnillo, 'aria-label': f.txt + ' de ' + v.titulo + ' · abrir en el visor', title: 'Ver ' + f.txt + ' de ' + v.titulo,
+      style: { display: 'inline-flex', alignItems: 'center', gap: 6, flex: '0 0 auto', height: 28, padding: '0 10px', border: '1px solid var(--border-default)', borderRadius: 999, background: '#FFFFFF', color: 'var(--text-link, var(--color-brand))', fontFamily: 'var(--font-brand)', fontSize: 13, fontWeight: 700, cursor: 'zoom-in', whiteSpace: 'nowrap' } },
+      h('span', { 'aria-hidden': 'true', style: { display: 'inline-flex' } }, icono('M4 8h3l2-3h6l2 3h3v11H4z M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8', 16)), f.txt); };
   // ---------- Fija: pestañas ----------
   function Pestanas(p) { const d = p.d, F = d.filas || [], DS = NS(), act = F.find((v) => v._fila === d.activa) || F[0]; if (!act) return null; const ia = F.indexOf(act), prev = ia > 0 ? F[ia - 1] : null;
     const ir = (j) => { const v = F[(j + F.length) % F.length]; if (!v) return; d.on.activar(v._fila); setTimeout(() => enfocar(document.getElementById(d.idBase + '-tab-' + v._fila)), 0); };
@@ -91,7 +96,7 @@
         h('span', { 'aria-hidden': 'true', 'data-rep-punto': v.estado, style: { width: 9, height: 9, borderRadius: '50%', background: COLOR[v.estado] || 'var(--neutral-400)', flex: '0 0 auto' } }), v.titulo, h('span', { style: SR }, ' · ' + (v.estado === 'pendiente' ? pendTxt(v.pend.length) : ESTADO[v.estado]))); }));
     const copiar = d.can && prev && DS.Button ? h(DS.Button, { variant: 'secondary', size: 'sm', onClick: () => d.on.copiar(act._fila), 'aria-label': 'Copiar de ' + prev.titulo + ': solo los campos vacíos de ' + act.titulo, title: 'Copia de ' + prev.titulo + ' solo lo que está vacío en ' + act.titulo, iconLeft: icono('M9 9h11v11H9z M5 15H4V4h11v1', 16) }, 'Copiar de ' + prev.titulo) : null;
     const panel = h('div', { role: 'tabpanel', id: d.idBase + '-panel-' + act._fila, 'aria-labelledby': d.idBase + '-tab-' + act._fila, 'data-rep-panel': d.sid + ':' + act._fila, style: { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, paddingTop: 4 } },
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 } }, h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, minWidth: 0 } }, h('h4', { style: { margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-strong)' } }, act.nombre), badgeEstado(act)), copiar),
+      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 } }, h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, minWidth: 0 } }, h('h4', { style: { margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-strong)' } }, act.nombre), badgeEstado(act), fotosBtn(d, act)), copiar),
       h(Campos, { d, v: act }));
     return h('div', { 'data-rep-sec': d.sid, 'data-rep-tipo': 'fijo', style: { display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 } }, tabs, panel, marcasPend(d, F, act)); }
 
@@ -106,7 +111,7 @@
             style: { display: 'flex', alignItems: 'center', gap: 10, width: '100%', minWidth: 0, padding: '4px', border: 'none', borderRadius: 'var(--radius-sm)', background: 'transparent', cursor: 'pointer', fontFamily: 'var(--font-brand)', textAlign: 'left' } }, abrir ? { 'data-inf-pend': '1', 'data-rep-abrir': d.sid + ':' + v._fila } : {}),
           h('span', { 'aria-hidden': 'true', style: { display: 'inline-flex', transform: ab ? 'rotate(90deg)' : 'none', transition: 'transform .15s', color: 'var(--text-muted)' } }, icono('m9 6 6 6-6 6', 18)),
           h('span', { 'data-rep-titulo': v._fila, style: { fontSize: 15, fontWeight: 700, color: 'var(--text-strong)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 } }, v.titulo),
-          h('span', { style: { flex: '0 0 auto' } }, badgeEstado(v)))),
+          h('span', { style: { flex: '0 0 auto' } }, badgeEstado(v)))), fotosBtn(d, v),
         d.can ? h('div', { style: { display: 'flex', alignItems: 'center', gap: 4, flex: '0 0 auto' } },
           btn('Duplicar', { onClick: () => d.on.duplicar(v._fila), unavailableReason: porMax || undefined, 'aria-label': 'Duplicar ' + v.titulo, iconLeft: icono('M9 9h11v11H9z M5 15H4V4h11v1', 16) }),
           btn('Quitar', { onClick: () => d.on.quitar(v._fila, false), unavailableReason: porMin || undefined, 'aria-label': 'Quitar ' + v.titulo, 'data-rep-quitar': v._fila, iconLeft: icono('M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14', 16) })) : null);

@@ -4,6 +4,202 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 14/12/2026 · 19:18 — ENVÍO RG-4d · Lo que manda la app del inspector en el informe de Ramos Técnicos y Generales
+
+Publiqué la versión 686 de SIRIUS. Los archivos subieron en la versión 685 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la app del inspector (V8) ya inspecciona una ubicación. Envía el informe «Datos de campo» con la plantilla «Ramos Técnicos y Generales · Presencial» v2, el criterio del inspector en `criterio`, las respuestas con `org: 'Inspector'` y las fotos con paso = etiqueta o «etiqueta@fila».
+
+### Mapa de impacto
+
+- **Fotos de la app en el informe por secciones (Back-office, `evApp`):**
+  - El paso «ev_fachada@edif1» se separa en etiqueta (ev_fachada) y fila (edif1); con la conexión real también vienen `seccion`, `fila`, `filaNombre` y `etiqueta`.
+  - La sección es `seccion` o, si no viene, la de la etiqueta en las evidencias de las secciones de la versión del informe (`cxTplForm.evSec`: etiqueta → sección).
+  - El nombre sale de `SIRIUS_EJEMPLO.etiquetasEvidencia` (Fachada, Cubierta interior, Lindero…); si no está, la etiqueta tal cual. El paso queda sin «@» (el original va en `pasoApp`), así que ni las miniaturas ni el visor muestran «@». La hora ISO se ve legible.
+  - El nombre de la fila sale de `filaNombre` o de `_nombre` de la fila en las respuestas.
+- **«Fotos de esta sección»:**
+  - En una sección que se repite, las fotos van por fila en el orden del informe, con el nombre de la fila como subtítulo y su número (`cpFotosFilas`). Las que no son de una fila van al final.
+  - Funciona en el panel Evidencias del modo completar (`sirius-modo-completar.js`: el subtítulo aparece aunque haya una sola fila) y en «Evidencias de campo» fuera del modo (`sirius-completar.js`). Las miniaturas y el visor son los de Vehículos.
+  - La lista de secciones cuenta las fotos de la app («n fotos» / «sin fotos»).
+- **«n fotos» por fila (`sirius-seccion-rep.js` v1.3):** en la tarjeta (libre) o la pestaña (fija) de cada fila; abre el visor solo con las fotos de esa fila.
+- **Predio y huellas (`sirius-mapa-predio.js` v1.2):** junto a «Clave catastral» (clave · fuente), la miniatura del comprobante predial; al tocarla, el visor. La foto se busca por `SIRIUS_PREDIO_REGLAS.comprobante` (etiqueta y sección); en el visor, su sección se nombra con `comprobante.seccionNombre`.
+- **Criterio del inspector (`cxCritInf`):** si el caso no trae `criterioInspector`, se toma del informe (`criterioInspector`, o `criterio { valor, comentario, por, hora }`), como en Vehículos. Se ve en la bandeja «Informes por completar» (criterio y comentario) y en «Criterio y decisión» («Criterio del inspector en campo», con su comentario, quién y cuándo).
+- **Corrección de RG-4c:** el tipo de estructura va en `rg_con_tipo` (SQL 207), en `huellas.rg_con.campos.tipo` de la base simulada y en las filas de rg4b-*.
+- **Base simulada:**
+  - `datos-cx-predio.js` v1.2: rg4d-app con el 60082 (lote, 2 huellas, clave 0101020300401200, Comprobante predial), `comprobante` en las reglas y V07 con claves de 16 o 19 dígitos.
+  - `datos-cx-rg2b.js` v1.18.
+  - `datos-cx-rg4d.js` (nuevo): la escena.
+- **Escena y registro:** KNOWN_ESC, la apertura en Descripción constructiva (`&sec=` abre otra sección) y `datos-escenas.js`.
+- `inventario-proyecto.md`: tamaños, la fila nueva y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4d-app › Descripción constructiva | ✔ «Galpón 1 · 2» y «Oficinas · 2», cada una con «Fachada» y «Cubierta interior» (en el modo completar y fuera de él). En las tarjetas de Galpón 1 y Oficinas, «2 fotos». |
+| 2 | Linderos | ✔ «Norte», «Sur», «Este» y «Oeste», con una foto «Lindero» cada uno. «1 foto» en la pestaña abre el visor con esa foto (Paso «Lindero (ev_lindero)», Sección «Linderos»). |
+| 3 | Lista de secciones | ✔ Ubicación 1 foto, Linderos 4, Descripción constructiva 4, Sistema eléctrico 1, Protección contra incendios 1 y las demás «sin fotos». Ningún nombre con «@» en la página. |
+| 4 | Ubicación › Predio y huellas | ✔ «0101020300401200 · Comprobante predial» con la miniatura del comprobante; al tocarla, el visor «Comprobante predial» (Sección «Predio y huellas»). |
+| 5 | Bandeja | ✔ El 60082 con «Asegurable» y «Bodega ordenada y extintores con recarga vigente; la cubierta del Galpón 1 tiene filtraciones menores.». En «Criterio y decisión», «Criterio del inspector en campo» con Mauricio Endara · 14/12/26 · 10:40. |
+| 6 | rg4b-editar › editor | ✔ «Oficinas» (sin huella todavía) toma su tipo del campo rg_con_tipo de la fila; Galpón 1 lo toma de la base. |
+| 7 | Vehículos | ✔ autoporseccion, infcxfotos, cxextrasfotos, averiasfotos, evtodas, modocompletar y videoinspector iguales a la base. |
+| 8 | Consola | ✔ 0 errores a 1280 × 720 y 1920 × 1080, sin scroll horizontal ni «undefined». |
+
+### Regresión
+
+Comparé 15 escenas, todas iguales a la base y sin errores de consola: rg4b-mapa, rg4b-editar, rg3c-tec, rg3s-final, rg3b, rg2c-informe, rg2q y las 7 de Vehículos de la validación 7 (TOTAL 0). Los PDF de Vehículos (407 textos) y Equipo (264) son idénticos.
+
+### Diferencias y pendientes
+
+- **Fotos sin imagen:** como en las demás escenas simuladas, las fotos no traen url y se ven con la imagen de prueba del visor, que es una silueta de vehículo.
+- **Fotos sin «seccion» en la escena:** en la escena las fotos no la traen (menos el comprobante), para probar el reconocimiento por la etiqueta. Con la conexión real manda la `seccion` que viene.
+- **Comprobante en «Todas»:** la foto del comprobante (sección `__predio`) no es de ninguna sección del informe, así que en «Todas» va en «Otras fotos».
+- **Inspector en la bandeja:** la columna «Inspector» del 60082 muestra «Daniela Ruiz», igual que los demás casos armados sobre el 60081. No lo cambié.
+
+### Escenas
+
+- `rg4d-app`: el 60082 como lo manda la app, en Descripción constructiva (`&sec=rg_lin` y `&sec=rg_ubi` abren Linderos y Ubicación).
+
+### Tiempo
+
+Inicio 18:55 · fin 19:18 · 23 min.
+
+## 14/12/2026 · 18:37 — ENVÍO RG-4c · Tipo, medidas y color de cada estructura en el mapa del predio
+
+Publiqué la versión 684 de SIRIUS. Los archivos subieron en la versión 683 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la base (SQL 207 y 208) guarda de cada huella su tipo de estructura y sus medidas. predio_de_caso devuelve en cada 'huella' estructura, largo, ancho, perimetro, pisos, altura y color, y SIRIUS_PREDIO_REGLAS trae coloresEstructura (14 tipos), huellas con sus campos y V10. Con motivo, predio_guardar_ubicacion devuelve evento: true.
+
+### Mapa de impacto
+
+- **`sirius-mapa-predio.js` v1.1 (mapa del informe):**
+  - Color de cada huella: el `color` de la base; si no viene, `coloresEstructura[estructura]`; si tampoco, el azul oscuro de RG-4b. Relleno al 40 % y borde del mismo color.
+  - Etiqueta: el nombre y, debajo, «largo × ancho m · área m²». El texto es blanco u oscuro según el contraste con el color del tipo (se elige el que da más; con los 14 colores, 4,8:1 o más).
+  - Al tocar una huella: nombre, tipo de estructura, área dibujada, largo × ancho, perímetro, pisos y altura; solo los datos que vienen.
+  - Debajo del mapa, la tabla «Estructuras del predio» (Estructura · Tipo · Área dibujada · Largo × ancho · Pisos · Altura), con un cuadro del color en cada fila, separador de miles, m² con su superíndice y «—» si falta un dato.
+  - Leyenda arriba a la derecha del mapa, solo con los tipos presentes; la atribución (abajo a la derecha) queda libre.
+  - Editor: cada huella de la lista muestra su nombre, su tipo y el cuadro de su color. El tipo sale de la base o, si la fila todavía no tiene huella, del campo `huellas.<sección>.campos.tipo` de la fila. Un dibujo nuevo conserva el tipo y el color y calcula largo, ancho y perímetro (rectángulo mínimo); al guardar, la base devuelve los suyos. Lo que se envía a predio_guardar_ubicacion no cambia.
+  - Con `r.evento` la base ya dejó el evento: el Back-office no lo duplica y vuelve a leer la base para mostrarlo en el Historial.
+  - `SiriusPredio` exporta num, medidas, colorEstructura, textoSobre, contraste, medidasTxt y tiposPresentes; `paraPdf` entrega por huella el color, el texto, las medidas y la lista de tipos.
+- **Back-office (`predioBloque`):** el nombre y el tipo de cada fila con `SIRIUS_PREDIO_REGLAS.huellas.<sección>.campos` (nombre, tipo); `onRecargar` llama a `cxRecargar`.
+- **Informe técnico (`sirius-documentos-pdf-rg.js` v1.5, `datos-documentos-pdf.js` v1.11):**
+  - Las huellas de la portada con el color de su tipo y la etiqueta de dos líneas (nombre; largo × ancho · área).
+  - Debajo de la identificación, «Estructuras del predio»: la leyenda de los tipos presentes y la tabla vectorial con el cuadro de color, juntas (se calcula el alto completo y, si no cabe, pasan enteras a la página siguiente).
+  - Título y columnas en `identificacion.estructuras` del documento.
+  - Sin predio, o sin huellas, la portada no cambia.
+- **Base simulada (`datos-cx-predio.js` v1.1):**
+  - Galpón 1: «Galpón o nave industrial», 60 × 40 m, 200 m de perímetro, 1–3 pisos, 9 m y color de la base.
+  - Oficinas: «Oficinas», 26 × 20 m (520 m²), 92 m de perímetro, 1–3 pisos y 6 m. Llega sin color, así que usa el de coloresEstructura.
+  - coloresEstructura con 14 tipos y `huellas: { seccion: 'rg_con', rg_con: { campos: { nombre, tipo, pisos, altura, area } } }`.
+  - V10 con umbral de 10 %: Oficinas, 520 m² dibujados frente a 450 m² declarados (+16 %), No cumple (Aviso).
+  - Con motivo, deja el evento en los eventos del caso y responde `evento: true`.
+- **`datos-cx-rg2b.js` v1.17:** en rg4b-*, las filas de Descripción constructiva traen `rg_con_tipo_estructura`.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4b-mapa › Ubicación | ✔ Galpón 1 en #C2410C (el color de la base) y Oficinas en #6D28D9 (de coloresEstructura), con relleno al 40 % y el borde del mismo color. Etiquetas «Galpón 1 / 60 × 40 m · 2.400 m²» y «Oficinas / 26 × 20 m · 520 m²» en blanco. Leyenda «Galpón o nave industrial» y «Oficinas». |
+| 2 | Tocar Oficinas | ✔ Tipo «Oficinas», área dibujada 520 m², 26 × 20 m, perímetro 92 m, 1–3 pisos y 6 m de altura. |
+| 3 | Tabla y V10 | ✔ «Estructuras del predio» con un cuadro de color por fila. V10 No cumple en ámbar: «Oficinas: 520 m² dibujados · 450 m² declarados (+16 %)». |
+| 4 | rg4b-editar › lista | ✔ «Huella · Galpón 1 / Galpón o nave industrial» y «Huella · Oficinas / Oficinas», con su color. Al guardar con motivo: una llamada, con las mismas huellas de RG-4b, y un solo evento en el Historial, el de la base («Ubicación del predio corregida en el mapa · PRD-0060081 · nivel A · Motivo: …»). |
+| 5 | rg3c-tec › Informe técnico | ✔ Portada con las huellas por color y su etiqueta de medidas; debajo, la leyenda y la tabla en la misma página (6 páginas). |
+| 6 | Sin predio | ✔ rg4b-sinlote (solo el punto) no muestra tabla ni leyenda. Sin conexión, «No se pudieron cargar los mapas». rg3c-tec con `?mapas=0` da el PDF con el mapa de siempre y sin tabla. Las escenas sin la base simulada no cambian (regresión). |
+| 7 | Consola | ✔ 0 errores a 1280 × 720 y 1920 × 1080; sin scroll horizontal; la llave no aparece en la página ni en la consola. |
+
+### Regresión
+
+Comparé 10 escenas, todas sin errores de consola. Son iguales a la base: rg3c-tec, rg3c-aps, rg3s-final, rg3b, rg2c-informe, rg2q, calrg, rg3c-unbien y rg2a-campo. En rg3f solo cambia el código del borrador del PDF, que también cambia entre dos aperturas de la base. Los PDF de Vehículos (407 textos) y Equipo (264) son idénticos.
+
+### Diferencias y pendientes
+
+- **Campo del tipo en el formulario:** el formulario v2 no tiene todavía `rg_con_tipo_estructura`. En las escenas está en las filas del informe; en producción lo nombra `huellas.rg_con.campos.tipo` y lo crea el SQL 207/208.
+- **Contraste:** los 14 colores de la demostración dan 4,8:1 o más con el texto elegido. En «Tanque o cisterna» cambié #0284C7 (4,1:1) por #0369A1. Si la base trae un color con poco contraste con ambos textos, se usa el que más contrasta, aunque no llegue a AA.
+- **Medidas de un dibujo nuevo:** en el editor se calculan con el rectángulo mínimo; las que se ven después de guardar son las de la base.
+- **Imágenes de las capas:** las capturas usan teselas de prueba, porque el entorno no llega a Esri ni a OpenStreetMap.
+
+### Escenas
+
+- `rg4b-mapa`: Ubicación con las dos estructuras por color, la leyenda, la tabla y V10.
+- `rg4b-editar`: el editor con el tipo de cada huella.
+- `rg3c-tec`: el Informe técnico con las huellas por color, la leyenda y la tabla.
+
+### Tiempo
+
+Inicio 18:22 · fin 18:37 · 15 min.
+
+## 14/12/2026 · 16:03 — ENVÍO RG-4b · Mapa del predio en el informe (Leaflet con las capas de sirius-mapas): punto, lote y huellas, nivel A–E y validaciones V01–V09 de la base; corrección por el calificador con motivo; clave catastral; lote y huellas en el mapa del Informe técnico
+
+Publiqué la versión 682 de SIRIUS. Los archivos subieron en la versión 681 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: ya están en producción la Edge Function «sirius-mapas» (capas esri-imagen, esri-etiquetas y osm-calles, con la llave dentro de la URL), el SQL 206 (PostGIS: predio_de_caso y predio_guardar_ubicacion) y la configuración SIRIUS_PREDIO_REGLAS y SIRIUS_MAPAS_BASE. Esta etapa los usa desde el informe y el PDF.
+
+### Mapa de impacto
+
+- **`sirius-mapa-predio.js` (nuevo, v1.0):**
+  - `SiriusPredio`: capas de sirius-mapas por uso y en su orden (en caché por sesión), predio_de_caso → { código, nivel, validaciones, punto, lote, huellas }, predio_guardar_ubicacion, reglas y nombre del nivel, y `paraPdf` (imagen de las mismas capas y la geometría en píxeles, Web Mercator).
+  - `SiriusMapaPredio`: el bloque «Predio y huellas» (detalle abajo).
+  - Con la conexión real usa `CX.funcion` y `CX.rpc`; con la simulada, `SIRIUS_CX_PREDIO`. Sin ninguna, «sin conexión» y nada se rompe.
+  - La llave solo vive en la URL de la capa: no se guarda, no se muestra y no se escribe en la consola. El detalle de un error de la base tampoco se muestra.
+- **Informe v2 › Ubicación** (la sección con `_latitud` y `_longitud`; `predioBloque` en el Back-office):
+  - Mapa de 360 px con la capa base elegida («Capa base»: Imagen satelital o Calles) y las superpuestas encima («Nombres de lugares»). La atribución de cada capa siempre está visible.
+  - Punto con su círculo de precisión; lote con el acento; huellas azul oscuro al 40 % con el nombre de la fila y su área.
+  - PRD-…, el nivel con su nombre (SIRIUS_PREDIO_REGLAS), punto, precisión y fuente, lote, clave catastral con su fuente y estado.
+  - Validaciones con su estado y detalle: No cumple en rojo si es Error y ámbar si es Aviso.
+  - Sin capas o sin conexión: «No se pudieron cargar los mapas»; los campos del informe siguen iguales.
+  - Con la conexión simulada, el bloque solo aparece en las escenas que atiende `datos-cx-predio.js`; las demás escenas no cambian.
+- **«Editar en el mapa»** (roles de SIRIUS_PREDIO_REGLAS.editan):
+  - A pantalla completa: mover el punto (arrastrar), y dibujar, ajustar o quitar el lote y la huella de cada fila de Descripción constructiva (SIRIUS_PREDIO_REGLAS.huellas.seccion = rg_con), elegidas por su nombre.
+  - Leaflet-Geoman 2.17.0 de jsDelivr se carga al abrir el editor. Si no carga, el editor lo avisa y deja mover el punto y cambiar la clave.
+  - «Clave catastral» y «Fuente» (Comprobante predial, Digitada, Catastro).
+  - «Motivo del cambio» obligatorio: sin motivo, «Escribe el motivo del cambio» y el foco va al campo.
+  - «Guardar ubicación» llama predio_guardar_ubicacion con fuente 'Manual' si movió el punto, metodoLote 'Dibujado sobre imagen', capaBase de la capa activa, fechaImagen de la capa, las huellas [{ seccion, fila, nombre, geojson }] y `motivo`.
+  - Muestra el nivel y las validaciones que devuelve la base y deja el evento en el Historial del caso.
+- **Informe técnico (`sirius-documentos-pdf-rg.js` v1.4 y `datos-documentos-pdf.js` v1.10):**
+  - Si el predio tiene lote o huellas, el mapa de identificación de la portada los dibuja (vectorial) sobre la imagen de las mismas capas (SIRIUS_MAPAS_BASE.capaPdf y las superpuestas), con la atribución arriba. Si las teselas no cargan, sobre fondo suave.
+  - Filas «Predio» (PRD-…) y «Nivel de ubicación» en la ficha de identificación.
+  - Sin predio, o sin lote ni huellas, el mapa de siempre (OpenStreetMap).
+- **Base simulada `datos-cx-predio.js` (nueva):** sirius-mapas (con una llave de demostración), predio_de_caso y predio_guardar_ubicacion para el 60081, con reglas de demostración que recalculan el nivel y V01–V09. Atiende rg4b-mapa, rg4b-sinlote, rg4b-editar y rg3c-tec; `?mapas=0` simula la falta de conexión.
+- **Escenas:** `datos-cx-rg2b.js` v1.16, el Back-office (KNOWN_ESC y apertura en Ubicación) y `datos-escenas.js`.
+- `inventario-proyecto.md`: filas nuevas, tamaños, componente, servicios externos (capas de sirius-mapas y Leaflet-Geoman) y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4b-mapa › Ubicación | ✔ Imagen satelital con «Nombres de lugares», punto con círculo de 8 m, lote de 8.400 m² y 2 huellas («Galpón 1 · 2.400 m²», «Oficinas · 450 m²»); PRD-0060081, «Nivel A · Lote y huellas sobre imagen» y V01–V09 (todas Cumple). |
+| 2 | rg4b-mapa › Capa base «Calles» | ✔ Cambia la capa (teselas de OpenStreetMap). La atribución pasa de «Imagen © Esri, Maxar, Earthstar Geographics, Nombres © Esri» a «Nombres © Esri, © OpenStreetMap»: siempre la de cada capa activa. |
+| 3 | rg4b-sinlote | ✔ Solo el punto con su círculo de 25 m; «Nivel C · Solo el punto»; V01 y V05 No cumple en ámbar (Aviso); V02, V04, V06 y V07 No aplica. |
+| 4 | rg4b-editar › huella de la fila 2 › «Guardar ubicación» sin motivo | ✔ El editor abre a pantalla completa en «Huella · Oficinas»; se dibuja con Geoman. Sin motivo: «Escribe el motivo del cambio», foco en el campo y ninguna llamada a la base. |
+| 5 | rg4b-editar con motivo | ✔ Una llamada a predio_guardar_ubicacion con las huellas edif1 (Galpón 1) y edif2 (Oficinas) de rg_con, capaBase esri-imagen, metodoLote «Dibujado sobre imagen» y el motivo. Muestra «Nivel A» (antes B) y las validaciones devueltas. Historial: «Ubicación del predio PRD-0060081 corregida en el mapa (huella de Oficinas) · nivel A · Motivo: …». |
+| 6 | Sin conexión (`?mapas=0`) | ✔ «No se pudieron cargar los mapas»; los 13 campos de Ubicación se llenan igual. |
+| 7 | rg3c-tec › Informe técnico › portada | ✔ El mapa de identificación con el lote, las 2 huellas con nombre y área y el punto sobre la imagen satelital, con la atribución; «Predio: PRD-0060081» y «Nivel de ubicación: A · Lote y huellas sobre imagen». Con `?mapas=0`, el mapa de siempre y sin esas filas. |
+| 8 | Consola y llave, 1280 × 720 y 1920 × 1080 | ✔ 0 errores; la llave no aparece en el texto de la página ni en la consola (solo en las URL de las teselas). Sin scroll horizontal. |
+
+### Regresión
+
+Comparé 10 escenas, todas sin errores de consola. Son iguales a la base: rg3c-tec, rg3c-aps, rg3s-final, rg3b, rg2c-informe, rg2q, calrg, rg3c-unbien y rg2a-campo. En rg3f solo cambia el código del borrador del PDF, que también cambia entre dos aperturas de la base (no depende de esta etapa). Los PDF de Vehículos (pdfvehvector, 407 textos) y Equipo (pdfeqcxfinal, 264) son idénticos.
+
+### Diferencias y pendientes
+
+- **Imágenes de las capas:** el entorno de pruebas no llega a Esri ni a OpenStreetMap, así que las capturas usan teselas de prueba. La forma de las capas, el orden, las atribuciones y las URL con la llave son las de sirius-mapas.
+- **Reglas de demostración:** el nivel y V01–V09 de las escenas los calcula `datos-cx-predio.js`. Los reales son los del SQL 206.
+- **Clave catastral:** el campo editable está en el panel del editor, junto al mapa. En la vista del bloque se ven la clave, su fuente y su estado.
+- **Rol de rg4b-editar:** la escena usa al Ejecutivo de inspecciones, que califica en el nivel 1. Los roles que editan salen de SIRIUS_PREDIO_REGLAS.editan.
+- **Imagen del PDF:** las teselas se piden con CORS. Si una capa no lo permite, el lote y las huellas van sobre fondo suave.
+
+### Escenas
+
+- `rg4b-mapa`: Ubicación con el lote, las 2 huellas y el nivel A.
+- `rg4b-sinlote`: solo el punto, nivel C y V01 No cumple.
+- `rg4b-editar`: el editor abierto en la huella de Oficinas (fila 2).
+- `rg3c-tec`: el Informe técnico con el predio en la portada.
+
+### Tiempo
+
+Inicio 15:32 · fin 16:03 · 31 min.
+
 ## 14/12/2026 · 09:29 — ENVÍO RG-3f · PDF de Ramos Técnicos y Generales: unidades con superíndice, puntos por fila del mismo cálculo (campo sin llenar = vacío en las comparaciones), unidades «singular|plural», cabeceras de grillas sin definición de opciones y en dos líneas, cantón en la cabecera
 
 Publiqué la versión 680 de SIRIUS. Los archivos subieron en la versión 679 y esta versión cierra el registro con el tiempo de la etapa.

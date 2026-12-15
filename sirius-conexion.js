@@ -1,4 +1,6 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 15/12/2026 · CX-13 · SQL 208 (RG-4): window.SIRIUS_PREDIO_REGLAS, SIRIUS_MAPAS_BASE y SIRIUS_CUMULOS desde la base (el mapa del predio del Back-office: nivel, validaciones, quién corrige y la sección de las huellas);
+//   evidencias[caso][] con seccion, fila, filaNombre y etiqueta (de meta: las fotos de una ubicación que manda la app V8).
 // 13/12/2026 · CX-11 · SQL 201 (RG-3a): window.SIRIUS_MODELOS_CALIFICACION con los modelos de calificación vigentes de la base (sin archivo de datos propio).
 // 11/12/2026 · CX-10 · SQL 188 (Disk IO Budget): recarga por caso. Con la huella y bo_casos_cambiados se piden solo los casos que cambiaron (con su cronología,
 //   fotos, controles, informes y calificaciones) y solo las listas cuya tabla cambió (usuarios, agencias, honorarios/liquidaciones/facturas, garantías,
@@ -161,6 +163,10 @@
   // 13/12/2026 · CX-11 · RG-3a (SQL 201): los modelos de calificación de Ramos Técnicos y Generales (Scoring V3…) viven en la base sin archivo de datos
   // propio: window.SIRIUS_MODELOS_CALIFICACION = { modelos, historial } vigente. Si la base no la tiene, queda indefinida y las pantallas usan los del ejemplo.
   vigilar('SIRIUS_MODELOS_CALIFICACION'); if (!Object.prototype.hasOwnProperty.call(ARCH, 'SIRIUS_MODELOS_CALIFICACION')) ARCH.SIRIUS_MODELOS_CALIFICACION = undefined;
+  // 15/12/2026 · CX-13 · RG-4 (SQL 205 a 208): el mapa del predio lee de la base, sin archivo de datos propio, las reglas del predio (niveles, validaciones,
+  //   roles que corrigen en el mapa y la sección de las huellas), los mapas base (uso y capa del PDF; las capas con su llave solo las entrega sirius-mapas)
+  //   y los cúmulos. Sin ellas en la base quedan indefinidas, como antes.
+  ['SIRIUS_PREDIO_REGLAS', 'SIRIUS_MAPAS_BASE', 'SIRIUS_CUMULOS'].forEach(function (k) { vigilar(k); if (!Object.prototype.hasOwnProperty.call(ARCH, k)) ARCH[k] = undefined; });
   // (SIRIUS_EJEMPLO y SIRIUS_MONITOR_EJEMPLO no se reemplazan: son datos de demostración; los casos salen de la base.
   //  Excepción: sus partes que publica Administración —plantillas (SIRIUS_FORMULARIOS) y catálogos (SIRIUS_CATALOGOS)— se aplican abajo.)
 
@@ -486,7 +492,8 @@
           (Q[id] = Q[id] || []).push({ riesgoId: RREF[q.riesgo_id] || null, riesgo: q.riesgo.descripcion, nivel: q.nivel,   /* P-1c5b: la referencia del vehículo («50046-V1»), como evidencias e informes */ veredicto: i < 0 ? r : r.slice(0, i), cobertura: i < 0 ? '' : r.slice(i + 3), resultado: r,
             observacion: q.observacion || '', por: q.usuario ? q.usuario.nombre : '', rol: q.usuario ? q.usuario.rol : '', hora: reloj(q.fecha) }); });
         evs.forEach(function (e) { var id = idPorCaso[e.caso_id]; if (!id) return; (E[id] = E[id] || []).push({ riesgo: RREF[e.riesgo_id] || null, id: e.id, tipoArchivo: e.tipo_archivo || 'foto', estado: e.estado || undefined, motivo: e.motivo || '', observacion: e.observacion || '', paso: e.paso, url: FIRMAS[e.ruta] || null, prueba: !FIRMAS[e.ruta], hora: reloj(e.hora), canal: e.canal, validacion: e.validacion || '', gps: e.lat != null ? [e.lat, e.lng] : null, lecturas: lecturasVista(e), disp: (e.meta && e.meta.disp) || '', dispositivo: (e.meta && e.meta.disp) || (e.canal === 'Autoinspección' ? 'Celular del cliente · navegador' : ''), precision: e.meta && e.meta.prec != null ? +e.meta.prec : null,
-            grados: e.meta && e.meta.vuelta != null ? +e.meta.vuelta : null, duracion: e.meta && e.meta.seg != null ? +e.meta.seg : null, tamano: e.meta && e.meta.bytes != null ? +e.meta.bytes : null }); });   // 25/11/2026 · dispositivo y datos del video (vuelta, duración y tamaño) con los nombres que espera el visor   // P-1b: dispositivo y precisión del GPS (respaldo de la foto, DEC-125)
+            grados: e.meta && e.meta.vuelta != null ? +e.meta.vuelta : null, duracion: e.meta && e.meta.seg != null ? +e.meta.seg : null, tamano: e.meta && e.meta.bytes != null ? +e.meta.bytes : null,
+            seccion: (e.meta && e.meta.seccion) || undefined, fila: (e.meta && e.meta.fila) || undefined, filaNombre: (e.meta && e.meta.filaNombre) || undefined, etiqueta: (e.meta && e.meta.etiqueta) || undefined }); });   // CX-13: la app (V8) manda en meta la sección, la fila (estructura o lindero) y la etiqueta de cada foto de una ubicación   // 25/11/2026 · dispositivo y datos del video (vuelta, duración y tamaño) con los nombres que espera el visor   // P-1b: dispositivo y precisión del GPS (respaldo de la foto, DEC-125)
         var EVID = {}; evs.forEach(function (e) { EVID[e.id] = e; });   // CX-1: la foto de cada control (evidencia_id)
         ctr.forEach(function (c) { var id = idPorCaso[c.caso_id]; if (!id) return; var ev0 = c.evidencia_id ? EVID[c.evidencia_id] : null;
           (C[id] = C[id] || []).push({ id: c.id, riesgo: RREF[c.riesgo_id] || RREF[ev0 && ev0.riesgo_id] || '' /* CX-8 · SQL 156 · CX-9: vehículo del control con la misma referencia que evidencias e informes («50119-V1»); '' = del caso */, tipo: c.tipo, severidad: c.severidad, detalle: c.detalle || {}, estado: c.estado, comentario: c.comentario || '',

@@ -1,4 +1,8 @@
-// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.3 · etapa RG-3f: unidades «singular|plural» (SiriusFormula.unidad) y con superíndice (el motor vectorial); los puntos de cada
+// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.5 · etapa RG-4c: las huellas de la portada con el color de su tipo de estructura (SiriusPredio.colorEstructura) y la
+//   etiqueta «nombre / largo × ancho m · área m²» con el texto de contraste AA; debajo de la identificación, la leyenda de los tipos presentes y la tabla «Estructuras del predio»
+//   (Estructura, Tipo, Área dibujada, Largo × ancho, Pisos, Altura; cuadro del color en cada fila; «—» si falta un dato), vectorial y sin partirse entre páginas; v1.4 · etapa RG-4b: si el predio del caso tiene lote o huellas (SiriusPredio.paraPdf: predio_de_caso y las capas de sirius-mapas),
+//   el mapa de identificación de la portada los dibuja —lote con el acento, huellas azul oscuro al 40 %, punto con su círculo de precisión— sobre la imagen satelital de las mismas
+//   capas (o sobre un fondo suave si las teselas no cargan), con su atribución; filas «{predio}» (PRD-…) y «{nivel}» (nivel y nombre de SIRIUS_PREDIO_REGLAS); v1.3 · etapa RG-3f: unidades «singular|plural» (SiriusFormula.unidad) y con superíndice (el motor vectorial); los puntos de cada
 //   fila salen de __scoring.crits[].filas (el mismo cálculo de la tabla), nunca de una evaluación aparte; tablas de grillas con el nombre de la columna (SiriusGrilla.nombreCol),
 //   cabecera en hasta dos líneas y anchos por contenido; cabecera de las páginas internas con el cantón de la ubicación (o la sucursal); v1.2 · etapa RG-3e: con un solo bien la conexión no arma c.riesgos —ni _rid, ni el bien en riesgosBase—: la referencia es «<caso>-U1»
 //   (la regla de la conexión y de documento_registrar › sirius_riesgo_ref) y los datos del bien salen del caso (c.total, c.estado, c.bien); con varios bienes, el que coincide con
@@ -179,12 +183,41 @@
   function identificacion(L, I) { const K = V().K, d = L.doc, M = L.M, R = PAG_W - M, mw = 72, mh = 48, xl = M + mw + 6, lw = 27, vw = R - 4 - (xl + lw);
     const filas = I.filas.map((f) => ({ f, L: L.lineasTxt(f.v, vw, 8, true).slice(0, 3) })), hl = filas.reduce((a, r) => a + r.L.length * 3.6 + 2.2, 6), h = Math.max(mh, hl); L.cabe(h + 2); const y = L.y;
     rr(L, M, y, L.CW, h, 2.4, '#FFFFFF', K.line, 0.3); const im = I.mapa ? L.img['mapa:' + I.mapa.lat + ',' + I.mapa.lng] : null;
-    if (im) { d.addImage(im, 'JPEG', M + 0.3, y + 0.3, mw, mh - 0.6, undefined, 'FAST'); L.reg('Mapa del lugar · © OpenStreetMap', true); }
+    const pg = I.predio && I.predio.geo; if (pg) predioMapa(L, I.predio, M + 0.3, y + 0.3, mw, mh - 0.6);
+    else if (im) { d.addImage(im, 'JPEG', M + 0.3, y + 0.3, mw, mh - 0.6, undefined, 'FAST'); L.reg('Mapa del lugar · © OpenStreetMap', true); }
     else { d.setFillColor(K.soft); d.rect(M + 0.3, y + 0.3, mw, h - 0.6, 'F'); const cx = M + mw / 2, cy = y + h / 2 - 6; d.setFillColor(L.cp); d.circle(cx, cy, 2.6, 'F'); d.setFillColor('#FFFFFF'); d.circle(cx, cy, 0.9, 'F');
       const tt = I.mapa ? 'Mapa del lugar no disponible' : 'Sin ubicación de la inspección'; L.t(tt, cx, cy + 7, { s: 7.6, b: true, c: K.ink, a: 'center' }); L.reg(tt, true); }
-    if (I.mapa) { const ct = I.mapa.txt, pie = im ? ' · OpenStreetMap' : '', pw = L.w(ct, 7, true) + L.w(pie, 7) + 6; rr(L, M + 4, y + h - 9.5, pw, 6, 1.6, '#FFFFFF', K.line, 0.2); L.t(ct, M + 7, y + h - 5.5, { s: 7, b: true, c: K.ink }); if (pie) L.t(pie, M + 7 + L.w(ct, 7, true), y + h - 5.5, { s: 7, c: K.ink }); L.reg(ct); }
+    if (I.mapa) { const ct = I.mapa.txt, pie = pg ? '' : im ? ' · OpenStreetMap' : '', pw = L.w(ct, 7, true) + L.w(pie, 7) + 6; rr(L, M + 4, y + h - 9.5, pw, 6, 1.6, '#FFFFFF', K.line, 0.2); L.t(ct, M + 7, y + h - 5.5, { s: 7, b: true, c: K.ink }); if (pie) L.t(pie, M + 7 + L.w(ct, 7, true), y + h - 5.5, { s: 7, c: K.ink }); L.reg(ct); }
     let yy = y + 6.2; filas.forEach((r) => { L.t(r.f.l, xl, yy, { s: 7.6, c: K.muted }); r.L.forEach((t, i) => L.t(t, xl + lw, yy + i * 3.6, { s: 8, b: true, c: K.ink })); L.reg(r.f.l); L.reg(r.f.v); yy += r.L.length * 3.6 + 2.2; });
     L.y = y + h + 5; }
+  // RG-4b: el predio sobre la imagen de las capas de sirius-mapas (px de SiriusPredio.paraPdf → mm): lote, huellas con su nombre, punto y círculo de precisión; la atribución arriba.
+  function predioMapa(L, P, x, y, w, h) { const K = V().K, d = L.doc, g = P.geo, sx = w / g.w, sy = h / g.h, mm = (p) => [x + p[0] * sx, y + p[1] * sy];
+    if (P.imagen) d.addImage(P.imagen, 'JPEG', x, y, w, h, undefined, 'FAST'); else { d.setFillColor(K.soft); d.rect(x, y, w, h, 'F'); }
+    const poli = (A, est) => { if (!A || A.length < 3) return; const q = A.map(mm), seg = []; for (let i = 1; i < q.length; i++) seg.push([q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]]); d.lines(seg, q[0][0], q[0][1], [1, 1], est, true); };
+    const opa = (o) => { try { d.setGState(new d.GState({ opacity: o })); } catch (e) { /* jsPDF sin GState: opaco */ } };
+    d.saveGraphicsState(); d.rect(x, y, w, h, null); d.clip(); d.discardPath && d.discardPath();
+    (g.huellas || []).forEach((hu) => { const col = hu.color || '#0B2E59'; d.setFillColor(col); opa(0.4); poli(hu.anillo, 'F'); opa(1); d.setDrawColor(col); d.setLineWidth(0.35); poli(hu.anillo, 'S'); }); /* RG-4c: el color del tipo */
+    (g.lote || []).forEach((r) => { d.setDrawColor(L.ca); d.setLineWidth(0.6); poli(r, 'S'); });
+    if (g.punto) { const c = mm(g.punto.xy), r = g.punto.r * sx; if (r > 0.8) { d.setFillColor('#011E41'); opa(0.15); d.circle(c[0], c[1], r, 'F'); opa(1); d.setDrawColor('#011E41'); d.setLineWidth(0.25); d.setLineDashPattern([0.8, 0.8], 0); d.circle(c[0], c[1], r, 'S'); d.setLineDashPattern([], 0); }
+      d.setFillColor('#FFFFFF'); d.circle(c[0], c[1], 1.15, 'F'); d.setFillColor('#011E41'); d.circle(c[0], c[1], 0.75, 'F'); }
+    (g.huellas || []).forEach((hu) => { const c = mm(hu.centro), t = hu.nombre, t2 = hu.medidas || (hu.area != null ? miles(hu.area) + ' m²' : ''), tw = Math.max(L.w(t, 5.4, true), t2 ? L.w(t2, 4.6) : 0) + 2.4, hh = t2 ? 6 : 3.6, y0 = c[1] - hh / 2;
+      rr(L, c[0] - tw / 2, y0, tw, hh, 0.8, hu.color || '#0B2E59'); L.t(t, c[0], y0 + 2.5, { s: 5.4, b: true, c: hu.texto || '#FFFFFF', a: 'center' }); if (t2) L.t(t2, c[0], y0 + 4.9, { s: 4.6, c: hu.texto || '#FFFFFF', a: 'center' }); L.reg(t); if (t2) L.reg(t2); });
+    d.restoreGraphicsState();
+    const at = P.imagen && P.atribucion ? P.atribucion : '', aw = at ? Math.min(w - 2, L.w(at, 4.6) + 2.4) : 0; if (at) { rr(L, x + w - aw - 1, y + 1, aw, 3.2, 0.6, '#FFFFFF'); L.t(at, x + w - 2.2, y + 3.25, { s: 4.6, c: K.ink, a: 'right' }); L.reg(at, true); } }
+  // RG-4c: leyenda de los tipos presentes y la tabla «Estructuras del predio» (todo junto: no se parte entre páginas).
+  function estructurasPdf(L, P, cfg) { const g = P && P.geo, H = g ? (g.huellas || []) : []; if (!H.length) return; const K = V().K, d = L.doc, M = L.M, W0 = L.CW, SP = W.SiriusPredio, nm = (n) => (SP && SP.num ? SP.num(n) : miles(n)), raya = '—', pad = 2.4, sq = 3;
+    const head = (cfg && cfg.columnas) || ['Estructura', 'Tipo', 'Área dibujada', 'Largo × ancho', 'Pisos', 'Altura'], an = [32, 46, 26, 28, 16, 16], der = [false, false, true, true, false, true], tot = an.reduce((a, b) => a + b, 0), ws = an.map((x) => x / tot * W0), xs = ws.reduce((a, w, i) => { a.push(i ? a[i - 1] + ws[i - 1] : M); return a; }, []);
+    const rows = H.map((x) => [x.nombre || raya, x.estructura || raya, x.area != null ? miles(x.area) + ' m²' : raya, x.largo != null && x.ancho != null ? nm(x.largo) + ' × ' + nm(x.ancho) + ' m' : raya, sd(x.pisos) || raya, x.altura != null ? nm(x.altura) + ' m' : raya]);
+    const med = rows.map((r) => { const C = r.map((c, i) => L.lineasTxt(c, ws[i] - 2 * pad - (i === 0 ? sq + 1.6 : 0), 8, i === 0).slice(0, 3)); return { C, h: Math.max(7.4, 2.4 + Math.max(1, ...C.map((x) => x.length)) * 3.8 + 1.8) }; });
+    const ley = []; let lx = 0, ln = 0; (g.tipos || []).forEach((t) => { const tw = sq + 1.6 + L.w(t.tipo, 7.4); if (lx && lx + tw > W0) { ln++; lx = 0; } ley.push({ t, x: M + lx, ln }); lx += tw + 6; });
+    const leyH = ley.length ? (ln + 1) * 4.6 + 1.6 : 0, hH = 7.2, total = leyH + hH + med.reduce((a, m) => a + m.h, 0) + 3;
+    subTit(L, (cfg && cfg.titulo) || 'Estructuras del predio', total);
+    ley.forEach((e) => { const y = L.y + e.ln * 4.6; d.setFillColor(e.t.color); d.roundedRect(e.x, y + 0.5, sq, sq, 0.6, 0.6, 'F'); L.t(e.t.tipo, e.x + sq + 1.6, y + 3, { s: 7.4, c: K.ink }); L.reg(e.t.tipo); }); L.y += leyH;
+    let y = L.y; d.setFillColor(L.cp); d.roundedRect(M, y, W0, hH, 1.6, 1.6, 'F'); d.rect(M, y + 3, W0, hH - 3, 'F'); head.forEach((h0, i) => { L.t(h0, der[i] ? xs[i] + ws[i] - pad : xs[i] + pad, y + 4.75, { s: 7.6, b: true, c: '#FFFFFF', a: der[i] ? 'right' : undefined }); L.reg(h0); }); L.y += hH;
+    med.forEach((m, k) => { y = L.y; d.setFillColor(H[k].color || '#0B2E59'); d.roundedRect(xs[0] + pad, y + pad + 0.35, sq, sq, 0.6, 0.6, 'F');
+      m.C.forEach((Ls, i) => Ls.forEach((t, j) => L.t(t, der[i] ? xs[i] + ws[i] - pad : xs[i] + pad + (i === 0 ? sq + 1.6 : 0), y + pad + 2.75 + j * 3.8, { s: 8, b: i === 0, c: K.ink, a: der[i] ? 'right' : undefined }))); L.reg(rows[k].join(' · '));
+      d.setDrawColor(K.line); d.setLineWidth(0.25); d.line(M, y + m.h, M + W0, y + m.h); L.y += m.h; });
+    L.y += 3; }
   // Fila de fotos (3 por fila): «Foto N · nombre» y la fecha; una fila no se parte.
   function altoFotos(L, F, n, asp) { const cw = (L.CW - (n - 1) * 4) / n; return F.length ? Math.ceil(F.length / n) * (cw / (asp || 4 / 3) + 9) : 0; }
   function fotosFila(L, F, x, y, w, n, asp) { const K = V().K, gap = 4, cw = (w - (n - 1) * gap) / n, ih = cw / (asp || 4 / 3);
@@ -289,6 +322,7 @@
     // Imágenes: mapa y fotos con url.
     const lat = Number(sd(d.val.rg_ubi_latitud).replace(',', '.')), lng = Number(sd(d.val.rg_ubi_longitud).replace(',', '.')), conMapa = !vacio(d.val.rg_ubi_latitud) && !vacio(d.val.rg_ubi_longitud) && isFinite(lat) && isFinite(lng);
     const tareas = []; if (conMapa && !resumen && (sP.identificacion || {}).mapa !== false) tareas.push(PV.mapaData(lat, lng).then((r) => { if (r) L.img['mapa:' + lat + ',' + lng] = r; }));
+    let predio = null; const SPr = W.SiriusPredio; if (SPr && SPr.paraPdf && !resumen && sP.identificacion) tareas.push(SPr.paraPdf(sd(d.c.id), { ancho: 720, alto: 480 }).then((r) => { predio = r; }, () => { predio = null; })); /* RG-4b */
     d.fotos.forEach((f) => { if (f.url) tareas.push(PV.fotoData(f.url, 4 / 3).then((r) => { if (r) L.img[f.url] = r; })); }); await Promise.all(tareas);
     const usrDoc = (registro && registro.por) || d.usuario || '', ins = d.visita.inicio ? soloFecha(d.visita.inicio) : '', aseg = sd(d.val.rg_gen_asegurado || d.c.asegurado).toUpperCase();
     const fotosPortada = (cfg) => { if (!cfg) return []; const n = Number(cfg.cantidad) || 3, S0 = cfg.secciones || [], A = d.fotos.filter((f) => f.portada), B = d.fotos.filter((f) => !f.fila && S0.includes(f.seccion)), C0 = d.fotos.filter((f) => !f.fila); return (A.length ? A : B.length ? B : C0).slice(0, n); };
@@ -316,8 +350,8 @@
         const hM = 11.8 + Mo.mods.length * 8.6 + (Mo.nota ? L.lineasTxt(Mo.nota, L.CW - 84, 6.4).length * 3 : 0) - 1, hB = Math.max(50, hM + 2); rr(L, M, y0, L.CW, hB, 2.4, '#FFFFFF', K.line, 0.3);
         medidor(L, { bandas: BD.B, min: BD.min, max: BD.max, total: d.s.total, totalTxt: scoreTxt(d.s), banda: bb.etiqueta || bf.etiqueta || '', color: bb.color || bf.color || K.muted }, M + 3, y0 + 1); modulos(L, Mo, M + 80, y0 + 1, L.CW - 84); L.y = y0 + hB + 3; }
       const TT = (s.tarjetas || []).map((k) => (TJ[k] ? TJ[k](s) : null)).filter(Boolean); if (TT.length) { const hT = tarjetas(L, TT, L.y); L.y += hT + 5; }
-      const I0 = s.identificacion; if (I0) { const fil = (I0.campos || []).map(([k, l]) => { let v = ''; if (k === '{inspeccion}') v = [d.visita.inicio ? fechaHora(d.visita.inicio) : '', d.visita.fin ? sd(fechaHora(d.visita.fin)).split(' · ')[1] : ''].filter(Boolean).join(' – '); else if (k === '{atendio}') v = [d.val.rg_gen_entrevistado || d.visita.quienRecibe, d.val.rg_gen_cargo_entrevistado].filter((x) => !vacio(x)).join(' · '); else v = txt(d, k); return { l: l || lab(d, k), v }; }).filter((x) => !vacio(x.v));
-        const mp = conMapa ? { lat, lng, txt: miles(lat, 6) + ' · ' + miles(lng, 6) } : null; subTit(L, I0.titulo || 'Identificación del riesgo', 50); identificacion(L, { filas: fil, mapa: mp }); }
+      const I0 = s.identificacion; if (I0) { const fil = (I0.campos || []).map(([k, l]) => { let v = ''; if (k === '{inspeccion}') v = [d.visita.inicio ? fechaHora(d.visita.inicio) : '', d.visita.fin ? sd(fechaHora(d.visita.fin)).split(' · ')[1] : ''].filter(Boolean).join(' – '); else if (k === '{predio}') v = predio ? sd(predio.codigo) : ''; else if (k === '{nivel}') v = predio && predio.nivel ? predio.nivel + (predio.nivelNombre ? ' · ' + predio.nivelNombre : '') : ''; /* RG-4b */ else if (k === '{atendio}') v = [d.val.rg_gen_entrevistado || d.visita.quienRecibe, d.val.rg_gen_cargo_entrevistado].filter((x) => !vacio(x)).join(' · '); else v = txt(d, k); return { l: l || lab(d, k), v }; }).filter((x) => !vacio(x.v));
+        const mp = conMapa ? { lat, lng, txt: miles(lat, 6) + ' · ' + miles(lng, 6) } : null; subTit(L, I0.titulo || 'Identificación del riesgo', 50); identificacion(L, { filas: fil, mapa: mp, predio }); estructurasPdf(L, predio, I0.estructuras); } /* RG-4c */
       const FP = fotosPortada(s.fotos); if (FP.length) { const asp = Number((s.fotos || {}).aspecto) || 1.6, hf = altoFotos(L, FP.slice(0, 3), 3, asp); subTit(L, s.fotos.titulo || 'Registro fotográfico de la portada', hf); galeria(L, FP, 3, asp); } };
     R.rgCalificacion = (s) => { if (!d.s) return; const U = umbralDe(d), modoF = d.s.modo === 'final', cm = (id) => d.crits.find((x) => x.id === id) || {};
       const rows = []; (d.s.mods || []).forEach((mo) => { const bajo = U && !mo.sinDato && mo.pct < U.v; rows.push({ grupo: mo.id + ' · ' + mo.nombre, der: mo.sinDato ? 'Sin dato' : f1(mo.pts) + ' / ' + fP(mo.max), derC: bajo ? K.bad : null });
@@ -450,5 +484,5 @@
           h('div', { id: 'rgpdf-panel', role: 'tabpanel', 'aria-labelledby': 'rgpdf-tab-' + tab, ref: this.cont, tabIndex: 0, style: { flex: '1 1 auto', overflowY: 'auto', padding: 16, background: 'var(--neutral-100, #EEF2F6)' } }, cuerpo))); }
   });
   W.SiriusPdfRGVisor = function (p) { return p && p.datos && p.datos.caso ? h(crear(), { datos: p.datos }) : null; };
-  W.SiriusDocumentosPdfRG = { version: '1.3', txt, DOCS, refBien, aplica, preparar, garantias, aplicaA, ptsFila, documentoVector };
+  W.SiriusDocumentosPdfRG = { version: '1.5', txt, DOCS, refBien, aplica, preparar, garantias, aplicaA, ptsFila, documentoVector };
 })();

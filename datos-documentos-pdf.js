@@ -1,4 +1,4 @@
-// SIRIUS · Documentos PDF de los formularios (v1.9 · provisional · etapa RG-3c · 13/12/2026; v1.8 · etapa PE-2d · 29/11/2026; v1.7 · etapa PE-2c; v1.3 · etapa DP · 02/11/2026)
+// SIRIUS · Documentos PDF de los formularios (v1.11 · provisional · etapa RG-4c · 14/12/2026: identificacion.estructuras (título y columnas de la tabla «Estructuras del predio»); v1.10 · etapa RG-4b: filas «Predio» y «Nivel de ubicación» en la identificación del Informe técnico; v1.9 · etapa RG-3c · 13/12/2026; v1.8 · etapa PE-2d · 29/11/2026; v1.7 · etapa PE-2c; v1.3 · etapa DP · 02/11/2026)
 // v1.9 (RG-3c): «Informe técnico» (rgt-informe) y «Resumen para el APS» (rgt-resumen) de «Ramos Técnicos y Generales v2» (el formulario por secciones), con el diseño de
 //       Vehículos y Equipo y el motor vectorial (sirius-documentos-pdf-rg.js). Secciones nuevas: rgPortada, rgCalificacion, rgGarantias, rgDecision, rgSecciones,
 //       rgResultadoRamos, rgGarantiasAps, rgTarjetas y rgFotos; sus opciones (campos, textos, colores por nivel, croquis) viven aquí. rg-informe y rg-resumen (el prototipo) no cambian.
@@ -196,7 +196,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
       secciones: [
         { tipo: 'rgPortada', titulo: 'Informe técnico de inspección', medidor: true, modulos: true, notaModulos: 'La línea roja marca el {umbral} % de cada módulo (regla de severidad «{regla}»). Módulos por los ramos del caso.',
           tarjetas: ['ubicacion', 'actividad', 'suma', 'resultado'],
-          identificacion: { titulo: 'Identificación del riesgo', campos: [['rg_ubi_direccion', 'Dirección'], ['rg_ubi_parroquia', 'Parroquia'], ['rg_gen_ruc', 'RUC'], ['rg_gen_giro', 'Giro'], ['rg_gen_ciiu', 'Ocupación (CIIU)'], ['{inspeccion}', 'Inspección'], ['{atendio}', 'Atendió']] },
+          identificacion: { titulo: 'Identificación del riesgo', campos: [['rg_ubi_direccion', 'Dirección'], ['rg_ubi_parroquia', 'Parroquia'], ['rg_gen_ruc', 'RUC'], ['rg_gen_giro', 'Giro'], ['rg_gen_ciiu', 'Ocupación (CIIU)'], ['{predio}', 'Predio'], ['{nivel}', 'Nivel de ubicación'], ['{inspeccion}', 'Inspección'], ['{atendio}', 'Atendió']], estructuras: { titulo: 'Estructuras del predio', columnas: ['Estructura', 'Tipo', 'Área dibujada', 'Largo × ancho', 'Pisos', 'Altura'] } },
           fotos: { titulo: 'Registro fotográfico de la portada', cantidad: 3, secciones: ['rg_gen', 'rg_ubi'], aspecto: 1.6 } },
         { tipo: 'rgCalificacion', titulo: 'Calificación del riesgo', avisosSeveridad: true },
         { tipo: 'rgGarantias', titulo: 'Garantías y recomendaciones', aplicaTodo: 'Predio completo' },
