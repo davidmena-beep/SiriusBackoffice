@@ -1,4 +1,6 @@
-// SIRIUS · Secciones del informe que se repiten (v1.3 · RG-4d: en la tarjeta o pestaña de cada fila, «n fotos» con las fotos de la app de esa fila (d.fotos[fila] = { n, txt, abrir }) abre el visor en las suyas; v1.2 · RG-2q · SQL 200: Número y Moneda con el formato de Ecuador —se escribe con punto de miles y coma decimal, se guarda el número y al salir se ve con formato; «Revisa: el punto se leyó como decimal»— y las opciones de un campo de catálogo que depende de otro (d.opciones); v1.1 · RG-2c · 13/12/2026: un cálculo de texto se muestra tal cual, sin unidad; v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026 · maquetas B y C aprobadas por David).
+// SIRIUS · Secciones del informe que se repiten (v1.4 · RG-4f2: los campos de cada fila se alinean como en el resto del informe (AV-1b): la grilla lleva data-inf-campos y el ancho
+//   mínimo de columna del Back-office (d.gridMin), y cada campo, data-inf-campo con [data-inf-cab] (etiqueta e insignias), [data-inf-ctl] (control) y [data-inf-pie] (error, avisos,
+//   nota del catálogo y ayuda); el CSS de subgrid y su respaldo son los del Back-office; v1.3 · RG-4d: en la tarjeta o pestaña de cada fila, «n fotos» con las fotos de la app de esa fila (d.fotos[fila] = { n, txt, abrir }) abre el visor en las suyas; v1.2 · RG-2q · SQL 200: Número y Moneda con el formato de Ecuador —se escribe con punto de miles y coma decimal, se guarda el número y al salir se ve con formato; «Revisa: el punto se leyó como decimal»— y las opciones de un campo de catálogo que depende de otro (d.opciones); v1.1 · RG-2c · 13/12/2026: un cálculo de texto se muestra tal cual, sin unidad; v1.0 · etapa RG-2b · DEC-240 a DEC-244 · 13/12/2026 · maquetas B y C aprobadas por David).
 // SiriusSeccionRep pinta las filas de una sección con rep (SiriusCxInforme.repDe):
 //   · fija (rep.tipo 'fijo', maqueta B): una pestaña por fila con un punto de estado (completa, pendiente o con error); las flechas ← → (e Inicio y Fin) cambian de pestaña;
 //     desde la segunda, «Copiar de <fila anterior>» copia solo lo que está vacío en la fila.
@@ -63,19 +65,20 @@
       const inp = h('input', { id, type: 'text', inputMode: num ? 'decimal' : undefined, placeholder: fd.t === 'Fecha' ? 'dd/mm/aaaa' : undefined, value: mostrar(), disabled: dis, 'aria-invalid': err ? 'true' : undefined, 'aria-describedby': desc, 'aria-required': req ? 'true' : undefined, onChange: cambia, onFocus: foco, onBlur: (e) => { if (ec) setTxt(null); sinFoco(!!err)(e); }, style: Object.assign(ctlBase(!!err, dis), fd.unidad ? { paddingRight: 44 } : {}) });
       ctl = fd.unidad ? h('div', { style: { position: 'relative', minWidth: 0 } }, inp, h('span', { 'aria-hidden': 'true', style: { position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', fontSize: 13, color: 'var(--text-muted)', pointerEvents: 'none' } }, fd.unidad)) : inp; }
     const ancho = fd.t === 'Texto largo' || fd.t === 'Opción múltiple' ? '1 / -1' : 'auto';
-    return h('div', { 'data-rep-campo': fd.k, style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, gridColumn: ancho } },
-      h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } },
+    return h('div', { 'data-rep-campo': fd.k, 'data-inf-campo': '', style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, gridColumn: ancho } },
+      h('div', { 'data-inf-cab': '', style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 } },
         h(fd.t === 'Opción múltiple' ? 'span' : 'label', Object.assign({ id: id + '-lb', style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, fd.t === 'Opción múltiple' ? {} : { htmlFor: id }), fd.l, fd.unidad && !calc ? h('span', { style: SR }, ' (' + uniTxt(fd.unidad) + ')') : null, req ? h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, ' *') : null),
         pend ? h('span', { 'data-inf-pend': '1', style: { display: 'inline-flex' } }, DS.Badge ? h(DS.Badge, { tone: 'danger' }, h('span', { style: { whiteSpace: 'nowrap' } }, 'Obligatorio pendiente')) : 'Obligatorio pendiente') : null),
-      ctl,
+      h('div', { 'data-inf-ctl': '', style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } }, ctl),
+      h('div', { 'data-inf-pie': '', style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 } },
       err ? h('span', { id: errId, style: { fontSize: 13, color: 'var(--color-danger)' } }, err) : null,
       [avisoCat, avisoNum].filter(Boolean).map((t) => h('span', { key: t, 'data-rep-aviso': '1', role: 'status', style: { display: 'flex' } }, DS.Badge ? h(DS.Badge, { tone: 'warning' }, h('span', { style: { whiteSpace: 'normal', textAlign: 'left' } }, t)) : t)),
       notaCat ? h('span', { style: { fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' } }, notaCat) : null,
-      fd.help ? h('span', { id: ayId, style: { fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' } }, fd.help) : null); }
+      fd.help ? h('span', { id: ayId, style: { fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' } }, fd.help) : null)); } /* RG-4f2: cabecera, control y pie, como [data-inf-campo] del informe */
 
   // Campos de una fila: con más de un Grupo, cada uno con su subtítulo (en el orden de la versión).
   function Campos(p) { const d = p.d, v = p.v, C = (d.campos || []).filter((fd) => v.vis[fd.k] !== false), G = []; C.forEach((fd) => { const g = fd.grupo || ''; let x = G.find((y) => y.g === g); if (!x) { x = { g, L: [] }; G.push(x); } x.L.push(fd); });
-    const grilla = (L) => h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: '16px 20px', minWidth: 0 } }, L.map((fd) => h(Campo, { key: fd.k, d, v, fd })));
+    const grilla = (L) => h('div', { 'data-inf-campos': '', style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(' + (d.gridMin || '220px') + ',1fr))', gap: 20, minWidth: 0 } }, L.map((fd) => h(Campo, { key: fd.k, d, v, fd }))); /* RG-4f2: la grilla del informe (data-inf-campos y gridMin del Back-office) */
     if (G.length <= 1) return grilla(C);
     return h('div', { style: { display: 'flex', flexDirection: 'column', gap: 18 } }, G.map((x, i) => h('div', { key: x.g || i, role: 'group', 'aria-labelledby': d.idBase + '-' + v._fila + '-g' + i, style: { display: 'flex', flexDirection: 'column', gap: 10 } },
       h('h5', { id: d.idBase + '-' + v._fila + '-g' + i, style: { margin: 0, fontSize: 13, fontWeight: 700, letterSpacing: '.02em', textTransform: 'uppercase', color: 'var(--text-muted)' } }, x.g || 'Otros datos'), grilla(x.L)))); }

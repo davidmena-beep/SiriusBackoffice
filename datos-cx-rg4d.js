@@ -1,9 +1,10 @@
-// SIRIUS · Escena rg4d-app (v1.0 · etapa RG-4d · 14/12/2026): el caso 60082 de Ramos Técnicos y Generales tal como lo manda la app del inspector (V8), con la conexión simulada.
+// SIRIUS · Escena rg4d-app (v1.1 · etapa RG-4h · 14/12/2026: las fotos de los linderos con rumbo y rumboPrec, como la app V8.4 (Norte 4°, Sur 182°, Este 88°, Oeste 271°,
+//   el de Oeste en meta como lo guarda evidencias.meta) y una segunda de «Este» con rumbo 174° (mira al Sur: el Back-office la marca); 13 fotos; v1.0 · etapa RG-4d · 14/12/2026): el caso 60082 de Ramos Técnicos y Generales tal como lo manda la app del inspector (V8), con la conexión simulada.
 // · Informe «Datos de campo» con la plantilla «Ramos Técnicos y Generales · Presencial» v2 y el criterio del inspector en informe.criterio { valor, comentario, por, hora }.
 // · Respuestas: respuestas[clave] = { valor, org: 'Inspector' } ('Solicitud · confirmado en campo' si vino de la solicitud y el inspector lo confirmó); secciones que se repiten
 //   como { valor: [{ _fila, _nombre, clave: valor… }], org: 'Inspector' } (rg_con: edif1 y edif2 con rg_con_tipo; rg_lin: norte, sur, este y oeste); grillas como
 //   { valor: [{ columna: valor }] } con la clave de SiriusGrilla.slug (extintores); metadatos en respuestas.__app = { version, en, fotos, enviado }.
-// · 12 fotos con canal «App del inspector» y paso = etiqueta o «etiqueta@fila» (2 por estructura, 1 por lindero, vista satelital, tablero, extintor) y el comprobante predial
+// · 13 fotos con canal «App del inspector» y paso = etiqueta o «etiqueta@fila» (2 por estructura, 1 por lindero y otra de Este con rumbo 174°, vista satelital, tablero, extintor) y el comprobante predial
 //   (paso ev_comprobante_predial, seccion '__predio'). Como en la base simulada, las demás fotos no traen seccion, fila ni etiqueta: el Back-office las ubica por la etiqueta.
 // · El predio (lote, 2 huellas, clave «0101020300401200», Comprobante predial) lo entrega datos-cx-predio.js, como llega con predio_guardar_ubicacion después del informe.
 // Arma el caso sobre el de datos-cx-rg2b.js (la v2 del formulario y la forma del caso) con otro número, asegurado y ubicación.
@@ -37,16 +38,17 @@
       rg_pci_ext_existe: I('Sí'), rg_pci_tipo_riesgo: I('Ordinario'),
       rg_pci_extintores: { valor: [{ agente: 'PQS', capacidad: '20', cantidad: '8', ubicacion: 'Galpón 1', fecha_de_ultima_recarga: '15/03/2026', estado_del_manometro_descarg: 'En zona de operación (verde)' },
         { agente: 'CO2', capacidad: '10', cantidad: '2', ubicacion: 'Oficinas', fecha_de_ultima_recarga: '15/03/2026', estado_del_manometro_descarg: 'En zona de operación (verde)' }] },
-      __app: { version: 'V8', en: 'Ubicación', fotos: 12, enviado: hora } };
+      __app: { version: 'V8.4', en: 'Ubicación', fotos: 13, enviado: hora } };
     Object.assign(inf, { estado: 'Datos de campo', canal: 'App del inspector', enviadoEn: hora, enviadoPor: 'Mauricio Endara', criterio: { valor: 'Asegurable', comentario: 'Bodega ordenada y extintores con recarga vigente; la cubierta del Galpón 1 tiene filtraciones menores.', por: 'Mauricio Endara', hora } });
     delete inf.criterioInspector; delete inf.decision;
     // Fotos como las manda la app: paso = etiqueta o etiqueta@fila; solo el comprobante trae su sección.
     const F = []; const foto = (paso, h0, extra) => F.push(Object.assign({ id: 'ev-' + ID + '-' + (F.length + 1), caso: ID, paso, hora: '2026-12-14T' + h0, riesgo: (c.riesgos && c.riesgos[0] && c.riesgos[0].id) || null, gps: [-0.1205, -78.4762], precision: 6, dispositivo: 'Samsung A54', canal: 'App del inspector', estado: 'Aceptada', url: '' }, extra || {}));
     foto('ev_fachada@edif1', '09:20'); foto('ev_cubierta_interior@edif1', '09:24'); foto('ev_fachada@edif2', '09:35'); foto('ev_cubierta_interior@edif2', '09:38');
-    foto('ev_lindero@norte', '09:50'); foto('ev_lindero@sur', '09:53'); foto('ev_lindero@este', '09:56'); foto('ev_lindero@oeste', '09:59');
+    foto('ev_lindero@norte', '09:50', { rumbo: 4, rumboPrec: 12 }); foto('ev_lindero@sur', '09:53', { rumbo: 182, rumboPrec: 10 }); foto('ev_lindero@este', '09:56', { rumbo: 88, rumboPrec: 8 }); foto('ev_lindero@oeste', '09:59', { meta: { rumbo: 271, rumboPrec: 15 } });
+    foto('ev_lindero@este', '10:01', { rumbo: 174, rumboPrec: 14 }); /* RG-4h: tomada en la fila «Este» mirando al Sur */
     foto('ev_vista_satelital', '09:15'); foto('ev_tablero_principal', '10:10'); foto('ev_extintor', '10:20'); foto('ev_comprobante_predial', '10:30', { seccion: '__predio' });
     X.evidencias = X.evidencias || {}; X.evidencias[ID] = F;
-    X.eventos = X.eventos || {}; X.eventos[ID] = [{ hora, accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · Ramos Técnicos y Generales v2 · 12 fotos · criterio del inspector: Asegurable', actor: 'Mauricio Endara', rol: 'Inspector' },
+    X.eventos = X.eventos || {}; X.eventos[ID] = [{ hora, accion: 'Informe de inspección enviado desde la app', detalle: 'Presencial · Ramos Técnicos y Generales v2 · 13 fotos · criterio del inspector: Asegurable', actor: 'Mauricio Endara', rol: 'Inspector' },
       { hora: '2026-12-09T10:05', accion: 'Solicitud recibida', detalle: 'Desde el BPM de Emisión · Incendio y líneas aliadas + Robo', actor: 'BPM de Emisión', rol: 'Sistema' }];
     return X; };
 })();

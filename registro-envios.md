@@ -4,6 +4,181 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 14/12/2026 · 22:11 — ENVÍO RG-4h · El rumbo de las fotos y los lados del lote en el Back-office
+
+Publiqué la versión 696 de SIRIUS. Los archivos subieron en la versión 695 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: la app del inspector (V8.4) guía los linderos con el lote dibujado y la brújula. Cada foto puede traer rumbo (grados desde el norte geográfico) y rumboPrec (± grados), en evidencias.meta o, con la conexión real, como evidencias[caso][].rumbo y .rumboPrec. El Back-office no los mostraba.
+
+### Mapa de impacto
+
+- **`datos-cx-predio.js` v1.5:** SIRIUS_PREDIO_REGLAS.app.linderos.
+  - seccion 'rg_lin'; lados { norte: 'N', este: 'E', sur: 'S', oeste: 'O' }; alertaGrados 45; nombres { N: 'Norte', … }; alerta 'Mira al {lado}'.
+  - colores: N #1E3A8A, E #047857, S #B4470E, O #7C3AED. Con texto blanco encima pasan AA (10,4; 5,5; 5,5 y 5,7).
+- **`sirius-mapa-predio.js` v1.5 (`SiriusPredio`):**
+  - `rumbo(grados, prec, fila, seccion)`: el lado al que mira la foto por cuadrantes (N 315°–45°, E 45°–135°, S 135°–225°, O 225°–315°) y el texto «4° (± 12°)».
+  - Aviso «Mira al …»: solo en la sección de linderos, si la fila es un lado (por su clave o su letra) y el rumbo se aleja del centro de ese lado más de alertaGrados.
+  - `ladosLote(geometría)`: el lado de cada arista sale de su normal hacia afuera (con el sentido del polígono, horario o antihorario) y varias aristas suman al mismo lado.
+  - Mapa del informe y editor: la letra en un círculo del color del lado, borde blanco, fuera del lote (en el punto medio de su arista más larga, desplazada por la normal). No se toca ni se edita.
+  - Leyenda del mapa: «N · 105 m», «E · 80 m»… en el color de cada lado, con el nombre completo para el lector de pantalla.
+  - paraPdf entrega geo.lados.
+- **`SIRIUS Back-office.dc.html` (`evCx` y `evRumbo`):**
+  - Lee el rumbo de la evidencia (o de meta).
+  - El nombre lleva el lado y los grados: «Lindero · Norte · 4°». Sin SIRIUS_PREDIO_REGLAS.app.linderos, solo los grados.
+  - Agrega rumboTxt y alertaRumbo. Sin rumbo, la evidencia queda igual que antes.
+- **`sirius-evidencias.js`:**
+  - Insignia ámbar del sistema (--color-warning-bg y borde --color-warning) «Mira al Sur» arriba a la izquierda de la miniatura; «Prueba» baja una línea.
+  - El visor lleva la misma insignia en la cabecera y el metadato «Rumbo 174° (± 14°)» después de «Fecha y hora» (el GPS sigue en Ubicación).
+- **`sirius-completar.js` y `sirius-modo-completar.js`:** «Mira al …» en el nombre accesible y en el título de las miniaturas.
+- **`sirius-documentos-pdf-rg.js` v1.7:**
+  - Portada: el lote con N, E, S y O en círculos de su color, fuera del lote.
+  - Leyenda de «Estructuras del predio»: el largo de cada lado en su color.
+- **`datos-cx-rg4d.js` v1.1:**
+  - Fotos de los linderos con rumbo: Norte 4°, Sur 182°, Este 88° y Oeste 271°. La de Oeste trae el rumbo en meta, para probar los dos caminos.
+  - Una segunda foto de «Este» con 174°, que mira al Sur.
+  - La escena pasa a 13 fotos (__app.fotos, el evento del Historial y la descripción en `datos-escenas.js`).
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4d-app › Linderos › Evidencias de la sección | ✔ «Lindero · Norte · 4°», «Lindero · Sur · 182°», «Lindero · Este · 88°», «Lindero · Oeste · 271°» (desde meta) y «Lindero · Sur · 174°», agrupadas en Norte, Sur, Este (2) y Oeste. |
+| 2 | Misma escena › la foto de «Este» con 174° | ✔ Insignia ámbar «Mira al Sur» en la miniatura y en la cabecera del visor; metadato «Rumbo 174° (± 14°)». Las demás fotos, sin insignia. |
+| 3 | rg4d-app › Ubicación › Predio y huellas | ✔ N (azul), E (verde), S (naranja) y O (morado) fuera del lote, cada uno junto a su borde; leyenda «N · 105 m», «E · 80 m», «S · 105 m», «O · 80 m». Ninguna letra toca la atribución. En el editor, igual. |
+| 4 | Misma escena › Informe técnico | ✔ La portada lleva el lote con N, E, S y O, y la leyenda de «Estructuras del predio» el largo de cada lado. 5 páginas, código RG-60082-U1-D4950B58. |
+| 5 | Vehículos con fotos (infcxfotos, caso 30004) | ✔ Sin cambios: la lista de evidencias, la galería y el visor tienen el mismo texto que en la versión anterior; sin «Rumbo» ni insignia. |
+| 6 | Pruebas de la geometría y del aviso | ✔ Polígono en L en sentido horario y antihorario: N 30 m (2 aristas), E 20 m (2), S 30 m, O 20 m. Aviso: 135° en Este no avisa (45°) y 136° sí; 359° en Oeste avisa «Mira al Norte»; en otra sección o sin fila, no avisa. |
+| 7 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+- Comparé 9 escenas con la base. 6 quedaron iguales y sin errores: rg4b-sinlote, rg4e-sininsp, rg3c-tec, infcxfotos, cxinfaverias y autoporseccion.
+- Las diferencias son las esperadas:
+  - rg4b-mapa y rg4b-editar: las letras N, E, S y O y la leyenda de los lados.
+  - rg4d-app: 13 fotos en vez de 12.
+- PDF de Vehículos: 407/407 textos iguales. PDF de Equipo: 264/264.
+
+### Diferencias y pendientes
+
+- **El caso 60081 también muestra los lados:** la base simulada usa las mismas reglas en todas las escenas del predio. Con la conexión real, salen de configuracion.SIRIUS_PREDIO_REGLAS.app.linderos.
+- **El lote de 60082 es de 105 × 80 m:** la imagen de la app muestra 44 × 31 m. Mantuve el lote de la base simulada para no mover las huellas ni las validaciones.
+- **Colores:** el morado de Oeste se parece al de «Oficinas» (coloresEstructura). Ambos son parámetros.
+- **Aristas en diagonal exacta (45°, 135°…):** caen en el lado que empieza en ese ángulo (45° es Este).
+
+### Escenas
+
+- `rg4d-app` con `&sec=rg_lin` y `&sec=rg_ubi`, y su Informe técnico.
+- `rg4b-mapa`.
+- `infcxfotos` (Vehículos con fotos).
+
+### Tiempo
+
+Inicio 21:52 · fin 22:11 · 19 min.
+
+## 14/12/2026 · 21:44 — ENVÍO RG-4g · El mapa satelital del predio no queda gris al acercarse
+
+Publiqué la versión 694 de SIRIUS. Los archivos subieron en la versión 693 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en la prueba de campo (Ambato), al acercarse al máximo en el mapa del predio, la imagen satelital se veía gris y solo quedaban los nombres de las calles. Esri no tiene teselas de imagen a ese nivel en esa zona, la petición falla y el mapa muestra el fondo. El mapa pedía hasta maxNativeZoom = zoomMax de la capa (19 en esri-imagen), sin plan B.
+
+### Mapa de impacto
+
+- **`sirius-mapa-predio.js` v1.4, mapa del informe y editor «Editar en el mapa»** (`respaldoNivel`, en cada capa base de teselas xyz):
+  - Si una tesela falla (evento tileerror) en el nivel z, la capa baja su maxNativeZoom a z − 1 y se vuelve a dibujar: se ve la imagen del nivel anterior ampliada.
+  - No baja de su mínimo: zoomMin de la capa (o de SIRIUS_MAPAS_BASE.capas[id], o SIRIUS_MAPAS_BASE.zoomMin) más su zoomOffset.
+  - Lo hace una vez por nivel y sin bucles: los errores de un nivel por encima del actual se ignoran.
+  - Las capas superpuestas (nombres de lugares) no bajan.
+- **Informe técnico (`raster` de paraPdf):**
+  - Si las teselas de la capa base fallan en el nivel elegido, prueba el nivel anterior hasta zoomMin y dibuja cada tesela ampliada (2, 4… veces) sobre la misma cuadrícula. El lote, las huellas y los puntos no se mueven.
+  - Si un nivel no responde en 8 s, no prueba más niveles, para que el PDF no tarde.
+  - Si ninguno carga, queda el fondo suave de hoy.
+  - Las superpuestas solo usan su nivel.
+- **`datos-cx-predio.js` v1.4:** esri-imagen con zoomMin 1. Ese nivel lo entrega sirius-mapas o SIRIUS_MAPAS_BASE; no está en el código.
+- **Prueba:** las teselas de esri-imagen por encima del nivel 17 se hacen fallar desde la prueba de Playwright (se aborta la petición, como cuando Esri no tiene imagen). Cada tesela de prueba lleva escrito su nivel.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4b-mapa con teselas que fallan sobre el nivel 17, zoom 18, 20 y 22 | ✔ maxNativeZoom baja de 19 a 17 y se ven las teselas del nivel 17 ampliadas (2/2, 1/1, 1/1 cargadas). En la versión anterior, 0/6, 0/4 y 0/2: gris. Los nombres de lugares siguen en su nivel. |
+| 2 | rg4b-editar con la misma prueba, zoom 21, dibujando la huella de Oficinas | ✔ La imagen (nivel 17) sigue visible mientras se dibuja; «Listo: dibujaste la huella de Oficinas.» |
+| 3 | rg3c-tec › Informe técnico con la misma prueba | ✔ La portada lleva la imagen del nivel 17 con el lote, las huellas y la atribución. En la versión anterior, el fondo suave sin imagen. |
+| 4 | rg4b-mapa sin la prueba | ✔ Igual que antes: maxNativeZoom 19 y teselas de los niveles 18 y 19. El PDF de rg3c-tec tiene el mismo código (RG-60081-U1-B0FC8B0D) y el mismo texto que en RG-4e. |
+| 5 | Consola | ✔ 0 errores, salvo los de las teselas que la prueba hace fallar a propósito. |
+
+### Regresión
+
+Comparé 6 escenas, todas iguales a la base y sin errores de consola (TOTAL 0): rg4b-mapa, rg4b-editar, rg4b-sinlote, rg4d-app, rg4e-sininsp y rg3c-tec.
+
+### Diferencias y pendientes
+
+- **Si también falla el nivel anterior:** el mapa baja un nivel más por cada nivel que falle, hasta zoomMin. Sin red, la capa termina en su nivel mínimo; antes quedaba gris en todos los niveles.
+- **Volver a subir de nivel:** una vez que la capa bajó, se queda en ese nivel mientras el mapa esté abierto. Al volver a abrir el informe, empieza otra vez en zoomMax.
+
+### Escenas
+
+- `rg4b-mapa`, `rg4b-editar` y `rg3c-tec`, con la prueba de teselas que fallan sobre el nivel 17 y sin ella.
+
+### Tiempo
+
+Inicio 21:32 · fin 21:44 · 12 min.
+
+## 14/12/2026 · 21:16 — ENVÍO RG-4f2 · Campos de las secciones que se repiten alineados por fila, como en Vehículos
+
+Publiqué la versión 692 de SIRIUS. Los archivos subieron en la versión 691 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto: en el caso 60058, «Tipo de estructura» quedaba más abajo que «Nombre de la estructura», «Área» y «Descripción»; «Exposición», más abajo que «Descripción de la amenaza»; y los campos de «Escenario 1», desalineados. Las secciones que se repiten las dibuja SiriusSeccionRep, que no usaba la estructura de campo del informe (AV-1b: cabecera, control y pie alineados con subgrid). Su grilla era repeat(auto-fill, minmax(220px, 1fr)) y cada campo, una columna simple.
+
+### Mapa de impacto
+
+- **`sirius-seccion-rep.js` v1.4:**
+  - La grilla de cada fila, y la de cada grupo de campos, lleva `data-inf-campos` y el ancho mínimo de columna del Back-office (`d.gridMin`). El espacio entre columnas es de 20 px, como en el informe.
+  - Cada campo es `data-inf-campo` con tres hijos, en este orden:
+    - `[data-inf-cab]`: etiqueta, unidad, «*» e insignia «Obligatorio pendiente».
+    - `[data-inf-ctl]`: el control (select, input, opciones, cálculo).
+    - `[data-inf-pie]`: error, avisos de catálogo o de número, nota del catálogo y ayuda (por ejemplo «Texto redactado»).
+  - `data-rep-campo`, `data-inf-pend` y las demás marcas de «Ir al siguiente pendiente» no cambian.
+  - Un campo de toda la fila (texto largo, opción múltiple) sigue ocupando la fila completa (1 / -1).
+- **Back-office (`SIRIUS Back-office.dc.html`):**
+  - `rep.gridMin` es el gridMin del grupo: 240 px en la vista normal y max(200px, calc((100% − 40px) / 3)) en el modo completar. En el modo completar se copia al rep junto con el gridMin del grupo.
+  - La alineación usa el mismo CSS de AV-1b (subgrid con `grid-row: span 3` y cabecera abajo; sin subgrid, cabecera con min-height y alineada abajo). No agregué CSS.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+Medí, en cada fila de la grilla, la altura del control de cada campo. «0 desalineadas» significa que todos los controles de la fila empiezan a la misma altura.
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Riesgos de la naturaleza › «Sísmico» (rg4d-app) | ✔ «Exposición», con «Obligatorio pendiente», y «Descripción de la amenaza» con el control a la misma altura (1280 y 1920; 0 desalineadas). |
+| 2 | Descripción constructiva, estructuras abiertas (rg4d-app) | ✔ 22 filas y 0 desalineadas en el modo completar y en la vista normal. La ayuda y «Texto redactado» quedan en el pie. |
+| 3 | Estimación de pérdidas › «Escenario 1» | ✔ A 1920, los tres controles en la misma fila y a la misma altura. A 1280 (dos columnas), «Descripción del escenario» y «Afectación del valor asegurable» alineados e «¿Hay interrupción del negocio?» en la fila siguiente. Igual en la vista normal. |
+| 4 | Linderos › «Este» (rg2b-pend, 1280, con el panel de secciones abierto) | ✔ Antes: una sola columna (minmax 220 px no cabía dos veces). Ahora: dos columnas como el resto del informe; «Tipo de riesgo colindante», con «Obligatorio pendiente» en dos líneas, y «Descripción» con el control a la misma altura (350/350), y lo mismo en «Distancia al colindante». |
+| 5 | «Ir al siguiente pendiente» ×8 en Linderos (rg2b-pend) | ✔ La misma secuencia que en la versión anterior: Sur › Distancia, Este › Tipo de riesgo, Este › Distancia, Oeste › Tipo de riesgo, Oeste › Distancia… |
+| 6 | Vehículos | ✔ autoporseccion e infcxfotos con la misma posición y tamaño de cada campo que en la versión anterior; cxinfaverias y modocompletar con el mismo texto. |
+| 7 | Consola y ancho | ✔ 0 errores y sin scroll horizontal a 1280 y 1920. |
+
+### Regresión
+
+Comparé 10 escenas, todas iguales a la base y sin errores de consola (TOTAL 0): cxinfaverias, modocompletar, autoporseccion, rg2b, rg2b-pend, rg2c-informe, rg3s-final, rg4d-app, rg4b-mapa y rg3c-tec.
+
+### Diferencias y pendientes
+
+- **Columnas en pantallas angostas:** con el ancho de columna del informe, una sección que se repite en un panel angosto pasa de 1 a 2 columnas, igual que los demás campos de esa sección.
+- **«Tipo de estructura» (rg_con_tipo):** no está en la v2 de la base simulada; lo validé con los campos de Descripción constructiva que sí están. La regla es la misma para cualquier campo.
+
+### Escenas
+
+- `rg4d-app` (`&sec=rg_nat`, `rg_con`, `rg_pmp`, `rg_lin`) en el modo completar y en la vista normal.
+- `rg2b-pend` (Linderos › Este, con pendientes).
+- Vehículos: `autoporseccion`, `infcxfotos`, `cxinfaverias` y `modocompletar`.
+
+### Tiempo
+
+Inicio 21:02 · fin 21:16 · 14 min.
+
 ## 14/12/2026 · 20:13 — ENVÍO RG-4f · Publicar un formulario con campos de catálogo maestro
 
 Publiqué la versión 690 de SIRIUS. Los archivos subieron en la versión 689 y esta versión cierra el registro con el tiempo de la etapa.
