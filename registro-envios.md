@@ -4,6 +4,115 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 16/12/2026 · 00:01 — ENVÍO RG-4m · Captura proporcionada, guardar el predio con el id del bien y sumas por ubicación y ramo en la solicitud de RG
+
+Publiqué la versión 706 de SIRIUS. Los archivos subieron en la versión 705 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): la captura usa la proporción de la configuración; el predio se guarda con el id del bien; la suma se pide una sola vez, por ubicación y ramo; los totales se calculan; los detalles de emisión son opcionales; Ramos Generales ya no tiene Extras (SQL 219, CX-15, sirius-mapas v2.2).
+
+Contexto:
+- «Predio y huellas» mostraba la imagen completa de la captura, que puede salir alta: un lote angosto da 2×3 teselas. Con el SQL 219 y sirius-mapas v2.2, la captura trae vista { lng0, lat0, lng1, lat1 }, el recuadro con la proporción SIRIUS_MAPAS_BASE.captura.aspecto (1,6).
+- Al guardar en el mapa, la base respondía «El bien no está en el caso». Desde el SQL 219, el punto trae properties.riesgoId (uuid del bien).
+- En Nueva solicitud de Ramos Generales la suma se pedía dos veces: por ubicación y en cada ramo («Valor asegurado»). Los detalles de emisión y los extras no llegaban a la base.
+
+### Mapa de impacto
+
+- **`sirius-mapa-predio.js` v1.8:**
+  - `recorteCap(captura, puntos)` calcula el recuadro en píxeles de la imagen.
+    - Con vista: el origen en lng0/lat1 y el tamaño hasta lng1/lat0 (con proyCap).
+    - Sin vista (anterior a la v2.2): el rectángulo del predio con margen del 30 % y al menos 25 m, ampliado a la proporción y recortado a la imagen. `margen`, `margenMinimo` y `aspecto` salen de SIRIUS_MAPAS_BASE.captura.
+    - Siempre con la proporción: si la imagen no alcanza, se recorta lo que sobra, centrado (sin franjas).
+  - «Predio y huellas»: la caja al ancho de la tarjeta, con alto = ancho ÷ aspecto. La imagen va desplazada y escalada al recuadro. El SVG (lote, huellas, lados, punto, precisión y Coordinación) usa las coordenadas del recorte.
+  - Si Coordinación queda fuera del recuadro, la línea sale por el borde y la distancia va en su tramo visible.
+  - paraPdf: el mismo recuadro, ampliado con imagen real a la proporción del PDF (720 × 480).
+  - Guardar manda riesgo = properties.riesgoId del punto. Si no viene, el valor de antes.
+- **`NuevaSolicitud.dc.html`** (Ramos Generales con la conexión):
+  - Cada ubicación:
+    - «Suma asegurada · <ramo>», uno por ramo elegido y opcional cada uno, en dos columnas.
+    - «Total de la ubicación», de solo lectura, con el estilo de «Total del ramo».
+    - Si se quita o se agrega un ramo en el paso 1, su campo desaparece o aparece en todas las ubicaciones.
+  - Cada ramo:
+    - Se quitan «Valor asegurado» y «Extras».
+    - «Detalles de emisión (opcional)».
+    - «Total del ramo»: la suma de ese ramo en todas las ubicaciones.
+  - «Valor total del caso» y el resumen «N ubicaciones · Suma asegurada total» suman todo. La barra dice «N ramos · N ubicaciones».
+  - Validación:
+    - «Ingresa la suma asegurada de al menos un ramo en esta ubicación.»
+    - «“<ramo>” no tiene suma en ninguna ubicación: ingrésala o quita el ramo.»
+  - cxPayload:
+    - riesgos[].sumas { ramo: valor } (solo los mayores que 0), con suma = el total de la ubicación.
+    - ramosDetalle { ramo: texto } (solo los no vacíos).
+  - Paso 4:
+    - Cada ubicación con su dirección, sus sumas por ramo y su total.
+    - Una línea por ramo con su total y sus detalles de emisión.
+    - «Valor total del caso».
+  - «Editar solicitud» y «Duplicar»: un caso anterior sin sumas muestra el aviso «Revisa la suma por ramo de esta ubicación» arriba de la tarjeta, hasta que se cambian sus sumas.
+  - Los Extras del vehículo, solo si el grupo los admite.
+  - Escena rg4m (?fvista=revision).
+- **`SIRIUS Back-office.dc.html`:**
+  - `solUbicsDe(c, ramos)` lee riesgo.sumas o riesgo.datos.sumas (CX-15). Sin ellas, pone la suma de la ubicación en el primer ramo y la marca para revisar.
+  - ramoData sale de caso.ramosDetalle.
+  - Escenas rg4m, rg4m-captura y rg4m-guardar.
+- **`datos-equipo-maquinaria.js` v1.6, `sirius-equipos.js` y `Catalogos.dc.html`** (DEC-141):
+  - admiteExtras en grupos y composiciones: Vehículos/Vehículo y Equipo móvil sí; Ramos Generales/Ubicación no.
+  - `SiriusEquipos.admiteExtras(grupo, composición)` mira primero la composición y luego el grupo.
+  - Catálogos › Grupos de ramo muestra la columna «Admite extras».
+- **`datos-cx-predio.js` v1.8 (base simulada):**
+  - La vista se calcula como la base, y las teselas la cubren.
+  - El punto trae riesgoId y riesgo. Si el riesgo no es del caso: «El bien no está en el caso».
+  - rg4m-captura: lote angosto de 18 × 40 m y captura alta de 3 × 4 teselas. ?fvista=sinvista quita la vista.
+  - rg4m-guardar.
+  - rg4k sigue sin vista, como una captura anterior a la v2.2.
+- **`datos-cx-fases.js`:**
+  - crearCaso simulado guarda sumas (riesgosBase.sumas y datos.sumas), ramos y ramosDetalle.
+  - Escena rg4m.
+- **`datos-cx-rg4j.js` v1.3, `datos-cx-rg2b.js` v1.24 y `datos-escenas.js`:** las escenas.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes; la CX-15 la entrega la asesoría) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4m-captura › Informe › Ubicación | ✔ La imagen es de 768 × 1024 (3 × 4 teselas) y se muestra solo la vista: caja de 600 × 375 (1,6), sin franjas. El lote y la CASA quedan centrados y bien superpuestos. Con ?fvista=sinvista, el recuadro calculado es el mismo de la base (243, 423, 484 × 302). |
+| 2 | Informe técnico | ✔ El mapa del PDF usa el mismo recuadro, ampliado a 484 × 322 para la proporción del PDF, con «Captura del 15/12/2026». 5 páginas. |
+| 3 | rg4m-guardar › «Editar en el mapa» | ✔ «Ajustar vértices» del lote, un vértice movido y guardado: «Ubicación guardada: nivel A · …». El pedido lleva riesgo = 5e2b7c90-…-000000060060 (el riesgoId del punto). |
+| 4 | rg4m › Ubicación 1 | ✔ «Suma asegurada · Incendio y líneas aliadas» y «Suma asegurada · Robo»; «Total de la ubicación USD 5.300.000,00». |
+| 5 | rg4m › Incendio | ✔ Sin «Valor asegurado» ni «Extras»; «Detalles de emisión (opcional)»; «Total del ramo USD 7.500.000,00» (Robo USD 300.000,00). |
+| 6 | Robo vacío en las dos | ✔ «“Robo” no tiene suma en ninguna ubicación: ingrésala o quita el ramo.» bajo el campo de Robo de la Ubicación 1; sigue en el paso 3. |
+| 7 | Bodega sin ninguna suma | ✔ «Ingresa la suma asegurada de al menos un ramo en esta ubicación.» en la Bodega. |
+| 8 | Paso 4 | ✔ Cada ubicación con sus sumas por ramo y su total, Incendio USD 7.500.000,00 con sus detalles, Robo USD 300.000,00 «Sin detalles de emisión» y «Valor total del caso USD 7.800.000,00». |
+| 9 | «Registrar solicitud» | ✔ El pedido lleva sumas por ubicación (Oficina 5.000.000 + 300.000 = 5.300.000; Bodega 2.500.000) y ramosDetalle solo con Incendio. Se crea el caso 50013 con riesgosBase.sumas, datos.sumas, ramos y ramosDetalle. |
+| 10 | Vehículos y Equipo | ✔ cxnuevaextras, cxnuevaimpl, cxnuevaflota, cxexcelextras, emsolicitud y nuevalugarcontraido iguales a la base. PDF de Vehículos 407/407 y de Equipo 264/264. |
+| 11 | Ramos en el paso 1 | ✔ Al quitar Robo, su campo desaparece en las dos ubicaciones (totales USD 5.000.000,00 y 7.500.000,00). Al volver a elegirlo, reaparece con lo escrito. |
+| 12 | Caso anterior sin sumas (rg4l-duplicar) | ✔ La suma en Incendio y el aviso «Revisa la suma por ramo de esta ubicación» en las dos tarjetas. Se quita al cambiar la suma. Con sumas de CX-15 (riesgo.sumas o datos.sumas) se cargan tal cual. |
+| 13 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+- Iguales a la base: cxnuevaextras, cxnuevaimpl, cxnuevaflota, nuevalugarcontraido, cxexcelextras, emsolicitud, cxnuevaramos, rg4k (el texto; la captura ahora es el recuadro calculado), rg4j, rg2c-informe, rg4b-mapa, rg4i-areas, rg3c-tec, soleditar y solduplicar. cxnuevaveh solo cambia en la hora del reloj.
+- Cambian solo en lo esperado:
+  - cxnuevarg y rg3v-ns: sumas por ramo, sin «Valor asegurado» ni Extras, detalles opcionales y «Valor total del caso».
+  - ns3g y ns4 (sin la conexión): sin Extras de Ramos Generales; los totales ya no suman los extras de demostración (USD 405.000 → 320.000; total 510.000 → 423.400).
+
+### Diferencias y pendientes
+
+- **Sin la conexión**, Nueva solicitud de Ramos Generales tiene una sola ubicación sin suma. Por eso conserva «Valor asegurado» por ramo como única captura de la suma, y solo pierde los Extras.
+- **El Informe** no tiene Extras de Ramos Generales. Los de vehículos no cambian, porque el grupo los admite.
+- **Catálogos › Grupos de ramo:** la columna «Admite extras» se edita como las demás columnas de esa pantalla. La regla que usa Nueva solicitud sale de SIRIUS_EQUIPOS (composición primero), como el resto de DEC-141.
+- **rg4k** usa ahora el recuadro calculado, porque su captura simulada no trae vista. Coordinación (a 60 m) queda fuera del recuadro: se ve la línea hasta el borde y la distancia.
+- **La conexión real** (CX-15 y sirius-mapas v2.2) no se probó: todo se verificó con la base simulada.
+
+### Escenas
+
+- `rg4m` y `rg4m?fvista=revision`.
+- `rg4m-captura` y `rg4m-captura?fvista=sinvista`.
+- `rg4m-guardar`.
+- `rg4l-duplicar` (caso anterior sin sumas) y `grupos` (Catálogos › Grupos de ramo).
+
+### Tiempo
+
+Inicio 23:28 · fin 00:01 · 33 min.
+
 ## 15/12/2026 · 22:13 — ENVÍO RG-4l · Ubicaciones de Ramos Generales: dirección opcional y botones para agregar y quitar
 
 Publiqué la versión 704 de SIRIUS. Los archivos subieron en la versión 703 y esta versión cierra el registro con el tiempo de la etapa.

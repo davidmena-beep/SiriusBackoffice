@@ -7,21 +7,23 @@
 // determina como asegurable o no asegurable; el inspector en campo sigue sin determinar, DEC-143). La sección «Asegurabilidad» lleva los campos de la base (SQL 114).
 // v1.5 (etapa VR-1 · DEC-324 · 06/12/2026): calificacion.limiteValor = 'cascoExtras': el límite de determinación compara la suma asegurada con los implementos
 //   (riesgo.datos.valorImplementos; SiriusValorRegla, como riesgo_valor_regla en la base). 'casco' compara solo el equipo. Sin pantalla: queda en este archivo.
+// v1.6 (etapa RG-4m · 15/12/2026): admiteExtras en grupos y composiciones (DEC-141): «Extras» en la solicitud y el informe solo si el grupo o la composición los admite.
+//   Vehículo y Equipo móvil: sí; Ubicación (Ramos Generales): no. La composición manda sobre el grupo.
 window.SIRIUS_EQUIPOS = {
-  version: '1.5', vigencia: 'Provisional',
+  version: '1.6', vigencia: 'Provisional',
 
   // ---------- Grupos de ramo y composiciones (DEC-141) ----------
   // Van a Catálogos maestros › Grupos de ramo (editable: agregar, editar, inactivar). Un ramo tiene grupo + tipo de objeto
   // (SIRIUS_EJEMPLO.ramos ya lo trae). SLA, niveles y honorarios se resuelven primero por ramo, luego por composición y
   // por último por grupo.
   composiciones: [
-    { tipoObjeto: 'Ubicación', informe: 'Uno por ubicación (módulos comunes y por ramo)', calificacion: 'Una por ramo', seguimientos: 'Del caso' },
-    { tipoObjeto: 'Vehículo', informe: 'Uno por vehículo', calificacion: 'Un veredicto por vehículo', seguimientos: 'No aplica' },
-    { tipoObjeto: 'Equipo móvil', informe: 'Uno por equipo', calificacion: 'Un veredicto por equipo («Aplicar a otros equipos»)', seguimientos: 'Del caso (Garantías y Documentos)' },
+    { tipoObjeto: 'Ubicación', informe: 'Uno por ubicación (módulos comunes y por ramo)', calificacion: 'Una por ramo', seguimientos: 'Del caso', admiteExtras: false },
+    { tipoObjeto: 'Vehículo', informe: 'Uno por vehículo', calificacion: 'Un veredicto por vehículo', seguimientos: 'No aplica', admiteExtras: true },
+    { tipoObjeto: 'Equipo móvil', informe: 'Uno por equipo', calificacion: 'Un veredicto por equipo («Aplicar a otros equipos»)', seguimientos: 'Del caso (Garantías y Documentos)', admiteExtras: true },
   ],
   grupos: [
-    { nombre: 'Vehículos', composiciones: ['Vehículo'], mezcla: false, nivelesPorDefecto: 1, estado: 'Vigente', sistema: true },
-    { nombre: 'Ramos Generales', composiciones: ['Ubicación', 'Equipo móvil'], mezcla: 'Solo ramos de la misma composición en un caso', nivelesPorDefecto: 2, estado: 'Vigente', sistema: true },
+    { nombre: 'Vehículos', composiciones: ['Vehículo'], mezcla: false, nivelesPorDefecto: 1, admiteExtras: true, estado: 'Vigente', sistema: true },
+    { nombre: 'Ramos Generales', composiciones: ['Ubicación', 'Equipo móvil'], mezcla: 'Solo ramos de la misma composición en un caso', nivelesPorDefecto: 2, admiteExtras: false /* RG-4m: Ubicación no; Equipo móvil sí (su composición) */, estado: 'Vigente', sistema: true },
   ],
   reglasGrupos: [
     'Un grupo nuevo define sus composiciones, si admite mezclar ramos y sus valores por defecto (niveles, SLA, honorarios).',

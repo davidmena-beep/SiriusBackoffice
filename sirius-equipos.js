@@ -68,6 +68,9 @@
     if (val.hAnio != null && val.hAnio > 3000) out.push({ regla: 'Horómetro inconsistente', pct: val.hAnio + ' h/año' });
     return out; };
   // Composición del ramo (tipo de objeto de SIRIUS_EJEMPLO.ramos).
+  // RG-4m: ¿admite «Extras»? Primero la composición, luego el grupo (DEC-141); sin dato, sí.
+  SE.admiteExtras = function (grupo, compo) { var Q = window.SIRIUS_EQUIPOS || {}, c = (Q.composiciones || []).find(function (x) { return x.tipoObjeto === compo; }), g = (Q.grupos || []).find(function (x) { return x.nombre === grupo; });
+    if (c && typeof c.admiteExtras === 'boolean') return c.admiteExtras; if (g && typeof g.admiteExtras === 'boolean') return g.admiteExtras; return true; };
   SE.composicionDe = function (ramo) { var r = (E().ramos || []).find(function (x) { return x.nombre === ramo; }); return r ? r.tipoObjeto : ''; };
   SE.equipo = function (rid) { return (E().equipos || []).find(function (x) { return x.riesgo === rid; }) || null; };
   SE.delCaso = function (id) { return (E().equipos || []).filter(function (x) { return x.caso === id; }); };

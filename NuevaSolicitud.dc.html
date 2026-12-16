@@ -98,6 +98,7 @@
 <sc-if value="{{ g.hasBadge }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="brand" hint-size="140px,22px"><span style="white-space:nowrap">{{ g.badge }}</span></x-import></sc-if>
 <sc-if value="{{ g.hasQuitar }}" hint-placeholder-val="{{ false }}"><div style="margin-left:auto" data-ns-quitar="{{ g.hid }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="sm" icon-left="{{ g.quitarIcon }}" aria-label="{{ g.quitarAria }}" on-click="{{ g.onQuitar }}" hint-size="96px,32px">{{ g.quitarTxt }}</x-import></div></sc-if>
 </div>
+<sc-if value="{{ g.hasRevisar }}" hint-placeholder-val="{{ false }}"><div data-ns-revisar="{{ g.hid }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Alert" tone="warning" size="sm" hint-size="100%,48px">{{ g.revisarTxt }}</x-import></div></sc-if>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px;align-items:start">
 <sc-for list="{{ g.fields }}" as="f" hint-placeholder-count="6">
 <div style="grid-column:{{ f.span }};display:flex;flex-direction:column;gap:6px;min-width:0">
@@ -373,8 +374,17 @@ class Component extends DCLogic {
   lugarToggle() { const d = this.state.d, on = this.tengoLugar(d); if (!on) return this.patchD(x => { x.cxTengoLugar = true; }); if (!this.lugarVacio(d.lugar)) return this.setState({ lugarAviso: true }); this.lugarDescartar(); }
   lugarDescartar() { this.patchD(x => { x.cxTengoLugar = false; x.lugar = {}; }); this.setState({ lugarAviso: false }); }
   // RG-4l: en «Revisión y envío», cada ubicación con «Dirección: …» o «Sin dirección: se confirma en el contacto».
-  ubRevision(d, fv) { const SIN = this.lugarTxt({}); return d.ubics.map((u, i) => { const lt = this.ubTengo(u) ? this.lugarTxt(u.lugar) : SIN; return fv('Ubicación ' + (i + 1) + (u.tipoBien ? ' · ' + u.tipoBien : ''), [lt === SIN ? SIN : 'Dirección: ' + lt, this.usd(this.money(u.suma))].join(' · ')); }); }
-  ubicBlank() { return { id: 'u' + (++this.seq) + '-' + Date.now(), tipoBien: '', suma: '', lugar: {} }; }
+  ubRevision(d, fv) { const SIN = this.lugarTxt({}); return d.ubics.map((u, i) => { const lt = this.ubTengo(u) ? this.lugarTxt(u.lugar) : SIN, sr = d.ramosSel.filter(r => this.ubSumaR(u, r) > 0).map(r => r + ' ' + this.usd(this.ubSumaR(u, r))); /* RG-4m: sus sumas por ramo y su total */
+    return fv('Ubicación ' + (i + 1) + (u.tipoBien ? ' · ' + u.tipoBien : ''), [lt === SIN ? SIN : 'Dirección: ' + lt].concat(sr.length ? sr : ['Sin suma por ramo'], ['Total ' + this.usd(this.ubTotal(u, d))]).join(' · ')); }); }
+  // RG-4m · SQL 219: en Ramos Generales con la conexión, la suma se captura una sola vez, por ubicación y ramo (u.sumas { ramo: valor }); los totales de la ubicación, del ramo y del caso se calculan.
+  porUbic(d) { d = d || this.state.d; return this.cx() && d.tipoRiesgo === 'Ramos Generales' && !this.esEM(d); }
+  ubSumaR(u, r) { return this.money(((u && u.sumas) || {})[r]); }
+  ubTotal(u, d) { d = d || this.state.d; return (d.ramosSel || []).reduce((a, r) => a + this.ubSumaR(u, r), 0); }
+  ubSumasEnvio(u, d) { const o = {}; (d.ramosSel || []).forEach(r => { const v = this.ubSumaR(u, r); if (v > 0) o[r] = v; }); return o; }
+  ramosDetalleEnvio(d) { const o = {}; (d.ramosSel || []).forEach(r => { const t = String(((d.ramoData || {})[r] || {}).detalles || '').trim(); if (t) o[r] = t; }); return o; }
+  // RG-4m: «Extras» según el grupo de ramo y la composición (SIRIUS_EQUIPOS.grupos y composiciones · admiteExtras, DEC-141). Vehículos y Equipo y maquinaria: sí; Ramos Generales (Ubicación): no.
+  admiteExtras(compo, grupo) { const SE = window.SiriusEquipos; return SE && SE.admiteExtras ? SE.admiteExtras(grupo, compo) : compo !== 'Ubicación'; }
+  ubicBlank() { return { id: 'u' + (++this.seq) + '-' + Date.now(), tipoBien: '', sumas: {}, lugar: {} }; } /* RG-4m: sumas por ramo */
   cxLug(l) { const SL = window.SiriusLugar; l = l || {}; const pt = Array.isArray(l.punto) && l.punto.length === 2 && l.punto.every(v => v !== null && v !== '' && isFinite(+v)) ? [+l.punto[0], +l.punto[1]] : null;
     return { provincia: String(l.provincia || (SL && l.ciudad ? SL.provDe(l.ciudad) : '') || ''), ciudad: String(l.ciudad || ''), direccion: String(l.direccion || '').trim(), referencia: String(l.referencia || '').trim(), punto: pt }; }
   // P-6f-c: en vehículos y equipos el lugar es opcional: lo que no se llenó no viaja (ni dirección, ni ciudad, ni punto).
@@ -402,11 +412,11 @@ class Component extends DCLogic {
     const riesgos = veh ? d.vehs.map(v => Object.assign({ composicion: 'Vehículo', placa: v.sinPlaca ? '' : this.pl(v.placa), marca: v.marca || '', modelo: v.modelo || '', anio: num(v.anio), tipo: v.tipoVeh && v.tipoVeh !== 'Sin tipo' ? this.tipoNombre(v.tipoVeh) : null, suma: this.money(v.casco) /* EX-0b · DEC-322: solo el casco */, descripcion: [v.marca, v.modelo, v.anio].filter(Boolean).join(', ') + (v.sinPlaca ? ' · sin placa' : '') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad }), (() => { const L = this.extEnvio(v); return L.length ? { grillas: { veh_extras: L } } : {}; })() /* EX-0b · DEC-323: la tabla de extras (sin filas vacías ni la columna de cálculo) */))
       : em ? d.eqs.map(q => { const ref = String(q.referencia || '').trim(), n = Number(q.cantidad) || 1; /* EQ-1 · DEC-309 (SQL 109): tipo solo el del catálogo; referencia, cantidad, categoría, serie y motor; suma por equipo (null si no hay) */
         return Object.assign({ composicion: 'Equipo', placa: '', tipo: q.tipo || null, categoria: q.categoria || '', referencia: ref, cantidad: n, marca: q.marca || '', modelo: q.modelo || '', anio: num(q.anio), serie: n > 1 ? '' : String(q.serie || '').trim(), motor: String(q.motor || '').trim(), suma: q.suma != null && q.suma !== '' ? this.money(q.suma) : null /* EX-0b · DEC-322: solo la suma del equipo */ }, (() => { const L = ESx && ESx.implEnvio ? ESx.implEnvio(q) : []; return L.length ? { grillas: { em_implementos: L } } : {}; })() /* EX-0b · DEC-323: la tabla de implementos */, { descripcion: ref || [(ESx ? ESx.tipoTxt(q) : q.tipo), q.serie ? 'serie ' + q.serie : ''].filter(Boolean).join(' · ') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad })); })
-      : d.ubics.map(u => { const l = this.cxLug(this.ubTengo(u) ? u.lugar : {}); return Object.assign({ composicion: 'Ubicación', placa: '', marca: '', modelo: '', anio: null, tipo: u.tipoBien || null, suma: this.money(u.suma), descripcion: [u.tipoBien, d.ramosSel.join(', ')].filter(Boolean).join(' · ') }, this.cxSin({ direccion: l.direccion, ciudad: l.ciudad }) /* RG-4l: sin dirección no viajan ni dirección ni ciudad */); });
+      : d.ubics.map(u => { const l = this.cxLug(this.ubTengo(u) ? u.lugar : {}); return Object.assign({ composicion: 'Ubicación', placa: '', marca: '', modelo: '', anio: null, tipo: u.tipoBien || null, suma: this.ubTotal(u, d), sumas: this.ubSumasEnvio(u, d) /* RG-4m · SQL 219: { ramo: valor } y suma = el total de la ubicación */, descripcion: [u.tipoBien, d.ramosSel.join(', ')].filter(Boolean).join(' · ') }, this.cxSin({ direccion: l.direccion, ciudad: l.ciudad }) /* RG-4l: sin dirección no viajan ni dirección ni ciudad */); });
     const obs = String(d.cxObs || '').trim(), otros = !veh && d.ramosSel.length > 1 ? 'Ramos de la solicitud: ' + d.ramosSel.join(', ') : '';
     const M = this.modo(), dup = M && M.tipo === 'duplicar' ? 'Duplicado del caso ' + M.caso : ''; /* S-1b: «Duplicado del caso N» al inicio de las observaciones */
     return Object.assign({ grupoRamo: veh ? 'Vehículos' : 'Ramos Generales', ramo: veh ? 'Vehículos' : d.ramosSel[0] || '', sucursal: d.sucursal, asegurado: this.cxPersona(ase) /* S-1b: la persona completa */ },
-      veh ? {} : { ramos: d.ramosSel.slice() } /* RG-3v · SQL 203: todos los ramos elegidos, en su orden (casos.datos.ramos); Vehículos no lo manda */,
+      veh ? {} : { ramos: d.ramosSel.slice() } /* RG-3v · SQL 203: todos los ramos elegidos, en su orden (casos.datos.ramos); Vehículos no lo manda */, veh || em ? {} : { ramosDetalle: this.ramosDetalleEnvio(d) } /* RG-4m · SQL 219: casos.datos.ramosDetalle, solo los no vacíos */,
       d.mismo ? {} : { solicitante: this.cxPersona(d.sol) /* S-1b: solo si no es el asegurado */ }, { poliza: this.cxPoliza(d),
       solicitud: mov || !U0 ? this.cxSin(L0) : L0, riesgos, modalidadSugerida: d.cxModalidad || 'Presencial', observaciones: [dup, obs, otros].filter(Boolean).join(' · '), origen: 'Back-office' }); }
   // L-2 · DEC-295: placas de los vehículos de la solicitud (las que se envían a la base), sin repetir el formato.
@@ -460,7 +470,7 @@ class Component extends DCLogic {
     if (!pr) { d.fechaSol = this.ahoraIso(); return s; }
     Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Manta', tipo: 'Emisión nueva' });
     d.sol = Object.assign(this.person(), { idNum: '1309876543' }, this.c360db['1309876543']); s.c360.sol = 'found';
-    if (/^(cxnueva|cxexcel|nuevasindir|nuevasinzonas|nuevalugarcontraido|solicitudtipos|rg3v-ns|rg4l)/.test(pr)) { /* RG-4l: rg4l */ /* RG-3v: rg3v-ns */ /* T-2c: solicitudtipos */ /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
+    if (/^(cxnueva|cxexcel|nuevasindir|nuevasinzonas|nuevalugarcontraido|solicitudtipos|rg3v-ns|rg4l|rg4m)/.test(pr)) { /* RG-4m: rg4m */ /* RG-4l: rg4l */ /* RG-3v: rg3v-ns */ /* T-2c: solicitudtipos */ /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
       const UIO = { provincia: '17', ciudad: '1701', direccion: 'Av. Amazonas N36-152 y Naciones Unidas', referencia: 'Edificio Torre Azul, parqueadero de visitas', punto: [-0.1765, -78.4845], origen: 'Búsqueda' };
       Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Quito', tipo: 'Emisión nueva', orden: '' }); d.cp = { canal_venta: 'Agencia' };
       d.sol = Object.assign(this.person(), { idType: 'Cédula', idNum: '1710034065', nombres: 'Gabriela', apellidos: 'Salazar Ortega', prov: 'Pichincha', canton: 'Quito', dir: 'Av. De los Shyris N36-120 y Suecia', correo: 'gsalazar@gmail.com', cel: '0987766554' }); s.c360.sol = 'idle';
@@ -468,17 +478,21 @@ class Component extends DCLogic {
       if (pr === 'cxnuevaramos') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos' }); return s; }
       if (pr === 'rg3v-ns') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: ['Incendio y líneas aliadas', 'Robo'] }); /* RG-3v: dos ramos, lista para registrar */
         d.ramoData = { 'Incendio y líneas aliadas': { detalles: 'Planta textil con galpón de 2.400 m² y oficinas de 450 m².', valor: 2850000, extras: [] }, 'Robo': { detalles: 'Contenidos y maquinaria de la planta; guardianía en el día.', valor: 850000, extras: [] } };
-        d.ubics = [{ id: 'u1', tipoBien: 'Galpón industrial', suma: 2850000, lugar: { provincia: '17', ciudad: '1701', direccion: 'Panamericana Norte km 12, Carapungo', referencia: 'Junto a la estación de servicio', punto: [-0.0921, -78.4495], origen: 'Búsqueda' } }];
+        d.ubics = [{ id: 'u1', tipoBien: 'Galpón industrial', sumas: { 'Incendio y líneas aliadas': 2850000, 'Robo': 850000 }, lugar: { provincia: '17', ciudad: '1701', direccion: 'Panamericana Norte km 12, Carapungo', referencia: 'Junto a la estación de servicio', punto: [-0.0921, -78.4495], origen: 'Búsqueda' } }];
         d.cxModalidad = 'Presencial'; s.step = 4; s.maxStep = 4; return s; } /* en «Revisión y envío» */
+      if (pr === 'rg4m') { const IN = 'Incendio y líneas aliadas'; Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: [IN, 'Robo'] }); /* RG-4m: suma por ubicación y ramo; ?fvista=revision (paso 4) */
+        d.ramoData = { [IN]: { detalles: 'Oficinas administrativas de hormigón armado y bodega de mercadería con cubierta metálica.' }, 'Robo': { detalles: '' } };
+        d.ubics = [{ id: 'u1', tipoBien: 'Oficina', sumas: { [IN]: 5000000, 'Robo': 300000 }, lugar: Object.assign({}, UIO) }, { id: 'u2', tipoBien: 'Bodega', sumas: { [IN]: 2500000 }, lugar: {} }];
+        d.cxModalidad = 'Presencial'; s.step = vr === 'revision' ? 4 : 3; s.maxStep = 4; return s; }
       if (pr === 'rg4l') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: ['Incendio y líneas aliadas'] }); /* RG-4l: Oficina con dirección en Quito y Bodega sin dirección; ?fvista=una (una sola ubicación), revision (paso 4) */
         d.ramoData = { 'Incendio y líneas aliadas': { detalles: 'Oficinas administrativas y bodega de mercadería; la dirección de la bodega se confirma en el contacto.', valor: 7500000, extras: [] } };
-        d.ubics = [{ id: 'u1', tipoBien: 'Oficina', suma: 5000000, lugar: Object.assign({}, UIO) }, { id: 'u2', tipoBien: 'Bodega', suma: 2500000, lugar: {} }];
+        d.ubics = [{ id: 'u1', tipoBien: 'Oficina', sumas: { 'Incendio y líneas aliadas': 5000000 }, lugar: Object.assign({}, UIO) }, { id: 'u2', tipoBien: 'Bodega', sumas: { 'Incendio y líneas aliadas': 2500000 }, lugar: {} }];
         if (vr === 'una') d.ubics = d.ubics.slice(0, 1);
         d.cxModalidad = 'Presencial'; s.step = vr === 'revision' ? 4 : 3; s.maxStep = 4; return s; }
       if (pr === 'cxnuevarg') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: ['Incendio y líneas aliadas'] });
         d.ramoData = { 'Incendio y líneas aliadas': { detalles: 'Bodega de hormigón con cubierta metálica en Quito y local comercial en Guayaquil; alarma monitoreada en ambos.', valor: 370000, extras: [] } };
-        d.ubics = [{ id: 'u1', tipoBien: 'Bodega', suma: 250000, lugar: { provincia: '17', ciudad: '1701', direccion: 'Av. Mariscal Sucre S12-45 y Ajaví', referencia: 'Galpón 3, junto a la gasolinera', punto: [-0.2620, -78.5340], origen: 'Búsqueda' } },
-          { id: 'u2', tipoBien: 'Local comercial', suma: 120000, lugar: { provincia: '09', ciudad: '0901', direccion: 'Av. Francisco de Orellana, Kennedy Norte', referencia: 'Planta baja del edificio Ejecutivo', punto: [-2.1700, -79.8950], origen: 'Búsqueda' } }];
+        d.ubics = [{ id: 'u1', tipoBien: 'Bodega', sumas: { 'Incendio y líneas aliadas': 250000 }, lugar: { provincia: '17', ciudad: '1701', direccion: 'Av. Mariscal Sucre S12-45 y Ajaví', referencia: 'Galpón 3, junto a la gasolinera', punto: [-0.2620, -78.5340], origen: 'Búsqueda' } },
+          { id: 'u2', tipoBien: 'Local comercial', sumas: { 'Incendio y líneas aliadas': 120000 }, lugar: { provincia: '09', ciudad: '0901', direccion: 'Av. Francisco de Orellana, Kennedy Norte', referencia: 'Planta baja del edificio Ejecutivo', punto: [-2.1700, -79.8950], origen: 'Búsqueda' } }];
         d.cxModalidad = 'Presencial'; s.step = 3; s.maxStep = 4; return s; }
       // EX-0b · DEC-323: cxnuevaimpl (Equipo: Excavadora Caterpillar 320 × 2, suma 90.000 y un implemento) y cxnuevaextras (PBA4521, casco 28.500 y tres extras, abierto en el formulario).
       // EX-0b2 · DEC-323: cxexcelimpl (Equipo, la carga por Excel con la hoja Implementos abierta en la vista previa).
@@ -663,7 +677,7 @@ class Component extends DCLogic {
     { const ee = this.extErr(f); if (ee.length) e['vehForm.extrasG'] = '!Revisa la tabla de extras: ' + (ee.length === 1 ? '1 celda por corregir' : ee.length + ' celdas por corregir'); } /* EX-0b */
     return e;
   }
-  ramoTotal(r) { const x = this.state.d.ramoData[r] || {}; return this.money(x.valor) + (x.extras || []).reduce((a, y) => a + this.money(y.monto), 0); }
+  ramoTotal(r) { const d = this.state.d; if (this.porUbic(d)) return d.ubics.reduce((a, u) => a + this.ubSumaR(u, r), 0); /* RG-4m: la suma de ese ramo en todas las ubicaciones */ const x = d.ramoData[r] || {}; return this.money(x.valor) + (this.admiteExtras('Ubicación', 'Ramos Generales') ? (x.extras || []).reduce((a, y) => a + this.money(y.monto), 0) : 0); }
   errors(step) {
     const d = this.state.d, e = {};
     const req = (k, v, msg) => { if (!String(v || '').trim()) e[k] = msg; };
@@ -700,9 +714,10 @@ class Component extends DCLogic {
         if (this.state.eqEdit) e['eqs.form'] = '!Guarda o cancela el equipo en edición'; else if (!d.eqs.length) e['eqs.none'] = '!Agrega al menos un equipo';
       } else {
         const u = d.ubic;
-        if (this.cx()) { if (!d.ubics.length) e['ubics.none'] = '!Agrega al menos una ubicación'; d.ubics.forEach((x, i) => { req('ubics.' + i + '.tipoBien', x.tipoBien, 'Selecciona el tipo de bien.'); if (this.money(x.suma) <= 0) e['ubics.' + i + '.suma'] = 'Ingresa una suma asegurada mayor que 0.'; const le = this.ubLugarErr(x); if (le) e['ubics.' + i + '.lugar'] = le; }); } /* P-6f · DEC-222; RG-4l: la dirección de cada ubicación es opcional; solo se pide el cantón si hay dirección */
+        if (this.cx()) { if (!d.ubics.length) e['ubics.none'] = '!Agrega al menos una ubicación'; d.ubics.forEach((x, i) => { req('ubics.' + i + '.tipoBien', x.tipoBien, 'Selecciona el tipo de bien.'); if (d.ramosSel.length && this.ubTotal(x, d) <= 0) e['ubics.' + i + '.sumas.' + d.ramosSel[0]] = 'Ingresa la suma asegurada de al menos un ramo en esta ubicación.'; /* RG-4m */ const le = this.ubLugarErr(x); if (le) e['ubics.' + i + '.lugar'] = le; }); } /* P-6f · DEC-222; RG-4l: la dirección de cada ubicación es opcional; solo se pide el cantón si hay dirección */
         else req('ubic.tipoBien', u.tipoBien, 'Selecciona el tipo de bien.'); if (!this.cx()) { this.geoErr('ubic', u, e); req('ubic.dir', u.dir, 'Ingresa la dirección.'); }
-        d.ramosSel.forEach(r => { const x = d.ramoData[r] || {}; req('ramoData.' + r + '.detalles', x.detalles, 'Describe los detalles de emisión.'); if (this.money(x.valor) <= 0) e['ramoData.' + r + '.valor'] = 'Ingresa el valor asegurado.'; });
+        if (this.porUbic(d)) d.ramosSel.forEach(r => { if (d.ubics.length && !(this.ramoTotal(r) > 0)) { const k = d.ubics.map((u, i) => 'ubics.' + i + '.sumas.' + r).find(k0 => !e[k0]); e[k || ('ramoSuma.' + r)] = '“' + r + '” no tiene suma en ninguna ubicación: ingrésala o quita el ramo.'; } }); /* RG-4m: detalles de emisión opcionales; la suma de cada ramo en al menos una ubicación */
+        else d.ramosSel.forEach(r => { const x = d.ramoData[r] || {}; req('ramoData.' + r + '.detalles', x.detalles, 'Describe los detalles de emisión.'); if (this.money(x.valor) <= 0) e['ramoData.' + r + '.valor'] = 'Ingresa el valor asegurado.'; });
       }
     }
     if (step === 3 && this.editando()) return {}; /* S-1b: en «Editar solicitud» los riesgos no se editan */
@@ -1091,7 +1106,7 @@ class Component extends DCLogic {
         hasAlert: s.placaSt === 'notfound' && !v.sinPlaca, alertText: 'No se encontró la placa; ingresa la marca y el año manualmente (el modelo es opcional).',
         hasDup: !!dup, dupText: dup ? 'Ya existe el caso ' + dup.id + ' en curso para esta placa.' : '', dupPending: !!dup && !v.ackDup, dupAcked: !!dup && !!v.ackDup,
         onVerCaso: () => dup && this.props.onOpenCase && this.props.onOpenCase(dup.id), onAck: () => this.set('vehForm.ackDup', true) }];
-      { const m = this.extM(v), SG = window.SiriusGrilla; /* EX-0b · DEC-323: la tabla de Extras con la definición del formulario */
+      if (this.admiteExtras('Vehículo', 'Vehículos')) { const m = this.extM(v), SG = window.SiriusGrilla; /* EX-0b · DEC-323: la tabla de Extras con la definición del formulario; RG-4m: si el grupo los admite */
         groups.push({ hid: 'ns-gvext', title: 'Extras', frame: '2px solid var(--cyan-300)', fields: [], hasGrilla: !!m, grId: 'ns-ext', grCampo: m ? m.def : null, grValores: this.extCeldas(v),
           grOnChange: (filas) => this.patchD(x => { x.vehForm.extrasFilas = SG.aObjetos(m, filas); x.vehForm.extras = SG.total(m, filas, { defectos: true }) || ''; }),
           grAgregar: 'Agregar extra', grTotalTxt: 'Valor de extras', grVacio: 'Sin extras. Usa «Agregar extra» para declarar aros, láminas, neblineros u otros.', grOblig: !!s.touched['vehForm.extrasG'], grNota: 'Todo opcional; la cantidad vacía vale 1.',
@@ -1107,30 +1122,32 @@ class Component extends DCLogic {
         this.F('ubic.dir', 'Dirección del bien', 'input', { req: true, span: '1 / -1' }),
       ] }].concat(d.ramosSel.map(r => {
         const x = d.ramoData[r] || {};
+        const pu = this.porUbic(d); /* RG-4m: con la conexión, sin «Valor asegurado» (la suma va por ubicación), detalles opcionales y sin «Extras» si el grupo no los admite */
         return Object.assign({ hid: 'ns-gr-' + r.replace(/[^A-Za-z]+/g, ''), title: r, hasBadge: false, badge: '', fields: [
-          this.F('ramoData.' + r + '.detalles', 'Detalles de emisión', 'textarea', { req: true, span: '1 / -1', ph: 'Construcción, área, uso, medidas de seguridad…' }),
-          this.F('ramoData.' + r + '.valor', 'Valor asegurado (' + window.SIRIUS_COMPANIA.moneda.codigo + ')', 'input', { req: true, money: true, inputMode: 'decimal' }),
+          this.F('ramoData.' + r + '.detalles', pu ? 'Detalles de emisión (opcional)' : 'Detalles de emisión', 'textarea', { req: !pu, span: '1 / -1', ph: 'Construcción, área, uso, medidas de seguridad…' }),
+          pu ? null : this.F('ramoData.' + r + '.valor', 'Valor asegurado (' + window.SIRIUS_COMPANIA.moneda.codigo + ')', 'input', { req: true, money: true, inputMode: 'decimal' }),
           this.F('rt-' + r, 'Total del ramo', 'ro', { value: this.usd(this.ramoTotal(r)), roSize: '20px', span: '3 / -1', roJustify: 'flex-end' }),
-        ] }, extrasFor('ramoData.' + r + '.extras', x.extras || [], r));
+        ].filter(Boolean) }, this.admiteExtras('Ubicación', 'Ramos Generales') ? extrasFor('ramoData.' + r + '.extras', x.extras || [], r) : {});
       }));
     }
     if (step === 3 && this.cx()) { /* Etapa P-6f: con la conexión, el lugar de la inspección (SiriusLugar) y, en Ramos Generales no móviles, una ubicación por bien con su ciudad y dirección (DEC-222) */
       if (rg && !this.esEM(d)) { const nU = d.ubics.length, SIN_AYUDA = 'Si aún no la tienes, se confirma en el contacto de Coordinación'; /* RG-4l: casilla por ubicación, «Quitar» en la cabecera y «Agregar otra ubicación» al final */
         groups = d.ubics.map((u, i) => { const tg = this.ubTengo(u), av = s.ubAviso === u.id && tg; return { hid: 'ns-gub-' + i, title: 'Ubicación ' + (i + 1), hasQuitar: nU > 1, quitarTxt: 'Quitar', quitarAria: 'Quitar la ubicación ' + (i + 1), quitarIcon: this.icono('trash'), onQuitar: () => this.ubQuitar(u.id), fields: [
-          this.F('ubics.' + i + '.tipoBien', 'Tipo de bien', 'select', { req: true, options: this.TIPOS_BIEN }),
-          this.F('ubics.' + i + '.suma', 'Suma asegurada de la ubicación (' + window.SIRIUS_COMPANIA.moneda.codigo + ')', 'input', { req: true, money: true, inputMode: 'decimal' }),
+          this.F('ubics.' + i + '.tipoBien', 'Tipo de bien', 'select', { req: true, options: this.TIPOS_BIEN, span: '1 / 2' }) ].concat(
+          d.ramosSel.map((r, k) => this.F('ubics.' + i + '.sumas.' + r, 'Suma asegurada · ' + r, 'input', { money: true, inputMode: 'decimal', span: (k % 2 + 1) + ' / ' + (k % 2 + 2) })), /* RG-4m: un campo por ramo elegido, opcional cada uno, en dos columnas */
+          [this.F('ubics.' + i + '.total', 'Total de la ubicación', 'ro', { value: this.usd(this.ubTotal(u, d)), roSize: '20px', span: '3 / -1', roJustify: 'flex-end' }),
           this.F('ubics.' + i + '.tengo', 'Ya tengo la dirección de esta ubicación', 'check', { span: '1 / -1', value: tg, help: av ? 'Se descartará la dirección escrita' + (this.lugarVacio(u.lugar) ? '' : ': ' + this.lugarTxt(u.lugar)) + '. ¿Quieres descartarla?' : SIN_AYUDA, onToggle: () => this.ubToggle(u.id) }),
           av ? this.F('ubics.' + i + '.descartar', 'Descartar la dirección', 'boton', { btnLabel: 'Descartar la dirección', variant: 'secondary', onBtn: () => this.ubDescartar(u.id) }) : null,
           av ? this.F('ubics.' + i + '.conservar', 'Conservarla', 'boton', { btnLabel: 'Conservarla', variant: 'ghost', onBtn: () => this.setState({ ubAviso: null }) }) : null,
-          tg ? this.F('ubics.' + i + '.lugar', 'Lugar de la ubicación ' + (i + 1), 'lugar', { span: '1 / -1', opcional: true }) : null ].filter(Boolean) }; })
-          .concat([{ hid: 'ns-gub-mas', title: '', esMas: true, noMas: false, masN: nU === 1 ? '1 ubicación' : nU + ' ubicaciones', masTotalLbl: 'Suma asegurada total', masTotal: this.usd(d.ubics.reduce((a, u) => a + this.money(u.suma), 0)), masLabel: 'Agregar otra ubicación', masIcon: this.icono('plus'), onMas: () => this.ubAgregar(), fields: [] }], groups.slice(1)); }
+          tg ? this.F('ubics.' + i + '.lugar', 'Lugar de la ubicación ' + (i + 1), 'lugar', { span: '1 / -1', opcional: true }) : null ]).filter(Boolean), hasRevisar: !!u.revisar && JSON.stringify(u.sumas || {}) === u.revisar, revisarTxt: 'Revisa la suma por ramo de esta ubicación' /* RG-4m: caso anterior sin sumas por ramo; el aviso se va al cambiar sus sumas */ }; })
+          .concat([{ hid: 'ns-gub-mas', title: '', esMas: true, noMas: false, masN: nU === 1 ? '1 ubicación' : nU + ' ubicaciones', masTotalLbl: 'Suma asegurada total', masTotal: this.usd(d.ubics.reduce((a, u) => a + this.ubTotal(u, d), 0)), masLabel: 'Agregar otra ubicación', masIcon: this.icono('plus'), onMas: () => this.ubAgregar(), fields: [] }], groups.slice(1)); }
       else { const tengo = this.tengoLugar(d), aviso = !!s.lugarAviso && tengo; groups = groups.concat([{ hid: 'ns-glugar', title: veh ? 'Lugar de la inspección de los vehículos' : 'Lugar de la inspección de los equipos', fields: [
         this.F('cxTengoLugar', 'Ya tengo la dirección de la inspección', 'check', { span: '1 / -1', value: tengo, help: aviso ? 'Se descartará la dirección escrita' + (this.lugarVacio(d.lugar) ? '' : ': ' + this.lugarTxt(d.lugar)) + '. ¿Quieres descartarla?' : 'Si aún no la tienes, se confirma en el contacto', onToggle: () => this.lugarToggle() }),
         aviso ? this.F('cxLugarDescartar', 'Descartar la dirección', 'boton', { btnLabel: 'Descartar la dirección', variant: 'secondary', onBtn: () => this.lugarDescartar() }) : null,
         aviso ? this.F('cxLugarConservar', 'Conservarla', 'boton', { btnLabel: 'Conservarla', variant: 'ghost', onBtn: () => this.setState({ lugarAviso: false }) }) : null,
         tengo ? this.F('lugar', 'Lugar de la inspección', 'lugar', { span: '1 / -1', opcional: true }) : null ].filter(Boolean) }]); }
       groups = groups.concat([{ hid: 'ns-gobs', title: 'Para la coordinación', fields: [this.F('cxModalidad', 'Modalidad sugerida', 'select', { options: this.MODALIDADES }), this.F('cxObs', 'Observaciones (opcional)', 'textarea', { span: '2 / -1', ph: 'Horario del cliente, acceso, persona que recibe…' })] }]); }
-    groups = groups.map(g => Object.assign({ frame: '1px solid var(--border-subtle)', noMas: true, esMas: false, masN: '', masTotalLbl: '', masTotal: '', masLabel: '', masIcon: null, onMas: () => {}, hasQuitar: false, quitarTxt: '', quitarAria: '', quitarIcon: null, onQuitar: () => {}, hasBadge: false, badge: '', hasStatus: false, loading: false, statusText: '', hasAlert: false, alertText: '', hasInfo: false, infoText: '', hasDup: false, dupText: '', dupPending: false, dupAcked: false, onVerCaso: () => {}, onAck: () => {}, hasExtras: false, noExtras: false, extras: [], addExtra: () => {}, addExtraLabel: '', hasGrilla: false, grId: '', grCampo: null, grValores: [], grOnChange: () => {}, grAgregar: '', grTotalTxt: '', grVacio: '', grOblig: false, grNota: '', grConTotal: false, grCasco: '', grExtras: '', grTotal: '', hasRamos: false }, g));
+    groups = groups.map(g => Object.assign({ frame: '1px solid var(--border-subtle)', hasRevisar: false, revisarTxt: '', noMas: true, esMas: false, masN: '', masTotalLbl: '', masTotal: '', masLabel: '', masIcon: null, onMas: () => {}, hasQuitar: false, quitarTxt: '', quitarAria: '', quitarIcon: null, onQuitar: () => {}, hasBadge: false, badge: '', hasStatus: false, loading: false, statusText: '', hasAlert: false, alertText: '', hasInfo: false, infoText: '', hasDup: false, dupText: '', dupPending: false, dupAcked: false, onVerCaso: () => {}, onAck: () => {}, hasExtras: false, noExtras: false, extras: [], addExtra: () => {}, addExtraLabel: '', hasGrilla: false, grId: '', grCampo: null, grValores: [], grOnChange: () => {}, grAgregar: '', grTotalTxt: '', grVacio: '', grOblig: false, grNota: '', grConTotal: false, grCasco: '', grExtras: '', grTotal: '', hasRamos: false }, g));
     const q = s.ramoQ.trim().toLowerCase(), opts = this.ramosRG.filter(r => !q || r.toLowerCase().includes(q));
     const toggleRamo = (r) => this.patchD(x => { x.ramosSel = x.ramosSel.includes(r) ? x.ramosSel.filter(y => y !== r) : x.ramosSel.concat(r); });
     const ramosErrShow = !!(s.touched.ramos && errs.ramos);
@@ -1149,7 +1166,7 @@ class Component extends DCLogic {
         : [fv('Ubicación del bien', [d.ubic.tipoBien, d.ubic.dir, d.ubic.canton, d.ubic.prov].filter(Boolean).join(', '))].concat(d.ramosSel.map(r => fv(r, this.usd(this.ramoTotal(r)))), [fv(d.ramosSel.length === 1 ? 'Total del caso · 1 ramo' : 'Total del caso · ' + d.ramosSel.length + ' ramos', this.usd(rgTotal), 1, 1)]) },
     ];
     if (this.cx()) { const o3 = review[2]; /* P-6f: lugar, tipos y ubicaciones con la conexión */
-      if (rg && !this.esEM(d)) o3.fields = this.ubRevision(d, fv).concat(o3.fields.slice(1));
+      if (rg && !this.esEM(d)) o3.fields = this.ubRevision(d, fv).concat(d.ramosSel.map(r => fv(r, [this.usd(this.ramoTotal(r)), String((d.ramoData[r] || {}).detalles || '').trim() || 'Sin detalles de emisión'].join(' · '))), [fv('Valor total del caso', this.usd(rgTotal), 1, 1)]); /* RG-4m: una línea por ramo con su total y sus detalles */
       else o3.fields = [fv('Lugar de inspección', this.tengoLugar(d) ? this.lugarTxt(d.lugar) : 'Se confirmará en el contacto')].concat(veh ? [fv('Tipo de vehículo', d.vehs.map(v => this.vehLabel(v) + ': ' + (v.tipoVeh || 'Sin tipo')).join(' · '))] : [], o3.fields);
       o3.fields = o3.fields.concat([fv('Modalidad sugerida', d.cxModalidad || 'Presencial'), fv('Observaciones', String(d.cxObs || '').trim() || 'Sin observaciones')]); }
     if (this.editando()) review[2] = { title: 'Objeto a asegurar', edit: () => {}, editLabel: 'Los riesgos no se editan aquí', fields: [fv('Riesgos', 'No se editan aquí: siguen como están en el caso ' + this.modo().caso + '.')].concat(this.cx() && rg && !this.esEM(d) ? this.ubRevision(d, fv) : []) }; /* S-1b; RG-4l: las ubicaciones del caso, con o sin dirección */
@@ -1197,7 +1214,7 @@ class Component extends DCLogic {
       cancelVeh: () => this.patchD(x => { x.vehForm = null; x.vehEditId = null; }),
       showCaseTotal: step === 3 && !this.esEM(d) && (veh ? d.vehs.length > 0 : d.ramosSel.length > 0),
       isEqStep: step === 3 && this.esEM(d), eqLista: d.eqs, eqOnChange: (L) => this.patchD(x => { x.eqs = L; }), eqOnEstado: (o) => { if (!!o.editando !== !!this.state.eqEdit) this.setState({ eqEdit: !!o.editando }); }, eqErr: !!(s.touched['eqs.none'] || s.touched['eqs.form']), eqEscena: this.props.preset || '',
-      caseTotalLabel: veh ? (d.vehs.length === 1 ? '1 vehículo' : d.vehs.length + ' vehículos') : (d.ramosSel.length === 1 ? '1 ramo' : d.ramosSel.length + ' ramos') + ' · ' + (d.ubic.tipoBien || 'Ubicación') + (d.ubic.canton ? ', ' + d.ubic.canton : ''),
+      caseTotalLabel: veh ? (d.vehs.length === 1 ? '1 vehículo' : d.vehs.length + ' vehículos') : (d.ramosSel.length === 1 ? '1 ramo' : d.ramosSel.length + ' ramos') + ' · ' + (this.porUbic(d) ? (d.ubics.length === 1 ? '1 ubicación' : d.ubics.length + ' ubicaciones') /* RG-4m */ : (d.ubic.tipoBien || 'Ubicación') + (d.ubic.canton ? ', ' + d.ubic.canton : '')),
       caseTotal: this.usd(veh ? vehTotalAll : rgTotal),
       canBack: step > 1, onBack: () => this.setState({ step: step - 1 }),
       pendingHint: hint, nextDisabled: !valid, nextLabel: step < 4 ? 'Siguiente' : s.cxEnv ? (ED ? 'Guardando…' : 'Registrando…') : ED ? 'Guardar cambios' : 'Registrar solicitud',
