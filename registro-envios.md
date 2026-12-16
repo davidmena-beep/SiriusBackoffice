@@ -4,6 +4,103 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 16/12/2026 · 12:35 — ENVÍO RG-5b · Calibración del modelo de calificación con los informes reales
+
+Publiqué la versión 709 de SIRIUS. Los archivos subieron en la versión 708 y esta versión cierra el registro con el tiempo de la etapa. La versión 707 la hizo la plataforma al pasar el proyecto a la versión nueva de su tipo; no cambió archivos del proyecto.
+
+Resumen (registro): pestaña Calibración del modelo (SQL 220). Compara el modelo con 20 informes reales y muestra la matriz y el detalle. Permite probar cortes, pesos, conversión y severidad, y crear un borrador del modelo.
+
+Contexto:
+- El SQL 220 carga en la base un banco de calibración con 20 informes del proveedor (anonimizados): global 1–5, categoría 1 a 5, decisión, notas por elemento con su clave y garantías.
+- SIRIUS_CALIBRACION define cómo se compara. Hay dos funciones solo para usuarios internos: calibracion_evaluar ({ p } para probar sin guardar) y calibracion_informe.
+
+### Mapa de impacto
+
+- **`Modelos.dc.html`:**
+  - Pestaña «Calibración» después de «Simulador» (TABS), con la misma cabecera y el mismo estilo.
+  - Cabecera:
+    - El banco y su fecha.
+    - Tarjetas «Coinciden N de M (P %)» y «Fuera del modelo: K», con las familias que no entran.
+    - La sugerencia de la base con su resultado y «Usar la sugerencia».
+    - La matriz banda esperada (categoría del proveedor) × banda de SIRIUS, compacta y con la diagonal en verde suave.
+  - Tabla de informes:
+    - Columnas: Solicitud · Actividad · Familia · Global del proveedor · Categoría · Banda esperada · Puntaje SIRIUS · Banda SIRIUS · Resultado.
+    - Orden de mayor a menor global.
+    - Los que quedan fuera del modelo van al final, atenuados, con «Fuera del modelo» y el motivo.
+    - Con tope: «Tope: <regla> · sin tope: <banda>».
+    - Resultado: «✓ Coincide» en verde o «✗ No coincide» en rojo, siempre con texto.
+  - Panel lateral (como los de Modelos), con calibracion_informe:
+    - Los datos del informe.
+    - Los módulos con notas, promedio, puntaje 0–100 y peso, y «Bajo 40» bajo el umbral de la regla de tope.
+    - Las notas por elemento agrupadas por módulo, con «Sin módulo» aparte.
+    - Las garantías.
+    - Escape cierra el panel y devuelve el foco.
+  - «Probar sin guardar»:
+    - Cortes (número editable).
+    - Pesos por módulo.
+    - Conversión: proporcional 0–5 → 0–100, o desde 1.
+    - Severidad.
+    - Notas fuera de la tabla final.
+    - Cada cambio vuelve a llamar a calibracion_evaluar con p (solo lo que difiere del modelo). Si los cortes no bajan o un peso no es válido, se muestra el error y no se llama.
+    - «Usar la sugerencia» copia sugerencia.cortes; «Volver al modelo» limpia lo probado.
+  - «Crear borrador con estos cortes y pesos»:
+    - Pide el motivo y usa upd(), el mismo camino que «Editar».
+    - Crea la versión siguiente en Borrador con esas bandas (desde y hasta recalculados) y esos pesos.
+    - No publica nada: la vigente queda igual.
+    - Queda en el Historial con el motivo.
+  - Escenas rg5b y rg5b-detalle (el 52333 abierto).
+- **`sirius-calibracion.js` (nuevo, v1.0):** SiriusCalibracion: config(), evaluar(p) e informe(solicitud). Con la conexión real usa la base; sin ella, la base simulada.
+- **`datos-cx-calibracion.js` (nuevo, v1.0):**
+  - SIRIUS_CALIBRACION: modelo sv3, banco, escala y conversiones, claves por módulo, familias que entran, equivalencia categoría → banda, nombres de categorías, severidad y notas fuera de la tabla.
+  - SIRIUS_CX_CALIBRACION hace el mismo cálculo que la base:
+    - Promedio de las notas por módulo, convertido a 0–100 y ponderado por peso.
+    - Cortes.
+    - Topes de las reglas de severidad del modelo que solo miran módulos.
+    - Matriz y sugerencia 77 / 60 / 50.
+- **`SIRIUS Back-office.dc.html` y `datos-escenas.js`:** las escenas en Administración › Modelos de calificación.
+- `inventario-proyecto.md`: tamaños, las dos filas nuevas y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg5b › Calibración | ✔ «Coinciden 5 de 13 (38 %)» y «Fuera del modelo: 7» (Hotelería, Educación, Salud, Combustibles, Agroindustria, Residencial). La matriz tiene en la diagonal Preferente 1, Estándar 1, Subestándar 2 y Crítico 1. |
+| 2 | «Usar la sugerencia» | ✔ Cortes 77 / 60 / 50 y «Coinciden 9 de 13 (69 %)», con «Probando · sin guardar». |
+| 3 | Estándar a 65 | ✔ Se recalcula sin guardar: 8 de 13 (62 %); la matriz y la tabla cambian. |
+| 4 | Desmarcar la severidad | ✔ Desaparece el único tope («Módulo crítico (C2 33,3 %) · sin tope: Estándar», en el 52238) y el resumen baja a 7 de 13, porque ese informe coincidía por el tope. Al volver a marcarla regresa a 8 de 13. |
+| 5 | 52060 | ✔ El panel muestra A 66,7 %, B 70 %, C1 12 % «Bajo 40» y C2 60 %; las notas de A, B, C1, C2 y «Sin módulo»; y 3 garantías. SIRIUS da 55,9 · Subestándar frente a Crítico esperado: no coincide. |
+| 6 | «Volver al modelo» | ✔ Vuelven los cortes 85 / 70 / 50 y «5 de 13 (38 %)». |
+| 7 | «Crear borrador con estos cortes y pesos» | ✔ Sin motivo, «Escribe el motivo para continuar.». Con motivo, se crea la versión 2 en Borrador: el aviso dice «la versión 1 sigue vigente» y la lista muestra «Versión 2 · Borrador · v1 vigente». Las bandas quedan 77 a 100, 60 a 76,9, 50 a 59,9 y menos de 50 («Rangos completos») y el Historial guarda el motivo. La calibración sigue comparando con la vigente: «Volver al modelo» da 85 / 70 / 50. |
+| 8 | Simulador, Reglas de severidad, Criterios, Escala y Publicar | ✔ Iguales a la base; solo aparece la pestaña «Calibración» (mcalsim, mcalsev, mcalsevedit, mcalsimimpacto, mcalcriterios, mcalescala, mcalpub, rg3s y rg3a-sim). |
+| 9 | rg5b-detalle | ✔ Abre con el panel del 52333 (grupos A, B, C1, C2 y Sin módulo). |
+| 10 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+- Iguales a la base salvo la pestaña nueva: mcalsim, mcalsev, mcalsevedit, mcalsimimpacto, mcalcriterios, mcalescala, mcalpub, rg3s y rg3a-sim.
+- Igual: grupos.
+
+### Diferencias y pendientes
+
+- **El banco simulado no son los 20 informes reales.** El envío no trae los datos del SQL 220, así que armé 20 informes de demostración que reproducen los resultados indicados:
+  - 5 de 13 con el modelo y 7 fuera del modelo;
+  - 9 de 13 con 77 / 60 / 50;
+  - el 52060 Crítico según el proveedor y Subestándar en SIRIUS, con C1 en 12 %.
+
+  Con la conexión real, la pestaña muestra lo que devuelva la base.
+- **La sugerencia** viene de la base. En la simulación es la fija del SQL 220 (77 / 60 / 50), y el «Coinciden» de la sugerencia se recalcula con lo que se esté probando (pesos, conversión, severidad).
+- **Severidad:** solo cuentan las reglas con tope cuyas condiciones son de módulo («Módulo crítico»). Las que miran criterios o campos del formulario («Sin extintores») no se pueden evaluar con las notas del proveedor.
+- **El borrador** guarda solo cortes y pesos, como pide el envío. La conversión, la severidad y las notas fuera de la tabla son parámetros de la prueba.
+- **Lo probado** no se guarda si se sale de la pestaña o del modelo.
+
+### Escenas
+
+- `rg5b` y `rg5b-detalle`.
+
+### Tiempo
+
+Inicio 12:13 · fin 12:35 · 22 min.
+
 ## 16/12/2026 · 00:01 — ENVÍO RG-4m · Captura proporcionada, guardar el predio con el id del bien y sumas por ubicación y ramo en la solicitud de RG
 
 Publiqué la versión 706 de SIRIUS. Los archivos subieron en la versión 705 y esta versión cierra el registro con el tiempo de la etapa.
