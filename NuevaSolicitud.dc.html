@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/tokens/spacing.css">
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/tokens/components.css">
 <link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/styles.css">
+<style>/* RG-4l: «Agregar otra ubicación» como botón ancho con borde punteado */ [data-ns-mas] button { border-style: dashed !important; justify-content: center; }</style>
 <script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script><script src="sirius-motivo.js"></script><script src="datos-compania.js"></script><script src="sirius-monto.js"></script>
 <script src="sirius-fecha.js"></script>
 <script src="datos-catalogos-maestros.js"></script><script src="datos-ejemplo.js"></script>
@@ -90,10 +91,12 @@
 </sc-if>
 <sc-if value="{{ isEqStep }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusEquiposSolicitud" from="./sirius-solicitud-equipos.js" equipos="{{ eqLista }}" on-change="{{ eqOnChange }}" on-estado="{{ eqOnEstado }}" mostrar-errores="{{ eqErr }}" escena="{{ eqEscena }}" hint-size="100%,320px"></x-import></sc-if>
 <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+<sc-if value="{{ g.noMas }}" hint-placeholder-val="{{ true }}">
 <section aria-labelledby="{{ g.hid }}" style="display:flex;flex-direction:column;gap:16px;padding:24px;border:{{ g.frame }};border-radius:var(--radius-md);background:#FFFFFF">
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px">
 <h2 id="{{ g.hid }}" style="margin:0;font-size:18px;font-weight:700;color:var(--text-strong)">{{ g.title }}</h2>
 <sc-if value="{{ g.hasBadge }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="brand" hint-size="140px,22px"><span style="white-space:nowrap">{{ g.badge }}</span></x-import></sc-if>
+<sc-if value="{{ g.hasQuitar }}" hint-placeholder-val="{{ false }}"><div style="margin-left:auto" data-ns-quitar="{{ g.hid }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="sm" icon-left="{{ g.quitarIcon }}" aria-label="{{ g.quitarAria }}" on-click="{{ g.onQuitar }}" hint-size="96px,32px">{{ g.quitarTxt }}</x-import></div></sc-if>
 </div>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 20px;align-items:start">
 <sc-for list="{{ g.fields }}" as="f" hint-placeholder-count="6">
@@ -177,6 +180,13 @@
 </div>
 </sc-if>
 </section>
+</sc-if>
+<sc-if value="{{ g.esMas }}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:10px">
+<p id="{{ g.hid }}" style="margin:0;font-size:14px;color:var(--text-muted)">{{ g.masN }} · {{ g.masTotalLbl }} <strong style="font-weight:700;color:var(--text-strong)">{{ g.masTotal }}</strong></p>
+<div data-ns-mas="1"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" full-width="{{ true }}" icon-left="{{ g.masIcon }}" on-click="{{ g.onMas }}" hint-size="100%,44px">{{ g.masLabel }}</x-import></div>
+</div>
+</sc-if>
 </sc-for>
 <sc-if value="{{ formOpen }}" hint-placeholder-val="{{ false }}">
 <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:-8px">
@@ -293,6 +303,7 @@
 </div>
 </x-import>
 </section>
+<x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Snackbar" key="{{ ubSnackKey }}" open="{{ ubSnackOpen }}" message="{{ ubSnackMsg }}" action-label="{{ ubSnackAccion }}" on-action="{{ ubDeshacer }}" on-close="{{ ubSnackCerrar }}" duration="{{ ubSnackMs }}" hint-size="0px,0px"></x-import>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1200,&quot;height&quot;:900},&quot;cases&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;Array&lt;object&gt;&quot;},&quot;preset&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;formKey&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;role&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;string&quot;},&quot;onRegister&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(data:object)=&gt;void&quot;},&quot;onOpenCase&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(id:string)=&gt;void&quot;},&quot;onDirtyChange&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;(dirty:boolean)=&gt;void&quot;},&quot;onDraft&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;()=&gt;void&quot;},&quot;onCancel&quot;:{&quot;editor&quot;:null,&quot;tsType&quot;:&quot;()=&gt;void&quot;}}">
 class Component extends DCLogic {
@@ -335,13 +346,34 @@ class Component extends DCLogic {
   TIPOS_BIEN = ['Bodega', 'Galpón industrial', 'Local comercial', 'Oficina', 'Vivienda', 'Hotel', 'Clínica'];
   MODALIDADES = ['Presencial', 'Virtual guiada', 'Autoinspección'];
   anioMax() { const E = window.SIRIUS_EJEMPLO || {}, n = E.ahora ? E.ahora() : new Date(); return n.getFullYear() + 1; }
-  lugarOk(l) { return !!(l && l.ciudad && String(l.direccion || '').trim()); } // solo Ramos Generales no móviles: cada ubicación lleva su ciudad y dirección (DEC-222). En vehículos y equipos el lugar es opcional (P-6f-c).
+  // RG-4l: en Ramos Generales la dirección de cada ubicación también es opcional (se confirma en el contacto de Coordinación). Solo falta el cantón si hay dirección escrita.
+  ubLugarErr(u) { const l = (u && u.lugar) || {}; return this.ubTengo(u) && String(l.direccion || '').trim() && !l.ciudad ? 'Elige el cantón de esta dirección o desmarca la casilla.' : ''; }
   lugarTxt(l) { const SL = window.SiriusLugar; return [l ? String(l.direccion || '').trim() : '', l && l.ciudad ? (SL ? SL.ciudadNombre(l.ciudad) : l.ciudad) : ''].filter(Boolean).join(', ') || 'Sin dirección: se confirma en el contacto'; }
   // P-6f-d: en vehículos y equipos el lugar de la inspección empieza contraído. La casilla «Ya tengo la dirección de la inspección» lo abre; al desmarcarla se contrae y lo escrito no se envía.
   lugarVacio(l) { l = l || {}; return !(String(l.direccion || '').trim() || l.ciudad || l.provincia || String(l.referencia || '').trim() || (Array.isArray(l.punto) && l.punto.length === 2)); }
-  tengoLugar(d) { return d.cxTengoLugar !== undefined ? !!d.cxTengoLugar : !this.lugarVacio(d.lugar); }
+  // RG-4l: un solo criterio para vehículos, equipos y cada ubicación: la casilla manda; si no se tocó, está marcada cuando ya hay lugar.
+  tengoDe(marca, l) { return marca !== undefined ? !!marca : !this.lugarVacio(l); }
+  tengoLugar(d) { return this.tengoDe(d.cxTengoLugar, d.lugar); }
+  ubTengo(u) { return this.tengoDe(u && u.tengo, u && u.lugar); }
+  ubToggle(id) { const u = this.state.d.ubics.find(y => y.id === id); if (!u) return; if (!this.ubTengo(u)) return this.patchD(x => { x.ubics.forEach(y => { if (y.id === id) y.tengo = true; }); }); if (!this.lugarVacio(u.lugar)) return this.setState({ ubAviso: id }); this.ubDescartar(id); }
+  ubDescartar(id) { this.patchD(x => { x.ubics.forEach(y => { if (y.id === id) { y.tengo = false; y.lugar = {}; } }); }); this.setState({ ubAviso: null }); }
+  // RG-4l: agregar (desplaza a la nueva tarjeta y pone el foco en «Tipo de bien»), quitar sin confirmación y «Deshacer» durante UB_DESHACER_MS.
+  UB_DESHACER_MS = 8000;
+  ubFoco(i, sel) { [80, 400].forEach((t, k) => setTimeout(() => { const h = document.getElementById('ns-gub-' + i), sec = h && h.closest ? h.closest('section') || h : h; if (k === 0 && sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); const el = document.getElementById(sel || ('ns-ubics-' + i + '-tipoBien')); if (el && document.activeElement !== el) el.focus({ preventScroll: true }); }, t)); }
+  ubAgregar() { const n = this.state.d.ubics.length; this.patchD(x => { x.ubics = x.ubics.concat([this.ubicBlank()]); }); this.ubFoco(n); }
+  ubQuitar(id) { const d = this.state.d, i = d.ubics.findIndex(y => y.id === id); if (i < 0 || d.ubics.length < 2) return; const u = JSON.parse(JSON.stringify(d.ubics[i]));
+    this.patchD(x => { x.ubics = x.ubics.filter(y => y.id !== id); }); this.setState(st => ({ ubQuitada: { u, i, n: i + 1, k: (st.ubQuitada ? st.ubQuitada.k : 0) + 1 }, ubAviso: st.ubAviso === id ? null : st.ubAviso }));
+    this.ubFoco(Math.max(0, i - 1)); /* el foco va a la tarjeta de arriba; el aviso (role=status) se anuncia y no se pausa por tener el foco */ }
+  ubDeshacer = () => { const q = this.state.ubQuitada; if (!q) return; this.patchD(x => { x.ubics.splice(Math.min(q.i, x.ubics.length), 0, q.u); }); this.setState({ ubQuitada: null }); this.ubFoco(q.i); };
+  ubSnackCerrar = () => { if (this.state.ubQuitada) this.setState({ ubQuitada: null }); };
+  icono(name) { this._ico = this._ico || {}; if (this._ico[name] !== undefined) return this._ico[name]; const R = window.React, NS = window.AseguradoraDelSurDesignSystem_4fbf29; let el = null;
+    if (R && name === 'trash') el = R.createElement('svg', { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '2', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true', focusable: 'false', style: { flex: '0 0 auto' } }, ['M3 6h18', 'M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6', 'M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2', 'M10 11v6', 'M14 11v6'].map((p, k) => R.createElement('path', { key: k, d: p }))); /* papelera (Lucide trash-2, el juego de íconos del sistema de diseño) */
+    else if (R && NS && NS.FeedbackIcon) el = R.createElement(NS.FeedbackIcon, { name, size: 16 });
+    return (this._ico[name] = el); }
   lugarToggle() { const d = this.state.d, on = this.tengoLugar(d); if (!on) return this.patchD(x => { x.cxTengoLugar = true; }); if (!this.lugarVacio(d.lugar)) return this.setState({ lugarAviso: true }); this.lugarDescartar(); }
   lugarDescartar() { this.patchD(x => { x.cxTengoLugar = false; x.lugar = {}; }); this.setState({ lugarAviso: false }); }
+  // RG-4l: en «Revisión y envío», cada ubicación con «Dirección: …» o «Sin dirección: se confirma en el contacto».
+  ubRevision(d, fv) { const SIN = this.lugarTxt({}); return d.ubics.map((u, i) => { const lt = this.ubTengo(u) ? this.lugarTxt(u.lugar) : SIN; return fv('Ubicación ' + (i + 1) + (u.tipoBien ? ' · ' + u.tipoBien : ''), [lt === SIN ? SIN : 'Dirección: ' + lt, this.usd(this.money(u.suma))].join(' · ')); }); }
   ubicBlank() { return { id: 'u' + (++this.seq) + '-' + Date.now(), tipoBien: '', suma: '', lugar: {} }; }
   cxLug(l) { const SL = window.SiriusLugar; l = l || {}; const pt = Array.isArray(l.punto) && l.punto.length === 2 && l.punto.every(v => v !== null && v !== '' && isFinite(+v)) ? [+l.punto[0], +l.punto[1]] : null;
     return { provincia: String(l.provincia || (SL && l.ciudad ? SL.provDe(l.ciudad) : '') || ''), ciudad: String(l.ciudad || ''), direccion: String(l.direccion || '').trim(), referencia: String(l.referencia || '').trim(), punto: pt }; }
@@ -366,17 +398,17 @@ class Component extends DCLogic {
   // crearCaso { grupoRamo, ramo, sucursal, asegurado { tipoIdentificacion, identificacion, nombre, provincia ('18'), canton ('1801'), direccion, contacto { nombre, celular, correo } }, solicitud { provincia, ciudad, direccion, referencia, punto | null } (en vehículos y equipos puede ir vacía),
   //   riesgos [{ composicion 'Vehículo' | 'Ubicación' | 'Equipo', placa, marca, modelo, anio, tipo | null, suma, descripcion, direccion, ciudad }], modalidadSugerida, observaciones, origen 'Back-office' }
   cxPayload() { const d = this.state.d, veh = d.tipoRiesgo === 'Vehículos', em = !veh && this.esEM(d), ase = d.mismo ? d.sol : d.ase, nm = (p) => (p.nombres + ' ' + (p.idType === 'RUC' ? '' : p.apellidos)).trim();
-    const L0 = this.cxLug(veh || em ? (this.tengoLugar(d) ? d.lugar : {}) : (d.ubics[0] || {}).lugar), mov = veh || em, num = (a) => (/^\d{4}$/.test(String(a || '')) ? Number(a) : null), ESx = window.SiriusEquiposSolicitud;
+    const U0 = d.ubics.find(u => this.ubTengo(u) && !this.lugarVacio(u.lugar)) /* RG-4l: la primera ubicación con lugar */, L0 = this.cxLug(veh || em ? (this.tengoLugar(d) ? d.lugar : {}) : (U0 || {}).lugar), mov = veh || em, num = (a) => (/^\d{4}$/.test(String(a || '')) ? Number(a) : null), ESx = window.SiriusEquiposSolicitud;
     const riesgos = veh ? d.vehs.map(v => Object.assign({ composicion: 'Vehículo', placa: v.sinPlaca ? '' : this.pl(v.placa), marca: v.marca || '', modelo: v.modelo || '', anio: num(v.anio), tipo: v.tipoVeh && v.tipoVeh !== 'Sin tipo' ? this.tipoNombre(v.tipoVeh) : null, suma: this.money(v.casco) /* EX-0b · DEC-322: solo el casco */, descripcion: [v.marca, v.modelo, v.anio].filter(Boolean).join(', ') + (v.sinPlaca ? ' · sin placa' : '') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad }), (() => { const L = this.extEnvio(v); return L.length ? { grillas: { veh_extras: L } } : {}; })() /* EX-0b · DEC-323: la tabla de extras (sin filas vacías ni la columna de cálculo) */))
       : em ? d.eqs.map(q => { const ref = String(q.referencia || '').trim(), n = Number(q.cantidad) || 1; /* EQ-1 · DEC-309 (SQL 109): tipo solo el del catálogo; referencia, cantidad, categoría, serie y motor; suma por equipo (null si no hay) */
         return Object.assign({ composicion: 'Equipo', placa: '', tipo: q.tipo || null, categoria: q.categoria || '', referencia: ref, cantidad: n, marca: q.marca || '', modelo: q.modelo || '', anio: num(q.anio), serie: n > 1 ? '' : String(q.serie || '').trim(), motor: String(q.motor || '').trim(), suma: q.suma != null && q.suma !== '' ? this.money(q.suma) : null /* EX-0b · DEC-322: solo la suma del equipo */ }, (() => { const L = ESx && ESx.implEnvio ? ESx.implEnvio(q) : []; return L.length ? { grillas: { em_implementos: L } } : {}; })() /* EX-0b · DEC-323: la tabla de implementos */, { descripcion: ref || [(ESx ? ESx.tipoTxt(q) : q.tipo), q.serie ? 'serie ' + q.serie : ''].filter(Boolean).join(' · ') }, this.cxSin({ direccion: L0.direccion, ciudad: L0.ciudad })); })
-      : d.ubics.map(u => { const l = this.cxLug(u.lugar); return { composicion: 'Ubicación', placa: '', marca: '', modelo: '', anio: null, tipo: u.tipoBien || null, suma: this.money(u.suma), descripcion: [u.tipoBien, d.ramosSel.join(', ')].filter(Boolean).join(' · '), direccion: l.direccion, ciudad: l.ciudad }; });
+      : d.ubics.map(u => { const l = this.cxLug(this.ubTengo(u) ? u.lugar : {}); return Object.assign({ composicion: 'Ubicación', placa: '', marca: '', modelo: '', anio: null, tipo: u.tipoBien || null, suma: this.money(u.suma), descripcion: [u.tipoBien, d.ramosSel.join(', ')].filter(Boolean).join(' · ') }, this.cxSin({ direccion: l.direccion, ciudad: l.ciudad }) /* RG-4l: sin dirección no viajan ni dirección ni ciudad */); });
     const obs = String(d.cxObs || '').trim(), otros = !veh && d.ramosSel.length > 1 ? 'Ramos de la solicitud: ' + d.ramosSel.join(', ') : '';
     const M = this.modo(), dup = M && M.tipo === 'duplicar' ? 'Duplicado del caso ' + M.caso : ''; /* S-1b: «Duplicado del caso N» al inicio de las observaciones */
     return Object.assign({ grupoRamo: veh ? 'Vehículos' : 'Ramos Generales', ramo: veh ? 'Vehículos' : d.ramosSel[0] || '', sucursal: d.sucursal, asegurado: this.cxPersona(ase) /* S-1b: la persona completa */ },
       veh ? {} : { ramos: d.ramosSel.slice() } /* RG-3v · SQL 203: todos los ramos elegidos, en su orden (casos.datos.ramos); Vehículos no lo manda */,
       d.mismo ? {} : { solicitante: this.cxPersona(d.sol) /* S-1b: solo si no es el asegurado */ }, { poliza: this.cxPoliza(d),
-      solicitud: mov ? this.cxSin(L0) : L0, riesgos, modalidadSugerida: d.cxModalidad || 'Presencial', observaciones: [dup, obs, otros].filter(Boolean).join(' · '), origen: 'Back-office' }); }
+      solicitud: mov || !U0 ? this.cxSin(L0) : L0, riesgos, modalidadSugerida: d.cxModalidad || 'Presencial', observaciones: [dup, obs, otros].filter(Boolean).join(' · '), origen: 'Back-office' }); }
   // L-2 · DEC-295: placas de los vehículos de la solicitud (las que se envían a la base), sin repetir el formato.
   cxPlacas(d) { return d.tipoRiesgo === 'Vehículos' ? (d.vehs || []).filter(v => !v.sinPlaca && String(v.placa || '').trim()).map(v => this.pl(v.placa)) : []; }
   // crearCaso; con motivo ('' si no hubo advertencia) viaja como datos.motivoPlaca. Con { ok: false } el formulario conserva lo escrito y muestra el mensaje.
@@ -422,13 +454,13 @@ class Component extends DCLogic {
       vehs: [], eqs: [], vehForm: null, vehEditId: null, manualAdds: 0, ubic: { tipoBien: '', prov: '', canton: '', dir: '' }, ramoData: {}, cp: {}, lugar: {}, ubics: [this.ubicBlank()], cxObs: '', cxModalidad: 'Presencial' };
     if (!d.fechaSol) d.fechaSol = ''; /* S-1b: fecha y hora de la solicitud */
     const s = { step: 1, cxEnv: false, cxErr: '', maxStep: 1, touched: {}, d, c360: { sol: 'idle', ase: 'idle' }, placaSt: 'idle', ramoQ: '', bulk: null, tpl: null, bpmSt: 'idle', bpmDup: '', cb: null };
-    const M = this.modo(); if (M) { Object.assign(d, JSON.parse(JSON.stringify(M.datos || {}))); ['sol', 'ase'].forEach(w => { d[w] = Object.assign(this.person(), d[w] || {}); }); d.vehs = (d.vehs || []).map(v => Object.assign(this.vehBlank(), v, { tipoVeh: this.tipoNombre(v.tipoVeh) /* T-2c */ })); if (!d.ubics || !d.ubics.length) d.ubics = [this.ubicBlank()]; /* S-1b: editar o duplicar con los datos del caso */
+    const M = this.modo(); if (M) { Object.assign(d, JSON.parse(JSON.stringify(M.datos || {}))); ['sol', 'ase'].forEach(w => { d[w] = Object.assign(this.person(), d[w] || {}); }); d.vehs = (d.vehs || []).map(v => Object.assign(this.vehBlank(), v, { tipoVeh: this.tipoNombre(v.tipoVeh) /* T-2c */ })); if (!d.ubics || !d.ubics.length) d.ubics = [this.ubicBlank()]; d.ubics.forEach(u => { delete u.tengo; }); /* S-1b: editar o duplicar con los datos del caso; RG-4l: la casilla empieza marcada si la ubicación ya tiene lugar */
       s.d0 = JSON.parse(JSON.stringify(d)); s.maxStep = M.tipo === 'editar' ? 4 : 1; /* el duplicado recorre los pasos: la placa se completa en el paso 3 */ s.step = M.paso || 1; s.edMotivo = M.motivo || ''; s.edTocado = !!M.motivo; return s; }
     const pr0 = String(this.props.preset || ''), pr = pr0.split(':')[0], vr = pr0.split(':')[1] || ''; // «escena:variante»
     if (!pr) { d.fechaSol = this.ahoraIso(); return s; }
     Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Manta', tipo: 'Emisión nueva' });
     d.sol = Object.assign(this.person(), { idNum: '1309876543' }, this.c360db['1309876543']); s.c360.sol = 'found';
-    if (/^(cxnueva|cxexcel|nuevasindir|nuevasinzonas|nuevalugarcontraido|solicitudtipos|rg3v-ns)/.test(pr)) { /* RG-3v: rg3v-ns */ /* T-2c: solicitudtipos */ /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
+    if (/^(cxnueva|cxexcel|nuevasindir|nuevasinzonas|nuevalugarcontraido|solicitudtipos|rg3v-ns|rg4l)/.test(pr)) { /* RG-4l: rg4l */ /* RG-3v: rg3v-ns */ /* T-2c: solicitudtipos */ /* Etapa P-6f: escenas con la conexión simulada; P-6f-c: sin dirección y sin zonas */
       const UIO = { provincia: '17', ciudad: '1701', direccion: 'Av. Amazonas N36-152 y Naciones Unidas', referencia: 'Edificio Torre Azul, parqueadero de visitas', punto: [-0.1765, -78.4845], origen: 'Búsqueda' };
       Object.assign(d, { broker: 'Broker Pacífico', aps: 'emisiones@brokerpacifico.ec', sucursal: 'Quito', tipo: 'Emisión nueva', orden: '' }); d.cp = { canal_venta: 'Agencia' };
       d.sol = Object.assign(this.person(), { idType: 'Cédula', idNum: '1710034065', nombres: 'Gabriela', apellidos: 'Salazar Ortega', prov: 'Pichincha', canton: 'Quito', dir: 'Av. De los Shyris N36-120 y Suecia', correo: 'gsalazar@gmail.com', cel: '0987766554' }); s.c360.sol = 'idle';
@@ -438,6 +470,11 @@ class Component extends DCLogic {
         d.ramoData = { 'Incendio y líneas aliadas': { detalles: 'Planta textil con galpón de 2.400 m² y oficinas de 450 m².', valor: 2850000, extras: [] }, 'Robo': { detalles: 'Contenidos y maquinaria de la planta; guardianía en el día.', valor: 850000, extras: [] } };
         d.ubics = [{ id: 'u1', tipoBien: 'Galpón industrial', suma: 2850000, lugar: { provincia: '17', ciudad: '1701', direccion: 'Panamericana Norte km 12, Carapungo', referencia: 'Junto a la estación de servicio', punto: [-0.0921, -78.4495], origen: 'Búsqueda' } }];
         d.cxModalidad = 'Presencial'; s.step = 4; s.maxStep = 4; return s; } /* en «Revisión y envío» */
+      if (pr === 'rg4l') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: ['Incendio y líneas aliadas'] }); /* RG-4l: Oficina con dirección en Quito y Bodega sin dirección; ?fvista=una (una sola ubicación), revision (paso 4) */
+        d.ramoData = { 'Incendio y líneas aliadas': { detalles: 'Oficinas administrativas y bodega de mercadería; la dirección de la bodega se confirma en el contacto.', valor: 7500000, extras: [] } };
+        d.ubics = [{ id: 'u1', tipoBien: 'Oficina', suma: 5000000, lugar: Object.assign({}, UIO) }, { id: 'u2', tipoBien: 'Bodega', suma: 2500000, lugar: {} }];
+        if (vr === 'una') d.ubics = d.ubics.slice(0, 1);
+        d.cxModalidad = 'Presencial'; s.step = vr === 'revision' ? 4 : 3; s.maxStep = 4; return s; }
       if (pr === 'cxnuevarg') { Object.assign(d, { tipoRiesgo: 'Ramos Generales', lineaVeh: 'Corporativos', ramosSel: ['Incendio y líneas aliadas'] });
         d.ramoData = { 'Incendio y líneas aliadas': { detalles: 'Bodega de hormigón con cubierta metálica en Quito y local comercial en Guayaquil; alarma monitoreada en ambos.', valor: 370000, extras: [] } };
         d.ubics = [{ id: 'u1', tipoBien: 'Bodega', suma: 250000, lugar: { provincia: '17', ciudad: '1701', direccion: 'Av. Mariscal Sucre S12-45 y Ajaví', referencia: 'Galpón 3, junto a la gasolinera', punto: [-0.2620, -78.5340], origen: 'Búsqueda' } },
@@ -663,7 +700,7 @@ class Component extends DCLogic {
         if (this.state.eqEdit) e['eqs.form'] = '!Guarda o cancela el equipo en edición'; else if (!d.eqs.length) e['eqs.none'] = '!Agrega al menos un equipo';
       } else {
         const u = d.ubic;
-        if (this.cx()) { if (!d.ubics.length) e['ubics.none'] = '!Agrega al menos una ubicación'; d.ubics.forEach((x, i) => { req('ubics.' + i + '.tipoBien', x.tipoBien, 'Selecciona el tipo de bien.'); if (this.money(x.suma) <= 0) e['ubics.' + i + '.suma'] = 'Ingresa una suma asegurada mayor que 0.'; if (!this.lugarOk(x.lugar)) e['ubics.' + i + '.lugar'] = 'Elige la ciudad y busca la dirección de esta ubicación.'; }); } /* P-6f · DEC-222: cada ubicación con su lugar */
+        if (this.cx()) { if (!d.ubics.length) e['ubics.none'] = '!Agrega al menos una ubicación'; d.ubics.forEach((x, i) => { req('ubics.' + i + '.tipoBien', x.tipoBien, 'Selecciona el tipo de bien.'); if (this.money(x.suma) <= 0) e['ubics.' + i + '.suma'] = 'Ingresa una suma asegurada mayor que 0.'; const le = this.ubLugarErr(x); if (le) e['ubics.' + i + '.lugar'] = le; }); } /* P-6f · DEC-222; RG-4l: la dirección de cada ubicación es opcional; solo se pide el cantón si hay dirección */
         else req('ubic.tipoBien', u.tipoBien, 'Selecciona el tipo de bien.'); if (!this.cx()) { this.geoErr('ubic', u, e); req('ubic.dir', u.dir, 'Ingresa la dirección.'); }
         d.ramosSel.forEach(r => { const x = d.ramoData[r] || {}; req('ramoData.' + r + '.detalles', x.detalles, 'Describe los detalles de emisión.'); if (this.money(x.valor) <= 0) e['ramoData.' + r + '.valor'] = 'Ingresa el valor asegurado.'; });
       }
@@ -1078,19 +1115,22 @@ class Component extends DCLogic {
       }));
     }
     if (step === 3 && this.cx()) { /* Etapa P-6f: con la conexión, el lugar de la inspección (SiriusLugar) y, en Ramos Generales no móviles, una ubicación por bien con su ciudad y dirección (DEC-222) */
-      if (rg && !this.esEM(d)) { groups = d.ubics.map((u, i) => ({ hid: 'ns-gub-' + i, title: 'Ubicación ' + (i + 1), fields: [
+      if (rg && !this.esEM(d)) { const nU = d.ubics.length, SIN_AYUDA = 'Si aún no la tienes, se confirma en el contacto de Coordinación'; /* RG-4l: casilla por ubicación, «Quitar» en la cabecera y «Agregar otra ubicación» al final */
+        groups = d.ubics.map((u, i) => { const tg = this.ubTengo(u), av = s.ubAviso === u.id && tg; return { hid: 'ns-gub-' + i, title: 'Ubicación ' + (i + 1), hasQuitar: nU > 1, quitarTxt: 'Quitar', quitarAria: 'Quitar la ubicación ' + (i + 1), quitarIcon: this.icono('trash'), onQuitar: () => this.ubQuitar(u.id), fields: [
           this.F('ubics.' + i + '.tipoBien', 'Tipo de bien', 'select', { req: true, options: this.TIPOS_BIEN }),
           this.F('ubics.' + i + '.suma', 'Suma asegurada de la ubicación (' + window.SIRIUS_COMPANIA.moneda.codigo + ')', 'input', { req: true, money: true, inputMode: 'decimal' }),
-          d.ubics.length > 1 ? this.F('ubics.' + i + '.quitar', 'Quitar la ubicación ' + (i + 1), 'boton', { variant: 'ghost', onBtn: () => this.patchD(x => { x.ubics = x.ubics.filter(y => y.id !== u.id); }) }) : this.F('ubics.' + i + '.nota', '', 'ro', { value: '' }),
-          this.F('ubics.' + i + '.lugar', 'Lugar de la ubicación ' + (i + 1), 'lugar', { span: '1 / -1' }) ] }))
-          .concat([{ hid: 'ns-gub-mas', title: d.ubics.length === 1 ? '1 ubicación' : d.ubics.length + ' ubicaciones', fields: [this.F('ubics.agregar', 'Agregar otra ubicación', 'boton', { onBtn: () => this.patchD(x => { x.ubics = x.ubics.concat([this.ubicBlank()]); }) })] }], groups.slice(1)); }
+          this.F('ubics.' + i + '.tengo', 'Ya tengo la dirección de esta ubicación', 'check', { span: '1 / -1', value: tg, help: av ? 'Se descartará la dirección escrita' + (this.lugarVacio(u.lugar) ? '' : ': ' + this.lugarTxt(u.lugar)) + '. ¿Quieres descartarla?' : SIN_AYUDA, onToggle: () => this.ubToggle(u.id) }),
+          av ? this.F('ubics.' + i + '.descartar', 'Descartar la dirección', 'boton', { btnLabel: 'Descartar la dirección', variant: 'secondary', onBtn: () => this.ubDescartar(u.id) }) : null,
+          av ? this.F('ubics.' + i + '.conservar', 'Conservarla', 'boton', { btnLabel: 'Conservarla', variant: 'ghost', onBtn: () => this.setState({ ubAviso: null }) }) : null,
+          tg ? this.F('ubics.' + i + '.lugar', 'Lugar de la ubicación ' + (i + 1), 'lugar', { span: '1 / -1', opcional: true }) : null ].filter(Boolean) }; })
+          .concat([{ hid: 'ns-gub-mas', title: '', esMas: true, noMas: false, masN: nU === 1 ? '1 ubicación' : nU + ' ubicaciones', masTotalLbl: 'Suma asegurada total', masTotal: this.usd(d.ubics.reduce((a, u) => a + this.money(u.suma), 0)), masLabel: 'Agregar otra ubicación', masIcon: this.icono('plus'), onMas: () => this.ubAgregar(), fields: [] }], groups.slice(1)); }
       else { const tengo = this.tengoLugar(d), aviso = !!s.lugarAviso && tengo; groups = groups.concat([{ hid: 'ns-glugar', title: veh ? 'Lugar de la inspección de los vehículos' : 'Lugar de la inspección de los equipos', fields: [
         this.F('cxTengoLugar', 'Ya tengo la dirección de la inspección', 'check', { span: '1 / -1', value: tengo, help: aviso ? 'Se descartará la dirección escrita' + (this.lugarVacio(d.lugar) ? '' : ': ' + this.lugarTxt(d.lugar)) + '. ¿Quieres descartarla?' : 'Si aún no la tienes, se confirma en el contacto', onToggle: () => this.lugarToggle() }),
         aviso ? this.F('cxLugarDescartar', 'Descartar la dirección', 'boton', { btnLabel: 'Descartar la dirección', variant: 'secondary', onBtn: () => this.lugarDescartar() }) : null,
         aviso ? this.F('cxLugarConservar', 'Conservarla', 'boton', { btnLabel: 'Conservarla', variant: 'ghost', onBtn: () => this.setState({ lugarAviso: false }) }) : null,
         tengo ? this.F('lugar', 'Lugar de la inspección', 'lugar', { span: '1 / -1', opcional: true }) : null ].filter(Boolean) }]); }
       groups = groups.concat([{ hid: 'ns-gobs', title: 'Para la coordinación', fields: [this.F('cxModalidad', 'Modalidad sugerida', 'select', { options: this.MODALIDADES }), this.F('cxObs', 'Observaciones (opcional)', 'textarea', { span: '2 / -1', ph: 'Horario del cliente, acceso, persona que recibe…' })] }]); }
-    groups = groups.map(g => Object.assign({ frame: '1px solid var(--border-subtle)', hasBadge: false, badge: '', hasStatus: false, loading: false, statusText: '', hasAlert: false, alertText: '', hasInfo: false, infoText: '', hasDup: false, dupText: '', dupPending: false, dupAcked: false, onVerCaso: () => {}, onAck: () => {}, hasExtras: false, noExtras: false, extras: [], addExtra: () => {}, addExtraLabel: '', hasGrilla: false, grId: '', grCampo: null, grValores: [], grOnChange: () => {}, grAgregar: '', grTotalTxt: '', grVacio: '', grOblig: false, grNota: '', grConTotal: false, grCasco: '', grExtras: '', grTotal: '', hasRamos: false }, g));
+    groups = groups.map(g => Object.assign({ frame: '1px solid var(--border-subtle)', noMas: true, esMas: false, masN: '', masTotalLbl: '', masTotal: '', masLabel: '', masIcon: null, onMas: () => {}, hasQuitar: false, quitarTxt: '', quitarAria: '', quitarIcon: null, onQuitar: () => {}, hasBadge: false, badge: '', hasStatus: false, loading: false, statusText: '', hasAlert: false, alertText: '', hasInfo: false, infoText: '', hasDup: false, dupText: '', dupPending: false, dupAcked: false, onVerCaso: () => {}, onAck: () => {}, hasExtras: false, noExtras: false, extras: [], addExtra: () => {}, addExtraLabel: '', hasGrilla: false, grId: '', grCampo: null, grValores: [], grOnChange: () => {}, grAgregar: '', grTotalTxt: '', grVacio: '', grOblig: false, grNota: '', grConTotal: false, grCasco: '', grExtras: '', grTotal: '', hasRamos: false }, g));
     const q = s.ramoQ.trim().toLowerCase(), opts = this.ramosRG.filter(r => !q || r.toLowerCase().includes(q));
     const toggleRamo = (r) => this.patchD(x => { x.ramosSel = x.ramosSel.includes(r) ? x.ramosSel.filter(y => y !== r) : x.ramosSel.concat(r); });
     const ramosErrShow = !!(s.touched.ramos && errs.ramos);
@@ -1109,10 +1149,10 @@ class Component extends DCLogic {
         : [fv('Ubicación del bien', [d.ubic.tipoBien, d.ubic.dir, d.ubic.canton, d.ubic.prov].filter(Boolean).join(', '))].concat(d.ramosSel.map(r => fv(r, this.usd(this.ramoTotal(r)))), [fv(d.ramosSel.length === 1 ? 'Total del caso · 1 ramo' : 'Total del caso · ' + d.ramosSel.length + ' ramos', this.usd(rgTotal), 1, 1)]) },
     ];
     if (this.cx()) { const o3 = review[2]; /* P-6f: lugar, tipos y ubicaciones con la conexión */
-      if (rg && !this.esEM(d)) o3.fields = d.ubics.map((u, i) => fv('Ubicación ' + (i + 1) + (u.tipoBien ? ' · ' + u.tipoBien : ''), [this.lugarTxt(u.lugar), this.usd(this.money(u.suma))].filter(Boolean).join(' · '))).concat(o3.fields.slice(1));
+      if (rg && !this.esEM(d)) o3.fields = this.ubRevision(d, fv).concat(o3.fields.slice(1));
       else o3.fields = [fv('Lugar de inspección', this.tengoLugar(d) ? this.lugarTxt(d.lugar) : 'Se confirmará en el contacto')].concat(veh ? [fv('Tipo de vehículo', d.vehs.map(v => this.vehLabel(v) + ': ' + (v.tipoVeh || 'Sin tipo')).join(' · '))] : [], o3.fields);
       o3.fields = o3.fields.concat([fv('Modalidad sugerida', d.cxModalidad || 'Presencial'), fv('Observaciones', String(d.cxObs || '').trim() || 'Sin observaciones')]); }
-    if (this.editando()) review[2] = { title: 'Objeto a asegurar', edit: () => {}, editLabel: 'Los riesgos no se editan aquí', fields: [fv('Riesgos', 'No se editan aquí: siguen como están en el caso ' + this.modo().caso + '.')] }; /* S-1b */
+    if (this.editando()) review[2] = { title: 'Objeto a asegurar', edit: () => {}, editLabel: 'Los riesgos no se editan aquí', fields: [fv('Riesgos', 'No se editan aquí: siguen como están en el caso ' + this.modo().caso + '.')].concat(this.cx() && rg && !this.esEM(d) ? this.ubRevision(d, fv) : []) }; /* S-1b; RG-4l: las ubicaciones del caso, con o sin dirección */
     const blocker = keys.map(k => errs[k]).find(m => m[0] === '!');
     const fieldN = keys.filter(k => errs[k][0] !== '!').length;
     const valid = keys.length === 0;
@@ -1126,7 +1166,7 @@ class Component extends DCLogic {
       subtitle: ED ? 'Pasos 1, 2 y 4: la identificación del asegurado y los riesgos no se editan.' : 'Completa los 4 pasos; puedes volver a cualquier paso sin perder datos.',
       brokerNames: this.brokers.map(b => b.n),
       caseOpts: (this.props.cases || []).filter(c => !c.parentId).map(c => ({ id: c.id, label: c.id + ' · ' + c.asegurado })),
-      steps, groups, isForm: step < 4, isReview: step === 4, review,
+      steps, groups, isForm: step < 4, isReview: step === 4, review, ubSnackOpen: !!s.ubQuitada, ubSnackKey: 'ubq' + (s.ubQuitada ? s.ubQuitada.k : 0), ubSnackMsg: s.ubQuitada ? 'Ubicación ' + s.ubQuitada.n + ' quitada' : '', ubSnackAccion: 'Deshacer', ubSnackMs: this.UB_DESHACER_MS, ubDeshacer: this.ubDeshacer, ubSnackCerrar: this.ubSnackCerrar, /* RG-4l */
       ramoQ: s.ramoQ, onRamoQ: (e) => this.setState({ ramoQ: e.target.value }),
       ramoOpts: opts.map(r => ({ label: r, checked: d.ramosSel.includes(r), toggle: () => toggleRamo(r) })), ramoNoMatch: opts.length === 0,
       ramosHasSel: d.ramosSel.length > 0,

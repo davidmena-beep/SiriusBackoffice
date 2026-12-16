@@ -4,6 +4,160 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 15/12/2026 · 22:13 — ENVÍO RG-4l · Ubicaciones de Ramos Generales: dirección opcional y botones para agregar y quitar
+
+Publiqué la versión 704 de SIRIUS. Los archivos subieron en la versión 703 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto:
+- En Nueva solicitud › Paso 3, cada ubicación de Ramos Generales exigía ciudad y dirección («Elige la ciudad y busca la dirección de esta ubicación.»), aunque muchas veces la dirección se confirma en el contacto de Coordinación. La base ya lo acepta (nullif en direccion y ciudad).
+- «Agregar otra ubicación» y «Quitar la ubicación N» se veían como cuadros vacíos (sin btnLabel).
+
+### Mapa de impacto
+
+- **`NuevaSolicitud.dc.html`:**
+  - Dirección opcional por ubicación (registro: dirección opcional por ubicación en Ramos Generales, se confirma en Coordinación):
+    - La casilla «Ya tengo la dirección de esta ubicación», con la ayuda «Si aún no la tienes, se confirma en el contacto de Coordinación».
+    - Estado u.tengo. Un solo criterio con vehículos: `tengoDe(marca, lugar)`, que usan `tengoLugar(d)` y el nuevo `ubTengo(u)`. Sin tocar, la casilla está marcada si la ubicación ya tiene lugar; al abrir «Editar solicitud» o «Duplicar» se recalcula.
+    - Desmarcada, el lugar se contrae y no se envía. Marcada, SiriusLugar con opcional: true («Dirección (opcional)»).
+    - Al desmarcar con datos escritos, el aviso de vehículos: «Se descartará la dirección escrita: … ¿Quieres descartarla?», con «Descartar la dirección» y «Conservarla» (`ubToggle`, `ubDescartar`, state.ubAviso).
+  - Validación: se quita lugarOk. Solo con la casilla marcada, dirección escrita y sin cantón: «Elige el cantón de esta dirección o desmarca la casilla.» (`ubLugarErr`).
+  - Envío (cxPayload):
+    - Una ubicación sin dirección no manda direccion ni ciudad (`cxSin`, como en vehículos).
+    - `solicitud` (L0) toma la primera ubicación que tenga lugar; si ninguna lo tiene, va vacía.
+  - Botones «Agregar otra ubicación» y «Quitar» con texto, foco y «Deshacer» (registro):
+    - «Quitar»: botón secundario con la papelera, a la derecha de «Ubicación N»; aria-label «Quitar la ubicación N»; solo con más de una ubicación; sin confirmación.
+    - Al quitar: el Snackbar del sistema de diseño «Ubicación N quitada · Deshacer» durante `UB_DESHACER_MS` (8000 ms). «Deshacer» la devuelve a su lugar con todos sus datos. El foco pasa a la tarjeta de arriba, para que el aviso (role=status) no quede en pausa por tener el foco.
+    - Debajo de las tarjetas, el resumen en texto secundario «N ubicaciones · Suma asegurada total» con el monto destacado (moneda de SIRIUS_COMPANIA), y «Agregar otra ubicación»: botón ancho, borde punteado, ícono + (FeedbackIcon del sistema de diseño). Al agregar, desplaza a la nueva tarjeta y pone el foco en su «Tipo de bien».
+    - Se quitó el campo vacío ubics.i.nota.
+  - Paso 4: cada ubicación con «Dirección: …» o «Sin dirección: se confirma en el contacto» (`ubRevision`). En «Editar solicitud», debajo de «Riesgos: No se editan aquí…».
+  - Escena rg4l (?fvista=una y revision).
+- **`SIRIUS Back-office.dc.html`:**
+  - Escenas rg4l, rg4l-editar y rg4l-duplicar.
+  - `solUbicsDe(c)`: «Editar solicitud» también trae las ubicaciones del caso (antes solo «Duplicar»).
+- **`datos-cx-fases.js`:**
+  - Escena rg4l.
+  - crearCaso simulado acepta ubicaciones sin dirección ni ciudad, como bo_accion_crear_caso. Si llega la ciudad, debe ser un cantón del INEC.
+- **`datos-cx-rg4j.js` v1.2:** el 60090 «Registrado», con la Oficina con dirección en Quito y la Bodega sin dirección. Rol Coordinador de inspecciones.
+- **`datos-cx-rg2b.js` v1.23 y `datos-escenas.js`:** las escenas nuevas.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+- Vehículos y equipos no cambian.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4l › Ubicación 2: pasar al paso 4 sin dirección | ✔ Avanza sin errores. En «Revisión y envío»: «Ubicación 2 · Bodega — Sin dirección: se confirma en el contacto · USD 2.500.000,00». La Ubicación 1 dice «Dirección: Av. Amazonas N36-152 y Naciones Unidas, Quito». «Registrar solicitud» crea el caso en la base simulada. |
+| 2 | rg4l › Ubicación 1: desmarcar la casilla | ✔ El aviso «Se descartará la dirección escrita: … ¿Quieres descartarla?» con «Descartar la dirección» y «Conservarla». «Conservarla» la deja marcada, con provincia, cantón, dirección y referencia. |
+| 3 | rg4l: marcar la Ubicación 2, escribir solo la dirección y avanzar | ✔ «Elige el cantón de esta dirección o desmarca la casilla.» en la Ubicación 2; sigue en el paso 3. Al desmarcar y descartar, el error desaparece. |
+| 4 | «Agregar otra ubicación» | ✔ Aparece «Ubicación 3», se desplaza a ella y el foco queda en ns-ubics-2-tipoBien. El resumen pasa a «3 ubicaciones · …». |
+| 5 | Ubicación 3 › «Quitar» | ✔ La tarjeta desaparece y aparece «Ubicación 3 quitada · Deshacer». Sin pulsar nada, se cierra solo entre los 7 y los 9 s. |
+| 6 | «Deshacer» | ✔ La Ubicación 3 vuelve con «Local comercial» y USD 300.000,00; el resumen suma USD 7.800.000,00. |
+| 7 | rg4l?fvista=una | ✔ «1 ubicación · Suma asegurada total USD 5.000.000,00» y ningún «Quitar». |
+| 8 | rg4l-editar / rg4l-duplicar | Ver «Diferencias». En «Editar solicitud» del 60090, la revisión muestra la Oficina con «Dirección: …» y la Bodega «Sin dirección: se confirma en el contacto». En «Duplicar», paso 3: la casilla de la Oficina marcada (Quito, con la dirección) y la de la Bodega desmarcada. |
+| 9 | Vehículos › paso 3 | ✔ nuevalugarcontraido (contraído, marcado, aviso y revisión) igual a la base. cxnuevaveh, cxnuevaflota, cxnuevaimpl y cxnuevaextras iguales. PDF de Vehículos 407/407 y de Equipo 264/264. |
+| 10 | Envío | ✔ cxPayload: la Bodega sin las claves direccion y ciudad. Sin ubicaciones con lugar, solicitud {}. Con solo la Ubicación 2 con lugar, solicitud toma la de Guayaquil. |
+| 11 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+- Iguales a la base y sin errores: cxnuevaveh, nuevalugarcontraido, cxnuevaflota, cxnuevaimpl, cxnuevaextras, nuevasindir, cxnuevaramos, soleditar, solduplicar, solcompleta, rg4j, rg4k, rg2c-informe y cxinfaverias.
+- Cambian solo en lo esperado:
+  - cxnuevarg: la casilla, «Quitar», «Dirección (opcional)», el resumen y «Agregar otra ubicación».
+  - rg3v-ns: «Dirección: …» en la revisión.
+
+### Diferencias y pendientes
+
+- **«Editar solicitud» no abre el paso 3.** Los riesgos no se editan ahí (S-1b: el paso queda bloqueado y editarSolicitud no recibe riesgos). Por eso rg4l-editar muestra las ubicaciones con su dirección o «Sin dirección» en la revisión, y las casillas se ven en rg4l-duplicar, que usa la misma carga del caso. Si se quiere editar ubicaciones desde «Editar solicitud», hace falta que la base acepte riesgos en editarSolicitud.
+- **La papelera:** el sistema de diseño usa Lucide y su FeedbackIcon no trae papelera. «Quitar» dibuja la trash-2 de Lucide con los mismos atributos que FeedbackIcon. El + de «Agregar otra ubicación» sí es FeedbackIcon «plus».
+- **El borde punteado** se aplica con una regla CSS sobre el Button del sistema de diseño ([data-ns-mas] button).
+- **Base simulada:** crearCaso exigía ciudad y dirección en cada ubicación; se alineó con la base real.
+
+### Escenas
+
+- `rg4l`, `rg4l?fvista=una` y `rg4l?fvista=revision`.
+- `rg4l-editar` y `rg4l-duplicar`.
+
+### Tiempo
+
+Inicio 21:47 · fin 22:13 · 26 min.
+
+## 15/12/2026 · 21:34 — ENVÍO RG-4k · Captura del mapa del predio en el Informe y el PDF
+
+Publiqué la versión 702 de SIRIUS. Los archivos subieron en la versión 701 y esta versión cierra el registro con el tiempo de la etapa.
+
+Contexto:
+- En Informe › Ubicación, «Predio y huellas» mostraba «No se pudieron cargar los mapas»: SiriusPredio pedía capas('informe') y ninguna capa tenía ese uso. Lo corrige el SQL 218.
+- Cada apertura del Informe o del PDF pedía teselas al proveedor.
+- Con el SQL 218 y sirius-mapas v2 hay una captura por predio, que se genera una vez y se reutiliza: CX.funcion('sirius-mapas', { accion: 'captura', ubicacion, renovar? }).
+
+### Mapa de impacto
+
+- **`sirius-mapa-predio.js` v1.7:**
+  - `captura(ubicacion, renovar)`: una llamada por predio y sesión, con caché en memoria por ubicación. Una respuesta fallida no queda en la caché. `borrarCaptura` se usa al guardar una corrección en el mapa; después la base decide si rehace la imagen.
+  - leerFC lee properties.ubicacion y properties.captura del punto.
+  - Funciones nuevas: proyCap (Web Mercator: px = (lng2x − x0) × tamano, py = (lat2y − y0) × tamano) y mppCap (metros por píxel, para el círculo de precisión).
+  - «Predio y huellas» muestra la captura por defecto: la imagen al ancho de la tarjeta, con su proporción y el borde y las esquinas de las tarjetas.
+    - Encima: el lote, las huellas con su color, nombre y medidas, las letras de los lados, el punto con su precisión y el punto de Coordinación con la línea y la distancia (SVG en píxeles de la imagen y marcas en %). También la leyenda.
+    - Debajo: la atribución y «Captura del dd/mm/aaaa» en texto secundario.
+  - Cabecera, con botones secundarios:
+    - «Mapa interactivo» carga las capas en vivo solo al pulsarlo (uso MB.usoInforme). Desde ahí, «Volver a la captura» quita el mapa en vivo.
+    - «Actualizar captura» (renovar: true) solo para los roles de SIRIUS_PREDIO_REGLAS.editan.
+  - «Editar en el mapa» pasa al mapa en vivo; al cancelar o guardar vuelve a la captura.
+  - Sin ubicación en el predio (por ejemplo, sin punto de la inspección), el mapa en vivo, como antes.
+  - Errores con el mensaje de la base y «Reintentar»:
+    - «No se pudo cargar la captura del predio: <mensaje>».
+    - capas() ya no pierde el mensaje: «No se pudieron cargar los mapas: <mensaje>».
+  - paraPdf usa la captura (la misma de la caché), recortada al recuadro del PDF cubriéndolo y centrada en el predio, con la geometría en esos píxeles. Si la captura falla o no se puede leer, arma las teselas como antes. La atribución lleva «Captura del dd/mm/aaaa». `sirius-documentos-pdf-rg.js` no cambia: recibe la misma forma.
+- **`datos-cx-predio.js` v1.7 (base simulada):**
+  - El punto trae ubicacion (uuid por caso) y captura (fecha o null).
+  - Acción captura: una imagen de demostración dibujada en canvas (no es del proveedor), 2×2 teselas de 256 px en z 19, con z, x0, y0, nx, ny, tamano, ancho, alto, lng0, lat0, lng1, lat1, capa, atribucion y fecha. nueva: true la primera vez y con renovar; false después.
+  - SIRIUS_MAPAS_BASE.captura: capa, zoom, maxTeselas, margen, calidad, bucket, carpeta y vigenciaEnlace.
+  - rg4k: el 60060 con lote de 854 m², CASA (Vivienda) de 60 m² × 2 plantas y punto ± 10 m. Un contador visible abajo a la derecha cuenta las llamadas a sirius-mapas: capturas, nuevas y capas.
+  - rg4k-error: la captura responde { ok: false, mensaje: 'La ubicación no tiene punto, lote ni huellas' }.
+- **`datos-cx-rg4j.js` v1.1:** rg4k y rg4k-error, el 60060 con informe y una sola estructura, CASA.
+- **`datos-cx-rg2b.js` v1.22, `datos-escenas.js` y `SIRIUS Back-office.dc.html`:** las dos escenas, que abren en Informe › Ubicación.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa. No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg4k › Informe › Ubicación | ✔ Captura con el lote, la CASA (10 × 6 m · 60 m²), las letras N/E/S/O y el punto con su círculo de 10 m encima; «Captura del 15/12/2026». Contador: 1 llamada (captura nueva). |
+| 2 | Cambiar de sección y volver a Ubicación | ✔ Misma captura (de la caché). El contador sigue en 1. |
+| 3 | Generar el Informe técnico del 60060 | ✔ El mapa de la portada usa la captura, con la atribución «… · Captura del 15/12/2026». El contador sigue en 1. 5 páginas. |
+| 4 | «Mapa interactivo» | ✔ Carga el mapa en vivo (1 llamada de capas, 9 teselas); «Volver a la captura» regresa sin pedir otra captura. |
+| 5 | «Actualizar captura» (Ejecutivo de inspecciones, en editan) | ✔ Llamada con renovar: true y nueva: true. Mensaje «Captura actualizada: 15/12/2026 · hh:mm.» |
+| 6 | Rol fuera de editan | ✔ Solo «Mapa interactivo»; no aparece «Actualizar captura». |
+| 7 | rg4k-error | ✔ «No se pudo cargar la captura del predio: La ubicación no tiene punto, lote ni huellas» con «Reintentar», que vuelve a llamar. Con capas que fallan: «No se pudieron cargar los mapas: <mensaje de la base>» con «Reintentar». |
+| 8 | Vehículos | ✔ infcxfotos, cxinfaverias y autoporseccion iguales a la base. PDF de Vehículos 407/407 y de Equipo 264/264. |
+| 9 | Guardar una corrección en el mapa (rg4k) | ✔ Se borra la caché y se vuelve a pedir la captura: la base la reutiliza (nueva: false). |
+| 10 | rg4b-editar | ✔ El editor abre sobre el mapa en vivo con Geoman; al cancelar vuelve a la captura. |
+| 11 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+- Iguales a la base y sin errores: rg4b-editar, rg4d-app, rg4e-sininsp (sin punto: mapa en vivo como antes), rg3c-tec, rg4j, infcxfotos, cxinfaverias y autoporseccion.
+- rg4b-mapa, rg4b-sinlote y rg4i-areas cambian solo en lo esperado: la captura en lugar del mapa en vivo.
+  - Ya no aparecen «Capa base», los controles + y − ni la atribución de Leaflet.
+  - Aparecen «Mapa interactivo», «Actualizar captura», la atribución y «Captura del 15/12/2026».
+  - La distancia a Coordinación sigue sobre la captura.
+
+### Diferencias y pendientes
+
+- **La ficha de cada huella** (al tocarla) solo está en el mapa interactivo. Sobre la captura, los datos están en la tabla «Estructuras del predio».
+- **La imagen de la escena es de demostración** (canvas). Con la base real, la url es un enlace firmado del bucket: para recortarla en el PDF el bucket debe servirla con CORS. Si no lo hace, el PDF arma las teselas como antes.
+- **«Captura del dd/mm/aaaa» muestra solo la fecha**, como pide el envío. La hora va en el título del texto y en el mensaje de «Actualizar captura».
+- **El contador** solo existe en rg4k y rg4k-error.
+
+### Escenas
+
+- `rg4k`: Ubicación, «Mapa interactivo», «Actualizar captura», el Informe técnico y «Editar en el mapa».
+- `rg4k-error` y `rg4b-editar`.
+
+### Tiempo
+
+Inicio 21:16 · fin 21:34 · 18 min.
+
 ## 14/12/2026 · 23:12 — ENVÍO RG-4j · Informe de Ramos Generales antes de que el inspector lo envíe
 
 Publiqué la versión 700 de SIRIUS. Los archivos subieron en la versión 699 y esta versión cierra el registro con el tiempo de la etapa.

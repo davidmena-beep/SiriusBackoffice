@@ -5,6 +5,8 @@
 // v1.4 · RG-2p · SQL 199: rg2p abre Formularios como Administrador (la v2 › Ubicación › «Provincia» y su «Dato de la solicitud»).
 // v1.5 · RG-2q · SQL 200: rg2q (los datos de rg2c-informe con Provincia Tungurahua y Cantón Ambato; abre en Ubicación con el foco en Cantón) y rg2q-num
 //   (Descripción constructiva con una sola edificación, «Bodega de producto terminado», con el área como la escribió la app: «1.320»).
+// v1.23 · RG-4l: rg4l-editar y rg4l-duplicar usan la base de aquí (el 60090 lo arma datos-cx-rg4j.js).
+// v1.22 · RG-4k: rg4k y rg4k-error usan la v2 de aquí (el 60060 lo arma datos-cx-rg4j.js).
 // v1.21 · RG-4j: rg4j, rg4j-informe y rg4j-vacia usan la v2 de aquí; en rg4j y rg4j-informe la v2 queda Vigente (la v1 Histórica), como ya publicada en la base.
 // v1.20 · RG-4i: rg4i-areas usa la v2 de aquí (el 60083 lo arma datos-cx-rg4d.js).
 // v1.19 · RG-4e: rg4e-sininsp (el 60081 aún sin inspección: solo los datos de la solicitud; el predio solo trae el punto de Coordinación, datos-cx-predio.js).
@@ -34,7 +36,7 @@
 // del prototipo) y la v2 Borrador tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO, V2 = W.SIRIUS_RG_V2; if (!A || !A.cxSim || !A.formularios || !V2 || !Array.isArray(V2.secs)) return;
-  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1, rg3v: 1, 'rg3v-ns': 1, 'rg3c-tec': 1, 'rg3c-aps': 1, 'rg3c-sinref': 1, 'rg3c-unbien': 1, rg3f: 1, 'rg4b-mapa': 1, 'rg4b-sinlote': 1, 'rg4b-editar': 1, 'rg4d-app': 1, 'rg4e-sininsp': 1, 'rg4i-areas': 1 /* RG-4i: el caso lo arma datos-cx-rg4d.js */, rg4j: 1, 'rg4j-informe': 1, 'rg4j-vacia': 1 /* RG-4j: el caso lo arma datos-cx-rg4j.js */ }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1, 'rg3v-ns': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
+  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1, rg3v: 1, 'rg3v-ns': 1, 'rg3c-tec': 1, 'rg3c-aps': 1, 'rg3c-sinref': 1, 'rg3c-unbien': 1, rg3f: 1, 'rg4b-mapa': 1, 'rg4b-sinlote': 1, 'rg4b-editar': 1, 'rg4d-app': 1, 'rg4e-sininsp': 1, 'rg4i-areas': 1 /* RG-4i: el caso lo arma datos-cx-rg4d.js */, rg4j: 1, 'rg4j-informe': 1, 'rg4j-vacia': 1 /* RG-4j: el caso lo arma datos-cx-rg4j.js */, rg4k: 1, 'rg4k-error': 1 /* RG-4k */, 'rg4l-editar': 1, 'rg4l-duplicar': 1 /* RG-4l: el 60090 lo arma datos-cx-rg4j.js */ }, ADMIN = { rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1, 'rg3v-ns': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
   const baseF = A.formularios;
