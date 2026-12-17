@@ -7,10 +7,11 @@
 // determina como asegurable o no asegurable; el inspector en campo sigue sin determinar, DEC-143). La sección «Asegurabilidad» lleva los campos de la base (SQL 114).
 // v1.5 (etapa VR-1 · DEC-324 · 06/12/2026): calificacion.limiteValor = 'cascoExtras': el límite de determinación compara la suma asegurada con los implementos
 //   (riesgo.datos.valorImplementos; SiriusValorRegla, como riesgo_valor_regla en la base). 'casco' compara solo el equipo. Sin pantalla: queda en este archivo.
+// v1.7 (etapa RG-6a · SQL 223 · 17/12/2026): composición «Embarque» (Transporte) en Ramos Generales; el formulario declara los ramos que atiende (formulario.ramos).
 // v1.6 (etapa RG-4m · 15/12/2026): admiteExtras en grupos y composiciones (DEC-141): «Extras» en la solicitud y el informe solo si el grupo o la composición los admite.
 //   Vehículo y Equipo móvil: sí; Ubicación (Ramos Generales): no. La composición manda sobre el grupo.
 window.SIRIUS_EQUIPOS = {
-  version: '1.6', vigencia: 'Provisional',
+  version: '1.7', vigencia: 'Provisional',
 
   // ---------- Grupos de ramo y composiciones (DEC-141) ----------
   // Van a Catálogos maestros › Grupos de ramo (editable: agregar, editar, inactivar). Un ramo tiene grupo + tipo de objeto
@@ -20,10 +21,11 @@ window.SIRIUS_EQUIPOS = {
     { tipoObjeto: 'Ubicación', informe: 'Uno por ubicación (módulos comunes y por ramo)', calificacion: 'Una por ramo', seguimientos: 'Del caso', admiteExtras: false },
     { tipoObjeto: 'Vehículo', informe: 'Uno por vehículo', calificacion: 'Un veredicto por vehículo', seguimientos: 'No aplica', admiteExtras: true },
     { tipoObjeto: 'Equipo móvil', informe: 'Uno por equipo', calificacion: 'Un veredicto por equipo («Aplicar a otros equipos»)', seguimientos: 'Del caso (Garantías y Documentos)', admiteExtras: true },
+    { tipoObjeto: 'Embarque', informe: 'Sin formulario todavía (Transporte no requiere inspección)', calificacion: 'No aplica', seguimientos: 'No aplica', admiteExtras: false }, // RG-6a · SQL 223
   ],
   grupos: [
     { nombre: 'Vehículos', composiciones: ['Vehículo'], mezcla: false, nivelesPorDefecto: 1, admiteExtras: true, estado: 'Vigente', sistema: true },
-    { nombre: 'Ramos Generales', composiciones: ['Ubicación', 'Equipo móvil'], mezcla: 'Solo ramos de la misma composición en un caso', nivelesPorDefecto: 2, admiteExtras: false /* RG-4m: Ubicación no; Equipo móvil sí (su composición) */, estado: 'Vigente', sistema: true },
+    { nombre: 'Ramos Generales', composiciones: ['Ubicación', 'Equipo móvil', 'Embarque'] /* RG-6a · SQL 223: Embarque (Transporte) */, mezcla: 'Solo ramos de la misma composición en un caso', nivelesPorDefecto: 2, admiteExtras: false /* RG-4m: Ubicación no; Equipo móvil sí (su composición) */, estado: 'Vigente', sistema: true },
   ],
   reglasGrupos: [
     'Un grupo nuevo define sus composiciones, si admite mezclar ramos y sus valores por defecto (niveles, SLA, honorarios).',
@@ -56,7 +58,7 @@ window.SIRIUS_EQUIPOS = {
   // ---------- Formulario «Equipo y maquinaria v1» (composición Equipo móvil) ----------
   // Se arma con la biblioteca de módulos de Formularios; los campos comunes del caso (datos de la inspección, quien atiende) se reutilizan.
   formulario: {
-    nombre: 'Equipo y maquinaria v1', ramo: 'Equipo y maquinaria', composicion: 'Equipo móvil', version: 1, estado: 'Vigente',
+    nombre: 'Equipo y maquinaria v1', ramo: 'Equipo y maquinaria', ramos: ['Equipo y maquinaria'] /* RG-6a · SQL 223: ramos que atiende */, composicion: 'Equipo móvil', version: 1, estado: 'Vigente',
     secciones: [
       { id: 'eqi', titulo: 'Identificación del equipo', campos: ['Categoría (lista)', 'Tipo (lista según categoría)', 'Descripción del equipo (solo si el tipo es «Otro (describir)»; mínimo 5 caracteres)', 'Marca (catálogo)', 'Modelo (catálogo según marca)', 'Color', 'Año de fabricación', 'Año de puesta en servicio', 'País de origen', 'Número de serie o chasis', 'Número de motor', 'Capacidad (valor y unidad: t, kg, kW, m³)', 'Peso operativo (kg)', 'Horómetro (h)', 'Horas por año (calculado)'] },
       { id: 'eqd', titulo: 'Documentación', campos: ['Matrícula o registro (Sí · No · En trámite)', 'Número de matrícula (si Sí)', 'Fecha del trámite (si En trámite)', 'Documento de propiedad (factura, contrato)', 'Licencia del operador (Sí/No)', 'Tipo de licencia', 'Vigencia de la licencia', 'Permiso de operación (Sí/No/No aplica)', 'Ficha técnica o catálogo (Sí/No)', 'Contrato de arrendamiento (si uso es Alquiler)'] },

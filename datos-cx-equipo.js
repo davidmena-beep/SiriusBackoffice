@@ -1,4 +1,5 @@
 // SIRIUS · Informe conectado de Equipo y maquinaria con la conexión simulada (v1.8 · provisional · etapas L-7, LP-0b, EQ-2, AS-1, AS-1b, UB-1, PE-2b, PE-2c y EQ-3 · 30/11/2026)
+// RG-6a · SQL 223: en las escenas rg6a, rg6a-cob y rg6a-ns la base simulada también trae «Equipo y maquinaria» (con los ramos que atiende).
 // AV-1b (02/12/2026): la escena cxinfaverias también trae el formulario de Equipo (ESC); el caso y la versión nueva los arma datos-cx-averias.js.
 // EQ-3 · DEC-327: cxinfeqflota (caso 50085 con 3 equipos «Caterpilar 250 · n de 3»: un informe por bien; el 1 en «Datos de campo», el 2 y el 3 con el enlace enviado).
 // PE-2b · DEC-310: pdfeqcx, pdfeqcxfinal y pdfeqcxflota (casos 50084 y 50085) para el PDF de Equipo con la conexión; documentoRegistrar simulado en cxEquipo.
@@ -63,8 +64,8 @@
     const ordenA = steps.map((s) => s.id), VD = (window.SIRIUS_PRESENCIAL || {}).video360; if (VD && (VD.formularios || []).indexOf('f5') >= 0 && !steps.some((q) => q.id === VD.id)) { const pv = Object.assign({}, VD); delete pv.formularios; steps.push(JSON.parse(JSON.stringify(pv))); } /* VD-1 · SQL 141: el paso «Video 360°» (fuera del recorrido ordenA) */
     return { n: VER, estado: 'Vigente', desde: '2026-11-20', vigenteDesde: '2026-11-20', by: 'Andrea Salazar', motivo: 'Autoinspección de equipos', secs, steps, ordenA }; };
   const baseF = A.formularios;
-  A.formularios = function (E) { const r = baseF(E); if (!r || !(ESC[esc0()] || (esc0() === 'valoresreglas' && /[?&]fvista=equipo\b/.test(location.search)) /* VR-1: la vista de equipo de la escena valoresreglas */)) return r; const T = tplEM(); if (!T) return r;
-    r.formularios.push({ id: 'f5', name: 'Equipo y maquinaria', tipo: 'Ramos Generales', alcance: 'Equipo y maquinaria', tipoObjeto: 'Equipo móvil', versions: [version(T)] }); r.vigentes.f5 = VER; return r; };
+  A.formularios = function (E) { const r = baseF(E); if (!r || !(ESC[esc0()] || (esc0() === 'valoresreglas' && /[?&]fvista=equipo\b/.test(location.search)) /* VR-1: la vista de equipo de la escena valoresreglas */ || /^rg6a/.test(esc0()) /* RG-6a: Equipo y maquinaria en la base simulada (Ramos que atiende y la cobertura) */)) return r; const T = tplEM(); if (!T) return r;
+    r.formularios.push({ id: 'f5', name: 'Equipo y maquinaria', tipo: 'Ramos Generales', alcance: 'Equipo y maquinaria', tipoObjeto: 'Equipo móvil', ramos: (Array.isArray(T.ramos) ? T.ramos : ['Equipo y maquinaria']).slice() /* RG-6a · SQL 223 */, versions: [version(T)] }); r.vigentes.f5 = VER; return r; };
   const svg = (t, c) => 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="' + c + '"/><text x="200" y="158" text-anchor="middle" font-family="Arial" font-size="22" fill="#fff">' + t + '</text></svg>');
   const R = (valor, org, conf) => Object.assign({ valor: valor, org: org }, conf ? { conf: conf } : {});
   const baseSim = A.cxSim.bind(A);

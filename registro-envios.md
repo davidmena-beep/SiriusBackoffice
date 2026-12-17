@@ -4,6 +4,292 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 17/12/2026 · 10:12 — ENVÍO RG-6a · Ramos que atiende cada formulario, cobertura del catálogo y Autoinspección solo donde aplica
+
+Publiqué la versión 715 de SIRIUS. Los archivos subieron en la versión 714 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): ramos que atiende cada formulario (form.ramos), Catálogos › Ramos › Cobertura, el formulario de un bien por los ramos del caso y Autoinspección solo donde aplica (SQL 223).
+
+Contexto:
+- El SQL 223 deja en la base:
+  - el catálogo de ramos en SIRIUS_CATALOGOS.ramos, con «Todo riesgo de montaje» y Transporte con el tipo de objeto «Embarque»;
+  - la composición «Embarque» en Ramos Generales;
+  - form.ramos en cada formulario;
+  - rg_trc como «Todo riesgo construcción y montaje»;
+  - formulario_para y catalogo_cobertura().
+- Ramos Técnicos y Generales v2 (no modular) mostraba la pestaña «Autoinspección» con la silueta de vehículo aunque su modalidad A está apagada.
+- Decisiones de David: Todo riesgo construcción sigue como sección del formulario; Transporte tendrá su propio formulario; Autoinspección en Ramos Generales no va por ahora.
+
+### Mapa de impacto
+
+- **`sirius-ramos.js` (nuevo, SiriusRamos):** las reglas de la base con los datos cargados.
+  - formularioPara = formulario_para: primero el formulario vigente del tipo de objeto que declara alguno de los ramos del caso (el que más declara); si ninguno, el de su tipo de objeto.
+  - cobertura = catalogo_cobertura(): formulario, versión, secciones, módulos y avisos por ramo.
+  - revisarFormulario: los avisos al publicar.
+  - Lo cargan SIRIUS Back-office, Formularios y Catálogos.
+- **Datos (como el SQL 223):**
+  - `datos-ejemplo.js`:
+    - «Todo riesgo de montaje» después de Todo riesgo construcción (17 ramos);
+    - Transporte con tipo de objeto «Embarque»;
+    - plantillasRG.ramos con los 7 ramos;
+    - el módulo m22 se llama «Todo riesgo construcción y montaje» y lo incluyen los dos ramos (v1);
+    - coberturaRamos con los parámetros de la cobertura y de la silueta.
+  - `datos-rg-v2-secciones.js`: rg_trc «Todo riesgo construcción y montaje», con incluye.ramos de los dos ramos (v2).
+  - `datos-equipo-maquinaria.js` v1.7: «Embarque» en el grupo Ramos Generales y formulario.ramos.
+  - `sirius-equipos.js`: la plantilla de Equipo y maquinaria lleva sus ramos.
+  - `datos-cx-rg2b.js` y `datos-cx-equipo.js`: los formularios de la base simulada con sus ramos.
+- **`Formularios.dc.html`:**
+  - Cabecera «Ramos que atiende»:
+    - chips de los ramos vigentes del tipo de objeto que requieren inspección;
+    - editables solo en el borrador (v.ramos) y en Vigente o Retirada de solo lectura, con su razón;
+    - «Otro tipo de objeto…» para declarar un ramo de otro tipo, con aviso;
+    - se publican en form.ramos, y cada cambio queda en el registro de la versión (qué, motivo, quién, cuándo), más una entrada al publicar con el motivo de la publicación.
+  - Columna «Ramos» en la lista.
+  - Avisos al publicar, en la revisión de la versión:
+    - ramo que requiere inspección sin formulario;
+    - el mismo ramo en dos formularios vigentes (error: bloquea);
+    - ramo declarado sin sección que lo incluya (Incendio no cuenta);
+    - ramo de Ubicación sin módulos en el modelo;
+    - ramo de otro tipo de objeto.
+  - Autoinspección solo donde aplica:
+    - sin la pestaña «Autoinspección», sin la biblioteca de siluetas ni el Mapa de captura en Pasos de foto y sin la modalidad Autoinspección en Vista previa cuando la modalidad A de la versión está apagada y el tipo de objeto no tiene silueta (coberturaRamos.tiposConSilueta: Vehículo y Equipo móvil);
+    - Vehículos y Equipo y maquinaria no cambian.
+  - Escenas abrir:<formulario> y rg6a.
+- **`Catalogos.dc.html` (Ramos):**
+  - «Tipo de objeto» seleccionable entre las composiciones del grupo del ramo, validado al guardar y devuelto a SIRIUS_EJEMPLO.ramos.
+  - «Ver: Registros · Cobertura». La cobertura tiene las columnas Ramo · Requiere inspección · Formulario · Secciones · Módulos del modelo · Avisos.
+  - El formulario abre en Formularios.
+- **Dónde se elige el formulario de un bien (la regla de la base):**
+  - `datos-cx-fases.js` › crearCaso: formularios[] y solicitud.formularios con SiriusRamos.formularioPara(composición, ramos del caso). Antes ponía el ramo.
+  - `sirius-modalidades.js` › plantillaInfo: sin la conexión, por los ramos del caso y, si ninguno lo declara, por el tipo de objeto. Lo usan el caso, Coordinación (ofrecer) y el informe.
+  - Con la conexión, el caso y el informe toman c.formularios, que llena la base (formulario_para en el disparador del SQL 214).
+- **`SIRIUS Back-office.dc.html`, `NuevaSolicitud.dc.html` y `datos-escenas.js`:**
+  - Escenas rg6a, rg6a-cob y rg6a-ns.
+  - Catálogos › Cobertura abre el formulario (formGo abrir:<id>).
+- `inventario-proyecto.md`:
+  - Tamaños, la fila de sirius-ramos.js y la sección de la etapa.
+  - En fases finales: Transporte con su formulario y la pestaña de Autoinspección que aparece al activar la modalidad A.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Catálogos › Ramos | ✔ 17 ramos. «Todo riesgo de montaje» después de Todo riesgo construcción. Transporte con tipo de objeto «Embarque». Al editar Transporte, «Tipo de objeto» ofrece Ubicación · Equipo móvil · Embarque; con el grupo Vehículos, solo Vehículo. |
+| 2 | Catálogos › Ramos › Cobertura | ✔ Robo → «Seguridad física (Robo)» · rg_rob. Todo riesgo de montaje → «Todo riesgo construcción y montaje» · rg_trc (de la v2 Borrador, como la base). «Sin módulos en el modelo» en Dinero y valores, Rotura de maquinaria y las dos de Todo riesgo. «Ramos Técnicos y Generales» abre la v2 en Formularios. |
+| 3 | Formularios › Ramos Técnicos y Generales v2 | ✔ «Ramos que atiende» con 7 chips, editables en el borrador (quitar y volver a agregar queda en el registro). En la v1 Vigente y en Equipo y maquinaria vigente, de solo lectura con su razón. |
+| 4 | Ramos Técnicos y Generales: pestañas | ✔ Campos · Pasos de foto · Vista previa · Documento PDF, sin «Autoinspección». En Pasos de foto, sin «Agregar una silueta a la biblioteca» ni Mapa de captura. En Vista previa: Presencial · Virtual guiada · Documental. |
+| 5 | Vehículos livianos y Equipo y maquinaria | ✔ Campos · Pasos de foto · Autoinspección · Vista previa · Documento PDF · Ayuda, igual que hoy. |
+| 6 | Equipo y maquinaria: borrador con Robo | ✔ Al publicar: «Robo lo declaran dos formularios vigentes — Ramos Técnicos y Generales y Equipo y maquinaria», «Corrige los errores en el borrador antes de publicar» y «Publicar versión 4» desactivado. También avisa que Robo es de Ubicación. |
+| 7 | Nueva solicitud con Incendio + Todo riesgo de montaje | ✔ crearCaso con ramos [Incendio y líneas aliadas, Todo riesgo de montaje]. El caso 60082 queda con formularios = [«Ramos Técnicos y Generales»]. En el Informe: «Ramos Técnicos y Generales · v2 (vigente)» con la sección «Todo riesgo construcción y montaje». |
+| 8 | Regresión | ✔ Ver abajo. PDF de Vehículos 407/407 y de Equipo 264/264. Consola sin errores. |
+| 9 | Revisión a 1280 y 1920 px | ✔ rg6a, rg6a-cob, form y catalogoramos: 0 superposiciones y 0 textos cortados sin «…» y título. |
+
+### Regresión
+
+- Iguales a la base: catciiu, cxnuevaveh (solo cambia la hora del reloj), coordrg, cxnuevarg, rg3v, rg4j-informe, calrg, mcalsim, rg5c2 y em.
+- Cambian solo en lo esperado:
+  - form: la columna «Ramos» («Por tipo de vehículo», «Incendio y líneas aliadas · Robo · +5», «Equipo y maquinaria»).
+  - formmodulos: el módulo «Todo riesgo construcción y montaje».
+  - grupos: Ramos Generales con «Embarque» y 16 ramos.
+  - cxnuevaramos: «Todo riesgo de montaje» en la lista de ramos.
+  - rg2a: «Ramos que atiende» y la sección «Todo riesgo construcción y montaje».
+
+### Diferencias y pendientes
+
+- **Validación 6:**
+  - El borrador de Equipo y maquinaria solo ofrece en chips los ramos de su tipo de objeto (Equipo móvil).
+  - Para declarar Robo agregué «Otro tipo de objeto…», con un aviso: la base solo elige un formulario para bienes de su tipo.
+  - El bloqueo es el de la revisión de la versión (error); los demás avisos se confirman con la casilla, como hasta ahora.
+- **Vehículos:**
+  - Sus formularios no declaran ramos: la cabecera dice que el formulario se elige por el tipo de vehículo, y la columna dice «Por tipo de vehículo».
+  - En la cobertura, Vehículos va «Por el tipo de vehículo», sin avisos, como catalogo_cobertura().
+- **Silueta:**
+  - En el prototipo, la silueta de vehículo de Ramos Técnicos y Generales estaba en la pestaña «Autoinspección», que ya no aparece.
+  - Además quité la biblioteca de siluetas en Pasos de foto y la modalidad Autoinspección en Vista previa.
+  - Los grupos de los pasos de foto (Exteriores, Motor…) siguen siendo los de siempre.
+  - Qué tipos tienen silueta es un parámetro: coberturaRamos.tiposConSilueta.
+- **Registro de cambios:**
+  - Cada chip que se agrega o quita queda en el registro de la versión con un motivo fijo.
+  - El motivo del usuario va en la entrada de la publicación.
+  - Una versión programada aplica form.ramos al publicarla.
+- **Composición «Embarque»:** la agregué también a las composiciones del sistema (Catálogos › Grupos de ramo › Composiciones), para poder elegirla en los grupos.
+- **v1 modular:** la cobertura toma las secciones de la v2 (la última con secciones, como la base); en una versión modular, de sus módulos (prefijo y nombre).
+- **Equipo y maquinaria en rg6a:** la base simulada trae Equipo y maquinaria también en rg6a, rg6a-cob y rg6a-ns.
+- **CX-16:** la devolución de SIRIUS_CATALOGOS.ramos a SIRIUS_EJEMPLO.ramos la entrega la asesoría en la conexión. Sin ella, los ramos salen de datos-ejemplo.js, que ya tiene lo del SQL 223.
+- **Revisión automática:** ahora ignora el texto que queda debajo de una columna fija (sticky) al desplazar una tabla. A 1280 px, la lista de Formularios se desplaza a lo ancho con Nombre y Acciones fijas, por la columna nueva.
+
+### Escenas
+
+- `rg6a` (Formularios › la v2 con «Ramos que atiende»), `rg6a-cob` (Catálogos › Ramos › Cobertura) y `rg6a-ns` (Nueva solicitud con Incendio + Todo riesgo de montaje; registrar y abrir el Informe).
+
+### Tiempo
+
+Inicio 09:33 · fin 10:12 · 39 min.
+
+## 17/12/2026 · 09:31 — ENVÍO RG-5c2 · Calibración: comparar con la vigente o el borrador, intervalos de los cortes y reglas no evaluables
+
+Publiqué la versión 713 de SIRIUS. Los archivos subieron en la versión 712 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): comparar con la vigente o el borrador, intervalos y anclas de los cortes, reglas no evaluables y giro (SQL 222).
+
+Contexto:
+- El SQL 222 amplía calibracion_evaluar:
+  - compara por defecto con la versión vigente y, con p.comparar = 'borrador', con el borrador;
+  - modelo trae version, estado y borrador;
+  - resumen.reglasNoEvaluables;
+  - sugerencia trae cortes, coinciden, intervalos, anclas, evaluados y minimoInformes;
+  - cada informe trae giro.
+- El borrador del modelo tiene dos reglas nuevas: «Sin protección contra incendio · comercial e industrial» y «… · mercancía combustible».
+
+### Mapa de impacto
+
+- **`Modelos.dc.html` (Calibración):**
+  - Selector «Comparar con: Versión vigente (vN) · Borrador (vM)», con botones redondeados como los modos del Simulador. Solo aparece si el modelo tiene borrador y llama con p.comparar.
+  - La cabecera, «Coinciden» y la tarjeta de la sugerencia dicen con qué versión se compara.
+  - «Probar sin guardar» › Cortes: bajo cada corte, en texto secundario de 13 px, «Coincide igual entre <desde> y <hasta>» y «Ancla del proveedor: <ancla>».
+  - Si evaluados < minimoInformes: «Banco con <evaluados> informes comparables: cortes provisionales; recalibrar al llegar a <minimoInformes>».
+  - Bajo el resumen: «No se evalúan con el banco: <reglas> (miran criterios del formulario)».
+  - Tabla de informes: «Giro: <giro>» bajo la familia; también en el panel del informe.
+  - Escena rg5c2.
+- **`datos-cx-calibracion.js` v1.2 (base simulada):**
+  - La respuesta del SQL 222.
+  - SIRIUS_CALIBRACION.criterioCortes: anclas 80 / 60 / 40, minimoInformes 30 y redondeo 0,1.
+  - Intervalos: desde cada corte, con los otros fijos, se avanza de a un redondeo mientras la coincidencia no cambie, sin pasar los cortes vecinos (0 y 100 en los extremos).
+  - Giro en cada informe del banco de demostración.
+- **`datos-cx-modelos.js`:** escena rg5c2: «Ramos Técnicos y Generales» con la v1 vigente y el borrador v2 (cortes 77 / 60 / 50 y las dos reglas nuevas, para los giros Comercial e Industrial).
+- **`SIRIUS Back-office.dc.html` y `datos-escenas.js`:** escena rg5c2 en Administración › Modelos de calificación.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg5c2 › Calibración: abrir | ✔ «Comparar con: Versión vigente (v1) · Borrador (v2)», con la vigente marcada. Cabecera «… comparado con «Ramos Técnicos y Generales» versión 1 (Vigente)». «Coinciden 5 de 13 (38 %) · Con la versión vigente (v1)». |
+| 2 | Elegir «Borrador (v2)» | ✔ Cabecera «versión 2 (Borrador)» y «Coinciden 11 de 13 (85 %) · Con el borrador (v2)». Matriz con 1 / 5 / 4 / 1 en la diagonal. El 52060 en Crítico: «Tope: Sin protección contra incendio · comercial e industrial (C1 12 %) · sin tope: Subestándar», Coincide. Al volver a la vigente: 5 de 13. |
+| 3 | Probar › Cortes | ✔ Preferente: «Coincide igual entre 76,2 y 77,6» y «Ancla del proveedor: 80». Estándar: 59,6 y 60,9 · 60. Subestándar: 0 y 51,3 · 40. «Banco con 13 informes comparables: cortes provisionales; recalibrar al llegar a 30.» |
+| 4 | Resumen | ✔ «No se evalúan con el banco: Sin extintores (miran criterios del formulario)». |
+| 5 | Tabla › 52060 | ✔ «Incendio / Giro: Comercial»; en el panel, «Giro · Comercial». |
+| 6 | Pantalla a 1280 y 1920 px | ✔ rg5c2 y rg5b con la revisión automática: 0 superposiciones y 0 textos cortados sin «…» y título. |
+| 7 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+- Iguales a la base: mcalsev, mcalsim y form. PDF de Vehículos 407/407 y de Equipo 264/264.
+- rg5b cambia solo en lo esperado:
+  - Sin selector, porque en esa escena el modelo no tiene borrador.
+  - «Con la versión vigente (v1)» en lugar de «Con el modelo vigente».
+  - Intervalos, anclas, aviso de cortes provisionales, reglas no evaluables y giro.
+  - Sigue 5 de 13 con la vigente y 10 de 13 con la sugerencia. Algunas celdas de la matriz cambian por los puntajes ajustados del banco de demostración.
+
+### Diferencias y pendientes
+
+- **Banco de demostración:**
+  - Ajusté los puntajes de algunos informes inventados para que los intervalos den los de la escena: 52411 = 77,6, 52377 = 76,1 y 52285 = 60,9.
+  - Con la conexión, todo viene de la base.
+- **Las dos reglas del borrador:**
+  - Usan los giros (Comercial e Industrial) como filtro.
+  - Su condición es el módulo C1: bajo 20 % → Crítico y bajo 40 % → Subestándar.
+  - La base puede definirlas distinto; la pantalla muestra el tope que venga.
+- **El tope** agrega el módulo y su valor («(C1 12 %)»).
+- **El intervalo** no pasa los cortes vecinos; los extremos son 0 y 100.
+- **reglasNoEvaluables** aparece solo si la severidad está activa en la calibración.
+- **Crear versión:** si se compara con el borrador y se pulsa «Crear versión», se actualiza ese mismo borrador.
+
+### Escenas
+
+- `rg5c2` (vigente y borrador) y `rg5b`.
+
+### Tiempo
+
+Inicio 09:18 · fin 09:31 · 13 min.
+
+## 17/12/2026 · 09:17 — ENVÍO RG-5c · Modelos de calificación: textos que se desbordan, Calibración con los datos de la base y nombre del modelo
+
+Publiqué la versión 711 de SIRIUS. Los archivos subieron en la versión 710 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): textos que se desbordaban en Modelos; Calibración con los datos de la base (SQL 221); el modelo se llama «Ramos Técnicos y Generales».
+
+Contexto (revisión de David sobre la captura):
+- En Reglas de severidad, los giros de «Aplica a» pasaban por encima de «Impacto estimado» y los efectos se cortaban.
+- En Calibración:
+  - la matriz decía «Categoría 1 · Excelente», al revés de la escala del proveedor (1 = No asegurable);
+  - la cabecera decía «Banco «»» y «versión undefined»;
+  - «Fuera del modelo» listaba «Incendio»;
+  - la categoría de los informes no comparados salía con el texto completo del Excel y se desbordaba;
+  - «Usar la sugerencia» daba 10 de 13 y la tarjeta decía 9 de 13.
+
+  Todo esto venía de que la pestaña leía la configuración local (SIRIUS_CALIBRACION) en lugar de la respuesta de la base.
+- El SQL 221 corrige la sugerencia (mismos topes) y amplía la respuesta: banco, bancoInformes, modelo { id, nombre, version, estado, bandas, pesos }, categorias, parametros.equivalencias, y en cada informe categoriaNombre, tope y motivo.
+
+### Mapa de impacto
+
+- **`Modelos.dc.html`:**
+  - Reglas de severidad:
+    - Columnas con ancho mínimo y máximo y texto en varias líneas, alineado arriba (sin position ni márgenes negativos).
+    - «Aplica a»: los ramos en una línea y los giros como chips con «+N» según cuántos caben (GIROS_CHIPS); la lista completa en el título.
+    - «Efectos»: dos líneas como máximo y «Ver más», que abre el panel de la regla.
+    - En pantallas angostas, desplazamiento horizontal con Regla y Acciones fijas.
+  - Calibración, todo desde la respuesta de calibracion_evaluar:
+    - Cabecera: «Banco: <banco> · <bancoInformes> informes · comparado con «<modelo.nombre>» versión <modelo.version> (<estado>)».
+    - Matriz por banda esperada. Debajo de cada banda, las categorías del proveedor según parametros.equivalencias; los nombres van en el título, sin nombres inventados.
+    - Columna Categoría: «<número> · <categoriaNombre>» en dos líneas, con el texto del informe (categoriaTexto) en el título y en el panel.
+    - Los informes que no se comparan muestran su motivo en Resultado. «Fuera del modelo» los cuenta y agrupa los motivos.
+    - Tope: se acepta tope (texto u objeto) o topePor.
+    - La tarjeta de la sugerencia dice si se calculó con el modelo vigente o con lo que se está probando.
+    - Actividad en dos líneas con la ciudad abajo, tabla de ancho fijo y alineada arriba.
+    - rg5b-detalle abre el 52060; ?finf=<solicitud> abre otro.
+- **`DataTable.dc.html`:** opciones nuevas, que solo usan las tablas que las piden: valign, maxWidth en el reparto del ancho, chips bajo el título de las celdas «sub» y «Ver más» en las celdas de texto. Las demás tablas no cambian.
+- **`datos-cx-calibracion.js` v1.1 (base simulada):**
+  - La respuesta del SQL 221.
+  - La sugerencia se evalúa con los mismos parámetros y topes que lo probado.
+  - SIRIUS_CALIBRACION con equivalencias (1 → Crítico, 2 → Subestándar, 3 → Estándar, 4 y 5 → Preferente), los nombres de las categorías y familias = ramos («Incendio»).
+  - 20 informes de demostración con la forma de los reales; los visibles en la captura conservan su número, actividad, ciudad, global, categoría y puntaje.
+- **`datos-ejemplo.js`, `datos-cx-modelos.js` y `datos-escenas.js`:** el modelo sv3 se llama «Ramos Técnicos y Generales», también en su historial y en las escenas de Modelos.
+- `inventario-proyecto.md`:
+  - Tamaños y la sección de la etapa.
+  - Una sección nueva de fases finales con «Autoinspección en Ramos Generales: no va por ahora; se habilita como modalidad del formulario cuando se decida».
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Reglas de severidad a 1280 px | ✔ Nada se superpone (revisión automática de superposiciones y cortes: 0). Giros como chips: «Comercial · Educación · HORECA · +2» y «Comercial · Industrial · Servicios · +3». Efectos en dos líneas con «Ver más», que abre «Editar regla · Módulo crítico». |
+| 2 | Cabecera de Calibración | ✔ «Banco: Informes reales 2024–2026 · 20 informes · comparado con «Ramos Técnicos y Generales» versión 1 (Vigente)». |
+| 3 | Matriz | ✔ «Preferente · Categorías 4 y 5», «Estándar · Categoría 3», «Subestándar · Categoría 2», «Crítico · Categoría 1». |
+| 4 | «Usar la sugerencia» | ✔ La tarjeta dice «Coinciden 10 de 13 (77 %)» antes y después. Al usarla, el resumen también da 10 de 13 (77 %) y la matriz queda 1 / 5 / 4 / 0 en la diagonal. Con el modelo: 5 de 13 (38 %). |
+| 5 | 46746 y 52261 | ✔ «Sin notas por elemento» y «Familia fuera del modelo (Rotura de maquinaria)» en Resultado. La categoría queda en dos líneas como máximo («3 · Asegurable con recomendaciones y observaciones»), con el texto del Excel en el título. «Fuera del modelo: 7 · 6 de familias fuera del modelo · 1 sin notas por elemento». |
+| 6 | Lista de modelos | ✔ «Ramos Técnicos y Generales · Versión 1 · Vigente». |
+| 7 | Modelos a 1280 y 1920 px | ✔ Lista, Escala y bandas, Estructura, Criterios (también C9), Reglas de severidad (y el panel de una regla), Simulador (informe e impacto), Publicar, Calibración y su panel (52060), con la revisión automática: 0 superposiciones y 0 textos cortados sin «…» y título. |
+| 8 | Otras tablas (DataTable) | ✔ form, catciiu, formmodulos y grupos iguales a la base. |
+| 9 | Vehículos y Equipo | ✔ cxnuevaveh igual. PDF de Vehículos 407/407 y de Equipo 264/264. |
+| 10 | Consola | ✔ 0 errores. |
+
+### Regresión
+
+- Iguales a la base: form, catciiu, formmodulos, grupos y cxnuevaveh.
+- Cambian solo en lo esperado:
+  - mcalsev: el nombre, los chips y «Ver más».
+  - mcalsim, mcalcriterios, mcallista y rg3s: el nombre.
+  - rg3c-tec y rg3b-cal: «Calificación · Ramos Técnicos y Generales v1» y, en el Informe técnico, el código del documento, que se calcula con su contenido.
+
+### Diferencias y pendientes
+
+- **El banco simulado sigue siendo de demostración.** Copia la forma y los números de la captura. Los informes que no se veían (8 de Incendio, el de Transporte y el de Equipo y maquinaria) son inventados. Con la conexión, todo viene de la base.
+- **«Ver más» de Efectos** aparece cuando el texto pasa de 48 caracteres, porque el corte real depende del ancho. En algunas filas se ve aunque el texto quepa en dos líneas.
+- **Los anchos que el usuario guardó** al arrastrar columnas en Reglas de severidad (sirius.severidad.widths) siguen mandando sobre los nuevos mínimos y máximos.
+- **Revisión automática:** busca textos que se cruzan y textos recortados sin «…» ni título, en la página y en los paneles abiertos. Los menús desplegables y las ventanas que no se abren en las escenas no se revisaron.
+
+### Escenas
+
+- `mcalsev`, `rg5b`, `rg5b-detalle` (?finf=46746 o 52261) y `mcallista`.
+
+### Tiempo
+
+Inicio 08:49 · fin 09:17 · 28 min.
+
 ## 16/12/2026 · 12:35 — ENVÍO RG-5b · Calibración del modelo de calificación con los informes reales
 
 Publiqué la versión 709 de SIRIUS. Los archivos subieron en la versión 708 y esta versión cierra el registro con el tiempo de la etapa. La versión 707 la hizo la plataforma al pasar el proyecto a la versión nueva de su tipo; no cambió archivos del proyecto.

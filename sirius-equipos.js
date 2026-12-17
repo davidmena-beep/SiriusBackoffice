@@ -248,7 +248,7 @@
         guide: 'Marco de encuadre · ' + p[1].toLowerCase(), sec: p[0] === 'eq_tablero' ? ['eqi', 'eqc'] : p[0] === 'eq_doc_matricula_maquina' ? ['eqd', 'eqi'] : (SEC[p[2]] || []), doc: p[0] === 'eq_doc_matricula' ? 'Matrícula del equipo' : p[0] === 'eq_doc_matricula_maquina' ? 'Matrícula de la máquina' : p[0] === 'eq_doc_licencia_f' ? 'Licencia del operador' : p[0] === 'eq_placa_fabricante' ? 'Placa del fabricante' : '',
         pd: /licencia/.test(p[0]), vis: p[0] === 'eq_gps' ? { k: 'em_gps', v: 'Sí' } : null }; });
     var F0 = Q.formulario || {};
-    return { nombre: F0.ramo || RAMO, version: F0.version || 1, estado: F0.estado || 'Vigente', desde: '2026-10-14', mod: '2026-10-13', by: 'Andrea Salazar', composicion: F0.composicion || 'Equipo móvil', tipoObjeto: 'Equipo móvil',
+    return { nombre: F0.ramo || RAMO, version: F0.version || 1, estado: F0.estado || 'Vigente', desde: '2026-10-14', mod: '2026-10-13', by: 'Andrea Salazar', composicion: F0.composicion || 'Equipo móvil', tipoObjeto: 'Equipo móvil', ramos: (Array.isArray(F0.ramos) ? F0.ramos : [F0.ramo || RAMO]).slice() /* RG-6a · SQL 223 */,
       sinAutoinspeccion: true, extraccion: (Q.extraccion || []).slice(), pasos: pasos, campos: campos, secciones: secciones };
   }
 

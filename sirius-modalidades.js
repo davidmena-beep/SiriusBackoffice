@@ -8,6 +8,7 @@
 //   cada versión de plantilla guarda documentos = { idDoc: { uso: 'requerido' | 'otro' | 'no', portales: { agendamiento, autoinspeccion } } }.
 //   Un documento en Borrador en el catálogo no se puede usar hasta publicarlo.
 // Datos iniciales y de las escenas: datos-modalidades.js (SIRIUS_MODALIDADES, SIRIUS_DOCUMENTOS_CLIENTE).
+// RG-6a · SQL 223: sin la conexión, el formulario de un caso de Ramos Generales sale de SiriusRamos.formularioPara (por los ramos del caso y, si ninguno lo declara, por su tipo de objeto).
 // · window.SiriusModalidades: lógica (inicial, cfgV, completar, vigente, publicarLocal, plantillaDeCaso, plantillaInfo, datosCaso, ofrecer, motivoA, catalogo, pasosDoc; P-6e-1b: con la conexión la plantilla y los criterios salen de los datos del caso).
 // · Componentes: SiriusModTabla (lista de Formularios), SiriusCuandoSeOfrece (plantilla › Autoinspección), SiriusDocUso (Autoinspección › Documentos y extras)
 //   y SiriusDocCatalogo (Portal del cliente › Documentos).
@@ -59,6 +60,8 @@
     const vs = (E.vehiculos || []).filter((v) => v.caso === c.id), eq = (E.equipos || []).filter((q) => q.caso === c.id);
     if (vs[0] && vs[0].formulario) return { nombre: sinV(vs[0].formulario), fuente: 'ejemplo' }; if (eq[0]) return { nombre: sinV(eq[0].formulario) || 'Equipo y maquinaria', fuente: 'ejemplo' };
     if (c.ramo === 'Vehículos' || c.tipoRiesgo === 'Vehículos') return { nombre: 'Vehículos livianos', fuente: 'ramo' };
+    const SR = W.SiriusRamos, rs = Array.isArray(c.ramos) && c.ramos.length ? c.ramos : [c.ramo].filter(Boolean), comp = ((Array.isArray(c.riesgosBase) && c.riesgosBase[0]) || {}).composicion || 'Ubicación', porRamo = SR && SR.formularioPara ? SR.formularioPara(comp, rs) : null; /* RG-6a */
+    if (porRamo) return { nombre: porRamo, fuente: 'ramo' };
     const RG = Object.values(E.plantillasRG || {})[0]; return { nombre: (RG && RG.nombre) || 'Ramos Técnicos y Generales', fuente: 'ramo' }; }
   function plantillaDeCaso(c) { return plantillaInfo(c).nombre; }
   // Riesgos del caso con la conexión: uno por posición de formularios[], carrocerias[], anios[] y placas[] (sumaAsegurada puede ser un número del caso o una lista por riesgo).

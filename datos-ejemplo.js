@@ -2,6 +2,9 @@
 // CAT-1b (03/12/2026 · SQL 138): los campos de Vehículos livianos (y Motos, que se copia de ella) vinculados a un catálogo llevan «catalogo» como en la base:
 //   veh_agencia (sucursales), veh_inspector_ejecuto (inspectores), veh_marca, veh_modelo, veh_tipo_carroceria (tiposVehiculo), veh_clase (clasesVehiculo), veh_color,
 //   veh_pais_origen, veh_combustible (combustibles), veh_gad_matriculacion y veh_ciudad_circulacion (zonas), veh_uso (usosVehiculo) y veh_tipo_licencia. Sus «opts» quedan solo de respaldo.
+// RG-6a (17/12/2026 · SQL 223): «Todo riesgo de montaje» (Ramos Generales, Ubicación, requiere inspección) después de Todo riesgo construcción; Transporte con el tipo de objeto «Embarque»
+//   (sin inspección hasta tener su formulario); plantillasRG declara los ramos que atiende (ramos) y el módulo m22 se llama «Todo riesgo construcción y montaje» (lo incluyen los dos ramos);
+//   coberturaRamos: qué tipos de objeto piden sección y módulos en la cobertura del catálogo (SiriusRamos, como catalogo_cobertura).
 // Todo dato de ejemplo nuevo se agrega solo aquí. Lo leen SIRIUS Back-office y Niveles de calificación.
 // resultado: determinado (por el inspector) · regla (enviado por regla) · facultad (enviado por facultad) · decision (enviado por decisión del inspector)
 (function () {
@@ -377,8 +380,13 @@
     // La Bandeja y Nueva solicitud usan todos los inspeccionables; las pantallas de Ramos Generales (ramosRG) además filtran por grupo.
     // Lista única de ramos (S10a-2). grupo: catálogo editable "Grupos de ramos". tipoObjeto: del sistema (Vehículo · Ubicación · Equipo móvil), define cómo se arma el informe; no se edita.
     gruposRamos: ['Vehículos', 'Ramos Generales'],
-    ramos: [['Vehículos', 'Vehículos', 'Vehículo', true], ['Incendio y líneas aliadas', 'Ramos Generales', 'Ubicación', true], ['Robo', 'Ramos Generales', 'Ubicación', true], ['Dinero y valores', 'Ramos Generales', 'Ubicación', true], ['Equipo electrónico', 'Ramos Generales', 'Ubicación', true], ['Rotura de maquinaria', 'Ramos Generales', 'Ubicación', true], ['Todo riesgo construcción', 'Ramos Generales', 'Ubicación', true], ['Responsabilidad civil', 'Ramos Generales', 'Ubicación', false], ['Transporte', 'Ramos Generales', 'Ubicación', false], ['Fidelidad', 'Ramos Generales', 'Ubicación', false], ['Equipo y maquinaria', 'Ramos Generales', 'Equipo móvil', true], ['Accidentes personales', 'Ramos Generales', 'Ubicación', false], ['Riesgos especiales', 'Ramos Generales', 'Ubicación', false], ['Fiel cumplimiento', 'Ramos Generales', 'Ubicación', false], ['Buen uso de anticipo', 'Ramos Generales', 'Ubicación', false], ['Garantía aduanera', 'Ramos Generales', 'Ubicación', false]] /* P-6f: ramos que no se inspeccionan (respuesta del negocio): «Requiere inspección» apagado */.map(([nombre, grupo, tipoObjeto, inspeccionable]) => ({ nombre, grupo, tipoObjeto, inspeccionable, estado: 'Vigente' })),
+    ramos: [['Vehículos', 'Vehículos', 'Vehículo', true], ['Incendio y líneas aliadas', 'Ramos Generales', 'Ubicación', true], ['Robo', 'Ramos Generales', 'Ubicación', true], ['Dinero y valores', 'Ramos Generales', 'Ubicación', true], ['Equipo electrónico', 'Ramos Generales', 'Ubicación', true], ['Rotura de maquinaria', 'Ramos Generales', 'Ubicación', true], ['Todo riesgo construcción', 'Ramos Generales', 'Ubicación', true], ['Todo riesgo de montaje', 'Ramos Generales', 'Ubicación', true] /* RG-6a · SQL 223 */, ['Responsabilidad civil', 'Ramos Generales', 'Ubicación', false], ['Transporte', 'Ramos Generales', 'Embarque', false] /* RG-6a · SQL 223: ramo independiente; su formulario vendrá después */, ['Fidelidad', 'Ramos Generales', 'Ubicación', false], ['Equipo y maquinaria', 'Ramos Generales', 'Equipo móvil', true], ['Accidentes personales', 'Ramos Generales', 'Ubicación', false], ['Riesgos especiales', 'Ramos Generales', 'Ubicación', false], ['Fiel cumplimiento', 'Ramos Generales', 'Ubicación', false], ['Buen uso de anticipo', 'Ramos Generales', 'Ubicación', false], ['Garantía aduanera', 'Ramos Generales', 'Ubicación', false]] /* P-6f: ramos que no se inspeccionan (respuesta del negocio): «Requiere inspección» apagado */.map(([nombre, grupo, tipoObjeto, inspeccionable]) => ({ nombre, grupo, tipoObjeto, inspeccionable, estado: 'Vigente' })),
     ramosSirius() { return this.ramos.filter(r => r.inspeccionable && r.estado === 'Vigente'); },
+    // RG-6a · SQL 223 (catalogo_cobertura): sinSeccionPropia = ramos cuyo formulario completo es su sección; tiposConSeccion y tiposConModulos = tipos de objeto que piden sección propia
+    // y módulos en el modelo de calificación; tiposSinFormulario = tipos cuyo formulario se elige de otra forma (Vehículo: por el tipo de vehículo).
+    // tiposConSilueta: tipos de objeto con silueta e isometría (vehículos y maquinaria: Formularios › Pasos de foto, Mapa de captura y Autoinspección); los demás solo ven la pestaña
+    //   «Autoinspección» si la modalidad A de la versión está activa.
+    coberturaRamos: { sinSeccionPropia: ['Incendio y líneas aliadas'], tiposConSeccion: ['Ubicación'], tiposConModulos: ['Ubicación'], tiposSinFormulario: ['Vehículo'], tiposConSilueta: ['Vehículo', 'Equipo móvil'] },
     ramosDe(...tipos) { return this.ramosSirius().filter(r => tipos.includes(r.tipoObjeto)).map(r => r.nombre); },
     // Líneas de negocio de Aseguradora del Sur: catálogo propio, independiente del ramo. Solo las que admiten inspecciones aparecen en Nueva solicitud.
     lineasNegocio: [['Corporativos', true], ['Personas', true], ['Automotriz', true], ['Cuentas Públicas', true], ['IFIS', true], ['Fianzas', false]].map(([nombre, admiteInspecciones]) => ({ nombre, admiteInspecciones, estado: 'Vigente' })),
@@ -585,7 +593,7 @@
       ['m19', 'Combustibles e inflamables', 'Por actividad', ['Inventario', 'Almacenamiento', 'Manipulación']],
       ['m20', 'Maquinaria', 'Por actividad', ['Inventario de maquinaria', 'Mantenimiento', 'Antigüedad']],
       ['m21', 'Sistema de bombas', 'Por actividad', ['Bombas contra incendios', 'Reservorio', 'Pruebas de funcionamiento']],
-      ['m22', 'Todo riesgo construcción', 'Por ramo', []],
+      ['m22', 'Todo riesgo construcción y montaje', 'Por ramo', []], // RG-6a · SQL 223: también por Todo riesgo de montaje
     ].map(([id, nombre, categoria, secciones]) => { const est = MOD_CAMPOS[id]; return { id, nombre, categoria, prefijo: MOD_PREF[id], version: 1, estado: 'Vigente', desde: '2026-10-18', borrador: null, secciones: est ? est.map(s => s.nombre) : secciones, estructura: est || null,
       nota: id === 'm12' ? 'El puntaje, la banda y las garantías no son campos de este módulo: salen de Modelos de calificación y de Garantías.' : id === 'm22' ? 'Este módulo no tiene criterios de calificación: se llena y aparece en el informe, pero no afecta la calificación hasta configurarlos.' : '', compania: 'Aseguradora del Sur' }; }),
     // Etiquetas de evidencia: catálogo compartido (Formularios › Etiquetas de evidencia). descIA orienta a la IA al clasificar las fotos del set libre.
@@ -637,10 +645,11 @@
     ].map(([id, nombre, descIA]) => ({ id, nombre, descIA, estado: 'Vigente', compania: 'Aseguradora del Sur' })),
     // Plantillas modulares de Ramos Generales. regla: cuándo se activa el módulo en un caso · rep: bloque repetible.
     plantillasRG: { 'Ramos Técnicos y Generales v1': { id: 'f4', nombre: 'Ramos Técnicos y Generales', nombreAnterior: 'Ubicación – Ramos Generales' /* RG-2n · SQL 195 */, version: 1, estado: 'Vigente', desde: '2026-10-18', tipo: 'Ramos Generales', tipoObjeto: 'Ubicación', alcance: 'Ramos de ubicación', modoCaptura: 'Libre', compania: 'Aseguradora del Sur', mod: '2026-10-18', by: 'Andrea Salazar',
+      ramos: ['Incendio y líneas aliadas', 'Robo', 'Dinero y valores', 'Equipo electrónico', 'Rotura de maquinaria', 'Todo riesgo construcción', 'Todo riesgo de montaje'] /* RG-6a · SQL 223: ramos que atiende (form.ramos) */,
       modulos: (() => { // campos: activación por respuesta de un campo ({ k, l, op: '=' | 'incluye', vals }).
         const txt = (g, r, c) => { const p = []; if (g.length) p.push('Giro ' + g.join(' o ')); if (r.length) p.push((p.length ? 'si ' : 'Solo si ') + 'el caso incluye ' + r.join(' o ')); (c || []).forEach(x => p.push((p.length ? 'si ' : 'Solo si ') + x.l + ' ' + x.op + ' ' + x.vals.join(' o '))); return p.length ? p.join(', o ') : 'Siempre'; };
         const C = (giros, ramos, campos) => ({ tipo: giros.length ? 'giro' : ramos.length ? 'ramo' : (campos || []).length ? 'campo' : 'siempre', giros, ramos, campos: campos || [], texto: txt(giros, ramos, campos) }), S = C([], []), IC = ['Industrial', 'Comercial'];
-        const reglas = { m13: C([], ['Robo']), m14: C([], ['Dinero y valores']), m15: C([], ['Equipo electrónico']), m17: C(IC, []), m18: C(IC, []), m19: C(IC, []), m22: C([], ['Todo riesgo construcción']), m20: C(['Industrial'], ['Rotura de maquinaria']), m21: C(['Industrial', 'Estación de servicios'], [], [{ k: 'rg_pci_red_tipo', l: 'Tipo de red', op: 'incluye', vals: ['Rociadores', 'Gabinetes con bomba'] }]) };
+        const reglas = { m13: C([], ['Robo']), m14: C([], ['Dinero y valores']), m15: C([], ['Equipo electrónico']), m17: C(IC, []), m18: C(IC, []), m19: C(IC, []), m22: C([], ['Todo riesgo construcción', 'Todo riesgo de montaje']) /* RG-6a · SQL 223 */, m20: C(['Industrial'], ['Rotura de maquinaria']), m21: C(['Industrial', 'Estación de servicios'], [], [{ k: 'rg_pci_red_tipo', l: 'Tipo de red', op: 'incluye', vals: ['Rociadores', 'Gabinetes con bomba'] }]) };
         const rep = { m03: { tipo: 'fijo', texto: '4 fijos: Norte, Sur, Este, Oeste', items: ['Norte', 'Sur', 'Este', 'Oeste'] }, m05: { tipo: 'libre', texto: 'Por edificación' }, m18: { tipo: 'libre', texto: 'Por bodega' }, m11: { tipo: 'libre', texto: 'Por escenario' } };
         return ['m01', 'm02', 'm03', 'm04', 'm05', 'm06', 'm07', 'm08', 'm09', 'm10', 'm11', 'm12', 'm13', 'm14', 'm15', 'm22', 'm16', 'm17', 'm18', 'm19', 'm20', 'm21'].map(id => ({ id, regla: reglas[id] || S, rep: rep[id] || null })); })() } },
     // Plantillas de informe: secciones de cada versión (Formularios y la pestaña Informe leen de aquí).
@@ -897,7 +906,7 @@
 
 // Modelos de calificación (BO-25). Pesos de módulos y niveles en porcentaje; los puntos se derivan de la escala.
 (function () { window.SIRIUS_EJEMPLO.modelosCalificacion = [
-  { id: 'sv3', nombre: 'Scoring V3 – Ramos de ubicación', compania: 'Aseguradora del Sur', version: 1, estado: 'Borrador', vigenteDesde: null, plantilla: 'Ramos Técnicos y Generales', creado: '2026-10-18',
+  { id: 'sv3', nombre: 'Ramos Técnicos y Generales', compania: 'Aseguradora del Sur', version: 1, estado: 'Borrador', vigenteDesde: null, plantilla: 'Ramos Técnicos y Generales', creado: '2026-10-18',
     escala: { min: 0, max: 100, dec: 1, sentido: 'Mayor es mejor', agregacion: 'Suma' },
     bandas: [
       { id: 'pref', etiqueta: 'Preferente', desde: 85, hasta: 100, color: '#2F6A0F', resultado: 'Asegurable', seguimientos: 'Ninguno' },
@@ -925,7 +934,7 @@
     bandas: [], niveles: [], modulos: [], composicion: [] } ];
   window.SIRIUS_EJEMPLO.historialModelos = [
     { when: '18/10/26 · 08:50', by: 'Andrea Salazar', where: 'Eurosurvey 1 a 5 · versión 1', what: 'Creó el modelo en Borrador con escala 1 a 5 y agregación por promedio', motivo: '' },
-    { when: '18/10/26 · 08:20', by: 'Andrea Salazar', where: 'Scoring V3 – Ramos de ubicación · versión 1', what: 'Creó el modelo en Borrador ligado a la plantilla «Ubicación – Ramos Generales»', motivo: 'Migración del Scoring V3 vigente en Excel' } ]; })();
+    { when: '18/10/26 · 08:20', by: 'Andrea Salazar', where: 'Ramos Técnicos y Generales · versión 1', what: 'Creó el modelo en Borrador ligado a la plantilla «Ubicación – Ramos Generales»', motivo: 'Migración del Scoring V3 vigente en Excel' } ]; })();
 
 // Criterios de Scoring V3 (2B). pct: peso en % del módulo · ref: puntos de referencia de la tabla (la tabla se guarda como fracción ref) · combina: combinación de instancias en bloques repetibles.
 (function () { const E = window.SIRIUS_EJEMPLO, M = { A: 30, B: 35, C1: 20, C2: 15, C3: 15 };
@@ -1008,7 +1017,7 @@
   m.criterios.find(c => c.id === 'A.3').tabla.find(r => r.cuando === 'Bueno').nivel = 'n2';
   m.estado = 'Vigente'; m.vigenteDesde = '18/10/26'; m.vigenteVersion = 1;
   m.publicado = JSON.parse(JSON.stringify({ escala: m.escala, bandas: m.bandas, niveles: m.niveles, modulos: m.modulos, composicion: m.composicion, criterios: m.criterios, severidad: m.severidad }));
-  E.historialModelos.unshift({ when: '18/10/26 · 09:45', by: 'Andrea Salazar', where: 'Scoring V3 – Ramos de ubicación · versión 1', what: 'Publicó la versión 1, vigente desde 18/10/26 y ligada a la plantilla «Ubicación – Ramos Generales»', motivo: 'Reemplaza la matriz Scoring V3 en Excel' }); })();
+  E.historialModelos.unshift({ when: '18/10/26 · 09:45', by: 'Andrea Salazar', where: 'Ramos Técnicos y Generales · versión 1', what: 'Publicó la versión 1, vigente desde 18/10/26 y ligada a la plantilla «Ubicación – Ramos Generales»', motivo: 'Reemplaza la matriz Scoring V3 en Excel' }); })();
 
 // Etapa 3 · Catálogo de seguimientos (BO-26). tipo: Garantía · Documento · Preexistencia · Recomendación de mejora. relacion: criterio o clave del formulario.
 (function () { const E = window.SIRIUS_EJEMPLO, INC = 'Incendio y líneas aliadas', ROB = 'Robo', DYV = 'Dinero y valores', EE = 'Equipo electrónico', EM = 'Equipo y maquinaria', RM = 'Rotura de maquinaria';

@@ -1,4 +1,6 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 17/12/2026 · CX-16 · SQL 223-224 (RG-6a): el catálogo de ramos publicado (SIRIUS_CATALOGOS.ramos) vuelve a SIRIUS_EJEMPLO.ramos al cargar y al publicar,
+//   y SIRIUS_CATALOGOS.coberturaRamos a SIRIUS_EJEMPLO.coberturaRamos.
 // 15/12/2026 · CX-15 · SQL 219 (RG-4m): cada riesgo trae sumas { ramo: valor } (riesgos.datos.sumas) y el caso, ramosDetalle { ramo: texto } (casos.datos.ramosDetalle).
 // 14/12/2026 · CX-14 · SQL 216 (app V8.6): evidencias[caso][] con gpsFuente (de meta): «GPS al tomar la foto», «Última posición (N s)» o «Posición cercana (N s)».
 // 15/12/2026 · CX-13 · SQL 208 (RG-4): window.SIRIUS_PREDIO_REGLAS, SIRIUS_MAPAS_BASE y SIRIUS_CUMULOS desde la base (el mapa del predio del Back-office: nivel, validaciones, quién corrige y la sección de las huellas);
@@ -214,6 +216,17 @@
     claves.forEach(function (k) { var dest = ALIAS_CAT[k] || k, v = clon(C[k]);
       if (orig[dest] === 'texto' && Array.isArray(v)) v = v.map(textoDe).filter(function (t) { return t !== ''; });
       E.catalogos[dest] = v; });
+    // CX-16 · SQL 223: el catálogo de ramos publicado (SIRIUS_CATALOGOS.ramos, solo los vigentes) vuelve a SIRIUS_EJEMPLO.ramos, que es la lista que usan
+    // Catálogos › Ramos, Nueva solicitud, Formularios y Modelos. Se actualiza por nombre; los que no vienen quedan Inactivo; los nuevos se agregan en su orden.
+    if (Array.isArray(C.ramos) && C.ramos.length) { var R = Array.isArray(E.ramos) ? E.ramos : (E.ramos = []), vistos = {};
+      C.ramos.forEach(function (r) { if (!r || !r.nombre) return; vistos[r.nombre] = true; var o = R.filter(function (x) { return x.nombre === r.nombre; })[0];
+        var d = { grupo: r.grupo || (o && o.grupo) || 'Ramos Generales', tipoObjeto: r.tipoObjeto || (o && o.tipoObjeto) || 'Ubicación', inspeccionable: !!r.inspeccionable, estado: r.estado || 'Vigente' };
+        if (o) Object.assign(o, d); else R.push(Object.assign({ nombre: r.nombre }, d)); });
+      R.forEach(function (x) { if (!vistos[x.nombre]) x.estado = 'Inactivo'; });
+      var pos = {}; C.ramos.forEach(function (r, i) { if (r && r.nombre) pos[r.nombre] = i; });
+      R.sort(function (a, b) { return (a.nombre in pos ? pos[a.nombre] : 1e6) - (b.nombre in pos ? pos[b.nombre] : 1e6); }); }
+    // CX-16 · SQL 224: parámetros de la cobertura de ramos y de la silueta (SiriusRamos, Formularios, Catálogos › Cobertura)
+    if (C.coberturaRamos && typeof C.coberturaRamos === 'object') E.coberturaRamos = Object.assign({}, E.coberturaRamos || {}, clon(C.coberturaRamos));
     return true; }
   // V-3 · SQL 168-169: SIRIUS_VIRTUAL (parámetros de la inspección virtual guiada: ventana, minutos, motivos, textos de guía, URL del cliente) → window.SIRIUS_VIRTUAL_CFG.
   // No va en vigilar(): window.SIRIUS_VIRTUAL es el archivo de las escenas (datos-cx-virtual.js, con funciones) y no se mezcla con lo publicado.
