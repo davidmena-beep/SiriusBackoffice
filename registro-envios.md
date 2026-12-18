@@ -4,6 +4,258 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/12/2026 · 07:20 — ENVÍO RG-7b · Documento PDF: los textos que quedaron en el código pasan a «Textos», con la misma regresión de los seis documentos
+
+Publiqué la versión 734 de SIRIUS. Los archivos subieron en la versión 733 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): los tres motores del PDF ya no escriben textos visibles; todos salen de «Textos» (estiloDoc.textos) o de su valor por defecto. La pestaña agrupa por dónde aparecen y tiene buscador. Los seis documentos salen idénticos.
+
+### Mapa de impacto
+
+- **`datos-documentos-pdf-textos.js` v1.1:**
+  - 287 textos nuevos con su valor por defecto exacto y sus variables (lista abajo).
+  - `grupos`: Portada, Identificación, Hallazgos, Datos del informe, Calificación, Garantías, Firmas, Fotos, Pie de página, Mapa, Archivo. Los textos del RG-7a pasaron a estos grupos con la misma clave.
+  - Plurales con las dos formas «singular / plural» (marca `p`).
+  - `nota` en los textos que una sección también puede traer.
+  - SiriusTextosPdf: `pon` (reemplazo directo, sin limpiar separadores), `de(…, crudo)`, `formas` (singular y plural) y `grupos`.
+- **`sirius-documentos-pdf.js`:**
+  - TXK, PLK y TCOL leen el texto del documento en curso; TXV se fija al empezar y otra vez tras cada espera.
+  - Etiquetas, frases, avisos, encabezados de columna, plurales y la empresa: «{nombre} C.A.» y, sin compañía, «Aseguradora del Sur».
+  - Lo que antes se comparaba por texto ahora se compara por campo o por marca:
+    - la identificación de la portada filtra por `veh_color`, `veh_uso` y `veh_kilometraje`;
+    - la fila Total lleva `data-total`;
+    - la declaración del cliente lleva `data-declaracion`;
+    - la cabecera de una firma por modalidad reconoce el rol con el texto del documento.
+- **`sirius-pdf-vector.js` v1.7:** reconoce la fila Total y la declaración por esas marcas, además del texto de siempre.
+- **`sirius-documentos-pdf-rg.js` v1.11:** TXK y PLK para:
+  - títulos por defecto y encabezados de tabla;
+  - «Sin dato», «No aplica», «Pendiente»;
+  - criterio y decisión, garantías y plurales;
+  - croquis (lados, «N», linderos) y estructuras (COLT para las columnas);
+  - mapa y empresa.
+- **`DocumentoPdf.dc.html`:**
+  - Pestaña «Textos»:
+    - buscador que encuentra por nombre, texto, valor por defecto o grupo, sin tildes ni mayúsculas, y funciona también en la vigente;
+    - cuenta «N de M textos» y aviso «Ningún texto coincide con «…»»;
+    - grupos en el orden del documento, con su cantidad;
+    - «singular / plural» y la nota de las secciones.
+  - La vista va a la sección elegida cuando sus páginas ya están dibujadas (antes podía quedar arriba).
+  - El borrador de Ramos Técnicos y Generales v2 ya no se pasa a la vista aproximada del prototipo de Ramos Generales; abrirlo con un borrador lanzaba «cap.fotos.some is not a function».
+- **Escenas:** `SIRIUS Back-office.dc.html`, `Formularios.dc.html`, `datos-cx-rg2b.js` v1.29, `datos-cx-modelos.js`, `datos-cx-predio.js` y `datos-escenas.js` tienen rg7b-textos y rg7b-rg.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Textos › buscar «Puntos» | ✔ rg7b-textos: «1 de 131 textos», en el grupo Calificación, valor «Puntos» y «Valor por defecto».<br>Sin búsqueda, los grupos van en orden: Portada 14 · Identificación 19 · Datos del informe 14 · Calificación 29 · Garantías 25 · Firmas 14 · Fotos 5 · Pie de página 4 · Mapa 5 · Archivo 2.<br>«garantia» (sin tilde): 25 de 131. «zzzz»: «Ningún texto coincide con «zzzz».». |
+| 2 | Informe técnico (borrador): «Puntos» → «Puntaje» | ✔ La vista previa dice «Puntaje».<br>«Generar informe» del borrador dice «Puntaje» (6 páginas, código RG-60081-U1-084496AC). La vigente sigue con «Puntos». |
+| 3 | Vehículos › borrador: «Sin hallazgos relevantes» | ✔ Caso 20196-V2, sin hallazgos:<br>a) Desde la sección (Contenido › Hallazgos › «Texto si no hay hallazgos») → «No se registraron hallazgos: testigos apagados, identificación verificada…».<br>b) Con la sección sin texto propio, Textos › Hallazgos › «Sin hallazgos» = «No se registraron hallazgos.»: lo muestran la vista previa y «Generar informe».<br>La vigente sigue con «Sin hallazgos relevantes: …». |
+| 4 | Regresión de los seis documentos | ✔ Idénticos (ver abajo). |
+| 5 | Registro: lo que pasó y lo que queda | ✔ Listas abajo. |
+| 6 | Regresión general y consola | ✔ form, rg6c, rg6g-form, rg7a-veh, rg7a-rg y rg6d-pdf iguales a la base. Consola sin errores. |
+| — | Un cambio por texto en un borrador | ✔ A cada texto del catálogo se le puso una marca «[clave]» en un borrador y se generaron los seis documentos. Las marcas que aparecen por grupo están abajo. En los seis, la vigente no tiene ninguna marca y sale igual que antes del cambio. |
+| — | Vista previa = «Generar informe» de la vigente | ✔ rg7a-veh 407/407, rg7a-em 314/314 y rg7a-rg 403/403. |
+| — | Validaciones del RG-7a | ✔ Portada, lema y «Recorrido», «Valores» resaltada, firmas y «Se publican 8 documentos». |
+| — | 1280 y 1920 px | ✔ rg7b-textos, rg7b-rg y rg7a-textos: 0 superposiciones y 0 textos cortados. |
+
+### Regresión de los seis documentos
+
+Mismo caso antes (base) y después, con sus valores por defecto; registro del lienzo texto por texto y página por página:
+
+| Documento | Páginas | Textos | Resultado |
+|---|---|---|---|
+| Vehículos · Informe (20196-V1) | 9/9 | 407/407 | idénticos |
+| Vehículos · Resumen | 2/2 | 114/114 | idénticos |
+| Equipo y maquinaria · Informe (50084-E1) | 7/7 | 264/264 | idénticos |
+| Equipo y maquinaria · Resumen | 2/2 | 83/83 | idénticos |
+| Ramos Técnicos y Generales · Informe técnico (60081) | 6/6 | 403/403 | idénticos |
+| Ramos Técnicos y Generales · Resumen para el APS | 2/2 | 59/59 | idénticos |
+
+Los códigos de verificación también son iguales (IV-20196-V1-NTCDSF4M, IV-20196-V1-E82YSU92, IV-50084-E1-0726914E, RV-50084-E1-312E6B24, RG-60081-U1-39BC805D, RA-60081-U1-62E9B6F0).
+
+**Marcas «[clave]» que aparecen en el borrador** (cuántas aparecen en estos casos / cuántas tiene el catálogo):
+
+| Documento | Aparecen | Por grupo |
+|---|---|---|
+| Vehículos · Informe | 73 de 242 | Portada 8/19 · Identificación 14/36 · Hallazgos 6/38 · Datos del informe 19/57 · Calificación 13/34 · Firmas 8/24 · Fotos 1/5 · Pie de página 4/13 |
+| Vehículos · Resumen | 36 de 242 | Portada 7 · Identificación 6 · Hallazgos 5 · Datos del informe 10 · Calificación 4 · Pie de página 4 |
+| Equipo · Informe | 56 de 242 | Portada 9 · Identificación 10 · Hallazgos 3 · Datos del informe 19 · Calificación 1 · Firmas 5 · Fotos 1 · Pie de página 5 · Mapa 3 |
+| Equipo · Resumen | 26 de 242 | Portada 9 · Identificación 3 · Hallazgos 2 · Datos del informe 7 · Pie de página 5 |
+| Informe técnico | 52 de 131 | Portada 7/14 · Identificación 8/19 · Datos del informe 6/14 · Calificación 14/29 · Garantías 8/25 · Firmas 7/14 · Fotos 1/5 · Pie de página 1/4 |
+| Resumen para el APS | 22 de 131 | Portada 4 · Calificación 3 · Garantías 8 · Firmas 5 · Fotos 1 · Pie de página 1 |
+
+El resto son textos de casos que estos ejemplos no tienen (otras modalidades, sin ubicación, mapa caído, matrícula vencida, etc.). El registro del lienzo no incluye las propiedades del archivo ni algunas líneas del pie, aunque también salen de Textos.
+
+### Textos que pasaron a «Textos»
+
+**Vehículos y Equipo y maquinaria** (el mismo catálogo): 186 textos nuevos; 56 → 242.
+
+- **Portada (2):** «{nombre} C.A.», «Aseguradora del Sur».
+- **Identificación (31):** «Modalidad», «Matrícula vigente hasta», «Contrato de compraventa», «Motor», «Sí», «No», «{n} años», «Kilometraje», «Atendió», «Lugar», «Agencia», «Inspector», «Autoinspección del cliente», «No aplica · revisión documental», «Sucursal», «Ejecutivo comercial», «Bróker (APS)», «Asegurado», «RUC», «Cédula», «Identificación», «Uso», «Foto frontal», «Foto posterior», «Foto frente», «EQUIPO», «Serie», «Año», «Fecha y hora», «cada {n} h», «(vencida)».
+- **Hallazgos (38):** «Sin hallazgos relevantes.», «El informe todavía no tiene los datos para evaluar hallazgos.», «El informe todavía no tiene los datos para evaluar preexistencias.», «El informe no registra datos de preexistencias.», «El informe no registra datos para evaluar hallazgos.», «{titulo} en lo revisado: {lista}.», «sin {elemento}», «ALTA», «MEDIA», «BAJA», «con novedad», «1 avería: {pieza} ({gravedad})», «posible sobreseguro», «posible infraseguro», «Matrícula vencida el {fecha}», «Matrícula vence el {fecha}», «1 foto cargada desde la galería», «Verificado: {lista}.», «No verificado: {lista}.», «No aplica: {lista}.», «Otros testigos encendidos: {lista}.», «Encendidos: {lista}», «Apagados: {n} de {total}.», «Todos apagados ({n} revisados).», «Cada número es una avería de la tabla y aparece en todas las vistas donde se ve la pieza.», «Avería», «sin pieza», «Lateral izquierdo», «Lateral derecho», «Frente», «Superior · frente a la derecha», «Posterior», «Foto {foto}», «No disponible», «Todos en buen estado ({n} revisados).», «Resto en buen estado: {lista}.», «Sin novedades», «novedad / novedades».
+- **Datos del informe (57):** «y», «El {titulo} es {valor}», «rastreo satelital», «telemetría», «blindaje», «nivel {nivel}», «de», «airbag / airbags», «Tiene: {lista}», «Casco», «Extras», «del casco», «sobre el límite», «Total», «Asegurado (solicitud)», «Sugerido (inspección)», «Diferencia», «Valor comercial de referencia: {valor}», «Fuente del valor: {fuente}», «{lista}, declarados por el cliente.», «No hay extras verificados con valor en el informe.», «no lo tiene», «Suma asegurada», «De la solicitud», «VRN (valor de reposición a nuevo)», «Ajustado en calificación por {por} el {fecha} · informe: {anterior}», «Fuente: {fuente}», «Valor real», «año / años», «desde la puesta en servicio · depreciación {dep} %», «Relación suma asegurada / VRN», «infraseguro», «sobreseguro», «Dentro de ±10 %», «Infraseguro.», «Asegurado al {pct} % del VRN.», «Pieza», «Pieza o zona», «Ubicación», «Tipo de daño», «Profundidad», «Gravedad», «Superficie», «Preexistente», «Foto», «Fuente», «Consulta», «Resultado», «Consultada», «Fecha y hora», «Forma», «Observación», «Descripción», «Marca», «Detalle», «Valor», «Dato».
+- **Calificación (34):** «Inspeccionado», «Inspeccionado · {veredicto}», «Informe por completar», «Pendiente de calificación», «Enviado a calificación por la regla {reglas}», «Enviado a calificación por las reglas {reglas}», «Condiciones de póliza: {condiciones}», «Inspección», «por {modalidad}», «del {fecha}», «resultado del {fecha}», «Emisión:», «autorizó {nombre}», «Veredicto», «Forma», «(nivel {nivel})», «Quién y cuándo», «Facultad», «Determinado al completar el informe», «Determinado por el inspector en sitio», «Calificado», «Cobertura», «Criterio del inspector en campo», «Motivo de no asegurable», «Motivo de envío a calificación», «Condiciones de póliza», «Observación general», «Decisión del inspector», «Cobertura sugerida», «Motivos de no asegurable», «Detalle del motivo», «Motivos de envío a calificación», «Detalle del envío», «Reglas de envío que se cumplen».
+- **Garantías (6):** «día / días», «Plazo por definir», «vence el {fecha}», «Prioridad {prioridad}», «Garantía», «Seguimiento».
+- **Firmas (3):** «Aceptación del cliente en la videollamada», «Ejecutivo de inspecciones», «Declaración del cliente».
+- **Fotos (3):** «Sin GPS», «Foto de ejemplo · {nombre}», «Cargada desde la galería».
+- **Pie de página (7):** «Código {codigo}», «Código de verificación: se asigna al descargar», «Plantilla de documento v{version}», «Generado con SIRIUS el {fecha}», «se asigna al descargar», «Equipo {i} de {n}», «Riesgo {i} de {n}».
+- **Mapa (5):** «El informe no tiene la ubicación de la inspección.», «Mapa del lugar», «Origen: {origen}», «(mediana del GPS de {n} fotos)», «por confirmar».
+
+**Ramos Técnicos y Generales v2:** 101 textos nuevos; 30 → 131.
+
+- **Portada (5):** «{nombre} C.A.», «Aseguradora del Sur», «edificación / edificaciones», «bodega / bodegas», «la mayor vence en {dias} días».
+- **Identificación (19):** «Sí», «No», «Identificación del riesgo», «{area} m² medido en el mapa», «Documento», «dentro de {max}», «fuera de {max}», «en el informe {area} m²», «Estructuras del predio», «Escrita por el inspector», «Estructura», «Tipo», «Área dibujada», «Largo × ancho», «Plantas», «Huella × plantas», «Área de construcción», «Pisos», «Altura».
+- **Datos del informe (14):** «fila», «{i} de {n}», «BAJO EL MÍNIMO», «N», «norte», «sur», «este», «oeste», «lindero / linderos», «bajo la {campo}», «sobre la {campo}», «de {minimo}», «Sin nivel», «amenaza evaluada / amenazas evaluadas».
+- **Calificación (29):** «Calificación por módulo», «criterio / criterios», «bajo el {umbral} %», «Sin dato», «sin dato», «No aplica», «Calificación del riesgo», «calculado al completar», «provisional», «Criterio», «Qué se evaluó», «Dato del informe», «Puntos», «Criterio del inspector», «No registrado», «Criterio sugerido», «Sin calificación», «banda {banda}», «tope por severidad», «pide nivel 2», «Decisión del calificador», «Decisión del {rol}», «ejecutivo», «Pendiente», «Criterio y decisión», «Resultado por ramo», «Ramo», «Resultado», «Condición».
+- **Garantías (25):** «Garantía», «garantía / garantías», «Garantías y recomendaciones», «del catálogo de seguimientos», «Predio completo», «Definida por el {origen}», «criterio {id} {nombre}», «Hallazgo:», «Qué hacer:», «Aplica a: {lugar}», «Evidencia: {evidencia}», «Origen: {origen}», «días de plazo», «Prioridad {prioridad}», «Cumplir», «Garantías propuestas:», «la de mayor plazo vence en {dias} días», «Sin garantías», «Pendiente de la calificación», «{n} días», «Garantías que debe cumplir el asegurado», «Código», «Garantía», «Dónde», «Plazo».
+- **Fotos (4):** «Foto {n}», «Foto», «Registro fotográfico de la portada», «Registro fotográfico».
+- **Mapa (5):** «Mapa del lugar · © OpenStreetMap», «Mapa del lugar no disponible», «Sin ubicación de la inspección», «OpenStreetMap», «Punto de Coordinación».
+
+### Lo que queda en el código, con su motivo
+
+- **Puntuación y separadores:** « · », «, », «: », paréntesis, «—» (sin dato), comillas «», « / » de los puntos, «•», «…».
+- **Símbolos de unidad:** km, cc, h, m, m², dm², %, ±. Los montos usan el formato de la compañía.
+- **Códigos:**
+  - prefijos IV-, RV-, RG-, RA- y el «BORRADOR» que forma parte del código de verificación;
+  - F-1, F-2… (código de foto);
+  - «v» de versión (v1);
+  - nombres del archivo de descarga (Informe-tecnico, Resumen-APS, .pdf), que no van dentro del PDF.
+- **Valores que vienen del informe y se imprimen tal cual:**
+  - estados: Inspeccionado, Enviado a emisión, Emitida, No emitida, Informe por completar, Pendiente calificación;
+  - veredictos: Asegurable, No asegurable;
+  - opciones de campo que también se comparan: Sí, No, Encendido, Verificado, No verificado, No aplica, Con novedad, Sin novedad, Servicio no disponible, En trámite, Bueno, Regular, Malo, Alta, Media y Baja (la leyenda del diagrama son las gravedades), Propuesta, Cumplida, Vencida, Pendiente, En ampliación, Aceptado, Otra persona, Otro (describir), Agencia, Autoinspección, Documental, Fotos, Retirada;
+  - tipos de campo (Grilla, Foto, Moneda, Cálculo, Número, Porcentaje, Texto largo, Opción múltiple, Sí/No), tipos de logo (Compañía, Plataforma), el grupo de fotos «Daños»/«Extras» y la regla «Kilometraje inconsistente».
+- **Identificadores de la configuración:**
+  - nombres de columna de `s.columnas` y de las estructuras (su texto sale de Textos por TCOL y COLT);
+  - vistas de las siluetas (`sec.vistas`);
+  - roles de `segunModalidad` («Quien atiende», «Inspector», «Aceptación del cliente», «Ejecutivo», «Declaración»), que se reconocen con su patrón;
+  - eventos de la línea de tiempo (`s.eventos`; el nombre impreso es el de la sección);
+  - operadores de condición y marcadores {lista}, {n}, {marca}…
+- **No se dibujan en el PDF:**
+  - aria-label de las siluetas y del resultado, y el alt «Firma de …»;
+  - frases del editor de condiciones («Se muestra si…», «Se muestra siempre»);
+  - mensajes de error de la app («No se pudo cargar el generador de PDF», «La base no respondió.», …);
+  - el visor de PDF del Back-office (Ver PDF, Descargar PDF, Generando PDF…).
+- **«© OpenStreetMap» dentro de la imagen del mapa** (`sirius-pdf-vector.js`): es la atribución que exige la licencia de las teselas. La atribución impresa debajo del mapa sí está en Textos («Mapa del lugar · © OpenStreetMap» y «OpenStreetMap»).
+
+### Diferencias y pendientes
+
+- **Grupos:** a los nueve pedidos se suman «Datos del informe» (valores, extras, equipamiento, tablas y sus columnas) y «Fotos», para no mezclar esos textos con Identificación o Hallazgos. Ramos Técnicos y Generales no tiene textos de Hallazgos: su «Hallazgo:» está en Garantías.
+- **Textos que también trae la sección:** «Texto si no hay hallazgos», «Frase», «Texto si todo es normal», «Resto en buen estado», «Sin veredicto» y «Sin foto» siguen en la sección (Contenido), como en la vigente. El de Textos se usa cuando la sección no trae el suyo, y la pestaña lo dice en la nota.
+  - En los cuatro documentos de la base, la sección de hallazgos trae su texto. Por eso cambiar «Sin hallazgos relevantes» en Textos solo se ve si la sección está vacía (validación 3b).
+  - Para cambiarlo en esos documentos se edita la sección (3a).
+- **Editor:** al agregar una sección nueva, el diseñador todavía le copia textos iniciales escritos en `DocumentoPdf.dc.html` («Sin hallazgos relevantes.», «Pendiente de calificación», …). Quedan editables en Contenido, pero no salen de Textos. Pendiente si se quiere que también salgan de Textos.
+- **Equipo y maquinaria** usa el mismo catálogo que Vehículos, así que su pestaña muestra textos que solo aparecen en Vehículos (y al revés).
+- **Plurales:** se escriben «singular / plural» en un solo campo; sin « / », se usa la misma forma para los dos.
+- **Escena rg7b-textos:** abre con «Puntos» ya escrito en el buscador.
+- **Escena rg7b-rg:** el borrador se crea al abrirla, con «Puntos» → «Puntaje», y la vista va a la página 2 (Calificación del riesgo).
+- **rg6d-pdf y las escenas del RG-7a:** las vistas no cambian con los valores por defecto.
+
+### Escenas
+
+- `rg7b-textos`: Ramos Técnicos y Generales v2 › Documento PDF › Informe técnico › Textos, con el buscador en «Puntos».
+- `rg7b-rg`: el Informe técnico en un borrador con «Puntos» → «Puntaje».
+
+### Tiempo
+
+Inicio 06:42 · fin 07:20 · 38 min.
+
+## 18/12/2026 · 00:33 — ENVÍO RG-7a · Documento PDF: la vista previa dibuja lo mismo que el PDF, portada editable y textos fijos en la configuración (Vehículos, Equipo y maquinaria, Ramos Técnicos y Generales)
+
+Publiqué la versión 731 de SIRIUS. Los archivos subieron en la versión 730 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): la vista previa de Documento PDF ya no es una maqueta HTML: genera el documento con el motor de «Generar informe» y dibuja sus páginas con pdf.js. La portada pasa a ser una sección editable y los textos fijos del PDF se editan en la pestaña «Textos». Los seis documentos salen idénticos a los de antes.
+
+### Mapa de impacto
+
+- **`sirius-pdf-previa.js` (nuevo):** SiriusPdfPrevia.generar llama a documentoVector del motor (Vehículos y Equipo, o Ramos Técnicos y Generales) con `vista: true` (no registra en la base ni descarga) y dibuja las páginas con pdf.js 3.11.174 de cdnjs. Si pdf.js no carga devuelve `aprox`. `zona()` da la página y el alto de una sección con el registro del lienzo.
+- **`datos-documentos-pdf-textos.js` (nuevo):** valores por defecto de la Portada por motor (veh, em, rg), la lista de campos y fórmulas para las tarjetas y el catálogo de textos fijos (grupo, nombre, valor por defecto y variables). SiriusTextosPdf: motor, catalogo, llenar, de, porDefecto, portada y formulas.
+- **`sirius-documentos-pdf.js`:**
+  - migrarPortada: tipo «Portada» (`portadaDoc`) primero en Vehículos y Equipo; reemplaza a Encabezado y conserva su título y sus datos, también en borradores y versiones. rgPortada recibe lema, línea, sello y tarjetas como objetos. `estiloDoc.textos` con los valores por defecto.
+  - documentoVector: lema, línea de la derecha ({empresa}, {ciudad}, {fecha}), sello (mostrar, texto superior con {version}, texto de cada estado), tres tarjetas (etiqueta, valor y subtítulo con fórmula) y tarjeta Resultado (FORMA_C y ESPERA) salen de la Portada; los textos fijos de T(). `opts.vista` no registra.
+  - Las firmas del constructor HTML (`actuaron`) salen de T().
+  - `exportar()`: el modelo completo sin campos internos, para publicar.
+- **`sirius-pdf-vector.js` v1.6:** el lienzo recibe los textos del documento (`tx()`): «Página N de M», «Foto no disponible», pie y aviso del mapa, propiedades del archivo. Sin sello si la Portada lo oculta.
+- **`sirius-documentos-pdf-rg.js` v1.10:** rgPortada con las mismas propiedades (lema, línea, sello, tarjetas con fórmula, tarjeta Resultado con «Sugerido por el modelo»); textos fijos con T(); `opts.vista`; el registro del lienzo guarda la sección por su índice.
+- **`DocumentoPdf.dc.html`:**
+  - Vista previa con el motor del PDF (páginas como imágenes, zoom y «Pantalla completa» iguales). Elegir una sección lleva a su página y la resalta. Debajo: «Vista previa con el motor del PDF · versión N · caso · páginas».
+  - Si pdf.js falla: la vista HTML de antes con «Vista aproximada: no se pudo dibujar el PDF».
+  - Sección Portada con los controles de las demás secciones, en grupos: Logo de la izquierda, Línea de la derecha, Sello, Tarjetas, Tarjeta Resultado.
+  - Pestaña «Textos» junto a Contenido y Estilo y logos: un campo por texto, agrupados, con «Valor por defecto» y sus variables.
+  - Publicar: «Se publican N documentos» con la lista; con la conexión activa, SiriusPublicar guarda SIRIUS_DOCUMENTOS_PDF completo (los documentos con su portada y sus textos).
+- **`SIRIUS Back-office.dc.html`:** carga los textos; `SiriusCtxPdfRG` da los casos y el contexto de Ramos Técnicos y Generales (valores y calificación del informe) para la vista previa; escenas rg7a-*.
+- `SalidaVeh.dc.html` carga los textos. `Formularios.dc.html`, `datos-cx-rg2b.js` v1.28, `datos-cx-modelos.js`, `datos-cx-predio.js` y `datos-escenas.js`: escenas rg7a-*.
+- `inventario-proyecto.md`: tamaños, las dos filas nuevas y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Vehículos: vista previa = PDF vigente | ✔ rg7a-veh: 9 páginas; franja, logo SIRIUS a la izquierda con «by aseguradora del sur», ASEGURADORA DEL SUR C.A. a la derecha, sello «SIRIUS · v1», tarjetas Vehículo, Kilometraje, Valor asegurado y Resultado. Textos de la vista previa contra «Generar informe» de la vigente: 407/407 iguales. |
+| 2 | Borrador: lema y «Kilometraje» → «Recorrido» | ✔ La vista previa muestra «inspección certificada» y «RECORRIDO» al momento; «Generar informe» de ese borrador da los mismos 419 textos. |
+| 3 | «Valores» a la izquierda | ✔ La vista va a la página 1 (el scroll pasa de 0 a 512) y la resalta (arriba al 67,7 %). |
+| 4 | Textos: «Registrado en SIRIUS» | ✔ En un borrador, «Firmado en SIRIUS»: las firmas de la vista previa lo muestran y «Registrado en SIRIUS» ya no aparece. |
+| 5 | Equipo y Ramos Técnicos y Generales | ✔ rg7a-em (8 páginas, caso 20204-E1): 314/314 iguales a «Generar informe». rg7a-rg (Informe técnico, 6 páginas, caso 60081): 403/403 iguales sin contar la fecha y el código (la vista previa no se registra). |
+| 6 | Regresión de los seis documentos | ✔ Idénticos. Ver abajo. |
+| 7 | Publicar con motivo | ✔ «Se publican 8 documentos»: los 6 de la base (veh-informe, veh-resumen, em-informe, em-resumen, rg-informe, rg-resumen) más rgt-informe y rgt-resumen. |
+| 8 | Regresión general y consola | ✔ form, rg6c y rg6g-form iguales; rg6d-pdf cambia lo esperado (ver abajo). Consola sin errores. |
+| — | pdf.js no carga | ✔ «Vista aproximada: no se pudo dibujar el PDF» y la vista HTML. |
+| — | 1280 y 1920 px | ✔ rg7a-veh, rg7a-portada, rg7a-em, rg7a-rg y rg7a-textos: 0 superposiciones y 0 textos cortados. |
+
+### Regresión de los seis documentos
+
+Mismo caso antes (base) y después; registro del lienzo texto por texto y página por página:
+
+| Documento | Páginas | Textos | Resultado |
+|---|---|---|---|
+| Vehículos · Informe (20196-V1) | 9/9 | 407/407 | idénticos |
+| Vehículos · Resumen | 2/2 | 114/114 | idénticos |
+| Equipo y maquinaria · Informe (50084-E1) | 7/7 | 264/264 | idénticos |
+| Equipo y maquinaria · Resumen | 2/2 | 83/83 | idénticos |
+| Ramos Técnicos y Generales · Informe técnico (60081) | 6/6 | 403/403 | idénticos |
+| Ramos Técnicos y Generales · Resumen para el APS | 2/2 | 59/59 | idénticos |
+
+- Los códigos de verificación también son iguales (por ejemplo IV-20196-V1-NTCDSF4M y RG-60081-U1-39BC805D).
+- El Informe técnico tiene 403 textos en el registro del lienzo; los «251/251» de etapas anteriores eran líneas de la pantalla (reg3), no textos del PDF.
+- PDF de Vehículos 407/407 y de Equipo 264/264 con la prueba de siempre: iguales.
+- Regresión de pantallas: form (132/132), rg6c (93/93) y rg6g-form (2210/2210) iguales. rg6d-pdf cambia por diseño: la vista previa ahora es imagen (las líneas de texto de la maqueta HTML ya no están) y aparecen «Textos», «Portada» y el pie de la vista previa.
+
+### Textos que salieron del código
+
+- **Firmas:** ATENDIÓ, INSPECCIONÓ, ACEPTÓ, CALIFICÓ, FIRMA, REALIZÓ LA AUTOINSPECCIÓN, COMPLETÓ, COMPLETÓ Y DETERMINÓ, El cliente, Desde su enlace · {fecha}, Quien atendió la inspección, Inspector, inspección virtual, en lugar de {nombre}, Firma registrada en la app (con y sin fecha), Registrado en SIRIUS (con y sin fecha), Calificado en SIRIUS (con y sin fecha), Ejecutivo de inspecciones. En Ramos Técnicos y Generales además: Firmas, Inspección del {fecha}, Completado el {fecha}, Quien atendió, Calificador.
+- **Portada e identificación:** Sin placa, Sin serie, Sin foto, Sin imagen · {nombre}, Foto no disponible, EQUIPO, ECUADOR, SERIE O CHASIS, VIN, Marca, Modelo, Serie o chasis, Caso {caso}, vehículo/equipo/ubicación {i} de {n}, Uso {uso}, Serie {serie}, inspeccionó {inspector}, inspección {fecha}, CIIU {codigo}, {ocupacion} (CIIU {codigo}).
+- **Portada (ahora propiedades de la sección):** lema «by aseguradora del sur», {EMPRESA}, «Proceso de Inspecciones · Nuevo Riesgo · {ciudad}, {fecha}», «SIRIUS · v{version}», INSPECCIONADO, las etiquetas de las tarjetas, Resultado, Determinado al completar / por el inspector, Calificado, los cuatro textos de espera y «Sugerido por el modelo».
+- **Tarjetas:** {n} km, {n} km/año, casco {casco} · extras {extras}, {n} h, {n} h/año, VRN {vrn}, {rel} %, zona sísmica {zona}, Riesgo CIIU {riesgo}, Siguiente paso.
+- **Pie de página:** Documento generado por SIRIUS · {empresa}, Código de verificación {codigo}, Generado el {fecha}, por {usuario}, Página {n} de {m}, BORRADOR.
+- **Mapa del lugar:** Mapa del lugar · © OpenStreetMap, Mapa del lugar no disponible, Sin ubicación de la inspección.
+- **Propiedades del archivo:** Documento SIRIUS, SIRIUS · Aseguradora del Sur.
+
+### Diferencias y pendientes
+
+- **Textos que siguen en el código (pendiente):** no se cumplió del todo «ningún texto visible queda en el código». Quedan:
+  - Constructor HTML de Vehículos y Equipo: «Sin hallazgos relevantes», «Aceptación del cliente en la videollamada», «Declaración del cliente», los encabezados de algunas tablas y el título de quien atendió en el camino de firmas por modalidad.
+  - Motor de Ramos Técnicos y Generales: «Calificación por módulo»; los encabezados de tabla (Criterio, Qué se evaluó, Dato del informe, Puntos, Ramo, Resultado, Condición, Código, Garantía, Dónde, Plazo); Sin dato, No aplica, No registrado, Pendiente; «Criterio del inspector», «Decisión del calificador»; los títulos de capítulo por defecto; los plurales (edificación/bodega, criterio, garantía); «Identificación del riesgo» y «Registro fotográfico».
+  - El nombre de la empresa se arma con « C.A.» y, sin compañía, «Aseguradora del Sur»; los separadores « · ».
+- **Dónde viven los textos:** en `estiloDoc.textos` de cada documento (versionado con el estilo), no en `documento.textos`; así la publicación, el borrador y «Comparar versiones» los llevan sin cambios de estructura.
+- **Tipo de sección:** se llama `portadaDoc` porque `portada` ya lo usa el documento de Ramos Generales del prototipo. En Ramos Técnicos y Generales la sección sigue siendo `rgPortada`, con el mismo editor.
+- **Vista previa de Ramos Técnicos y Generales:** la fecha y el código salen distintos a los del PDF generado porque la vista previa no se registra (fecha del reloj de la sesión y código local).
+- **Borrador:** la vista previa del borrador dice «SIRIUS · v1» en el sello (la versión del formulario del caso), como el PDF.
+- **Resaltado:** en Vehículos y Equipo la Portada se resalta en la franja fija (4 a 87 mm de la página 1); las demás secciones con el registro del lienzo.
+- **rg7a-rg:** usa el estado del caso 60081 de rg3c-tec (con su calificación), como Administrador.
+- **Publicación a la base:** «Se publican 8 documentos» lo muestra siempre; el guardado en SIRIUS_DOCUMENTOS_PDF va por SiriusPublicar solo con la conexión activa.
+- **Vista aproximada:** cuando pdf.js falla no se muestra el pie «Vista previa con el motor del PDF», porque lo que se ve no es el motor.
+
+### Escenas
+
+- `rg7a-veh` (Vehículos livianos › Documento PDF con la vista previa fiel), `rg7a-portada` (la sección Portada abierta), `rg7a-em` (Equipo y maquinaria), `rg7a-rg` (Ramos Técnicos y Generales › Informe técnico) y `rg7a-textos` (pestaña Textos).
+
+### Tiempo
+
+Inicio 17/12 23:49 · fin 18/12 00:33 · 44 min.
+
 ## 17/12/2026 · 23:36 — ENVÍO RG-6g · Mapa del predio repartido según su naturaleza: pestaña «Mapa del predio» en Formularios, «Fotos y GPS» en Pasos de foto, y «Calidad de ubicación» y «Mapas y capas» en Administración
 
 Publiqué la versión 729 de SIRIUS. Los archivos subieron en la versión 728 y esta versión cierra el registro con el tiempo de la etapa.

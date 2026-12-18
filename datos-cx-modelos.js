@@ -11,7 +11,7 @@
 // · rg6c, rg6c-vig y rg6c-cmp (v1.5 · RG-6c): el mismo borrador v2 de rg5c2, para la cabecera común de Modelos de calificación.
 (function () {
   const W = window, E = W.SIRIUS_EJEMPLO; if (!E) return;
-  const esc = (() => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } })();
+  const esc = (() => { try { const e0 = new URLSearchParams(W.location.search).get('escena') || ''; return /^(rg7a-rg|rg7b-textos|rg7b-rg)$/.test(e0) ? 'rg3c-tec' : e0; /* RG-7a · RG-7b: como rg3c-tec */ } catch (e) { return ''; } })();
   if (['rg3a', 'rg3a-sim', 'rg3b', 'rg3b-cal', 'rg3s', 'rg3s-final', 'rg3v', 'rg3c-tec', 'rg3c-aps', 'rg3c-sinref', 'rg3c-unbien', 'rg3f', 'rg5c2', 'rg6c', 'rg6c-vig', 'rg6c-cmp'].indexOf(esc) < 0) return; /* RG-6c: rg6c, rg6c-vig y rg6c-cmp, con el mismo borrador v2 */ /* RG-5c2: rg5c2, con el borrador v2 */ /* RG-3f: rg3f, con la regla de A.4 de producción */ /* RG-3e: rg3c-unbien (el modelo; el resultado es el de «Criterio y decisión») */ /* RG-3d: rg3c-sinref */ /* RG-3v: rg3v */ /* RG-3c: rg3c-tec y rg3c-aps */
   const cl = (x) => JSON.parse(JSON.stringify(x));
   if (!W.SIRIUS_MODELOS_CALIFICACION) W.SIRIUS_MODELOS_CALIFICACION = { version: 1, modelos: cl(E.modelosCalificacion || []), historial: cl(E.historialModelos || []), nota: 'SQL 201: modelos de calificación en la base (CX-11). Las pantallas los leen de aquí; publicar guarda el objeto completo.' };

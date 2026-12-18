@@ -1039,6 +1039,10 @@ class Component extends DCLogic {
       Object.assign(out, { view: 'editor', fid: 'f5', vn: 2, sec: null, tab: 1, step: 'eq_placa_fabricante' }); }
     // RG-2a · rg2a y rg2a-campo (conexión simulada: datos-cx-rg2b.js trae «Ramos Técnicos y Generales» con la v1 de módulos y la v2 de SIRIUS_RG_V2): la v2 en Campos ›
     // Linderos con «Propiedades de la sección», o › Descripción constructiva con «Edad» seleccionado.
+    // RG-7a · Documento PDF con la vista previa fiel: Vehículos livianos (rg7a-veh, rg7a-portada, rg7a-textos), Equipo y maquinaria (rg7a-em) y Ramos Técnicos y Generales v2 › Informe técnico (rg7a-rg).
+    if (['rg7a-veh', 'rg7a-portada', 'rg7a-textos'].includes(e)) Object.assign(out, { view: 'editor', fid: 'f1', vn: 1, sec: null, tab: 4 });
+    if (e === 'rg7a-em') Object.assign(out, { view: 'editor', fid: 'f5', vn: 1, sec: null, tab: 4 });
+    if (e === 'rg7a-rg' || e === 'rg7b-textos' || e === 'rg7b-rg') { const V2 = window.SIRIUS_RG_V2 || {}, fR = s.forms.find(x => x.name === V2.formulario), v2 = fR && fR.versions.find(x => x.n === V2.version); if (v2) Object.assign(out, { view: 'editor', fid: fR.id, vn: v2.n, tab: 4, sec: v2.secs[0] ? v2.secs[0].id : null }); }
     // RG-6g · rg6g-form: «Ramos Técnicos y Generales» v2 › Mapa del predio; rg6g-fotos: Vehículos livianos (borrador v5) › Pasos de foto › Fotos y GPS.
     if (e === 'rg6g-form') { const V2 = window.SIRIUS_RG_V2 || {}, fR = s.forms.find(x => x.name === V2.formulario), v2 = fR && fR.versions.find(x => x.n === V2.version); if (v2) Object.assign(out, { view: 'editor', fid: fR.id, vn: v2.n, tab: 6, sec: v2.secs[0] ? v2.secs[0].id : null }); }
     if (e === 'rg6g-fotos') Object.assign(out, { view: 'editor', fid: 'f1', vn: 5, sec: null, tab: 1, irA: 'fm-fotosgps' });
@@ -1169,7 +1173,7 @@ class Component extends DCLogic {
     if (d.dest === 'portal') { this.setState({ view: 'list' }, () => setTimeout(() => this.setState({ view: 'portal', pcTab: d.tab || 'Apariencias', pcPreset: '', pcEditar: d.editar || null }), 0)); return; }
     if (d.dest === 'taller') { const f = this.state.forms.find(x => x.id === d.fid), v = f && (f.versions.find(x => x.estado === 'Borrador') || f.versions.find(x => x.estado === 'Vigente'));
       this.setState({ view: 'list' }, () => setTimeout(() => this.setState({ view: 'editor', fid: d.fid, vn: v ? v.n : 1, sec: null, tab: 2, aiSub: d.sub || 'recorrido', aiSel: d.sel || null, aiPanel: d.panel || 'General', irA: 'fm-taller' }), 0)); } }
-  DP_ESC = ['dppresentacion', 'dpdocs', 'dpeditor', 'dpcondicion', 'dpestilo', 'dpborrador', 'dppublicar', 'dprg', 'dpnuevo', 'dpcondgrupo', 'dpcondmixta', 'dplogoder', 'dplogofondo', 'rg6d-pdf', 'rg6d-pdf-cmp' /* RG-6d */];
+  DP_ESC = ['dppresentacion', 'dpdocs', 'dpeditor', 'dpcondicion', 'dpestilo', 'dpborrador', 'dppublicar', 'dprg', 'dpnuevo', 'dpcondgrupo', 'dpcondmixta', 'dplogoder', 'dplogofondo', 'rg6d-pdf', 'rg6d-pdf-cmp' /* RG-6d */, 'rg7a-veh', 'rg7a-portada', 'rg7a-textos', 'rg7a-em', 'rg7a-rg' /* RG-7a */, 'rg7b-textos', 'rg7b-rg' /* RG-7b */];
   docPl(f) { if (!f) return ''; if (f.id === 'f1') return 'Vehículos livianos v1'; if (f.id === 'f5') return 'Equipo y maquinaria v1'; if (f.tipoObjeto === 'Ubicación') return 'Ramos Técnicos y Generales'; return ''; } /* RG-2a: por el tipo de objeto, no por el nombre ni por «modular» */
   // RG-2a · SQL 194: una versión es modular solo si trae módulos y no trae secciones (la v1 de Ramos Generales); la v2, con secciones, se edita en «Campos».
   esModular(v) { return !!(v && (v.modulos || []).length && !(v.secs || []).length); }

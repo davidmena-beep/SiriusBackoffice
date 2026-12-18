@@ -1,4 +1,6 @@
-// SIRIUS · Motor vectorial de los PDF de Vehículos y de Equipo y maquinaria (v1.5 · etapa RG-3f: «¹ ² ³» y los superíndices ⁰ y ⁴ a ⁹ —m², m³ de las unidades— se dibujan como
+// SIRIUS · Motor vectorial de los PDF de Vehículos y de Equipo y maquinaria (v1.7 · etapa RG-7b · 18/12/2026: la fila de total y la declaración del cliente se reconocen por data-total y data-declaracion, porque sus textos ahora se pueden cambiar; v1.6 · etapa RG-7a · 18/12/2026: no escribe textos visibles propios: «Página N de M», «Foto no disponible»,
+//   el mapa del lugar y las propiedades del archivo salen de los textos del documento (o.textos) o de SIRIUS_DOCUMENTOS_PDF_TEXTOS; la portada sin sello si el documento lo apaga;
+//   v1.5 · etapa RG-3f: «¹ ² ³» y los superíndices ⁰ y ⁴ a ⁹ —m², m³ de las unidades— se dibujan como
 //   superíndice: el dígito al 62 % y 36 % más arriba, porque los visores no traen ese glifo de Helvetica y mostraban «m»; LP.w mide igual; v1.4 · etapa FM-5b · 06/12/2026: pieza «largo» —el párrafo de un campo «Texto largo» con su etiqueta, sus saltos de línea y que sigue en la página siguiente línea por línea si no cabe—; v1.3 · etapa PDF-1 · 05/12/2026: tarjetas de firmas con el nombre en hasta 3 líneas dentro de su ancho, la misma altura en la fila y la firma de quien atiende con su fecha y hora; v1.2 · etapa PE-2a · DEC-310 · 29/11/2026; v1.1 · etapa P-1f · DEC-273 · 22/11/2026; v1.0 · etapa P-1c1 · DEC-272 · 21/11/2026)
 // PE-2a: una tabla con menos columnas en la cabecera que en sus filas completa la cabecera; listas en «tarjetas» (de dos en dos); mapa del lugar (teselas
 // de OpenStreetMap o, si no cargan, un recuadro con el pie); la tarjeta de identificación reduce la letra (hasta 2 líneas) para que nada se salga; ningún
@@ -45,11 +47,11 @@
   function tablaDe(t) {
     const th = Array.from(t.querySelectorAll('thead th')), head = th.map((x) => ({ t: limpio(x.textContent), der: /text-align:\s*right/.test(sty(x)) }));
     const anchos = Array.from(t.querySelectorAll('colgroup col')).map((c) => parseFloat((/width:\s*([\d.]+)%/.exec(sty(c)) || [])[1]) || 0);
-    const rows = Array.from(t.querySelectorAll('tbody tr')).map((tr) => Array.from(tr.children).map((td) => { const s = sty(td), sp = td.querySelector('span'), ss = sty(sp);
+    const trs = Array.from(t.querySelectorAll('tbody tr')), rows = trs.map((tr) => Array.from(tr.children).map((td) => { const s = sty(td), sp = td.querySelector('span'), ss = sty(sp);
       if (sp && /border-radius:\s*50%/.test(ss)) return { circulo: limpio(sp.textContent), bg: fondoDe(ss) || K.muted };
       if (sp && /border-radius:\s*3px/.test(ss) && limpio(td.textContent) === limpio(sp.textContent)) return { chip: limpio(sp.textContent), bg: fondoDe(ss), fg: colorDe(ss) };
       return { runs: runsDe(td, { c: colorDe(s), b: negrita(s, 'td') }), der: /text-align:\s*right/.test(s) }; }));
-    const total = rows.length > 1 && /^total$/i.test(limpio(textoRuns((rows[rows.length - 1][0] || {}).runs || [])));
+    const total = rows.length > 1 && (trs[trs.length - 1].hasAttribute('data-total') /* RG-7b: el texto «Total» se puede cambiar */ || /^total$/i.test(limpio(textoRuns((rows[rows.length - 1][0] || {}).runs || []))));
     const nc = Math.max(head.length, ...rows.map((r) => r.length)); while (head.length < nc) head.push({ t: '', der: false }); /* PE-2a: la cabecera con menos columnas que las filas se completa */
     rows.forEach((r) => { while (r.length < nc) r.push({ runs: [], der: false }); });
     return { k: 'tabla', head, rows, anchos: anchos.length === head.length && anchos.every((x) => x > 0) ? anchos : null, total }; }
@@ -78,7 +80,7 @@
         const lg = Array.from(n.children).find((x) => x.tagName.toLowerCase() !== 'svg'), ley = lg ? Array.from(lg.children).map((sp) => ({ t: limpio(sp.textContent), c: sp.querySelector('i') ? fondoDe(sty(sp.querySelector('i'))) : '' })).filter((x) => x.t) : []; out.push({ k: 'diag', svg: sv.outerHTML, vw: vb[2], vh: vb[3], ley }); return; }
       const hijos = Array.from(n.children);
       if (/padding-top:\s*calc\(/.test(s)) { const dec = n.querySelector('b');
-        if (dec && /^Declaraci/.test(limpio(dec.textContent))) { const caja = dec.parentElement, tmp = caja.cloneNode(true); tmp.removeChild(tmp.querySelector('b')); out.push({ k: 'caja', t: limpio(dec.textContent), runs: runsDe(tmp) }); return; }
+        if (dec && (dec.hasAttribute('data-declaracion') /* RG-7b */ || /^Declaraci/.test(limpio(dec.textContent)))) { const caja = dec.parentElement, tmp = caja.cloneNode(true); tmp.removeChild(tmp.querySelector('b')); out.push({ k: 'caja', t: limpio(dec.textContent), runs: runsDe(tmp) }); return; }
         out.push({ k: 'firmas', L: hijos.map((h) => { const im = h.querySelector('img'); return { nombre: limpio((h.querySelector('b') || {}).textContent), rol: limpio((h.querySelector('i') || {}).textContent), cab: h.getAttribute('data-cab') || '', extra: h.getAttribute('data-extra') || '', verde: h.getAttribute('data-verde') === '1', firma: im ? im.getAttribute('src') || '' : '', firmaTxt: h.getAttribute('data-firma-txt') || '' /* PDF-1 */ }; }) }); return; }
       if (hijos[0] && /position:\s*absolute/.test(sty(hijos[0])) && hijos.slice(1).every((h) => h.querySelector('b'))) { out.push({ k: 'tiempo', ev: hijos.slice(1).map((h) => ({ e: limpio(h.querySelector('b').textContent), f: limpio((h.querySelector('span') || {}).textContent) })) }); return; }
       if (hijos.length && hijos.every((h) => /flex-direction:\s*column/.test(sty(h)) && h.querySelectorAll(':scope > span').length === 2)) { out.push({ k: 'datos', campos: hijos.map((h) => { const sp = h.querySelectorAll(':scope > span'); return { l: limpio(sp[0].textContent), v: limpio(sp[1].textContent) }; }) }); return; }
@@ -133,9 +135,11 @@
   // ---------- Lienzo ----------
   function Lienzo(o) {
     const JS = window.jspdf.jsPDF; this.doc = new JS({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
-    this.M = o.margen || 14; this.CW = PAG.W - 2 * this.M; this.y = this.M; this.top = this.M; this.cp = o.colorP || K.navy; this.ca = o.colorA || K.acc; this.log = []; this.sec = ''; this.img = o.img || {};
-    this.doc.setProperties({ title: o.titulo || 'Documento SIRIUS', creator: 'SIRIUS · Aseguradora del Sur', subject: o.asunto || '' }); }
+    this.M = o.margen || 14; this.CW = PAG.W - 2 * this.M; this.y = this.M; this.top = this.M; this.cp = o.colorP || K.navy; this.ca = o.colorA || K.acc; this.log = []; this.sec = ''; this.img = o.img || {}; this.textos = o.textos || {};
+    this.doc.setProperties({ title: o.titulo || this.tx('tituloArchivo'), creator: this.tx('autorArchivo'), subject: o.asunto || '' }); }
   const LP = Lienzo.prototype;
+  // RG-7a: texto del documento (o.textos) o su valor por defecto (SIRIUS_DOCUMENTOS_PDF_TEXTOS), con variables.
+  LP.tx = function (k, vars) { const TX = window.SiriusTextosPdf, t = this.textos && this.textos[k] != null ? this.textos[k] : (TX ? TX.de({}, 'veh', k) : ''); return vars && TX ? TX.llenar(t, vars) : t; };
   LP.reg = function (t, diseno) { const s = limpio(t); if (s) this.log.push({ sec: this.sec, t: s, d: !!diseno, pg: this.doc.getNumberOfPages(), y: Math.round(this.y * 10) / 10 }); };
   LP.f = function (s, b, c, fam) { this.doc.setFont(fam || 'helvetica', b ? 'bold' : 'normal'); this.doc.setFontSize(s); this.doc.setTextColor(c || K.ink); };
   // RG-3f: superíndices (unidades m², m³): partes del texto { t, sup }; el superíndice va al 62 % del tamaño y 0,36 del alto más arriba.
@@ -189,10 +193,10 @@
     this.t(P.casoTxt, M + wp + 3, 45.7, { s: 12.5, c: this.ca }); this.reg(P.casoTxt, true); this.rects.caso = { x: M + wp + 3, x2: M + wp + 3 + this.w(P.casoTxt, 12.5) };
     const vl = this.lineasTxt(P.vehLinea, 128, 8.5); this.t(vl[0] || '', M, 51.3, { s: 8.5, c: K.muted }); this.reg(P.vehLinea, true);
     // Sello circular de 27 mm (anillo de 1,1 mm): estado del vehículo (DEC-271) y su veredicto; el texto cabe dentro del anillo.
-    const S = P.sello, cx = 179.5, cy = 43, col = S.color; d.setDrawColor(col); d.setLineWidth(0.25); d.circle(cx, cy, 13.5, 'S'); d.setLineWidth(1.1); d.setFillColor('#FFFFFF'); d.circle(cx, cy, 12.3, 'FD'); this.rects.sello = { cx, cy, r: 13.5, ri: 12.3 - 0.55 };
+    const S = P.sello || null, cx = 179.5, cy = 43, col = S ? S.color : K.selloPend; if (S) { /* RG-7a: la Portada puede ocultar el sello */ d.setDrawColor(col); d.setLineWidth(0.25); d.circle(cx, cy, 13.5, 'S'); d.setLineWidth(1.1); d.setFillColor('#FFFFFF'); d.circle(cx, cy, 12.3, 'FD'); this.rects.sello = { cx, cy, r: 13.5, ri: 12.3 - 0.55 };
     this.t(S.top, cx, cy - 5.4, { s: 5.5, c: col, a: 'center', cs: 0.12 }); this.reg(S.top, true);
     let se = 8; while (se > 5.5 && this.w(S.estado, se, true) > 21.6) se -= 0.1; this.t(S.estado, cx, cy + (S.ver ? 0 : 1.2), { s: se, b: true, c: col, a: 'center' }); this.reg(S.estado, true); this.rects.selloTxt = [{ t: S.estado, s: se, w: this.w(S.estado, se, true), y: cy + (S.ver ? 0 : 1.2) }];
-    if (S.ver) { let sv = 7; while (sv > 5.2 && this.w(S.ver, sv, true) > 20.4) sv -= 0.1; this.t(S.ver, cx, cy + 4.4, { s: sv, b: true, c: col, a: 'center' }); this.reg(S.ver, true); this.rects.selloTxt.push({ t: S.ver, s: sv, w: this.w(S.ver, sv, true), y: cy + 4.4 }); }
+    if (S.ver) { let sv = 7; while (sv > 5.2 && this.w(S.ver, sv, true) > 20.4) sv -= 0.1; this.t(S.ver, cx, cy + 4.4, { s: sv, b: true, c: col, a: 'center' }); this.reg(S.ver, true); this.rects.selloTxt.push({ t: S.ver, s: sv, w: this.w(S.ver, sv, true), y: cy + 4.4 }); } }
     // Fila de 4 tarjetas (la última, oscura, con el resultado): empiezan 5 mm debajo de la franja.
     const y0 = FR + 5, gap = 3.8, cw = (this.CW - 3 * gap) / 4, ch = 29; this.rects.tarjetasY = y0;
     (P.tarjetas || []).slice(0, 4).forEach((c, i) => { const x = M + i * (cw + gap), osc = !!c.oscura;
@@ -230,7 +234,7 @@
   LP.foto = function (f, x, y, w, h) { const d = this.doc, im = f.url ? this.img[f.url] : null;
     if (im) { d.addImage(im, 'JPEG', x, y, w, h, undefined, 'FAST'); d.setDrawColor(K.line); d.setLineWidth(0.25); d.roundedRect(x, y, w, h, 1.6, 1.6, 'S'); }
     else { d.setFillColor(f.url ? '#F6E9E7' : K.ph); d.roundedRect(x, y, w, h, 1.6, 1.6, 'F'); const cx = x + w / 2, cy = y + h / 2 - 3.2; d.setDrawColor(K.phTxt); d.setLineWidth(0.35); d.roundedRect(cx - 2.6, cy - 1.7, 5.2, 3.6, 0.6, 0.6, 'S'); d.circle(cx, cy + 0.1, 1, 'S'); d.line(cx - 1, cy - 1.7, cx - 0.4, cy - 2.5); d.line(cx - 0.4, cy - 2.5, cx + 0.8, cy - 2.5); d.line(cx + 0.8, cy - 2.5, cx + 1.3, cy - 1.7);
-      const txt = f.url ? 'Foto no disponible' : f.ph; const L = this.lineasTxt(txt, w - 6, 6.6).slice(0, 2); L.forEach((t, k) => this.t(t, cx, cy + 5.8 + k * 3, { s: 6.6, c: f.url ? K.bad : K.phTxt, a: 'center' })); this.reg(txt, !!f.url); }
+      const txt = f.url ? this.tx('fotoNoDisponible') : f.ph; const L = this.lineasTxt(txt, w - 6, 6.6).slice(0, 2); L.forEach((t, k) => this.t(t, cx, cy + 5.8 + k * 3, { s: 6.6, c: f.url ? K.bad : K.phTxt, a: 'center' })); this.reg(txt, !!f.url); }
     if (f.ov && this.img['ov:' + f.ov]) d.addImage(this.img['ov:' + f.ov], 'PNG', x, y, w, h, undefined, 'FAST'); };
   // Recuadro del resultado: veredicto, quién calificó, la regla que lo envió a calificación y la emisión.
   LP.resultado = function (Rs, color) { const d = this.doc, M = this.M, W = this.CW, pad = 5, tL = this.lineasTxt(Rs.titulo, W - 2 * pad - 2, 10.3, true), LL = [];
@@ -358,10 +362,10 @@
   LP.altoMapa = function (p) { const im = p.con ? this.img['mapa:' + p.lat + ',' + p.lng] : null, nl = this.lineasTxt(p.pie || '', im ? this.CW : this.CW - 16, 7.4).length; return im ? MAPA_H + 4 + nl * 3.5 + 3 : 12 + nl * 3.5 + 4; };
   LP.mapa = function (p) { const M = this.M, d = this.doc, im = p.con ? this.img['mapa:' + p.lat + ',' + p.lng] : null, h = this.altoMapa(p); this.cabe(h); const y = this.y;
     if (im) { d.addImage(im, 'JPEG', M, y, MAPA_W, MAPA_H, undefined, 'FAST'); d.setDrawColor(K.line); d.setLineWidth(0.3); d.roundedRect(M, y, MAPA_W, MAPA_H, 1.6, 1.6, 'S');
-      this.lineasTxt(p.pie || '', this.CW, 7.4).forEach((t, j) => this.t(t, M, y + MAPA_H + 4.4 + j * 3.5, { s: 7.4, c: K.muted })); this.reg('Mapa del lugar · © OpenStreetMap', true); this.reg(p.pie); this.y = y + h; return; }
+      this.lineasTxt(p.pie || '', this.CW, 7.4).forEach((t, j) => this.t(t, M, y + MAPA_H + 4.4 + j * 3.5, { s: 7.4, c: K.muted })); this.reg(this.tx('mapaPie'), true); this.reg(p.pie); this.y = y + h; return; }
     const L = this.lineasTxt(p.pie || '', this.CW - 16, 7.4), hb = 12 + L.length * 3.5; d.setFillColor(K.soft); d.setDrawColor(K.line); d.setLineWidth(0.3); d.roundedRect(M, y, this.CW, hb, 2, 2, 'FD');
     d.setFillColor(this.cp); d.circle(M + 6.5, y + 6, 2.2, 'F'); d.setFillColor('#FFFFFF'); d.circle(M + 6.5, y + 6, 0.8, 'F');
-    const tt = p.con ? 'Mapa del lugar no disponible' : 'Sin ubicación de la inspección'; this.t(tt, M + 12, y + 6.8, { s: 8.6, b: true, c: K.ink }); this.reg(tt, true);
+    const tt = p.con ? this.tx('mapaNoDisponible') : this.tx('sinUbicacion'); this.t(tt, M + 12, y + 6.8, { s: 8.6, b: true, c: K.ink }); this.reg(tt, true);
     L.forEach((t, j) => this.t(t, M + 12, y + 11 + j * 3.5, { s: 7.4, c: K.muted })); this.reg(p.pie); this.y = y + hb + 4; };
   // Recorre las piezas de los bloques; sig: la pieza que sigue (para no dejar un capítulo solo al pie).
   LP.pieza = function (p, sig, o) { switch (p.k) { case 'cap': this.cap(p, sig); break; case 'sub': this.sub(p, sig); break; case 'datos': this.datos(p); break; case 'frase': this.frase(p); break;
@@ -375,7 +379,7 @@
     for (let k = 1; k <= np; k++) { d.setPage(k);
       if (o.marca) { d.saveGraphicsState(); d.setGState(new d.GState({ opacity: 0.075 })); this.t(o.marca, 30, 250, { s: 118, b: true, c: K.selloPend, ang: 40 }); d.restoreGraphicsState(); }
       d.setDrawColor(K.line); d.setLineWidth(0.25); d.line(M, 286.6, R, 286.6);
-      const izq = this.lineasTxt(o.pieIzq || '', this.CW - 26, 5.7); this.t(izq[0] || '', M, 290.2, { s: 5.7, c: K.ink }); if (o.pagina !== false) this.t('Página ' + k + ' de ' + np, R, 290.2, { s: 5.7, c: K.ink, a: 'right' }); }
+      const izq = this.lineasTxt(o.pieIzq || '', this.CW - 26, 5.7); this.t(izq[0] || '', M, 290.2, { s: 5.7, c: K.ink }); if (o.pagina !== false) this.t(this.tx('pagina', { n: k, m: np }), R, 290.2, { s: 5.7, c: K.ink, a: 'right' }); }
     this.reg(o.pieIzq, true); if (o.marca) this.reg(o.marca, true); return np; };
 
   // Precarga de imágenes: logos, fotos (recortadas al recuadro), capas de daños y diagramas.
