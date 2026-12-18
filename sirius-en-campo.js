@@ -13,14 +13,16 @@
 // «Obligatorio» (req) no cambia: sigue mandando al completar el informe. Reglas por tipo en P y V: Grilla y Cálculo quedan en No sin poder cambiarse;
 // Foto solo Clave o No (la firma de quien atiende). Al guardar o publicar un formulario que use la captura, todos sus campos llevan campo { P, V, A }
 // (null sin valor); si ningún campo la trae, la base conserva la de la versión anterior.
+// v2.1 · RG-8a · SQL 227 (18/12/2026): Presencial guarda también 'criterio' («Criterio del inspector», de «Quién lo llena») y, en las versiones con «Secuencia de la app»
+//   (versión.pasosApp), las grillas que no son de averías pueden ser Clave u Opcional (la app V8.7 las pide dentro de su sección). opciones(x, M, { grillas: true }).
 // v1.1 · FM-5 (05/12/2026): la tabla muestra bajo el nombre el «Mostrar si» del campo (SiriusVis.corto: «Se muestra si Extras tiene filas»).
 (function () {
   'use strict';
-  const W = window; if (W.SiriusEnCampo && W.SiriusEnCampo.__v >= 2) return;
+  const W = window; if (W.SiriusEnCampo && W.SiriusEnCampo.__v >= 2.1) return;
   const R = () => W.React, h = function () { return R().createElement.apply(null, arguments); };
   const MODS = [['P', 'Presencial'], ['V', 'Virtual guiada'], ['A', 'Autoinspección']];
   const SUB = { P: 'app del inspector', V: 'videollamada', A: 'cliente' };
-  const NOMBRE = { clave: 'Clave', opcional: 'Opcional', '': 'No' };
+  const NOMBRE = { clave: 'Clave', opcional: 'Opcional', criterio: 'Criterio del inspector', '': 'No' };
   const AYUDA = { P: { clave: 'El inspector lo confirma o llena en el lugar y no puede terminar sin él.', opcional: 'El inspector lo ve en el lugar; si lo deja vacío, lo completa quien completa el informe.' },
     V: { clave: 'Se pide en la videollamada; sin él no se termina.', opcional: 'Se pide en la videollamada; si queda vacío, lo completa quien completa el informe.' },
     A: { clave: 'El cliente debe llenarlo en su celular.', opcional: 'El cliente puede llenarlo; si no, lo completa quien completa el informe.' } };
@@ -29,15 +31,17 @@
   const esGrilla = (x) => tipo(x) === 'Grilla', esLigado = (x) => !!(x && x.vis && x.vis.k && x.vis.op === 'conFilas'), esAverias = (x) => esGrilla(x) && /averia/i.test(clave(x));
   function esCriterio() { return false; } /* v2.0: ya no hay «Criterio del app» */
   // Valores que admite el campo en la modalidad ('' = No). Sin M, los de Presencial (compatibilidad).
-  function opciones(x, M) { const m = M || 'P';
+  function opciones(x, M, o) { const m = M || 'P';
     if (m === 'A') { if (esAverias(x)) return ['']; if (esGrilla(x)) return ['opcional', '']; if (esLigado(x)) return ['clave', 'opcional', '']; return ['']; }
-    const t = tipo(x); if (t === 'Grilla' || t === 'Cálculo') return ['']; if (t === 'Foto') return ['clave', '']; return ['clave', 'opcional', '']; }
-  function fijoNo(x, M) { return opciones(x, M).length === 1; }
+    const t = tipo(x); if (t === 'Grilla' && m === 'P' && o && o.grillas && !esAverias(x)) return ['clave', 'opcional', '']; /* RG-8a */ if (t === 'Grilla' || t === 'Cálculo') return ['']; if (t === 'Foto') return ['clave', '']; return ['clave', 'opcional', '']; }
+  function fijoNo(x, M, o) { return opciones(x, M, o).length === 1; }
   function porQueFijo(x, M) { const m = M || 'P', t = tipo(x);
     if (m === 'A') { if (esAverias(x)) return 'Las averías las registra quien completa el informe.'; if (!esGrilla(x) && !esLigado(x)) return 'La autoinspección solo le pide al cliente grillas y sus campos ligados.'; return ''; }
     if (t === 'Grilla') return 'Las grillas no se eligen aquí: Extras y Averías van siempre en el app.'; if (t === 'Cálculo') return 'Un cálculo no se llena en el lugar: queda en «No».'; return ''; }
   function corto(x, M) { return M === 'A' && fijoNo(x, 'A') ? (esAverias(x) ? 'las registra quien completa' : 'solo grillas y sus campos') : ''; }
-  function valido(x, M, v) { return v && v !== 'criterio' && opciones(x, M).indexOf(v) >= 0 ? v : null; }
+  // RG-8a: en Presencial, 'criterio' («Criterio del inspector») y una grilla (no de averías) Clave u Opcional se conservan: los guarda «Quién lo llena».
+  function valido(x, M, v) { if (!v) return null; const t = tipo(x); if (M === 'P' && v === 'criterio') return ['Grilla', 'Cálculo', 'Foto', 'Espejo'].indexOf(t) < 0 ? v : null; if (M === 'P' && t === 'Grilla' && !esAverias(x) && (v === 'clave' || v === 'opcional')) return v;
+    return v !== 'criterio' && opciones(x, M).indexOf(v) >= 0 ? v : null; }
   function valor(x, M) { const c = x && x.campo; return c && typeof c === 'object' ? valido(x, M, c[M]) : null; }
   function nombre(v) { return NOMBRE[v || ''] || 'No'; }
   function ayuda(M, v) { return (v && AYUDA[M] && AYUDA[M][v]) || AYUDA_NO; }
@@ -70,12 +74,12 @@
   const selSt = (dis) => ({ width: '100%', minWidth: 0, height: 34, padding: '0 6px', border: '1.5px solid var(--input-outlined-border)', borderRadius: 'var(--radius-sm)', background: dis ? 'var(--surface-subtle)' : '#FFFFFF',
     fontFamily: 'var(--font-brand)', fontSize: 13, color: dis ? 'var(--text-muted)' : 'var(--text-strong)', cursor: dis ? 'not-allowed' : 'pointer' });
   // Un selector (lista): Clave · Opcional · No (según el tipo del campo y la modalidad).
-  function Selector(p) { const x = p.campo || {}, M = p.mod, ops = opciones(x, M), cur = p.forzarNo ? '' : (valor(x, M) || ''), fijo = fijoNo(x, M), dis = !!p.ro || fijo || !!p.forzarNo;
+  function Selector(p) { const x = p.campo || {}, M = p.mod, cur = p.forzarNo ? '' : (valor(x, M) || ''), ops0 = opciones(x, M, p.opc), ops = cur && ops0.indexOf(cur) < 0 ? [cur].concat(ops0) : ops0 /* RG-8a: «Criterio del inspector» */, fijo = ops.length === 1, dis = !!p.ro || fijo || !!p.forzarNo;
     const why = p.ro ? (p.roWhy || 'Solo lectura') : p.forzarNo ? 'No aplica en el informe: no se pide durante la inspección.' : fijo ? porQueFijo(x, M) : undefined;
     const etq = 'Se pide durante la inspección · ' + nomMod(M) + ' · ' + (x.label || x.l || clave(x));
     return h('select', { 'aria-label': etq, 'data-en-campo': clave(x) + ':' + M, value: cur, disabled: dis, title: why, 'aria-describedby': p.describedBy,
       onChange: (e) => { if (!dis && p.onCambio) p.onCambio(clave(x), M, e.target.value || null); }, onClick: (e) => e.stopPropagation(), style: selSt(dis) },
-      (fijo || p.forzarNo ? [''] : ops).map((v) => h('option', { key: v || 'no', value: v }, nombre(v)))); }
+      (p.forzarNo ? [''] : ops).map((v) => h('option', { key: v || 'no', value: v }, nombre(v)))); }
   // Control segmentado (radiogroup) con foco visible.
   const segCss = '.sec-seg button:focus-visible{outline:2px solid var(--color-brand);outline-offset:2px;position:relative;z-index:1}';
   function Segmentos(p) { const L = p.opciones || [], dis = !!p.disabled;
@@ -100,21 +104,22 @@
     const etq = (k) => { const f = (p.todos || []).concat(L).find((y) => clave(y) === k); return (f && (f.label || f.l)) || k; };
     const visTxt = (x) => !x || !x.vis || !x.vis.k ? '' : W.SiriusVis && W.SiriusVis.corto ? W.SiriusVis.corto(x.vis, etq(x.vis.k)) : 'Se muestra si ' + etq(x.vis.k) + (x.vis.op === 'conFilas' ? ' tiene filas' : '');
     const noAplica = (x, k) => !!(x.by && x.by[k] === 'No aplica');
-    const cab = h('tr', { style: { background: 'var(--table-row-hover)' } }, h('th', { scope: 'col', style: thSt }, 'Campo'),
+    const QS = p.quien ? W.SiriusQuienLlenaSelector : null; /* RG-8a: columna «Quién lo llena» (sirius-secuencia-app.js) */
+    const cab = h('tr', { style: { background: 'var(--table-row-hover)' } }, h('th', { scope: 'col', style: thSt }, 'Campo'), QS ? h('th', { scope: 'col', style: Object.assign({}, thSt, { width: 190 }) }, 'Quién lo llena') : null,
       mods.map((k) => h('th', { key: k, scope: 'col', style: Object.assign({}, thSt, { width: 118 }) },
         h('span', { style: { display: 'flex', flexDirection: 'column', gap: 1 } }, h('span', null, nomMod(k)), h('span', { style: { fontSize: 12, fontWeight: 400, color: 'var(--text-muted)' } }, SUB[k])))));
     const filas = L.map((x) => { const on = p.sel === clave(x);
-      const celdas = mods.map((k) => h('td', { key: k, 'data-en-campo-celda': k, style: { padding: '6px 8px', verticalAlign: 'top' } }, h(Selector, { campo: x, mod: k, ro: p.ro, roWhy: p.roWhy, onCambio: p.onCambio, forzarNo: noAplica(x, k) }),
+      const celdas = mods.map((k) => h('td', { key: k, 'data-en-campo-celda': k, style: { padding: '6px 8px', verticalAlign: 'top' } }, h(Selector, { campo: x, mod: k, ro: p.ro, roWhy: p.roWhy, onCambio: p.onCambio, forzarNo: noAplica(x, k), opc: p.opc }),
         corto(x, k) ? h('span', { style: { display: 'block', marginTop: 2, fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'normal' } }, corto(x, k)) : noAplica(x, k) ? h('span', { style: { display: 'block', marginTop: 2, fontSize: 12, color: 'var(--text-muted)' } }, 'no aplica en el informe') : null));
       const nom = h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, h('span', { style: { fontWeight: 600, color: 'var(--text-strong)' } }, x.label || 'Sin etiqueta'),
         h('span', { style: { fontSize: 12, color: 'var(--text-muted)', overflowWrap: 'anywhere' } }, tipo(x) + ' · ', h('code', { style: { fontFamily: 'ui-monospace,Menlo,Consolas,monospace', fontSize: 12 } }, clave(x))),
         visTxt(x) ? h('span', { 'data-en-campo-vis': '', style: { fontSize: 12, lineHeight: 1.4, color: 'var(--color-brand)' } }, visTxt(x)) : null);
       return h('tr', { key: clave(x), 'data-en-campo-fila': clave(x), 'aria-selected': on ? 'true' : 'false', onClick: () => p.onAbrir && p.onAbrir(clave(x)), style: { background: on ? 'var(--color-brand-wash)' : '#FFFFFF', cursor: 'pointer', borderTop: '1px solid var(--border-subtle)' } },
-        h('td', { style: { padding: '8px', verticalAlign: 'top' } }, nom), celdas); });
-    const tabla = h('table', { 'aria-labelledby': 'sec-tabla-t', style: { width: '100%', minWidth: 180 + mods.length * 118, borderCollapse: 'collapse', fontSize: 14, color: 'var(--text-body)' } }, h('thead', null, cab), h('tbody', null, filas));
+        h('td', { style: { padding: '8px', verticalAlign: 'top' } }, nom), QS ? h('td', { 'data-quien-celda': '', style: { padding: '6px 8px', verticalAlign: 'top' } }, h(QS, { campo: x, version: p.version, ro: p.ro, roWhy: p.roWhy, onCambio: p.onQuien })) : null, celdas); });
+    const tabla = h('table', { 'aria-labelledby': 'sec-tabla-t', style: { width: '100%', minWidth: 180 + mods.length * 118 + (QS ? 190 : 0), borderCollapse: 'collapse', fontSize: 14, color: 'var(--text-body)' } }, h('thead', null, cab), h('tbody', null, filas));
     return h('div', { 'data-en-campo-tabla': '', style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } },
       h('h3', { id: 'sec-tabla-t', style: { margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-strong)' } }, 'Se pide durante la inspección'),
-      h(Resumen, { mods, todos: p.todos }),
+      h(Resumen, { mods, todos: p.todos }), p.filtroTxt ? h('p', { 'data-en-campo-filtro': '', style: { margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--color-brand)' } }, p.filtroTxt) : null,
       h('div', { style: { overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' } }, tabla),
       p.nota ? h('p', { style: { margin: 0, fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' } }, p.nota) : null); }
   // Panel del campo (compatibilidad): un selector por modalidad con su ayuda.
@@ -132,8 +137,8 @@
   function PorModalidad(p) { const x = p.campo || {}, k0 = clave(x), mods = ['P', 'V', 'A', 'D'].filter((k) => (p.mods || []).indexOf(k) >= 0), ro = !!p.ro;
     const lab = { fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' };
     /* Cada modalidad en un bloque (el panel del campo es angosto): su nombre y debajo «En el informe» y «Se pide durante la inspección», cada uno con su control segmentado */
-    const filas = mods.map((k, i) => { const inf = informe(x, k), na = inf === 'No aplica', nm = k === 'D' ? 'Documental' : nomMod(k), cap = k !== 'D', fijo = cap && fijoNo(x, k), v = cap ? (na ? '' : valor(x, k) || '') : '';
-      const ops = cap ? (fijo ? [''] : opciones(x, k)).map((o) => ({ v: o, l: nombre(o) })) : [], why = ro ? (p.roWhy || 'Solo lectura') : na ? 'No aplica en el informe: no se pide durante la inspección.' : fijo ? porQueFijo(x, k) : undefined;
+    const filas = mods.map((k, i) => { const inf = informe(x, k), na = inf === 'No aplica', nm = k === 'D' ? 'Documental' : nomMod(k), cap = k !== 'D', v0 = cap ? (na ? '' : valor(x, k) || '') : '', ops0 = cap ? opciones(x, k, p.opc) : [], fijo = cap && ops0.length === 1 && !(v0 && ops0.indexOf(v0) < 0), v = v0;
+      const ops = cap ? (fijo ? [''] : (v && ops0.indexOf(v) < 0 ? [v].concat(ops0) : ops0)).map((o) => ({ v: o, l: o === 'criterio' ? 'Criterio' : nombre(o) })) : [], why = ro ? (p.roWhy || 'Solo lectura') : na ? 'No aplica en el informe: no se pide durante la inspección.' : fijo ? porQueFijo(x, k) : undefined;
       const idI = 'pm-' + k + '-inf', idC = 'pm-' + k + '-cap';
       return h('div', { key: k, role: 'group', 'aria-labelledby': 'pm-' + k + '-n', 'data-pm-fila': k, style: { display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 0', borderTop: i ? '1px solid var(--border-subtle)' : 0, minWidth: 0 } },
         h('span', { id: 'pm-' + k + '-n', style: { fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, nm),
@@ -149,6 +154,6 @@
       !mods.length ? h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'El formulario no tiene modalidades activas.') : h('div', { style: { display: 'flex', flexDirection: 'column', minWidth: 0 } }, filas),
       h('span', { 'data-pm-nota': '', style: { fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' } }, (p.visTxt ? 'Mostrar si: ' + p.visTxt + ' · ' : '') + 'Quién completa el informe lo deciden las reglas de completado.')); }
 
-  W.SiriusEnCampo = { __v: 2, MODS, SUB, NOMBRE, opciones, porQueFijo, corto, esCriterio, esGrilla, esLigado, esAverias, fijoNo, valor, nombre, ayuda, informe, trae, usa, completo, normalizar, inicial, sembrar, cuenta, resumen, texto };
+  W.SiriusEnCampo = { __v: 2.1, MODS, SUB, NOMBRE, opciones, porQueFijo, corto, esCriterio, esGrilla, esLigado, esAverias, fijoNo, valor, nombre, ayuda, informe, trae, usa, completo, normalizar, inicial, sembrar, cuenta, resumen, texto };
   W.SiriusEnCampoSelector = Selector; W.SiriusEnCampoSegmentos = Segmentos; W.SiriusEnCampoResumen = Resumen; W.SiriusEnCampoTabla = Tabla; W.SiriusEnCampoPanel = Panel; W.SiriusEnCampoPorModalidad = PorModalidad;
 })();

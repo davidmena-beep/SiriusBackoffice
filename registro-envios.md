@@ -4,6 +4,215 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/12/2026 · 14:24 — ENVÍO RG-7c · Documento PDF: los documentos se vinculan al formulario y a la versión desde la que aplican (Ramos Técnicos y Generales muestra el Informe técnico y el Resumen para el APS de la v2)
+
+Publiqué la versión 738 de SIRIUS. Los archivos subieron en la versión 737 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): Formularios › Ramos Técnicos y Generales › Documento PDF mostraba el documento del prototipo («DP2 · Ramos Generales: portada del bloque S», caso 20195). La causa era que el documento se vinculaba por un nombre con la versión escrita («Ramos Técnicos y Generales v2»). Ahora cada documento lleva el nombre del formulario y las versiones en las que aplica. La v2 vigente y la v3 borrador muestran el Informe técnico y el Resumen para el APS. El prototipo quedó Retirado, como historia en «Versiones». Los seis PDF salen idénticos.
+
+### Mapa de impacto
+
+- **`datos-documentos-pdf.js` v1.14 (el modelo de documentos):**
+  - Cada documento lleva `plantilla` = nombre del formulario, sin número, y `desdeVersion` (número), con `hastaVersion` opcional.
+  - Vehículos livianos y Equipo y maquinaria: `desdeVersion: 1`, sin otro cambio.
+  - `rgt-informe` y `rgt-resumen`: «Ramos Técnicos y Generales», `desdeVersion: 2`.
+  - `rg-informe` y `rg-resumen` (prototipo DP2):
+    - Retirada, `hastaVersion: 1`.
+    - `reemplazadoPor` (`rgt-informe` y `rgt-resumen`).
+    - `retiro` con fecha, persona y el motivo «Prototipo DP2 reemplazado por el Informe técnico y el Resumen para el APS de la v2».
+- **`sirius-documentos-pdf.js` (SiriusDocumentosPdf):**
+  - `de(formulario, versión)`: la única función que elige los documentos de una versión del formulario.
+  - `lista(formulario, versión)`: lo que muestra la lista, sin los Retirados que ya salen en «Versiones» de otro.
+  - `anteriores(id)`: los Retirados que reemplazó un documento.
+  - `paraGenerar(id, ctx)`: el documento con el que se genera un PDF de Vehículos o Equipo, entre los de la versión del informe.
+  - `vigentePara(id, formulario, versión)` y `puede()`: solo comparan documentos que comparten versiones del formulario.
+  - Al retirar un documento se guarda `retiro` con su motivo.
+  - Agregar documento nace desde la versión abierta.
+  - El historial de la sesión empieza con los retiros del modelo.
+  - Compatibilidad: un modelo guardado con «<formulario> vN» en `plantilla` (la base guarda la v1.4) se lee como `desdeVersion` N.
+  - `capitulosRG` (CalificacionRG, casos del prototipo, v1) sigue con su documento aunque esté Retirado: los PDF de esa versión no cambian.
+- **`sirius-documentos-pdf-rg.js` v1.12:**
+  - `docPara(papel, informe)` toma el formulario y la versión del informe (la que da las secciones) y pide el documento con `SiriusDocumentosPdf.de`.
+  - `aplica()` y `documentoVector()` lo usan. Así lo usan también el Informe del caso y «Ver PDF del informe» del Back-office.
+- **`DocumentoPdf.dc.html`:**
+  - Nueva propiedad `version`.
+  - La lista, Agregar documento e Historial usan la versión abierta del formulario.
+  - El título dice «Documentos PDF · <formulario> v<n>».
+  - «Versiones del documento» suma, como historia, los Retirados que reemplazó: título, estado «Retirado», fecha y persona, motivo y PDF generados. El enlace abre ese documento.
+  - Escenas `rg7c-*`.
+- **`Formularios.dc.html`:**
+  - Documento PDF recibe el nombre del formulario (`docPl` = `f.name`) y la versión abierta (`docVer`).
+  - Escenas `rg7c-v2`, `rg7c-v3` y `rg7c-ver`.
+- **Base simulada (`datos-cx-rg2b.js` v1.31, `datos-cx-modelos.js`, `datos-cx-predio.js`, Back-office, `datos-escenas.js`):**
+  - Las escenas `rg7c-*` tienen las versiones de la base de David: v1 Retirada, v2 Vigente y v3 Borrador (copia de la v2 con el SQL 227).
+  - Usan el 60081 de rg3c-tec para la vista previa.
+- **`inventario-proyecto.md`:** tamaños y la sección de la etapa.
+- **Sin cambios:** `sirius-conexion.js` e `index.html` (comparados con la base: iguales).
+
+### Lugares que comparaban con «… v2» (o con el nombre con la versión escrita)
+
+| Dónde | Antes | Ahora |
+|---|---|---|
+| `datos-documentos-pdf.js` · rgt-informe y rgt-resumen | `plantilla: 'Ramos Técnicos y Generales v2'` | `plantilla: 'Ramos Técnicos y Generales'`, `desdeVersion: 2` |
+| `datos-documentos-pdf.js` · Vehículos y Equipo | `'Vehículos livianos v1'` y `'Equipo y maquinaria v1'` | el nombre del formulario y `desdeVersion: 1` |
+| `sirius-documentos-pdf.js` · `docsDe(plantilla)` | igualdad con el nombre que traía la versión | `de(formulario, versión)` |
+| `sirius-documentos-pdf.js` · `vigentePara` y `puede` | mismo `plantilla` y destino | además, que compartan versiones del formulario |
+| `sirius-documentos-pdf-rg.js` · `aplica()` | el formulario del informe contra la plantilla de rgt-informe sin « v2» (`SiriusScoring.limpio`) | `docPara`: el documento de la versión del informe con `de()` |
+| `sirius-documentos-pdf-rg.js` · `documentoVector()` | `vigentePara('rgt-informe')`, sin mirar la versión | `docPara` con el informe |
+| `Formularios.dc.html` · `docPl(f)` | `'Vehículos livianos v1'`, `'Equipo y maquinaria v1'` o `'Ramos Técnicos y Generales'` escritos en el código | `f.name` y la versión abierta |
+| `DocumentoPdf.dc.html` · propiedad `plantilla` | por defecto `'Vehículos livianos v1'` | `'Vehículos livianos'` y `version` |
+
+Quedan, sin comparar documentos:
+
+- Comentarios.
+- El texto del historial de un informe en `datos-cx-rg4d.js` («Presencial · Ramos Técnicos y Generales v2 · 13 fotos»).
+- La clave del informe de la conexión («… · Presencial v2», que `SiriusScoring` lee como versión 2).
+- Las claves del registro de plantillas del ejemplo (`SIRIUS_EJEMPLO.plantillas['Vehículos livianos v1']`, de dónde salen los campos y pasos de foto del diseñador). No es el vínculo de los documentos.
+
+### Verificación
+
+1. **v2 › Documento PDF:** la lista tiene Informe técnico (rgt-informe) y Resumen para el APS (rgt-resumen), ambos Vigente v1. No aparece «DP2» ni «bloque S». El título dice «Documentos PDF · Ramos Técnicos y Generales v2».
+2. **Informe técnico:** la vista previa del motor del PDF muestra el logo de SIRIUS, el sello «En calificación», el velocímetro con 33,3 Crítico, las barras por módulo y las tarjetas, como en RG-3c. Están las pestañas Contenido (Portada), Estilo y logos y Textos, y la versión 1 Vigente.
+3. **v3 Borrador › Documento PDF:** los mismos dos documentos.
+4. **Versiones del documento (rgt-informe):** «Versiones (2)»:
+   - Versión 1 Vigente.
+   - «Informe técnico de inspección · versión 1», Retirado el 18/12/26 por Andrea Salazar, con el motivo «Prototipo DP2 reemplazado por el Informe técnico y el Resumen para el APS de la v2».
+5. **El caso 60081 (informe de la v2) con la v2 Vigente y la v3 Borrador:**
+   - `aplica` es verdadero; `docPara` da `rgt-informe` y `rgt-resumen`.
+   - El PDF sale con 403 y 59 textos, iguales a los de la base. Solo cambia el código de verificación, que también cambia entre dos corridas de la base.
+6. **Publicar:** exporta los 8 documentos con su estado y su vínculo; rg-informe y rg-resumen van como Retirada, 1–1.
+7. **Consola:** sin errores en rg7c-v2, rg7c-v3, rg7c-ver, rg3c-tec y los de la regresión.
+8. **Revisión automática a 1280 y 1920 px** (rg7c-v2, rg7c-v3 y rg7c-ver): 0 textos encimados y 0 cortados.
+
+### Regresión
+
+- **Seis documentos, base contra hoy:** iguales.
+
+  | Escena | Documento | Textos |
+  |---|---|---|
+  | pdfvehvector | informe | 407/407 |
+  | pdfvehvector | resumen | 114/114 |
+  | pdfeqcxfinal | informe | 264/264 |
+  | pdfeqcxfinal | resumen | 83/83 |
+  | rg3c-tec | informe | 403/403 |
+  | rg3c-tec | resumen | 59/59 |
+
+  En todos coinciden las páginas, el código y sinPos 0.
+- **Pantallas, texto base contra hoy:**
+  - Iguales: form 132/132, rg8a-secuencia 144/144, rg7a-veh 265/265, rg7a-em 234/234, dpdocs 54/54, rg3c-tec 251/251, rg6c 93/93 y cxnuevaveh 76/76.
+  - rg7a-rg y rg7b-rg: solo cambia «Versiones (1)» → «(2)» y «(2)» → «(3)», por la fila del prototipo Retirado.
+  - dprg (el editor del prototipo): pasa de «Vigente» a «Retirada» («Versión 1 · Retirada»), como pide el envío.
+
+### Diferencias y pendientes
+
+- El título de la lista ahora lleva la versión abierta del formulario («… v2», «… v3»). Antes decía «v1» fijo en Vehículos y Equipo.
+- En la v1 de Ramos Técnicos y Generales (Retirada), la lista muestra rg-informe y rg-resumen como Retirados: en esa versión nadie los reemplaza.
+- Un informe cuya versión no tiene secciones sigue usando la última versión por secciones del formulario (la regla de antes, en `secsFormulario`). Con eso `aplica` también es verdadero para la v1.
+- No hay migración en la base: la base guarda la v1.4 del modelo, con el nombre y la versión juntos. SIRIUS lo lee como `desdeVersion`. Al publicar desde Documento PDF se guardan los campos nuevos.
+
+### Escenas
+
+- `rg7c-v2`: v2 Vigente › Documento PDF.
+- `rg7c-v3`: v3 Borrador › Documento PDF.
+- `rg7c-ver`: v2 › Informe técnico con «Versiones del documento» abierto.
+
+### Tiempo
+
+Inicio 13:57 · fin 14:24 · 27 min.
+
+## 18/12/2026 · 12:04 — ENVÍO RG-8a · Formularios: «Secuencia de la app» y «Quién lo llena», para que el negocio cambie desde el sistema qué captura el inspector, si es obligatorio y en qué paso
+
+Publiqué la versión 736 de SIRIUS. Los archivos subieron en la versión 735 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): en Formularios se configura quién llena cada campo, si es obligatorio y en qué paso de la app va cada sección. «Ramos Técnicos y Generales» v2 trae lo que deja el SQL 227: 83 clave · 106 opcional y 6 pasos. Los PDF salen idénticos.
+
+### Mapa de impacto
+
+- **`sirius-secuencia-app.js` (nuevo):**
+  - **SiriusQuienLlena:** quién llena cada campo.
+    - Desde `campo.P`: clave → «Inspector · obligatorio»; opcional → «Inspector · opcional»; criterio → «Criterio del inspector».
+    - Sin valor, según su origen: «Back-office (redacción con IA)» si es IA; «Automático (solicitud | cálculo | fuente externa | mapa)» si se llena solo; «Back-office» en los demás.
+    - Los del mapa salen de versión.predio (camposPunto y áreas).
+    - Cada tipo admite lo suyo: un cálculo o espejo es automático, una foto es obligatoria o no, la grilla de averías la registra el Back-office.
+  - **SiriusSecuenciaApp:** pasosApp y sección.paso, con grupos, conteos, revisar (lo que no deja publicar) y cambios (Comparar versiones).
+  - **Componentes:**
+    - Selector «Quién lo llena».
+    - Pestaña «Secuencia de la app»: tabla de pasos con las secciones en chips que se arrastran (o Alt + ↑/↓), subir y bajar, quitar y agregar pasos, avisos de lo que no deja publicar, y la vista previa de la app (barra de pasos, el paso y el índice de la maqueta v2).
+- **`Formularios.dc.html`:**
+  - Pestaña «Secuencia de la app» (id 7) en los formularios de Ubicación, después de «Mapa del predio». La vigente es de solo lectura con su razón y «Crear nueva versión».
+  - **Campos:**
+    - filtro «Quién lo llena» con conteos en el árbol;
+    - columna «Quién lo llena» en la tabla de la sección;
+    - propiedad «Quién lo llena» en el panel del campo;
+    - propiedad «Paso de la app» de la sección;
+    - árbol agrupado por paso, con su número y nombre.
+  - Cada cambio queda en el registro de la versión.
+  - «Comparar versiones» y la publicación incluyen la secuencia, y la publicación se bloquea con sus reglas.
+  - Vista previa en Presencial: los pasos en orden y solo lo que pide la app; el asterisco marca «Inspector · obligatorio».
+- **`sirius-en-campo.js` v2.1:**
+  - Presencial conserva 'criterio'.
+  - En las versiones con secuencia, las grillas que no son de averías pueden ser Clave u Opcional.
+  - Columna y texto del filtro en la tabla.
+- **Base simulada:**
+  - `datos-cx-sql227.js` (nuevo) y `datos-cx-rg2b.js` v1.30: la v2 en borrador con «En campo», paso de cada sección, pasosApp y «Tipo de estructura» (`rg_con_tipo`).
+  - `SIRIUS Back-office.dc.html`, `datos-cx-predio.js` y `datos-escenas.js`: escenas rg8a-*.
+- `inventario-proyecto.md`: tamaños, las dos filas nuevas y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Secuencia de la app | ✔ 6 pasos, en este orden:<br>1 Llegada y entrevista (secciones): Información general del riesgo, Siniestralidad, Ocupación · 8 clave / 5 opcionales / 1 foto.<br>2 Qué hay en el predio: Descripción constructiva · 10/7/4.<br>3 Mapa (tipo mapa): Ubicación · 3/3/1.<br>4 Linderos (tipo linderos): Linderos · 2/3/1.<br>5 Secciones del predio y de los ramos: 14 secciones · 59/85/41.<br>6 Cierre y envío (tipo cierre): Estimación de pérdidas, Conclusiones · 1/3/0.<br>Total: 83 · 106 · 48. |
+| 2 | Campos › filtro «Quién lo llena» | ✔ «Inspector · obligatorio»: 83 campos en 18 secciones. «Inspector · opcional»: 106 en 21.<br>Opciones: Todos (248) · Inspector · obligatorio (83) · Inspector · opcional (106) · Criterio del inspector (0) · Back-office (22) · Automático (37). |
+| 3 | «Perfil del riesgo» | ✔ «Back-office (redacción con IA)», en la tabla y en el panel del campo. |
+| 4 | Arrastrar «Sistema de bombas» al paso 6 | ✔ El paso 5 pasa a 58/79/39 con 13 secciones y el paso 6 a 2/9/2 con 3.<br>«Comparar versiones» lo muestra en «Secuencia de la app».<br>El registro de la versión dice: «Secuencia de la app: «Sistema de bombas» pasó del paso 5 · Secciones del predio y de los ramos al paso 6 · Cierre y envío (arrastrada)». |
+| 5 | Quitar «Linderos» y publicar | ✔ No deja. «Corrige antes de publicar: Secuencia de la app: falta el paso de tipo linderos. · Secuencia de la app: la sección «Linderos» no tiene un paso que exista.» La pestaña muestra el mismo aviso. |
+| 6 | v1 vigente | ✔ «Solo lectura: la versión 1 está vigente y no se edita. Para cambiar la secuencia de la app, crea una nueva versión: se duplica como borrador.» y «Crear nueva versión». Es por módulos y no tiene secuencia; la pestaña lo dice. |
+| 7 | Regresión | ✔ Ver abajo. Consola sin errores. |
+| — | Cambiar «Quién lo llena» | ✔ «Teléfono» a «Inspector · obligatorio» → el filtro dice 84. |
+| — | Vista previa | ✔ En Presencial, los pasos 1 a 6 en orden y solo lo que pide la app (52 campos son del Back-office o automáticos). |
+| — | 1280 y 1920 px | ✔ rg8a-secuencia, rg8a-campos y rg8a-vig: 0 superposiciones y 0 textos cortados. |
+
+### Regresión
+
+- form (132/132), rg6c (93/93) y cxnuevaveh (76/76; solo cambia la hora del reloj) iguales a la base.
+- **rg6g-form** cambia lo pedido: aparecen la pestaña «Secuencia de la app» y «Tipo de estructura» (`rg_con_tipo`) en la lista de campos de «Mapa del predio».
+- **rg7a-rg** cambia lo pedido: aparece la pestaña «Secuencia de la app».
+- PDF, idénticos texto por texto y página por página:
+
+  | Documento | Textos |
+  |---|---|
+  | Vehículos · Informe | 407/407 |
+  | Vehículos · Resumen | 114/114 |
+  | Equipo y maquinaria · Informe | 264/264 |
+  | Equipo y maquinaria · Resumen | 83/83 |
+  | Informe técnico | 403/403 |
+  | Resumen para el APS | 59/59 |
+
+### Diferencias y pendientes
+
+- **83 clave en la base simulada:** el SQL no toca los cinco campos del mapa y de la solicitud (latitud, longitud, área del terreno, área de construcción, giro). Su resultado de 83 clave · 106 opcional implica que en la base ya eran clave, y así quedan aquí.
+- **«Tipo de estructura» (`rg_con_tipo`):** la v2 del prototipo no lo traía; la base lo tiene desde el SQL 207 y el SQL 227 lo marca clave. Lo agregué a la v2 de la base simulada, con los tipos de estructura de la configuración. Por eso la v2 tiene 248 campos.
+- **Virtual guiada y Autoinspección:** quedan sin captura en la v2, porque el SQL solo pone Presencial.
+- **«Criterio del inspector»:** el FM-7 había retirado 'criterio'. Ahora Presencial lo guarda si se elige en «Quién lo llena», solo en tipos que se escriben o se eligen. En las columnas «Se pide durante la inspección» se ve como «Criterio del inspector». En la v2 ningún campo lo usa.
+- **Grillas:** las seis grillas de la hoja (Personal, Extintores, Equipos, Procesos, Sustancias, Maquinaria) se aceptan como Clave u Opcional solo en versiones con secuencia de la app. En Vehículos siguen fijas en «No».
+- **Campos del mapa:** los que son clave dicen «Inspector · obligatorio» con la nota «Se llena en el mapa del predio». «Automático (mapa)» aparece solo si uno de ellos queda sin valor.
+- **Comparar la v1 con la v2:** la v1 no tiene secuencia, así que la comparación trae un solo elemento «Secuencia de la app» con los 6 pasos y sus secciones. Entre dos versiones con secuencia se listan los pasos agregados, quitados o cambiados y cada sección que cambió de paso.
+- **Paso 1:** las secciones van en el orden de la versión (Información general, Siniestralidad, Ocupación), no en el de la maqueta.
+- **Quitar un paso:** sus secciones quedan «Sin paso» y la publicación lo bloquea hasta asignarlas. Agregar un paso lo pone antes del cierre.
+- **«Quién lo llena»** se ve en todos los formularios con Presencial. En Vehículos no cambia nada, porque sus valores siguen iguales.
+
+### Escenas
+
+- `rg8a-secuencia`: Ramos Técnicos y Generales v2 › Secuencia de la app.
+- `rg8a-campos`: Campos › Seguridad física (Robo) en tabla, con el filtro en «Inspector · opcional».
+- `rg8a-vig`: la v1 vigente, de solo lectura.
+
+### Tiempo
+
+Inicio 11:36 · fin 12:04 · 28 min.
+
 ## 18/12/2026 · 07:20 — ENVÍO RG-7b · Documento PDF: los textos que quedaron en el código pasan a «Textos», con la misma regresión de los seis documentos
 
 Publiqué la versión 734 de SIRIUS. Los archivos subieron en la versión 733 y esta versión cierra el registro con el tiempo de la etapa.

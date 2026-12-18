@@ -1,4 +1,5 @@
-// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.11 · etapa RG-7b · 18/12/2026: los textos visibles que quedaban en el código (títulos por defecto, encabezados de tabla, «Sin dato», «No aplica», «Pendiente», plurales, empresa…) salen de los textos del documento con TXK y PLK; v1.10 · etapa RG-7a · 18/12/2026: la portada (rgPortada) con las propiedades de la Portada de Vehículos —lema, línea de la
+// SIRIUS · PDF de Ramos Técnicos y Generales por secciones (v1.12 · etapa RG-7c · 18/12/2026: el documento sale de SiriusDocumentosPdf.de(formulario, versión del informe):
+//   el Vigente de su papel (informe o resumen) entre los documentos de esa versión; aplica() ya no compara la plantilla del documento con el formulario sin «v2»; v1.11 · etapa RG-7b · 18/12/2026: los textos visibles que quedaban en el código (títulos por defecto, encabezados de tabla, «Sin dato», «No aplica», «Pendiente», plurales, empresa…) salen de los textos del documento con TXK y PLK; v1.10 · etapa RG-7a · 18/12/2026: la portada (rgPortada) con las propiedades de la Portada de Vehículos —lema, línea de la
 //   derecha, sello, tarjetas con etiqueta, valor y subtítulo de la lista de fórmulas y la tarjeta Resultado— y los textos fijos del documento (estiloDoc.textos o los de
 //   SIRIUS_DOCUMENTOS_PDF_TEXTOS); la vista previa del diseñador (opts.vista) no se registra en la base; el registro del lienzo guarda la sección por su posición;
 //   v1.9 · etapa RG-6g · 17/12/2026: al preparar el documento, SiriusPredioConfig.usar(formulario, versión del informe): los linderos
@@ -18,7 +19,7 @@
 //   la referencia o la descripción del informe; si ninguno coincide, «No se encontró el bien del informe en el caso»; v1.1 · etapa RG-3d: la referencia del bien —riesgoId, _rid o la del primer bien del caso, «<caso>-U<n>»—, nunca su descripción;
 //   sin referencia, el PDF no se registra y avisa «No se encontró el bien del informe en el caso»; v1.0 · etapa RG-3c · 13/12/2026): «Informe técnico» (uso interno) y «Resumen para el APS» con el diseño
 // de los PDF de Vehículos y Equipo, dibujados por el motor vectorial (sirius-pdf-vector.js: jsPDF, Helvetica, A4, paleta K, márgenes del documento).
-// · Las secciones de cada documento viven en SIRIUS_DOCUMENTOS_PDF (rgt-informe y rgt-resumen, plantilla «Ramos Técnicos y Generales v2»): portada, calificación,
+// · Las secciones de cada documento viven en SIRIUS_DOCUMENTOS_PDF (rgt-informe y rgt-resumen, formulario «Ramos Técnicos y Generales» desde la v2): portada, calificación,
 //   garantías, criterio y decisión, capítulos del formulario, resultado por ramo, tarjetas, fotos y firmas, con sus opciones (campos, textos, colores por nivel…).
 // · Calificación: respuestas.__scoring final del informe (o, antes de enviar, el resultado final en vivo que arma el Back-office); escala, bandas, colores,
 //   módulos y el umbral de la regla de severidad por módulo («Módulo crítico») salen del modelo vigente (SiriusScoring.modeloDe, SIRIUS_MODELOS_CALIFICACION).
@@ -60,13 +61,17 @@
   const cmpOp = (a, op, b) => (op === '>=' ? a >= b : op === '>' ? a > b : op === '<' ? a < b : op === '<=' ? a <= b : op === '=' || op === '==' ? a === b : op === '!=' ? a !== b : false);
 
   // ---------- Contexto del documento ----------
-  function secsFormulario(form, inf) { const F = W.SIRIUS_FORMULARIOS || {}, SS = W.SiriusScoring, lim = (t) => (SS && SS.limpio ? SS.limpio(t) : sd(t)), f = (F.formularios || []).find((x) => x && (lim(x.name) === form || (x.nombreAnterior && lim(x.nombreAnterior) === form))); if (!f) return [];
-    const n = Number(inf && inf.plantillaVersion) || Number((F.vigentes || {})[f.id]) || 0, vs = f.versions || [], v = vs.find((x) => Number(x.n) === n && (x.secs || []).length) || vs.slice().reverse().find((x) => (x.secs || []).length); return (v && v.secs) || []; }
+  function formDe(form) { const F = W.SIRIUS_FORMULARIOS || {}, SS = W.SiriusScoring, lim = (t) => (SS && SS.limpio ? SS.limpio(t) : sd(t)); return (F.formularios || []).find((x) => x && (lim(x.name) === form || (x.nombreAnterior && lim(x.nombreAnterior) === form))) || null; }
+  // RG-7c: la versión del formulario del informe (la que da las secciones): la del informe o la vigente, y si no tiene secciones, la última por secciones.
+  function verFormulario(form, inf) { const F = W.SIRIUS_FORMULARIOS || {}, f = formDe(form); if (!f) return null;
+    const n = Number(inf && inf.plantillaVersion) || Number((F.vigentes || {})[f.id]) || 0, vs = f.versions || []; return vs.find((x) => Number(x.n) === n && (x.secs || []).length) || vs.slice().reverse().find((x) => (x.secs || []).length) || null; }
+  function secsFormulario(form, inf) { const v = verFormulario(form, inf); return (v && v.secs) || []; }
+  // RG-7c: el documento de un papel (informe o resumen) para el informe: el Vigente de ese papel entre los documentos de la versión del formulario (SiriusDocumentosPdf.de).
+  function docPara(id, inf) { const D = DPm(), SS = W.SiriusScoring, form = SS && SS.formularioDe ? SS.formularioDe(inf) : '', f = formDe(form), v = verFormulario(form, inf), did = DOCS[id] || id; if (!f || !v || !D.vigentePara || !D.de) return null;
+    const nombres = [f.name, f.nombreAnterior].map((x) => sd(x).trim()).filter((x, i, a) => x && a.indexOf(x) === i); for (const nm of nombres) { if (!D.de(nm, v.n).length) continue; const d = D.vigentePara(did, nm, v.n); if (d) return d; } return null; }
   // ¿El informe es de un formulario por secciones (v2)? Lo usa el Back-office para ofrecer estos documentos.
-  // Solo el formulario de los documentos (la plantilla de rgt-informe sin la versión: «Ramos Técnicos y Generales») y en su versión por secciones.
-  function aplica(inf) { if (!inf) return false; const SS = W.SiriusScoring, D = DPm(), def = D.vigentePara ? D.vigentePara(DOCS.informe) : null, form = SS && SS.formularioDe ? SS.formularioDe(inf) : ''; if (!def || !form) return false;
-    const pl = SS.limpio ? SS.limpio(def.plantilla) : sd(def.plantilla), F = W.SIRIUS_FORMULARIOS || {}, f = (F.formularios || []).find((x) => x && SS.limpio(x.name) === form), nomAnt = f && f.nombreAnterior ? SS.limpio(f.nombreAnterior) : '';
-    return (form === pl || nomAnt === pl) && secsFormulario(form, inf).length > 0; }
+  // RG-7c: cuando la versión del formulario del informe (por secciones) tiene el documento de este motor (SiriusDocumentosPdf.de), sin comparar nombres con «v2».
+  function aplica(inf) { if (!inf) return false; const SS = W.SiriusScoring, form = SS && SS.formularioDe ? SS.formularioDe(inf) : ''; return !!form && secsFormulario(form, inf).length > 0 && !!docPara('informe', inf); }
   // RG-3e: la referencia del bien como la arma la conexión («<caso>-U<n>»). 1) riesgoId del informe; 2) el bien abierto (o.rid o c._rid); 3) en c.riesgos, el único bien
   // o el que coincide con la referencia o la descripción del informe; 4) sin c.riesgos (un solo bien: la conexión no arma la lista), «<caso>-U1». Con varios bienes y ninguno que coincida, ''.
   function refBien(inf, c, o) { const i0 = inf || {}, c0 = c || {}, dir = sd(i0.riesgoId || (o && o.rid) || c0._rid || '').trim(); if (dir) return dir;
@@ -321,7 +326,7 @@
 
   async function documentoVector(id, ctx, opts) {
     const PV = V(); if (!PV || !(await PV.listo())) throw new Error('No se pudo cargar el generador de PDF');
-    const o = opts || {}, D = DPm(), did = DOCS[id] || id, def = o.def || (D.vigentePara ? D.vigentePara(did) : null); if (!def || !def.secciones || !ctx) return null;
+    const o = opts || {}, D = DPm(), did = DOCS[id] || id, conF = !!(ctx && ctx.informe && W.SiriusScoring && W.SiriusScoring.formularioDe && W.SiriusScoring.formularioDe(ctx.informe)), def = o.def || (conF ? docPara(id, ctx.informe) : (D.vigentePara ? D.vigentePara(did) : null)) /* RG-7c: con el formulario del informe, el documento de su versión */; if (!def || !def.secciones || !ctx) return null;
     TXr = (def.estiloDoc || {}).textos || null; /* RG-7b */ const d = preparar(ctx); if (!d.rid) return { ok: false, mensaje: 'No se encontró el bien del informe en el caso' }; /* RG-3d: sin referencia no se registra ni se genera */
     const K = PV.K, es = Object.assign({}, D.estiloBase ? D.estiloBase() : {}, def.estiloDoc || {}), ver = def.version || 1, resumen = id === 'resumen' || /resumen/.test(did);
     const TX = W.SiriusTextosPdf, T = (k, vars) => (TX ? TX.de(es.textos, 'rg', k, vars) : ''), LL = (t, vars) => (TX ? TX.llenar(t, vars) : sd(t)); /* RG-7a: textos del documento */
@@ -518,5 +523,5 @@
           h('div', { id: 'rgpdf-panel', role: 'tabpanel', 'aria-labelledby': 'rgpdf-tab-' + tab, ref: this.cont, tabIndex: 0, style: { flex: '1 1 auto', overflowY: 'auto', padding: 16, background: 'var(--neutral-100, #EEF2F6)' } }, cuerpo))); }
   });
   W.SiriusPdfRGVisor = function (p) { return p && p.datos && p.datos.caso ? h(crear(), { datos: p.datos }) : null; };
-  W.SiriusDocumentosPdfRG = { version: '1.6', txt, DOCS, refBien, aplica, preparar, garantias, aplicaA, ptsFila, documentoVector };
+  W.SiriusDocumentosPdfRG = { version: '1.6', txt, DOCS, refBien, aplica, docPara /* RG-7c */, preparar, garantias, aplicaA, ptsFila, documentoVector };
 })();

@@ -1,4 +1,7 @@
-// SIRIUS · Documentos PDF de los formularios (v1.13 · provisional · etapa RG-4i · 14/12/2026: identificacion con la fila «{terreno}» (terreno medido frente al documento) y
+// SIRIUS · Documentos PDF de los formularios (v1.14 · provisional · etapa RG-7c · 18/12/2026: cada documento se vincula al formulario por su nombre (plantilla, sin número de
+//   versión) y a las versiones desde las que aplica (desdeVersion y, opcional, hastaVersion); rgt-informe y rgt-resumen aplican desde la v2 de «Ramos Técnicos y Generales»;
+//   rg-informe y rg-resumen (el prototipo DP2) quedan Retirados hasta la v1 y reemplazados por ellos (reemplazadoPor y retiro con su motivo); Vehículos y Equipo desde la v1;
+//   v1.13 · provisional · etapa RG-4i · 14/12/2026: identificacion con la fila «{terreno}» (terreno medido frente al documento) y
 //   estructuras.columnas con «Plantas» y «Área de construcción» (el largo × ancho va con el área dibujada); v1.12 · provisional · etapa RG-4e · 14/12/2026: identificacion.coordinacion.etiqueta (la píldora del mapa con el punto de Coordinación); v1.11 · etapa RG-4c · 14/12/2026: identificacion.estructuras (título y columnas de la tabla «Estructuras del predio»); v1.10 · etapa RG-4b: filas «Predio» y «Nivel de ubicación» en la identificación del Informe técnico; v1.9 · etapa RG-3c · 13/12/2026; v1.8 · etapa PE-2d · 29/11/2026; v1.7 · etapa PE-2c; v1.3 · etapa DP · 02/11/2026)
 // v1.9 (RG-3c): «Informe técnico» (rgt-informe) y «Resumen para el APS» (rgt-resumen) de «Ramos Técnicos y Generales v2» (el formulario por secciones), con el diseño de
 //       Vehículos y Equipo y el motor vectorial (sirius-documentos-pdf-rg.js). Secciones nuevas: rgPortada, rgCalificacion, rgGarantias, rgDecision, rgSecciones,
@@ -104,7 +107,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
   // ---------- Documentos ----------
   documentos: [
     // ===== Vehículos · Informe de inspección (interno) =====
-    { id: 'veh-informe', plantilla: 'Vehículos livianos v1', nombre: 'Informe de inspección vehicular', destino: 'Uso interno y emisión', estado: 'Vigente', version: 1, base: true,
+    { id: 'veh-informe', plantilla: 'Vehículos livianos', desdeVersion: 1, nombre: 'Informe de inspección vehicular', destino: 'Uso interno y emisión', estado: 'Vigente', version: 1, base: true,
       secciones: [
         { tipo: 'encabezado', logos: ['compania', 'proveedor'], titulo: 'Informe de inspección vehicular', datosCabecera: ['Caso {caso.numero}', 'Inspección {veh_fecha_hora_inspeccion}', 'Código {documento.codigo}'] },
         { tipo: 'tarjeta', titulo: null, destacado: 'veh_placa (o «Sin placa»)', campos: ['veh_marca', 'veh_modelo', 'veh_anio_modelo', 'veh_color', 'veh_uso', 'veh_kilometraje + km por año', 'veh_vin', 'veh_numero_motor'], fotosReferencia: ['exteriores_frontal', 'exteriores_posterior'], sinFoto: 'Sin foto' },
@@ -132,7 +135,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'verificaciones', titulo: 'Anexo · evidencia de verificaciones', soloEvidencia: true, condicion: 'hay evidencia adjunta' },
       ] },
     // ===== Vehículos · Resumen para el APS =====
-    { id: 'veh-resumen', plantilla: 'Vehículos livianos v1', nombre: 'Resumen de inspección vehicular', destino: 'Bróker (APS) y cliente', estado: 'Vigente', version: 1, base: true, paginas: 'Una',
+    { id: 'veh-resumen', plantilla: 'Vehículos livianos', desdeVersion: 1, nombre: 'Resumen de inspección vehicular', destino: 'Bróker (APS) y cliente', estado: 'Vigente', version: 1, base: true, paginas: 'Una',
       secciones: [
         { tipo: 'encabezado', logos: ['compania', 'proveedor'], titulo: 'Resumen de inspección vehicular', datosCabecera: ['Caso {caso.numero}', 'Inspección {veh_fecha_hora_inspeccion}', 'Código {documento.codigo}'] },
         { tipo: 'tarjeta', destacado: 'veh_placa', campos: ['veh_marca', 'veh_modelo', 'veh_anio_modelo', 'veh_color', 'veh_kilometraje'], fotosReferencia: ['exteriores_frontal', 'exteriores_posterior'], sinFoto: 'Sin foto' },
@@ -150,7 +153,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
     // Hallazgos: reglas de SIRIUS_EQUIPOS.hallazgos. Valores: SiriusEquipos.valores (con el VRN ajustado en calificación, si lo hay).
     // PE-2a: Asegurabilidad (antes la agregaba el código del PE-2b), Identificación del equipo, Matrícula y propietario y Documentos del operador;
     // «Uso y lugar de operación» empieza con el mapa del lugar (mapa: em_ubicacion_inspeccion) y reemplaza a «Ubicación de la inspección» del PE-2b.
-    { id: 'em-informe', plantilla: 'Equipo y maquinaria v1', nombre: 'Informe de inspección de equipo', destino: 'Uso interno y emisión', estado: 'Vigente', version: 1, base: true,
+    { id: 'em-informe', plantilla: 'Equipo y maquinaria', desdeVersion: 1, nombre: 'Informe de inspección de equipo', destino: 'Uso interno y emisión', estado: 'Vigente', version: 1, base: true,
       secciones: [
         { tipo: 'encabezado', logos: ['compania', 'proveedor'], titulo: 'Informe de inspección de equipo', datosCabecera: ['Caso {caso.numero}', 'Inspección {em_fecha_hora_inspeccion}', 'Código {documento.codigo}'] },
         { tipo: 'tarjeta', titulo: null, destacado: 'em_tipo', campos: ['em_anio_fabricacion', 'em_serie_chasis', 'em_horometro'], fotosReferencia: ['eq_frontal', 'eq_posterior'], sinFoto: 'Sin foto' },
@@ -180,7 +183,7 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'fotos', titulo: 'Documentos', grupos: ['Documentos'], porFila: 2, nota: 'Ocultar datos personales según LOPDP (pendiente de definir)' },
       ] },
     // ===== Equipo y maquinaria · Resumen para el APS (sin valor real ni reglas de envío; v1.6 · PE-2a: la misma portada, Resultado, Hallazgos, Valores, Asegurabilidad e Identificación) =====
-    { id: 'em-resumen', plantilla: 'Equipo y maquinaria v1', nombre: 'Resumen de inspección de equipo', destino: 'Bróker (APS) y cliente', estado: 'Vigente', version: 1, base: true,
+    { id: 'em-resumen', plantilla: 'Equipo y maquinaria', desdeVersion: 1, nombre: 'Resumen de inspección de equipo', destino: 'Bróker (APS) y cliente', estado: 'Vigente', version: 1, base: true,
       secciones: [
         { tipo: 'encabezado', logos: ['compania', 'proveedor'], titulo: 'Resumen de inspección de equipo', datosCabecera: ['Caso {caso.numero}', 'Inspección {em_fecha_hora_inspeccion}', 'Código {documento.codigo}'] },
         { tipo: 'tarjeta', destacado: 'em_tipo', campos: ['em_anio_fabricacion', 'em_serie_chasis'], fotosReferencia: ['eq_frontal', 'eq_posterior'], sinFoto: 'Sin foto' },
@@ -192,8 +195,8 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'seguimientos', titulo: 'Seguimientos del caso', soloAceptados: true, soloConexion: true }, /* PE-2d · DEC-320: solo con la conexión (las garantías de la base) */
         { tipo: 'texto', contenido: 'Este resumen no reemplaza las condiciones de la póliza. Consulta el informe completo con tu ejecutivo comercial.' },
       ] },
-    // ===== Ramos Técnicos y Generales v2 · Informe técnico (RG-3c: formulario por secciones; motor vectorial con sirius-documentos-pdf-rg.js) =====
-    { id: 'rgt-informe', plantilla: 'Ramos Técnicos y Generales v2', nombre: 'Informe técnico', destino: 'Uso interno de la compañía', estado: 'Vigente', version: 1, base: true, codigo: 'RG', archivo: 'Informe-tecnico',
+    // ===== Ramos Técnicos y Generales (desde la v2) · Informe técnico (RG-3c: formulario por secciones; motor vectorial con sirius-documentos-pdf-rg.js) =====
+    { id: 'rgt-informe', plantilla: 'Ramos Técnicos y Generales', desdeVersion: 2, nombre: 'Informe técnico', destino: 'Uso interno de la compañía', estado: 'Vigente', version: 1, base: true, codigo: 'RG', archivo: 'Informe-tecnico',
       secciones: [
         { tipo: 'rgPortada', titulo: 'Informe técnico de inspección', medidor: true, modulos: true, notaModulos: 'La línea roja marca el {umbral} % de cada módulo (regla de severidad «{regla}»). Módulos por los ramos del caso.',
           tarjetas: ['ubicacion', 'actividad', 'suma', 'resultado'],
@@ -207,8 +210,8 @@ window.SIRIUS_DOCUMENTOS_PDF = {
             rg_nat: { tipo: 'fichas', nivel: 'rg_nat_exposicion', descripcion: 'rg_nat_descripcion', colores: { Alta: 'bad', Media: 'warn', Baja: 'ok' } } } },
         { tipo: 'firmas', titulo: 'Firmas' },
       ] },
-    // ===== Ramos Técnicos y Generales v2 · Resumen para el APS (sin puntajes, bandas, módulos, criterios ni nombres de reglas) =====
-    { id: 'rgt-resumen', plantilla: 'Ramos Técnicos y Generales v2', nombre: 'Resumen para el APS', destino: 'Bróker (APS)', estado: 'Vigente', version: 1, base: true, codigo: 'RA', archivo: 'Resumen-APS',
+    // ===== Ramos Técnicos y Generales (desde la v2) · Resumen para el APS (sin puntajes, bandas, módulos, criterios ni nombres de reglas) =====
+    { id: 'rgt-resumen', plantilla: 'Ramos Técnicos y Generales', desdeVersion: 2, nombre: 'Resumen para el APS', destino: 'Bróker (APS)', estado: 'Vigente', version: 1, base: true, codigo: 'RA', archivo: 'Resumen-APS',
       secciones: [
         { tipo: 'rgPortada', titulo: 'Resumen para el APS', medidor: false, modulos: false, tarjetas: [] },
         { tipo: 'rgResultadoRamos', titulo: 'Resultado por ramo', nota: 'Este documento no muestra puntajes, bandas, módulos ni criterios (regla del Resumen para el APS).' },
@@ -220,9 +223,11 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'texto', contenido: 'Este resumen no reemplaza las condiciones de la póliza. Consulta el informe completo con tu ejecutivo comercial.' },
       ] },
     // ===== Ramos Generales (base: el diseño vigente del bloque S) =====
-    { id: 'rg-informe', plantilla: 'Ramos Técnicos y Generales', nombre: 'Informe técnico de inspección', destino: 'Uso interno y emisión', estado: 'Vigente', version: 1, base: true,
+    { id: 'rg-informe', plantilla: 'Ramos Técnicos y Generales', desdeVersion: 1, hastaVersion: 1, nombre: 'Informe técnico de inspección', destino: 'Uso interno y emisión', estado: 'Retirada', version: 1, base: true,
+      reemplazadoPor: 'rgt-informe', retiro: { fecha: '18/12/2026 · 13:57', por: 'Andrea Salazar', motivo: 'Prototipo DP2 reemplazado por el Informe técnico y el Resumen para el APS de la v2' } /* RG-7c */,
       desde: 'SIRIUS_SALIDA_RG (documento «Informe técnico», 18 capítulos y anexo)', nota: 'Se expresa en este modelo sin cambiar el resultado: los PDF de 20195 deben quedar idénticos.' },
-    { id: 'rg-resumen', plantilla: 'Ramos Técnicos y Generales', nombre: 'Resumen para el APS', destino: 'Bróker (APS)', estado: 'Vigente', version: 1, base: true,
+    { id: 'rg-resumen', plantilla: 'Ramos Técnicos y Generales', desdeVersion: 1, hastaVersion: 1, nombre: 'Resumen para el APS', destino: 'Bróker (APS)', estado: 'Retirada', version: 1, base: true,
+      reemplazadoPor: 'rgt-resumen', retiro: { fecha: '18/12/2026 · 13:57', por: 'Andrea Salazar', motivo: 'Prototipo DP2 reemplazado por el Informe técnico y el Resumen para el APS de la v2' } /* RG-7c */,
       desde: 'SIRIUS_SALIDA_RG (documento «Resumen para el APS»)', nota: 'Idéntico al vigente.' },
   ],
 

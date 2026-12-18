@@ -1,4 +1,8 @@
 // SIRIUS · Renderizador de documentos PDF desde el modelo común (etapa DP1 · DEC-125 y DEC-126).
+// RG-7c (18/12/2026): cada documento se vincula al formulario por su nombre (plantilla, sin número de versión) y a las versiones en las que aplica (desdeVersion y
+//   hastaVersion opcional). Una sola función, de(formulario, versión), elige los documentos de una versión del formulario; vigentePara(id, formulario, versión), puede()
+//   y el documento con el que se genera solo miran documentos que aplican a las mismas versiones. Un documento Retirado con sucesor (reemplazadoPor, o el Vigente de su
+//   destino) sale en «Versiones» de ese documento y no en la lista. Un modelo guardado con «<formulario> vN» en plantilla se lee como desdeVersion N.
 // RG-7b (18/12/2026): ningún texto visible del PDF queda en el motor: etiquetas, frases, columnas, avisos, plurales, «{nombre} C.A.» y «Aseguradora del Sur» salen de los textos del documento (TXK, PLK y TCOL); la fila «Total» y la declaración del cliente llevan data-total y data-declaracion para el motor vectorial.
 // RG-7a (18/12/2026): sección «Portada» (portadaDoc) en lugar de Encabezado en Vehículos y Equipo (migrarPortada, también en borradores y versiones); las tarjetas, el lema, la línea de la derecha, el sello y la tarjeta Resultado salen de la Portada; los textos fijos salen de estiloDoc.textos (SiriusTextosPdf) con su valor por defecto; opts.vista genera sin registrar (vista previa); exportar() para publicar el modelo completo.
 // FM-5b (06/12/2026): un campo «Texto largo» sale después de la cuadrícula de su sección como párrafo a todo el ancho, con sus saltos de línea (<br>).
@@ -650,7 +654,7 @@
       const j = out.findIndex(s => ['asegurabilidad', 'seguimientos', 'lineaTiempo', 'firmas'].includes(s.tipo)); out.splice(j >= 0 ? j : out.length, 0, { tipo: 'campos', titulo: tV[sid] || sid, columnas: 3, campos: ks, _i: -1 }); });
     return out; }
   function documento(id, ctx, opts) {
-    const o = opts || {}, M = modelo(), did0 = (ctx && ctx.em ? DOC_ID_EM : DOC_ID)[id] || id, doc = o.def || vigentePara(did0); if (!doc || !doc.secciones || !ctx) return null;
+    const o = opts || {}, M = modelo(), did0 = (ctx && ctx.em ? DOC_ID_EM : DOC_ID)[id] || id, doc = o.def || paraGenerar(did0, ctx) /* RG-7c */; if (!doc || !doc.secciones || !ctx) return null;
     const did = doc.id || did0, es = Object.assign({}, estiloBase(), doc.estiloDoc || {}), C0 = Object.assign({}, C); TXV = { t: es.textos || null, m: ctx.em ? 'em' : 'veh' }; /* RG-7b */
     Object.assign(C, { brand: es.colorPrincipal || C0.brand, acc: es.colorAcento || C0.acc });
     try {
@@ -761,7 +765,10 @@
       doc.secciones = fn(doc.secciones).filter(x => x && x.tipo); if (doc.id === 'veh-resumen') delete doc.paginas; doc.dec273 = true; if (doc.versiones && doc.versiones.length === 1) doc.versiones[0].secciones = clone(doc.secciones); ok = true; });
     return ok; }
   // PE-2a · DEC-310: las secciones de Equipo viven en el modelo (datos-documentos-pdf.js v1.6); se retiró la migración en código del PE-2b (migrarEmPE2b).
-  function prepararDoc(d) { d.estiloDoc = d.estiloDoc || estiloBase(); if (d.secciones && !d.versiones) d.versiones = [{ n: d.version || 1, secciones: clone(d.secciones), estiloDoc: clone(d.estiloDoc), fecha: '', por: '', motivo: 'Base del modelo (' + (DP().version ? 'v' + DP().version : '') + ')' }];
+  // RG-7c: plantilla = nombre del formulario; un modelo guardado con «<formulario> vN» se lee como desdeVersion N (la base guarda la v1.4 del modelo).
+  const VER_NOMBRE = /\s+v(\d+)$/i;
+  function vinculo(d) { const m = VER_NOMBRE.exec(String(d.plantilla || '')); if (m) { d.plantilla = String(d.plantilla).replace(VER_NOMBRE, '').trim(); if (d.desdeVersion == null) d.desdeVersion = Number(m[1]); } if (d.desdeVersion == null) d.desdeVersion = 1; }
+  function prepararDoc(d) { vinculo(d); d.estiloDoc = d.estiloDoc || estiloBase(); if (d.secciones && !d.versiones) d.versiones = [{ n: d.version || 1, secciones: clone(d.secciones), estiloDoc: clone(d.estiloDoc), fecha: '', por: '', motivo: 'Base del modelo (' + (DP().version ? 'v' + DP().version : '') + ')' }];
     d.borrador = d.borrador || null; d.generados = d.generados || {}; d.actualizado = d.actualizado || ''; d.por = d.por || ''; }
   // Logos (DEC-127): cada logo de la biblioteca declara su fondo. Los de assets se clasificaron mirando cada archivo.
   const FONDO_ENC = 'claro';
@@ -783,7 +790,7 @@
   function modelo() { const D = DP(); if (!D || !D.documentos) return D || {};
     const S = window.__SIRIUS_DOCPDF_SES;
     if (!D.__ses) { if (S && S.version === D.version) { ['documentos', 'logos', 'historial', 'tiposSeccion'].forEach(k => { D[k] = S[k]; }); D.rev = S.rev || 0; D.__ses = true; }
-      else { TIPOS_RG.forEach(t => { if (!(D.tiposSeccion || []).some(x => x.id === t.id)) D.tiposSeccion.push(Object.assign({}, t)); }); D.historial = []; D.rev = 0; D.__ses = true;
+      else { TIPOS_RG.forEach(t => { if (!(D.tiposSeccion || []).some(x => x.id === t.id)) D.tiposSeccion.push(Object.assign({}, t)); }); D.historial = (D.documentos || []).filter(x => x.retiro && x.retiro.fecha).map(x => ({ fecha: x.retiro.fecha, por: x.retiro.por || '', doc: x.nombre, id: x.id, que: 'Retiró el documento (los PDF ya generados no cambian)', motivo: x.retiro.motivo || '' })) /* RG-7c */; D.rev = 0; D.__ses = true;
         window.__SIRIUS_DOCPDF_SES = { version: D.version, documentos: D.documentos, logos: D.logos, historial: D.historial, tiposSeccion: D.tiposSeccion, get rev() { return D.rev; } }; } }
     if (D.documentos.some(x => !x.secciones) && migrarRG(D)) D.rev = (D.rev || 0) + 1;
     if (migrarVeh273(D)) D.rev = (D.rev || 0) + 1; /* P-1f · DEC-273 */
@@ -807,9 +814,22 @@
   let oyentes = [];
   function on(f) { oyentes.push(f); return () => { oyentes = oyentes.filter(x => x !== f); }; }
   function porId(id) { return (modelo().documentos || []).find(x => x.id === id) || null; }
-  // Documento Vigente para el destino del documento base (si se retiró la base, el otro Vigente de esa plantilla y destino).
-  function vigentePara(id) { const b = porId(id); if (!b) return null; if (b.estado === 'Vigente' && b.secciones) return b; return (modelo().documentos || []).find(x => x.plantilla === b.plantilla && x.destino === b.destino && x.estado === 'Vigente' && x.secciones) || null; }
-  function docsDe(plantilla) { return (modelo().documentos || []).filter(x => x.plantilla === plantilla); }
+  // RG-7c: versiones del formulario en las que aplica un documento (desdeVersion, hastaVersion opcional) y si dos documentos comparten alguna.
+  const desdeV = (d) => Number(d && d.desdeVersion) || 1, hastaV = (d) => (d && d.hastaVersion != null && d.hastaVersion !== '' ? Number(d.hastaVersion) : Infinity);
+  const aplicaEn = (d, n) => !n || (n >= desdeV(d) && n <= hastaV(d)), cruza = (a, b) => desdeV(a) <= hastaV(b) && desdeV(b) <= hastaV(a);
+  // RG-7c: los documentos de una versión del formulario (todos sus estados). formulario = nombre del formulario; version = número (sin versión: todas).
+  function de(formulario, version) { const f = String(formulario == null ? '' : formulario).trim(), n = Number(version) || 0; return (modelo().documentos || []).filter(x => x.plantilla === f && aplicaEn(x, n)); }
+  // Documento Vigente para el destino del documento base (si se retiró la base, el otro Vigente de ese formulario y destino en las mismas versiones).
+  // RG-7c: con formulario y versión, solo entre los documentos de esa versión (de()).
+  function vigentePara(id, formulario, version) { const b = porId(id); if (!b) return null; const L = formulario ? de(formulario, version) : (modelo().documentos || []).filter(x => cruza(x, b));
+    if (b.estado === 'Vigente' && b.secciones && L.indexOf(b) >= 0) return b; return L.find(x => x.plantilla === b.plantilla && x.destino === b.destino && x.estado === 'Vigente' && x.secciones) || null; }
+  // RG-7c: los documentos Retirados que reemplazó un documento (salen en su «Versiones»): los que lo nombran en reemplazadoPor o, sin él, los de su formulario y destino en las mismas versiones.
+  function anteriores(id) { const d = porId(id); if (!d || d.estado === 'Retirada') return []; return (modelo().documentos || []).filter(x => x !== d && x.estado === 'Retirada' && x.plantilla === d.plantilla && (x.reemplazadoPor ? x.reemplazadoPor === d.id : x.destino === d.destino && cruza(x, d))); }
+  // RG-7c: la lista de Documento PDF de una versión: sus documentos menos los Retirados que ya salen en «Versiones» de otro de la lista.
+  function lista(formulario, version) { const L = de(formulario, version), ant = new Set(); L.forEach(d => anteriores(d.id).forEach(x => ant.add(x))); return L.filter(x => !ant.has(x)); }
+  function docsDe(plantilla) { return de(plantilla); }
+  // RG-7c: el documento con el que se genera un PDF de Vehículos o Equipo: el Vigente de ese papel entre los documentos de la versión del informe (si se conoce).
+  function paraGenerar(did, ctx) { const b = porId(did); if (!b) return null; const c = ctx || {}, n = Number((c.informe || (c.v || {}).informe || {}).plantillaVersion) || 0; return vigentePara(did, b.plantilla, n); }
   function quien(p) { return p || 'Andrea Salazar'; }
   function sello() { const d = ahora(); return z2(d.getDate()) + '/' + z2(d.getMonth() + 1) + '/' + d.getFullYear() + ' · ' + z2(d.getHours()) + ':' + z2(d.getMinutes()); }
   function anotar(doc, que, motivo, por) { modelo().historial.unshift({ fecha: sello(), por: quien(por), doc: doc.nombre, id: doc.id, que, motivo: motivo || '' }); doc.actualizado = sello(); doc.por = quien(por); }
@@ -840,21 +860,21 @@
   function agregar(o, por) { const D = modelo(), src = o.copiaDe ? porId(o.copiaDe) : null, pl = o.plantilla || (src && src.plantilla);
     const secs = src ? clone(src.borrador ? src.borrador.secciones : src.secciones) : (/Vehículos/.test(pl) ? [{ tipo: 'encabezado', logos: ['compania', 'proveedor'], titulo: o.nombre, datosCabecera: ['Caso {caso.numero}', 'Inspección {veh_fecha_hora_inspeccion}', 'Código {documento.codigo}'] }, { tipo: 'tarjeta', destacado: 'veh_placa', campos: ['veh_marca', 'veh_modelo', 'veh_anio_modelo'], fotosReferencia: ['exteriores_frontal', 'exteriores_posterior'], sinFoto: 'Sin foto' }] : [{ tipo: 'portada', id: 'portada', titulo: null, bloques: ['portada'] }]);
     if (src) { const e = secs.find(x => x.tipo === 'encabezado' || x.tipo === 'portadaDoc' || x.tipo === 'rgPortada'); if (e) e.titulo = o.nombre; }
-    const d = { id: nuevoId(src ? src.id : (/Vehículos/.test(pl) ? 'veh-doc' : 'rg-doc')), plantilla: pl, nombre: o.nombre, destino: o.destino || (src && src.destino) || '', estado: 'Borrador', version: 0, base: false, paginas: src && src.paginas, salidaRG: src && src.salidaRG, secciones: null, estiloDoc: clone(src ? src.estiloDoc : estiloBase()), versiones: [], borrador: null, generados: {}, actualizado: '', por: '' };
+    const d = { id: nuevoId(src ? src.id : (/Vehículos/.test(pl) ? 'veh-doc' : 'rg-doc')), plantilla: pl, desdeVersion: Number(o.desdeVersion) || (src ? desdeV(src) : 1) /* RG-7c: desde la versión del formulario en la que se agrega */, nombre: o.nombre, destino: o.destino || (src && src.destino) || '', estado: 'Borrador', version: 0, base: false, paginas: src && src.paginas, salidaRG: src && src.salidaRG, secciones: null, estiloDoc: clone(src ? src.estiloDoc : estiloBase()), versiones: [], borrador: null, generados: {}, actualizado: '', por: '' };
     d.borrador = { secciones: secs, estiloDoc: clone(d.estiloDoc), desde: 0, tocado: true }; D.documentos.push(d);
     anotar(d, src ? 'Agregó el documento copiando «' + src.nombre + '» (' + src.id + ')' : 'Agregó un documento vacío', '', por); tocar(); return d; }
   function generadosDe(d) { return Object.keys(d.generados || {}).reduce((a, k) => a + (d.generados[k] || 0), 0); }
   // Motivos por los que una acción no aplica ('' = se puede).
-  function puede(id) { const d = porId(id); if (!d) return {}; const vig = (modelo().documentos || []).filter(x => x.plantilla === d.plantilla && x.destino === d.destino && x.estado === 'Vigente'), unico = d.estado === 'Vigente' && vig.length <= 1, g = generadosDe(d);
+  function puede(id) { const d = porId(id); if (!d) return {}; const vig = (modelo().documentos || []).filter(x => x.plantilla === d.plantilla && x.destino === d.destino && x.estado === 'Vigente' && cruza(x, d) /* RG-7c */), unico = d.estado === 'Vigente' && vig.length <= 1, g = generadosDe(d);
     return { retirar: d.estado !== 'Vigente' ? 'Solo se retira un documento Vigente' : unico ? 'Es el único documento Vigente para «' + d.destino + '»: publica otro para ese destino antes de retirarlo.' : '',
       eliminar: d.base ? 'Es una base del modelo: no se puede eliminar; sí duplicar y modificar.' : g ? 'Ya se generaron ' + g + (g === 1 ? ' PDF' : ' PDF') + ' con este documento: solo se puede retirar.' : unico ? 'Es el único documento Vigente para «' + d.destino + '».' : '' }; }
-  function retirar(id, motivo, por) { const p = puede(id); if (p.retirar) return false; const d = porId(id); d.estado = 'Retirada'; anotar(d, 'Retiró el documento (los PDF ya generados no cambian)', motivo, por); tocar(); return true; }
+  function retirar(id, motivo, por) { const p = puede(id); if (p.retirar) return false; const d = porId(id); d.estado = 'Retirada'; anotar(d, 'Retiró el documento (los PDF ya generados no cambian)', motivo, por); d.retiro = { fecha: d.actualizado, por: d.por, motivo: motivo || '' } /* RG-7c: para «Versiones» del que lo reemplaza */; tocar(); return true; }
   function eliminar(id, por, motivo) { const p = puede(id); if (p.eliminar) return false; const D = modelo(), d = porId(id); D.documentos.splice(D.documentos.indexOf(d), 1); D.historial.unshift({ fecha: sello(), por: quien(por), doc: d.nombre, id: d.id, que: 'Eliminó el documento', motivo: motivo || '' }); /* RG-6d: con motivo */ tocar(); return true; }
   // Cada PDF guarda la versión con la que se hizo.
   function registrarGenerado(id, n, version) { const d = typeof id === 'string' ? (vigentePara(DOC_ID[id] || id) || porId(id)) : id; if (!d) return; const v = version || d.version || 1; d.generados[v] = (d.generados[v] || 0) + (n || 1); tocar(); }
   // Ramos Generales: capítulos de SIRIUS_SALIDA_RG reconstruidos desde las secciones (Vigente u override del diseñador).
   // override: secciones, o { secciones, estiloDoc } (borrador del diseñador). Desde la v2 devuelve también el encabezado, el estilo y el pie.
-  function capitulosRG(cual, override) { const D = modelo(), id = cual === 'tecnico' ? 'rg-informe' : 'rg-resumen', base = vigentePara(id), ov = override && !Array.isArray(override) ? override : null, secs = ov ? ov.secciones : (override || (base && base.secciones)); if (!secs) return null;
+  function capitulosRG(cual, override) { const D = modelo(), id = cual === 'tecnico' ? 'rg-informe' : 'rg-resumen', base = vigentePara(id) || porId(id) /* RG-7c: los casos de la v1 (prototipo) siguen con su documento aunque esté Retirado */, ov = override && !Array.isArray(override) ? override : null, secs = ov ? ov.secciones : (override || (base && base.secciones)); if (!secs) return null;
     const L = secs.filter(s => !s.oculta), quitar = (s) => { const c = clone(s); delete c.tipo; delete c.soloLectura; delete c.motivo; delete c.condiciones; delete c.oculta; return c; };
     const version = override ? ((porId(id) || {}).version || 1) + 1 : (base ? base.version || 1 : 1), es = Object.assign({}, estiloBase(), (ov ? ov.estiloDoc : (base && base.estiloDoc)) || {});
     let enc = null; if (version >= 2) { const le = es.logos || {}, izq = logoPor(le.izq || 'compania') || {}, derId = le.der === undefined ? 'proveedor' : le.der, der = derId && derId !== 'proveedor' ? logoPor(derId) : null, pie = es.pie || {};
@@ -876,7 +896,7 @@
   const cortoDe = (e) => { const x = ((window.SIRIUS_FLUJO || {}).estados || []).find(z => z.nombre === e); return x ? x.corta : e; };
   async function documentoVector(id, ctx, opts) {
     const V = window.SiriusPdfVector; if (!V || !(await V.listo())) throw new Error('No se pudo cargar el generador de PDF');
-    const o = opts || {}, M = modelo(), did0 = (ctx && ctx.em ? DOC_ID_EM : DOC_ID)[id] || id, def = o.def || vigentePara(did0), cd = documento(id, ctx, o); if (!cd || !def) return null;
+    const o = opts || {}, M = modelo(), did0 = (ctx && ctx.em ? DOC_ID_EM : DOC_ID)[id] || id, def = o.def || paraGenerar(did0, ctx) /* RG-7c */, cd = documento(id, ctx, o); if (!cd || !def) return null;
     const d = preparar(ctx, o, def.secciones), r = ctx.res || {}, val = d.val, es = Object.assign({}, estiloBase(), def.estiloDoc || {}), K = V.K;
     /* RG-7a: la portada (sección Portada; si el documento aún trae «Encabezado», sus valores por defecto) y los textos del documento (estiloDoc.textos) */
     const TX = window.SiriusTextosPdf, mot = ctx.em ? 'em' : 'veh', T = (k, vars) => (TX ? TX.de(es.textos, mot, k, vars) : ''), LL = (t, vars) => (TX ? TX.llenar(t, vars) : String(t || ''));
@@ -963,5 +983,5 @@
   function exportar() { const D = modelo(), out = {}; Object.keys(D).forEach(k => { if (k.indexOf('__') === 0 || k === 'rev' || typeof D[k] === 'function') return; out[k] = clone(D[k]); });
     out.documentos = (out.documentos || []).map(d => { const x = Object.assign({}, d); delete x.borrador; return x; }); return out; }
   window.SiriusDocumentosPdf = { exportar, migrarPortada, fechaHoraEc: (t) => { const o = horaEc(t); return o ? fhEc(o) : null; }, documento, documentoVector, estadoVeh, hallazgos: (ctx, ids, opts) => hallazgos(preparar(ctx, opts), ids), diagrama: (ctx, opts) => diagrama(preparar(ctx, opts)), averias: (ctx, opts) => averias(preparar(ctx, opts)), codigo, modelos: MODELOS,
-    modelo, on, porId, vigentePara, docsDe, borrador, editar, definicion, impacto, publicar, descartar, agregar, puede, retirar, eliminar, registrarGenerado, generadosDe, capitulosRG, contraste, estiloBase, arbol, fraseCond, reglaTxt, cumpleRegla, evalItems, itemValido, avisoLogo, logoPor, FONDO_ENC, nombreTipo, etiquetaSec, sello, anotar, tocar, clone };
+    modelo, on, porId, vigentePara, docsDe, de, lista, anteriores, paraGenerar /* RG-7c */, borrador, editar, definicion, impacto, publicar, descartar, agregar, puede, retirar, eliminar, registrarGenerado, generadosDe, capitulosRG, contraste, estiloBase, arbol, fraseCond, reglaTxt, cumpleRegla, evalItems, itemValido, avisoLogo, logoPor, FONDO_ENC, nombreTipo, etiquetaSec, sello, anotar, tocar, clone };
 })();
