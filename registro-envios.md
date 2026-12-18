@@ -4,6 +4,245 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 17/12/2026 · 23:36 — ENVÍO RG-6g · Mapa del predio repartido según su naturaleza: pestaña «Mapa del predio» en Formularios, «Fotos y GPS» en Pasos de foto, y «Calidad de ubicación» y «Mapas y capas» en Administración
+
+Publiqué la versión 729 de SIRIUS. Los archivos subieron en la versión 728 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): lo que captura la app pasa a cada versión del formulario (versión.predio y versión.fotos, SQL 226) y Administración se reparte en «Calidad de ubicación» y «Mapas y capas», sin nombres técnicos.
+
+### Mapa de impacto
+
+- **`CapturaVersion.dc.html` (nuevo):** lo que la app captura con una versión del formulario.
+  - modo «predio»: Formularios › «Mapa del predio», en cuatro grupos con los nombres y ayudas de datos-mapa-predio.js:
+    - Qué debe capturar el inspector: punto, lote, huellas, clave catastral, origen de la clave (lista) y foto del comprobante (nombre y etiqueta).
+    - Punto y GPS: precisión objetivo, espera del GPS para fijar el punto, precisión en rojo desde, zoom inicial y uso de capa del mapa.
+    - Recorrido y linderos: distancia entre puntos, precisión máxima, aviso por distancia a Coordinación, lados con nombre y color, desvío de la brújula y texto del aviso.
+    - Áreas y campos del formulario: cada medida con «Se guarda en:» y un campo de esta versión (área del terreno, área según documento, fuente, área de construcción, plantas, pisos; secciones de huellas, linderos y comprobante; latitud y longitud), rangos de pisos y plantas sugeridas.
+  - modo «fotos»: Pasos de foto › «Fotos y GPS» (fotos extra por paso, espera del GPS para cada foto y vigencia de la posición).
+  - «Valor general» en texto secundario junto a lo que viene de la configuración general; al cambiarlo pasa a ser de la versión.
+  - Un campo o sección que no existe en la versión se marca en su tarjeta («El campo «…» no existe en esta versión.»).
+  - Solo el borrador se edita; la vigente y las demás, de solo lectura con su motivo y «Crear nueva versión».
+- **`sirius-predio-config.js` (nuevo, SiriusPredioConfig):** la regla predio_config del SQL 226 en el navegador (predio = app general sin fotos || versión.predio; fotos = app.fotos || versión.fotos; origen), el valor general o de la versión por ruta, los campos y secciones de una versión, la revisión que no deja publicar y los cambios para comparar. usar/actual: el formulario y la versión del caso que lee el Back-office.
+- **`Formularios.dc.html`:**
+  - Pestaña «Mapa del predio» en los formularios de Ubicación: Campos · Pasos de foto · Mapa del predio · Vista previa · Documento PDF · Ayuda. En la versión modular (v1): Módulos · Mapa del predio · Documento PDF.
+  - Bloque «Fotos y GPS» al inicio de Pasos de foto en todos los formularios.
+  - La publicación no deja publicar con un campo o sección del mapa del predio que no existe en la versión, ni con un número fuera de rango.
+  - «Comparar versiones» y el resumen de la publicación listan los cambios de versión.predio («Mapa del predio») y versión.fotos («Fotos y GPS»).
+  - Escenas rg6g-form y rg6g-fotos.
+- **`MapaPredio.dc.html`:** una pantalla con dos vistas (prop vista):
+  - «Calidad de ubicación»: Niveles A–E · Validaciones · Quién corrige y mismo predio · Formato de clave catastral por municipio.
+  - «Mapas y capas»: Capas del mapa · Captura para el informe · Tipos de estructura y colores (con «Agregar tipo» y «Quitar»).
+  - Sin lo que captura la app; «Otros parámetros» plegado al final, solo con lo de la vista.
+  - «Versión N · publicada el dd/mm/aa por …»; el historial, la confirmación y los avisos usan el nombre de la pantalla, no el del objeto de configuración.
+  - Niveles: la letra (nivel || id) y «Qué significa» (descripcion || nombre).
+  - Al publicar, el objeto se arma desde lo que está en la base y solo cambian las rutas de la vista.
+- **`datos-mapa-predio.js` v1.3:** vistas, rutas que viven en el formulario (enFormulario), pestañas nuevas, versionTxt, nombres y el bloque «formulario» con los grupos, nombres, ayudas y textos de la pestaña del formulario y de «Fotos y GPS».
+- **Lectores del Back-office:**
+  - `SIRIUS Back-office.dc.html`: al abrir el informe de un caso (y en «Predio y huellas») usa la configuración de la versión del formulario de su informe (predioCfg → SiriusPredioConfig.usar).
+  - `sirius-mapa-predio.js` v1.9: linderos, áreas, huellas, comprobante y origen de la clave salen de esa configuración (appCfg) y, si no hay, de la general; el origen de la clave se lee de app.fuentesClave y ya no tiene una lista fija.
+  - `sirius-documentos-pdf-rg.js` v1.9: el PDF prepara el documento con la versión del formulario del informe.
+- **Menú y permisos:** «Calidad de ubicación» y «Mapas y capas» en el lugar de «Mapa del predio y app»; las ven todos los roles y edita solo el Administrador (`sirius-usuarios.js`).
+- **Base simulada:**
+  - `datos-cx-predio.js` v1.12: niveles con nivel y nombre; app.fotos con 12 s y 120 s; app.camposPunto; quién y cuándo publicó cada objeto.
+  - `datos-cx-rg2b.js` v1.27: la v1 y la v2 de Ramos Técnicos y Generales con predio y fotos (copia de la general, como el SQL 226).
+- **Escenas:** las de RG-6b, RG-6e (rg6e-mapa) y RG-6f van a su pantalla nueva (`datos-escenas.js` lo dice en cada una).
+- `inventario-proyecto.md`: tamaños, las dos filas nuevas y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | rg6g-form | ✔ Precisión objetivo 10 m, espera del GPS para fijar el punto 20 s, zoom 19; «Área del terreno · Se guarda en: rg_ubi_area_predio · Área del terreno». «Valor general» en Huellas de las estructuras y Foto del comprobante predial (la copia de app no las trae). |
+| 2 | v1 Vigente | ✔ «Solo lectura: la versión 1 está vigente y no se edita. Para cambiar el mapa del predio, crea una nueva versión: se duplica como borrador.» con «Crear nueva versión»; los 45 controles desactivados. |
+| 3 | Campo eliminado | ✔ Eliminado «Área del terreno» en Campos: la tarjeta dice «El campo «rg_ubi_area_predio» no existe en esta versión.» y la publicación «Mapa del predio › Área del terreno: el campo «rg_ubi_area_predio» no existe en esta versión.», con «Publicar versión 2» desactivado. |
+| — | Comparar versiones | ✔ Con la precisión en 12: «Modificados 1 · Mapa del predio · Precisión objetivo del punto · Punto y GPS · 10 m → 12 m». |
+| 4 | rg6g-fotos | ✔ Fotos extra por paso 2, Espera del GPS para cada foto 12 s y Vigencia de la posición 120 s, los tres con «Valor general». Al poner 15 s, ese pierde «Valor general» y «Comparar versiones» muestra «Fotos y GPS · Espera del GPS para cada foto · 12 s → 15 s». |
+| 5 | Menú | ✔ Controles · Formularios de inspección · Calidad de ubicación · Mapas y capas · Portal del cliente; sin «Mapa del predio y app». |
+| 6 | Niveles | ✔ A · Lote y huellas sobre imagen; B · Lote sin todas las huellas; C · Solo el punto; D · Punto aproximado; E · Sin ubicación. Sin undefined. |
+| 7 | Mapas y capas › Imagen satelital | ✔ «Llave del proveedor: ESRI_API_KEY · en Supabase › Edge Functions › Secrets» y «Parámetro de la llave: token». |
+| — | Publicar en Administración | ✔ Calidad de ubicación: «Mismo predio a menos de: 30 m → 40 m» → «Versión 2 · publicada el 18/10/26 por Andrea Salazar» e historial «Calidad de ubicación · versión 2 · Publicó la versión 2 de las reglas de ubicación del predio». La app y las fotos de la configuración no cambian. Mapas y capas: «Silo» agregado y «Taller» quitado; solo cambian los tipos (niveles, app y capas siguen igual). Tipo vacío o repetido: «Escribe el nombre del tipo.» y «El tipo «Bodega» ya está en la lista.». |
+| — | Lectores | ✔ rg4b-mapa: SiriusPredioConfig.actual() = «Versión del formulario»; con alertaGrados 30 en versión.predio, SiriusPredio.linderos() devuelve 30; sin versión.predio, «Configuración general». |
+| — | Escenas anteriores | ✔ rg6b-ro → Calidad de ubicación de solo lectura; rg6b-grav → Validaciones; rg6b-capas y rg6f-avanzado → Mapas y capas («Otros parámetros» abierto); dprg sigue en Documento PDF; «Fotos y GPS» también en Equipo y maquinaria. |
+| 8 | Regresión | ✔ Ver abajo. Consola sin errores. |
+| — | 1280 y 1920 px | ✔ rg6g-form, rg6g-calidad (Niveles, Validaciones y Formato de clave), rg6g-mapas (Capas, Captura y Tipos): 0 superposiciones y 0 textos cortados. rg6g-fotos: las superposiciones son del mapa de pasos de Vehículos livianos y salen igual en la base (mapacaptura). |
+
+### Regresión
+
+- Iguales a la base: rg4b-mapa (180/180), rg4m-captura (177/177), rg4i-areas (184/184), rg3c-tec (251/251, Informe técnico de Ramos Técnicos y Generales), form (132/132) y cxnuevaveh (76/76).
+- PDF de Vehículos 407/407 y de Equipo 264/264, iguales.
+
+### Diferencias y pendientes
+
+- **Grupo «Áreas y campos del formulario»:** el selector dice «rg_ubi_area_predio · Área del terreno» (la clave primero, sin la sección, para que no se corte); la validación pedía «Área del terreno · se guarda en: rg_ubi_area_predio».
+- **Huellas y comprobante:** la copia del SQL 226 es app sin fotos y no los trae; se ven con «Valor general» (huellas.seccion y comprobante.seccion de la raíz de la configuración). Al cambiarlos pasan a versión.predio.huellas y versión.predio.comprobante, y el Back-office los lee de ahí.
+- **Validación de campos:** se revisan los valores efectivos (los de la versión y los generales) en los formularios de Ubicación; en una versión modular no se revisan (sus campos vienen de los módulos) y la publicación modular no tiene esta revisión.
+- **«Comparar versiones»** compara los valores efectivos: una versión sin predio y otra con la misma copia no muestran cambios.
+- **Sin la configuración general** (escenas que no cargan la base simulada del predio), «Mapa del predio» y «Fotos y GPS» dicen «Sin la configuración general: con la conexión se lee de la base.».
+- **Vigente:** el aviso de solo lectura del formulario y el de la pestaña se ven los dos.
+- **Mapas y capas:** la línea de la versión es la de los mapas y capas; publicar un tipo de estructura sube la versión de las reglas de ubicación (los colores viven ahí), y el historial lo dice.
+- **«Otros parámetros»:** Calidad de ubicación muestra «Validaciones › V07 › formato» y Mapas y capas «captura › bucket» y «captura › carpeta».
+- **Base simulada:** los niveles ya no traen descripción (la base guarda nivel y nombre); la fecha y el autor de la versión 1 (17/12/26, Andrea Salazar) son de demostración. Con la conexión, SiriusPublicar deja la fecha que devuelva la base; si no la devuelve, la línea usa la de la publicación.
+- **sirius-mapa-predio.js:** ya lee app.fuentesClave (pendiente del RG-6f) y quité la lista fija de respaldo.
+
+### Escenas
+
+- `rg6g-form` (Ramos Técnicos y Generales v2 › Mapa del predio), `rg6g-fotos` (Vehículos livianos › Pasos de foto › Fotos y GPS), `rg6g-calidad` (Calidad de ubicación › Niveles A–E) y `rg6g-mapas` (Mapas y capas › Capas del mapa). Con `&fvista=<pestaña>` abren otra pestaña (validaciones, quien, claves, capas, captura, estructuras, otros).
+
+### Tiempo
+
+Inicio 22:51 · fin 23:36 · 45 min.
+
+## 17/12/2026 · 19:42 — ENVÍO RG-6f · Mapa del predio y app: nombres de negocio para los parámetros más usados de «Avanzado»
+
+Publiqué la versión 727 de SIRIUS. Los archivos subieron en la versión 726 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): los parámetros de la app V8.6 que solo se veían en «Avanzado» ahora tienen nombre de negocio, ayuda, unidad y rango en su pestaña; «Avanzado» queda para los enlaces con el formulario y lo que la pantalla no conoce.
+
+### Mapa de impacto
+
+- **`datos-mapa-predio.js` v1.2:** nombre, ayuda, unidad y rango de:
+  - Precisión y niveles: «Zoom inicial del mapa en la app» (R.app.zoom, nivel, 10–21), «Espera del GPS para fijar el punto» (R.app.gpsEsperaSeg, s, 5–180; su ayuda dice que la de las fotos está en Fotos y GPS) y «Precisión en rojo desde» (R.app.redSiPrecisionMayor, m, 10–1000).
+  - Recorrido y obligatorios: «Origen de la clave catastral» (R.app.fuentesClave, lista editable), «Foto del comprobante predial» (R.app.evidenciaClave: nombre y etiqueta) y «Formato de clave catastral por municipio» (R.clavesMunicipio: tabla Código · Cantón · Dígitos con «Agregar municipio»).
+  - Capas del mapa: «Uso de capa del mapa de la app» (R.app.usoMapa; vacío = «El de siempre»).
+  - Áreas: «Color de cada tipo de estructura» (R.coloresEstructura, tabla Tipo · Color).
+  - Fotos y GPS: la ayuda de «Espera del GPS» empieza «Espera del GPS para cada foto…» y nombra la del punto.
+  - «avanzado»: los dos grupos con su nombre, su ayuda y los prefijos de los enlaces con el formulario (camposPunto, áreas, huellas, linderos, comprobante).
+- **`MapaPredio.dc.html`:**
+  - Controles nuevos, todos tomados de la configuración:
+    - lista editable con «Quitar» y «Agregar opción»;
+    - objeto con sus campos;
+    - tabla de colores;
+    - tabla de municipios con «Agregar municipio» y «Quitar».
+  - Las tablas ocupan el ancho de la pestaña.
+  - Validaciones al publicar:
+    - no hay opciones vacías ni repetidas;
+    - el municipio tiene código y no se repite;
+    - los dígitos son enteros de 1 a 30.
+  - El registro de cambios resume los municipios en una línea y muestra el nombre del uso.
+  - «Avanzado» queda con «Enlaces con el formulario» y «Otros parámetros», cada uno con su línea de ayuda. Lo que cuelga de un parámetro con nombre ya no aparece ahí.
+  - Escenas rg6f-niveles y rg6f-avanzado.
+- **`datos-cx-predio.js` v1.11 (base simulada):** la app con los valores de la base: zoom 19 (un número), gpsEsperaSeg 20, redSiPrecisionMayor 100, fuentesClave, evidenciaClave y usoMapa; clavesMunicipio vacío, como en la base.
+- **`datos-cx-rg2b.js`, `SIRIUS Back-office.dc.html` y `datos-escenas.js`:** las dos escenas, como Administrador.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Precisión y niveles (rg6f-niveles) | ✔ «Zoom inicial del mapa en la app 19 nivel», «Espera del GPS para fijar el punto 20 s» y «Precisión en rojo desde 100 m», cada uno con su ayuda, antes de «Precisión objetivo del punto». |
+| 2 | Fotos y GPS | ✔ «Espera del GPS para cada foto: cuánto espera la app una posición con la precisión objetivo antes de tomar la mejor que tenga. La espera para fijar el punto del predio está en «Precisión y niveles».» |
+| 3 | Áreas | ✔ Tabla «Color de cada tipo de estructura» con los 14 tipos de la configuración (Galpón o nave industrial, Bodega, Oficinas, Local comercial, Vivienda, Edificio de varios pisos…), cada uno con su color y su código. |
+| 4 | Avanzado (rg6f-avanzado) | ✔ Solo «Enlaces con el formulario» («Cambia esto solo si cambió el formulario.», 30 enlaces) y «Otros parámetros» (con su ayuda, 4: V07 › formato, app › evidenciasDelMapa, captura › bucket y captura › carpeta). Ya no aparecen zoom, colores ni clavesMunicipio. |
+| — | Editar y publicar | ✔ Una opción vacía y un municipio sin código no dejan publicar: «Origen de la clave catastral — Escribe la opción o quítala.» y «Formato de clave catastral por municipio — Escribe el código del municipio.». Con dígitos «16, 40»: «Dígitos: números enteros entre 1 y 30, separados por coma.». Corregido, la confirmación lista 6 cambios (p. ej. «Formato de clave catastral por municipio: ninguno → 1701 Quito (16, 19)» y «Uso de capa del mapa de la app: vacío → Dibujo»). Queda la versión 2 con zoom 18, la opción «Escritura», la etiqueta nueva, usoMapa «dibujo», clavesMunicipio { 1701: { canton: 'Quito', digitos: [16, 19] } } y el color de Bodega. |
+| — | Como Suscriptor (rg6b-ro) | ✔ Las listas, la foto del comprobante y los municipios quedan de solo lectura: campos desactivados y «Quitar» y «Agregar» aria-disabled con su motivo. |
+| 5 | Regresión | ✔ Ver abajo. Consola sin errores. |
+| — | 1280 y 1920 px | ✔ rg6f-niveles, rg6f-avanzado, Áreas, Recorrido y obligatorios, Capas del mapa, Fotos y GPS y rg6b-ro: 0 superposiciones y 0 textos cortados. |
+
+### Regresión
+
+- Iguales a la base: rg6b-grav y rg4b-mapa.
+- rg6b (Precisión y niveles) suma los tres parámetros nuevos; rg6b-capas suma «Uso de capa del mapa de la app». No cambia nada más.
+
+### Diferencias y pendientes
+
+- **Base simulada:**
+  - En el RG-6b app.zoom era un objeto inventado ({ inicial, minimo, maximo }); ahora es 19, como en la base.
+  - clavesMunicipio tenía 3 municipios de demostración; ahora está vacío, como en la base.
+  - fuentesClave toma las opciones que ya usaba el editor del mapa del Back-office (Comprobante predial, Digitada, Catastro).
+  - La forma de evidenciaClave ({ nombre, etiqueta }) y usoMapa vacío son supuestos: no vi esos valores de la base.
+- **Editor del mapa del Back-office (sirius-mapa-predio.js):** lee fuentesClave en la raíz de la configuración, no en app.fuentesClave. Lo que se configure aquí no le llega hasta que se cambie esa lectura; no lo toqué porque no se pidió.
+- **«Otros parámetros»:** su línea de ayuda es «Lo que la base trae y esta pantalla todavía no conoce. Cambia esto solo si cambió el formulario o la app.». La de «Enlaces con el formulario» es la pedida, palabra por palabra.
+- **Enlaces con el formulario:** por la regla de prefijos entran también las letras de los lados (N, E, S, O) y los textos de origen de las áreas, con su ruta como nombre.
+- **Colores:** la tabla edita el color de los tipos que trae la configuración; no agrega ni quita tipos. En la base simulada no hay «Casa»: el tipo es «Vivienda».
+- **Fotos y GPS:** cambió la ayuda, como se pidió; el nombre sigue siendo «Espera del GPS».
+
+### Escenas
+
+- `rg6f-niveles` (Precisión y niveles) y `rg6f-avanzado` («Avanzado» abierto).
+
+### Tiempo
+
+Inicio 19:28 · fin 19:42 · 14 min.
+
+## 17/12/2026 · 19:22 — ENVÍO RG-6e · Pulido del estándar: Mapa del predio y app con el Patrón de Administración, pestañas accesibles y restos de la auditoría
+
+Publiqué la versión 725 de SIRIUS. Los archivos subieron en la versión 724 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): las pestañas de todas las pantallas anuncian su rol y su estado y se recorren con las flechas, desde un solo lugar (sirius-tabs.js); Mapa del predio y app queda como Niveles; Documento PDF pierde su ventana de publicación propia; la descripción de Configuración general cabe en una línea.
+
+### Mapa de impacto
+
+- **`sirius-tabs.js` (nuevo):** envoltura común del Tabs del sistema de diseño, que dibuja botones sin rol.
+  - Sin cambio visual, agrega role="tablist", role="tab", aria-selected, id, aria-controls y tabindex móvil (solo la pestaña elegida entra con Tab).
+  - Las flechas izquierda y derecha cambian de pestaña (también Inicio y Fin) y llevan el foco a la nueva.
+  - El panel que sigue a las pestañas recibe role="tabpanel" y aria-labelledby si no tiene un rol propio. Una pantalla puede indicar su panel con controls.
+  - Reemplaza Tabs en el espacio del sistema de diseño, así que lo heredan todas las pantallas que lo usan sin tocarlas. Funciona aunque el sistema de diseño se cargue después o vuelva a asignar Tabs.
+- **`SIRIUS Back-office.dc.html`:** carga sirius-tabs.js después del sistema de diseño; Mapa del predio y app con márgenes de 24 px; escenas rg6e-mapa y rg6e-tabs.
+- **`MapaPredio.dc.html`:** cabecera como Niveles. «Historial de cambios» lleva su ícono y conserva siempre ese nombre (antes cambiaba a «Ocultar el historial»); aria-expanded dice si está abierto. La fila de acciones no se parte.
+- **`Catalogos.dc.html`:** el contador de la pestaña se anuncia («Recomendaciones (17 pendientes)»); en rg6e-tabs el foco empieza en las pestañas.
+- **`DocumentoPdf.dc.html`:** sin la ventana de publicación propia (plantilla, confirmación y textos). Publica con la ventana estándar de CabeceraVersion, como en el RG-6d.
+- **`ConfiguracionGeneral.dc.html`:** «Datos de la compañía, moneda e impuestos: una sola fuente para pantallas, PDF, notificaciones y cálculos con dinero.»
+- **`datos-cx-predio.js`, `datos-cx-rg2b.js` y `datos-escenas.js`:** escenas rg6e-mapa (Administrador, base simulada del predio) y rg6e-tabs.
+- `inventario-proyecto.md`: tamaños, la fila de sirius-tabs.js y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Mapa del predio y app frente a Niveles (1280 px) | ✔ El título empieza en x = 140 y y = 72 en las dos (antes Mapa del predio y app estaba en x = 164), con 36 px y peso 300. Las acciones: «Historial de cambios» (secondary con ícono, 40 px) y «Publicar» (primary) al final, como Niveles y Garantías y políticas. |
+| 2 | Catálogos › pestañas (rg6e-tabs) | ✔ El foco empieza en «Catálogos». El árbol de accesibilidad muestra «tablist: tab "Catálogos" [selected] · tab "Recomendaciones" · tab "Parámetros de cálculo"», y en catrecom, «tab "Recomendaciones (17 pendientes)" [selected]». Flecha derecha: pasa a Recomendaciones, con el foco en ella y aria-selected="true". Solo la pestaña elegida tiene tabindex 0. |
+| 3 | Modelos, Formularios, Niveles y Mapa del predio y app | ✔ rg6c, rg6a, niveles y rg6e-mapa: el mismo rol, estado y comportamiento con las flechas. Sin cambio visual: en las capturas de niveles y rg6c contra la base no cambia ningún píxel; en rg6a la diferencia máxima es 1 de 255 en un borde (suavizado). |
+| 4 | Documento PDF › Publicar (rg6d-pdf) | ✔ Igual que en el RG-6d: ventana estándar, mínimo 10 caracteres, «Publicar versión 2», queda Vigente con el motivo en el historial; el descarte también funciona. dppublicar abre la ventana estándar. |
+| 5 | Configuración general a 1280 px | ✔ La descripción mide una línea (17 px). |
+| 6 | Regresión | ✔ Ver abajo. Consola sin errores. |
+| — | 1280 y 1920 px | ✔ rg6e-mapa, rg6e-tabs, confgeneral, rg6c y rg6a: 0 superposiciones y 0 textos cortados. |
+
+### Regresión
+
+- Iguales a la base: form, rg6c, rg6d-pdf, rg6d-cat, rg6b y mcalsim. En rg6b solo cambian los márgenes, como se pidió.
+- PDF de Vehículos 407/407 y de Equipo 264/264.
+
+### Auditoría de coherencia (actualizada)
+
+| Pantalla | Patrón | Estado | Qué difiere todavía | Esfuerzo |
+|---|---|---|---|---|
+| Motores de IA | Patrón de Administración | Sin cambios | No tiene acción principal en la cabecera. | Bajo |
+| Flujo y SLA | Patrón de Administración | Sin cambios | No tiene acción principal en la cabecera. | Bajo |
+| Notificaciones | Patrón de Administración | Sin cambios | El interruptor «Notificaciones: Encendidas» está en la fila de acciones. | Bajo |
+| Documento PDF | CabeceraVersion | ✔ Sin la ventana propia | El título es h2 (vive dentro de Formularios). La versión base no tiene fecha. | Ninguno |
+| Editor de plantilla | Patrón de Administración | Sin cambios | A 1280 px el Badge baja debajo del título. | Ninguno |
+| Catálogos | Patrón de Administración | ✔ Pestañas accesibles | Ninguna. | Ninguno |
+| Niveles | Patrón de Administración | Coincide | Ninguna. | Ninguno |
+| Garantías y políticas | Patrón de Administración | Coincide | Ninguna. | Ninguno |
+| Configuración general | Patrón de Administración | ✔ Descripción en una línea | Sin acción principal (cada pestaña guarda lo suyo). | Bajo |
+| Mapa del predio y app | Patrón de Administración | ✔ Márgenes y cabecera | Tiene «Descartar cambios» entre «Historial de cambios» y «Publicar», y una línea con la versión de las dos configuraciones. El historial se abre debajo de la cabecera, no en un panel lateral como en Niveles. | Bajo |
+
+### Diferencias y pendientes
+
+- **Dónde se carga sirius-tabs.js:** solo en el Back-office, que contiene todas las pantallas. Si una pantalla se abre sola, fuera del Back-office, sus pestañas no tienen el rol.
+- **Panel de las pestañas:**
+  - Sin indicación de la pantalla, aria-controls apunta al primer bloque que sigue a las pestañas.
+  - En Niveles y Catálogos ese bloque es la barra de filtros (conserva su role="search"); en Modelos es el bloque de la pestaña (recibe role="tabpanel"); en Mapa del predio y app es el texto de introducción de la pestaña.
+  - Para apuntar al panel exacto, la pantalla puede pasar controls. No lo agregué en ninguna para no tocarlas.
+- **Mapa del predio y app:**
+  - Conservé «Descartar cambios» (ghost), porque la pantalla edita un borrador en la sesión antes de publicar.
+  - Conservé la línea de versiones («SIRIUS_PREDIO_REGLAS · versión 1 · SIRIUS_MAPAS_BASE · versión 1»).
+  - El historial sigue abriéndose en la página. Pasarlo a un panel lateral como en Niveles es un cambio mayor.
+- **Documento PDF:** la ventana de descarte propia (panel «descartar») tampoco se usa desde el RG-6d. No la quité porque no se pidió.
+- **Configuración general:** la descripción dice lo mismo en menos palabras: «toda pantalla, PDF, notificación y cálculo que muestre o sume dinero» pasa a «pantallas, PDF, notificaciones y cálculos con dinero».
+- **Lector de pantalla:** comprobé el rol y el estado con el árbol de accesibilidad del navegador, no con un lector de pantalla real.
+
+### Escenas
+
+- `rg6e-mapa` (Mapa del predio y app) y `rg6e-tabs` (Catálogos con el foco en las pestañas).
+
+### Tiempo
+
+Inicio 19:05 · fin 19:22 · 17 min.
+
 ## 17/12/2026 · 15:43 — ENVÍO RG-6d · Estándar de pantallas: Documento PDF y Editor de plantilla con su patrón, ajustes de la auditoría y las dos decisiones de versiones
 
 Publiqué la versión 723 de SIRIUS. Los archivos subieron en la versión 722 y esta versión cierra el registro con el tiempo de la etapa.

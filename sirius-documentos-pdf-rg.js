@@ -1,4 +1,5 @@
-// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.8 · etapa RG-4i · SQL 215: fila «{terreno}» de Identificación (el lote medido en el mapa frente al área según documento,
+// SIRIUS · PDF de Ramos Técnicos y Generales v2 (v1.9 · etapa RG-6g · 17/12/2026: al preparar el documento, SiriusPredioConfig.usar(formulario, versión del informe): los linderos
+//   y las áreas del predio salen de la configuración de esa versión (versión.predio) sobre la general; v1.8 · etapa RG-4i · SQL 215: fila «{terreno}» de Identificación (el lote medido en el mapa frente al área según documento,
 //   con su fuente y la diferencia con el margen de la validación del terreno); la tabla «Estructuras del predio» por etiqueta de columna (identificacion.estructuras.columnas):
 //   «Área dibujada» con largo × ancho, «Plantas» (datos.plantas de la huella o el número de plantas de su fila) y «Área de construcción» con su origen («Huella × 2 plantas»,
 //   «Escrita por el inspector» o «Editado · Back-office»); v1.7 · etapa RG-4h: el lote de la portada con la letra de cada lado (N, E, S, O) en un círculo de su color fuera del lote
@@ -69,7 +70,7 @@
     const r = RL.find((x) => [x.id, x.label, x.placa, x.detalle, x.descripcion, (RB.find((b) => sd(b.id) === sd(x.id)) || {}).descripcion].some((t) => t && norm(t) === q)); return r ? sd(r.id) : ''; }
   function preparar(o) {
     const c = o.caso || {}, inf = o.informe || {}, val = o.val || {}, T = o.tpl || {}, X = W.SIRIUS_CONEXION || {}, SS = W.SiriusScoring;
-    const form = SS && SS.formularioDe ? SS.formularioDe(inf) : '', fSecs = secsFormulario(form, inf), md = SS && SS.modeloDe && form ? SS.modeloDe(form) : null, m = md && md.m ? md.m : null;
+    const form = SS && SS.formularioDe ? SS.formularioDe(inf) : '', fSecs = secsFormulario(form, inf), PCx = W.SiriusPredioConfig, _u = PCx && PCx.usar ? PCx.usar(form, inf && inf.plantillaVersion) : null /* RG-6g: linderos y áreas de la versión del formulario del informe */, md = SS && SS.modeloDe && form ? SS.modeloDe(form) : null, m = md && md.m ? md.m : null;
     const gu = SS && SS.guardadoDe ? SS.guardadoDe(inf.respuestas) : null, s = gu && gu.modo === 'final' ? gu : (o.scoring || gu || null);
     const repDe = (id) => { const sm = (T.secMeta || {})[id]; if (sm && sm.rep) return sm.rep; const f = fSecs.find((x) => x.id === id); return (f && f.rep) || null; };
     let secs = (T.secciones || []).map((x) => (Array.isArray(x) ? { id: x[0], label: x[1] } : { id: x.id, label: x.label || x.nombre })).map((x) => ({ id: x.id, label: x.label, campos: ((T.campos || {})[x.id] || []).slice(), rep: repDe(x.id) }));
