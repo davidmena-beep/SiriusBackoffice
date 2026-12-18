@@ -1,3 +1,8 @@
+// v1.9 · etapa RG-6b · 17/12/2026: la configuración trae también lo que leen la app V8.6 y sirius-mapas (niveles con lote, huellas, fuentes y precisionMax; app.zoom, app.fotos,
+//   precisionObjetivo, recorrido y obligatorios, plantasSugeridas, mismoPredioMetros, clavesMunicipio, capas con usos, estado, licencia, llaveCaduca, límite y token.secreto, usos y rangos);
+//   escenas rg6b, rg6b-capas (la llave de Esri caduca en 18 días) y rg6b-ro. Los valores que ya estaban no cambian.
+// v1.10 · etapa RG-6b2 · 17/12/2026: gravedades ["Aviso", "Error"] como las deja el SQL 225 (las validaciones ya usan «Aviso» o «Error»); el token de las capas de Esri
+//   trae parametro: 'token' (el nombre del parámetro de la llave, que usa sirius-mapas); escena rg6b-grav.
 // SIRIUS · Base simulada del predio (v1.8 · etapa RG-4m · 15/12/2026: SQL 219 y sirius-mapas v2.2: la captura trae vista { lng0, lat0, lng1, lat1 } (lng0 < lng1, lat0 < lat1): el rectángulo
 //   del predio con margen (SIRIUS_MAPAS_BASE.captura.margen 0,3 y margenMinimo 25 m) ampliado a captura.aspecto (1,6); el punto trae properties.riesgoId (uuid del bien) y riesgo;
 //   predio_guardar_ubicacion acepta riesgo = el uuid o el id de antes y, si no es del caso, «El bien no está en el caso»; rg4m-captura: el 60060 con un lote angosto (18 × 40 m) y una
@@ -25,7 +30,7 @@
 // (prueba «sin conexión»). predio_guardar_ubicacion recalcula el nivel y las validaciones con reglas de demostración (las reales son las de la base, SQL 206).
 (function () {
   const W = window, esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } }, sinRed = () => { try { return new URLSearchParams(W.location.search).get('mapas') === '0'; } catch (e) { return false; } };
-  const ESC = ['rg4b-mapa', 'rg4b-sinlote', 'rg4b-editar', 'rg3c-tec', 'rg4d-app', 'rg4e-sininsp', 'rg4i-areas', 'rg4k', 'rg4k-error', 'rg4m-captura', 'rg4m-guardar'], M4 = esc0() === 'rg4m-captura' || esc0() === 'rg4m-guardar', ANG = esc0() === 'rg4m-captura', K4 = esc0() === 'rg4k' || esc0() === 'rg4k-error' || M4 /* RG-4m: el 60060 */, AR = esc0() === 'rg4i-areas', APP = esc0() === 'rg4d-app' || AR, CASO = K4 ? '60060' : AR ? '60083' : APP ? '60082' : '60081', LAT = K4 ? -0.21234 : APP ? -0.1205 : -0.0921, LNG = K4 ? -78.49876 : APP ? -78.4762 : -78.4495; /* RG-4k: rg4k, el 60060 */ /* RG-4d: rg4d-app, el 60082 */
+  const ESC = ['rg4b-mapa', 'rg4b-sinlote', 'rg4b-editar', 'rg3c-tec', 'rg4d-app', 'rg4e-sininsp', 'rg4i-areas', 'rg4k', 'rg4k-error', 'rg4m-captura', 'rg4m-guardar', 'rg6b', 'rg6b-capas', 'rg6b-ro' /* RG-6b: Administración › Mapa del predio y app */, 'rg6b-grav' /* RG-6b2 */], M4 = esc0() === 'rg4m-captura' || esc0() === 'rg4m-guardar', ANG = esc0() === 'rg4m-captura', K4 = esc0() === 'rg4k' || esc0() === 'rg4k-error' || M4 /* RG-4m: el 60060 */, AR = esc0() === 'rg4i-areas', APP = esc0() === 'rg4d-app' || AR, CASO = K4 ? '60060' : AR ? '60083' : APP ? '60082' : '60081', LAT = K4 ? -0.21234 : APP ? -0.1205 : -0.0921, LNG = K4 ? -78.49876 : APP ? -78.4762 : -78.4495; /* RG-4k: rg4k, el 60060 */ /* RG-4d: rg4d-app, el 60082 */
   if (ESC.indexOf(esc0()) < 0) return;
   // ---------- Configuración (como la entrega la conexión desde configuracion) ----------
   const REGLAS = {
@@ -53,9 +58,33 @@
       areas: { terreno: { campo: 'rg_ubi_area_predio', documento: 'rg_ubi_area_documento', fuente: 'rg_ubi_area_documento_fuente', origenMapa: 'Inspector · medida en el mapa', origenEditado: 'Editado · Back-office', validacion: 'V04' },
         estructuras: { seccion: 'rg_con', area: 'rg_con_area', plantas: 'rg_con_plantas', pisos: 'rg_con_pisos', origen: '_areaOrigen', medida: 'medida en el mapa', escrita: 'Escrita por el inspector', origenEditado: 'Editado · Back-office', validacion: 'V10',
           rangosPisos: [{ hasta: 3, valor: '1–3' }, { hasta: 6, valor: '4–6' }, { valor: 'Más de 6' }] } } } };
+  /* RG-6b: lo que la app V8.6 y la función sirius-mapas también leen de la configuración (demostración; los valores reales están en la base). Se agregan sin cambiar los de arriba:
+     niveles con lote, huellas, fuentes y precisionMax; app.zoom, app.fotos, precisionObjetivo, el recorrido y lo obligatorio; plantasSugeridas; mismoPredioMetros; clavesMunicipio;
+     y rangos: el rango razonable de cada número (ruta sin el nombre del objeto), que usa Administración › Mapa del predio y app al guardar. */
+  const NIV = { A: { lote: true, huellas: true, fuentes: ['GPS de la app', 'Dibujo en el mapa'], precisionMax: 15 }, B: { lote: true, huellas: false, fuentes: ['GPS de la app', 'Dibujo en el mapa'], precisionMax: 15 },
+    C: { lote: false, huellas: false, fuentes: ['GPS de la app'], precisionMax: 30 }, D: { lote: false, huellas: false, fuentes: ['GPS de la app', 'Punto a mano'], precisionMax: 100 }, E: { lote: false, huellas: false, fuentes: [], precisionMax: null } };
+  REGLAS.niveles.forEach((n) => { Object.keys(NIV[n.id] || {}).forEach((k) => { if (n[k] === undefined) n[k] = NIV[n.id][k]; }); });
+  const faltan = (o, d) => { Object.keys(d).forEach((k) => { if (o[k] === undefined) o[k] = d[k]; }); return o; };
+  faltan(REGLAS, { gravedades: ['Aviso', 'Error'] /* RG-6b2 · SQL 225 */, mismoPredioMetros: 30, clavesMunicipio: { '1701': { canton: 'Quito', digitos: [16, 19] }, '0901': { canton: 'Guayaquil', digitos: [16] }, '1801': { canton: 'Ambato', digitos: [16] } },
+    rangos: { 'app.precisionObjetivo': [1, 100], 'app.fotos.extraPorPaso': [0, 10], 'app.fotos.gpsEsperaSeg': [5, 180], 'app.fotos.gpsVigenciaSeg': [10, 600], 'app.recorridoPasoM': [1, 50], 'app.recorridoPrecisionMax': [1, 100],
+      'app.distanciaCoordinacionAviso': [10, 5000], 'app.linderos.alertaGrados': [5, 90], 'app.areas.plantasSugeridas': [1, 100], 'app.areas.estructuras.rangosPisos': [1, 200], 'mismoPredioMetros': [0, 500], 'niveles.precisionMax': [1, 1000],
+      'validaciones.V03.umbral': [1, 500], 'validaciones.V04.diferenciaMax': [0, 1], 'validaciones.V06.umbral': [1, 100], 'validaciones.V08.umbral': [10, 2000], 'validaciones.V09.umbral': [1, 20], 'validaciones.V10.umbral': [1, 100], 'validaciones.V11.distanciaMax': [10, 5000] } });
+  faltan(REGLAS.app, { zoom: { inicial: 18, minimo: 15, maximo: 20 }, fotos: { extraPorPaso: 2, gpsEsperaSeg: 20, gpsVigenciaSeg: 60 }, precisionObjetivo: 10, recorridoPasoM: 5, recorridoPrecisionMax: 15, distanciaCoordinacionAviso: 150,
+    puntoObligatorio: true, loteObligatorio: false, huellasObligatorias: false, claveObligatoria: false, evidenciasDelMapa: ['ev_comprobante_predial', 'ev_vista_satelital'] });
+  faltan(REGLAS.app.areas, { plantasSugeridas: [1, 2, 3, 4] });
   W.SIRIUS_PREDIO_REGLAS = W.SIRIUS_PREDIO_REGLAS || REGLAS;
   W.SIRIUS_MAPAS_BASE = W.SIRIUS_MAPAS_BASE || { usoInforme: 'informe', capaPdf: 'esri-imagen',
     captura: { capa: 'esri-imagen', zoom: 19, maxTeselas: 6, margen: 0.3, margenMinimo: 25, aspecto: 1.6 /* RG-4m · sirius-mapas v2.2: proporción (ancho ÷ alto) del recuadro vista y su margen alrededor del predio */, calidad: 0.82, bucket: 'mapas', carpeta: 'capturas', vigenciaEnlace: 3600 } /* RG-4k · SQL 218: los usa la base para armar la captura */ };
+  /* RG-6b: las capas como las configura la base (sin direcciones ni llaves: del token solo el nombre del secreto, que vive en Supabase › Edge Functions › Secrets), los usos y los rangos.
+     rg6b-capas: la llave de Esri caduca el 05/11/2026 (menos de 30 días desde el 18/10/2026 de la demostración). */
+  { const MB = W.SIRIUS_MAPAS_BASE, cad = esc0() === 'rg6b-capas' ? '2026-11-05' : '2027-03-31';
+    if (!Array.isArray(MB.capas)) MB.capas = [
+      { id: 'esri-imagen', nombre: 'Imagen satelital', proveedor: 'Esri', uso: ['dibujo', 'revision', 'ubicacion', 'informe'], orden: 1, zoomMax: 19, estado: 'Activa', licencia: 'ArcGIS Location Platform · uso comercial', llaveCaduca: cad, limiteMensual: 2000000, token: { secreto: 'ESRI_API_KEY', parametro: 'token' } },
+      { id: 'esri-etiquetas', nombre: 'Nombres de lugares', proveedor: 'Esri', uso: ['revision', 'informe'], orden: 2, zoomMax: 19, estado: 'Activa', licencia: 'ArcGIS Location Platform · uso comercial', llaveCaduca: cad, limiteMensual: 2000000, token: { secreto: 'ESRI_API_KEY', parametro: 'token' } },
+      { id: 'osm-calles', nombre: 'Calles', proveedor: 'OpenStreetMap', uso: ['dibujo', 'ubicacion'], orden: 3, zoomMax: 19, estado: 'Activa', licencia: 'ODbL · atribución obligatoria', llaveCaduca: null, limiteMensual: null, token: null },
+      { id: 'igm-ortofoto', nombre: 'Ortofoto IGM', proveedor: 'IGM Ecuador', uso: ['revision'], orden: 4, zoomMax: 18, estado: 'Inactiva', licencia: 'Convenio institucional', llaveCaduca: null, limiteMensual: null, token: null }];
+    if (!Array.isArray(MB.usos)) MB.usos = ['dibujo', 'revision', 'ubicacion', 'informe'];
+    faltan(MB, { rangos: { 'captura.aspecto': [0.5, 3], 'captura.margen': [0, 1], 'captura.margenMinimo': [0, 200], 'captura.zoom': [10, 21], 'captura.maxTeselas': [1, 64], 'captura.calidad': [0.3, 1], 'captura.vigenciaEnlace': [60, 86400], 'capas.orden': [1, 50], 'capas.zoomMax': [1, 22] } }); }
   const CAPAS = [{ id: 'esri-imagen', nombre: 'Imagen satelital', tipo: 'xyz', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=SIM-LLAVE-DEMO-0000', tamano: 256, zoomMax: 19, zoomMin: 1, superpuesta: false, atribucion: 'Imagen © Esri, Maxar, Earthstar Geographics', uso: ['informe', 'pdf'], orden: 1, fechaImagen: '2025-08-14' },
     { id: 'esri-etiquetas', nombre: 'Nombres de lugares', tipo: 'xyz', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}?token=SIM-LLAVE-DEMO-0000', tamano: 512, zoomMax: 19, superpuesta: true, atribucion: 'Nombres © Esri', uso: ['informe', 'pdf'], orden: 2 },
     { id: 'osm-calles', nombre: 'Calles', tipo: 'xyz', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', tamano: 256, zoomMax: 19, superpuesta: false, atribucion: '© OpenStreetMap', uso: ['informe'], orden: 3 }];

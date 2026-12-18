@@ -22,12 +22,12 @@
 </helmet>
 <section data-screen-label="BO-25 Notificaciones" style="font-family:var(--font-brand);color:var(--text-body);min-width:0;width:100%;background:#FFFFFF;display:flex;flex-direction:column;gap:16px">
 <sc-if value="{{ bxErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="SiriusLimite" from="./sirius-limite.js" parte="Notificaciones" error="{{ bxErr }}" hint-size="100%,72px"></x-import></sc-if><sc-if value="{{ !bxErr }}" hint-placeholder-val="{{ true }}">
-<sc-if value="{{ isEditor }}" hint-placeholder-val="{{ false }}"><dc-import name="EditorPlantilla" key="{{ ed.key }}" plantilla-id="{{ ed.id }}" dup-de="{{ ed.dup }}" escena="{{ ed.escena }}" user-name="{{ ed.user }}" casos="{{ ed.casos }}" valores-caso="{{ ed.valores }}" sticky-top="{{ ed.stickyTop }}" on-volver="{{ ed.volver }}" on-guardado="{{ ed.guardado }}" on-crumb="{{ ed.crumb }}" canal-ini="{{ ed.canal }}" on-ir="{{ ed.ir }}" hint-size="100%,900px"></dc-import></sc-if>
+<sc-if value="{{ isEditor }}" hint-placeholder-val="{{ false }}"><dc-import name="EditorPlantilla" key="{{ ed.key }}" plantilla-id="{{ ed.id }}" dup-de="{{ ed.dup }}" escena="{{ ed.escena }}" user-name="{{ ed.user }}" casos="{{ ed.casos }}" valores-caso="{{ ed.valores }}" sticky-top="{{ ed.stickyTop }}" on-volver="{{ ed.volver }}" on-historial="{{ ed.historial }}" on-guardado="{{ ed.guardado }}" on-crumb="{{ ed.crumb }}" canal-ini="{{ ed.canal }}" on-ir="{{ ed.ir }}" hint-size="100%,900px"></dc-import></sc-if>
 <sc-if value="{{ noEditor }}" hint-placeholder-val="{{ true }}">
 <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px">
 <div style="flex:1 1 420px;display:flex;flex-direction:column;gap:4px;min-width:0">
 <h1 style="font-weight:300;font-size:36px;line-height:1.05;color:var(--text-strong);margin:0">Notificaciones</h1>
-<p style="font-size:14px;color:var(--text-muted);margin:0;text-wrap:pretty">Reglas, plantillas y canales de los avisos por correo, WhatsApp, SMS y en SIRIUS.</p>
+<p data-nt-desc="1" style="font-size:14px;color:var(--text-muted);margin:0;text-wrap:pretty">Reglas, plantillas y canales: correo, WhatsApp, SMS y SIRIUS.</p><!-- RG-6d: en una línea a 1280 px -->
 </div>
 <div style="flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;white-space:nowrap">{{ intNode }}
 <x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" icon-left="{{ histIcon }}" on-click="{{ openHist }}" hint-size="210px,40px">Historial de cambios</x-import>
@@ -82,6 +82,7 @@
 </sc-if>
 <sc-if value="{{ tabEnv }}" hint-placeholder-val="{{ false }}"><div data-nc-tab="config" style="min-width:0">{{ envNode }}</div></sc-if>
 <sc-if value="{{ tabBit }}" hint-placeholder-val="{{ false }}"><div data-nc-tab="bitacora" style="min-width:0">{{ colaNode }}</div></sc-if>
+</sc-if><!-- RG-6d: el panel y el aviso también con el editor de plantilla abierto («Historial de cambios») -->
 <sc-if value="{{ pn.open }}" hint-placeholder-val="{{ false }}"><div style="position:fixed;inset:0;z-index:70;display:flex;justify-content:flex-end"><div onClick="{{ pn.close }}" style="position:absolute;inset:0;background:rgba(0,0,0,.2)"></div>
 <aside role="dialog" aria-modal="true" aria-labelledby="nt-pn-t" style="position:relative;width:{{ pn.width }};max-width:100%;height:100%;display:flex;flex-direction:column;background:#FFFFFF;box-shadow:var(--shadow-modal)">
 <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:24px 24px 12px"><h2 id="nt-pn-t" style="margin:0;font-size:20px;font-weight:700;color:var(--text-strong);text-wrap:pretty">{{ pn.title }}</h2><button type="button" aria-label="Cerrar" onClick="{{ pn.close }}" style="flex:none;width:36px;height:36px;border:none;border-radius:50%;background:transparent;cursor:pointer;font-size:20px;color:var(--text-strong)" style-focus="outline:2px solid var(--color-brand);outline-offset:2px">×</button></div>
@@ -100,7 +101,6 @@
 <sc-if value="{{ pn.btnClose }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" on-click="{{ pn.close }}" hint-size="110px,40px">Cerrar</x-import></sc-if></div>
 </aside></div></sc-if>
 <sc-if value="{{ snack }}" hint-placeholder-val="{{ false }}"><div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:90;max-width:min(560px,90vw);padding:12px 20px;border-radius:var(--radius-sm);background:var(--neutral-900,#011E41);color:#FFFFFF;font-size:14px;box-shadow:var(--shadow-md)">{{ snack }}</div></sc-if>
-</sc-if>
 </sc-if>
 </section>
 </x-dc>
@@ -262,7 +262,7 @@ class Component extends DCLogic {
   openPanel(panel, o) {
     o = o || {}; const N = this.N();
     if (!this.state.panel) this._opener = { el: document.activeElement, sel: o.row ? '[aria-label="' + o.how + ' · ' + o.row + '"]' : '' };
-    const st = { panel, step: 'edit', errs: {}, showErr: false, motivo: '', motErr: false, histFor: o.histFor || null, orig: o.id || null, f: null, nonce: this.state.nonce + 1, prevId: o.prevId || null, prevCanal: null };
+    const st = { panel, step: 'edit', errs: {}, showErr: false, motivo: '', motErr: false, histFor: o.histFor || null, histPl: o.histPl || null, orig: o.id || null, f: null, nonce: this.state.nonce + 1, prevId: o.prevId || null, prevCanal: null };
     if (panel === 'regla') st.f = o.id ? this.draftFrom(N.regla(o.id)) : this.blank();
     if (panel === 'ver') { const p = N.plantilla(o.prevId); st.prevCanal = this.CHAN.find(c => p && p[c]) || null; }
     this.setState(st);
@@ -334,7 +334,7 @@ class Component extends DCLogic {
     const v = { tabs: this.TABS, tab: st.tab, onTab: (i) => this.setState({ tab: i, colaPre: null }), snack: st.snack, pn: { open: false } };
     v.noEditor = !st.editor; v.isEditor = !!st.editor;
     if (st.editor) { const ed = st.editor; v.ed = { key: 'ed-' + ed.n, id: ed.id, dup: ed.dup, escena: ed.escena, canal: ed.canal || '', ir: this.props.onIr || null, user: this.user(), casos: (this.props.casos || []).map(c => ({ id: c.id, asegurado: c.asegurado })).sort((a, b) => a.id < b.id ? -1 : 1), valores: this.props.valoresCaso || null, stickyTop: this.props.stickyTop || '16px',
-      volver: () => this.cerrarEditor(), guardado: (id) => { if (id) this._edSaved = id; this.forceUpdate(); }, crumb: (n) => { if (this.props.onCrumb) this.props.onCrumb(n); } }; }
+      volver: () => this.cerrarEditor(), historial: (pid) => this.openPanel('hist', { histPl: pid || ed.id || ed.dup || '' }) /* RG-6d */, guardado: (id) => { if (id) this._edSaved = id; this.forceUpdate(); }, crumb: (n) => { if (this.props.onCrumb) this.props.onCrumb(n); } }; }
     v.tabReglas = st.tab === 0; v.tabPlant = st.tab === 1; v.tabVar = st.tab === 2; v.tabCan = st.tab === 3; v.tabEnv = st.tab === 4; v.tabBit = st.tab === 5;
     if (!N || !F) return Object.assign(v, { regRows: [], regCols: [], plRows: [], plCols: [], cueRows: [], cueCols: [], varRows: [], varCols: [], colaNode: null, envNode: null, intNode: null, cmpNode: null });
     if (!this.plusIcon && NS.FeedbackIcon) this.plusIcon = React.createElement(NS.FeedbackIcon, { name: 'plus', size: 20 });
@@ -478,8 +478,8 @@ class Component extends DCLogic {
     const Tn = (id) => N.plantilla(id);
     // ----- Historial -----
     if (k === 'hist') {
-      const id = st.histFor, r = id ? N.regla(id) : null, items = (window.SiriusHistorial ? window.SiriusHistorial.ordenar(this.hist().filter(h => !id || h.regla === id).slice().sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0), 'fecha', window.SiriusHistorial.masRecientes()) : this.hist().filter(h => !id || h.regla === id).slice().sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0)); /* UX-1 */ pn.onHistOrden = () => this.setState(s0 => ({ histK: (s0.histK || 0) + 1 }));
-      pn.title = r ? 'Historial · ' + r.nombre : 'Historial de cambios'; pn.histEmpty = !items.length; pn.histEmptyTxt = r ? 'Esta regla aún no tiene cambios registrados en esta sesión.' : 'Aún no hay cambios registrados en esta sesión. Los cambios de reglas, plantillas y variables quedan aquí con su motivo.';
+      const id = st.histFor, r = id ? N.regla(id) : null, pl = st.histPl, pp0 = pl ? N.plantilla(pl) : null, fil = (h) => (!id || h.regla === id) && (!pl || h.plantilla === pl) /* RG-6d: el historial de una plantilla */, items = (window.SiriusHistorial ? window.SiriusHistorial.ordenar(this.hist().filter(fil).slice().sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0), 'fecha', window.SiriusHistorial.masRecientes()) : this.hist().filter(fil).slice().sort((a, b) => a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0)); /* UX-1 */ pn.onHistOrden = () => this.setState(s0 => ({ histK: (s0.histK || 0) + 1 }));
+      pn.title = r ? 'Historial · ' + r.nombre : pp0 ? 'Historial · ' + pp0.nombre : 'Historial de cambios'; pn.histEmpty = !items.length; pn.histEmptyTxt = r ? 'Esta regla aún no tiene cambios registrados en esta sesión.' : 'Aún no hay cambios registrados en esta sesión. Los cambios de reglas, plantillas y variables quedan aquí con su motivo.';
       pn.hist = items.map(h => { const rr = h.regla ? N.regla(h.regla) : null, pp = h.plantilla ? N.plantilla(h.plantilla) : null, vv = h.variable && this.SV() ? this.SV().info(h.variable) : null; return { when: (window.SiriusHistorial ? window.SiriusHistorial.texto(h.fecha) : this.fmtT(h.fecha)), by: h.por, what: h.accion, regla: h.variable ? 'Variable · ' + (vv ? vv.etiqueta + ' · ' : '') + '{{' + h.variable + '}}' : h.plantilla ? 'Plantilla · ' + (pp ? pp.nombre + ' · ' : '') + h.plantilla : (rr ? rr.nombre + ' · ' : '') + h.regla, motivo: h.motivo }; });
       pn.btnClose = true; return pn;
     }

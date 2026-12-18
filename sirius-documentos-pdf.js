@@ -814,7 +814,7 @@
   function publicar(id, motivo, por) { const d = porId(id), b = d && d.borrador; if (!b) return false; const v = (d.version || 0) + 1, cambios = impacto(id).cambios;
     d.secciones = b.secciones; d.estiloDoc = b.estiloDoc; d.version = v; d.estado = 'Vigente'; d.borrador = null; d.versiones.push({ n: v, secciones: clone(d.secciones), estiloDoc: clone(d.estiloDoc), fecha: sello(), por: quien(por), motivo });
     anotar(d, 'Publicó la versión ' + v + (cambios.length ? ': ' + cambios.join('; ') : ''), motivo, por); tocar(); return true; }
-  function descartar(id, por) { const d = porId(id); if (!d || !d.borrador) return; d.borrador = null; anotar(d, 'Descartó el borrador', '', por); if (!d.secciones && !d.version) { const D = modelo(); D.documentos.splice(D.documentos.indexOf(d), 1); } tocar(); }
+  function descartar(id, por, motivo) { const d = porId(id); if (!d || !d.borrador) return; d.borrador = null; anotar(d, 'Descartó el borrador', motivo || '', por); /* RG-6d: con motivo (ventana estándar) */ if (!d.secciones && !d.version) { const D = modelo(); D.documentos.splice(D.documentos.indexOf(d), 1); } tocar(); }
   function nuevoId(base) { const D = modelo(); let i = 1, id; do { id = base + '-' + (i++); } while (D.documentos.some(x => x.id === id)); return id; }
   // Agregar documento: vacío (encabezado y una sección de texto) o copiando otro. Nace como Borrador; al publicar pasa a Vigente v1.
   function agregar(o, por) { const D = modelo(), src = o.copiaDe ? porId(o.copiaDe) : null, pl = o.plantilla || (src && src.plantilla);
@@ -829,7 +829,7 @@
     return { retirar: d.estado !== 'Vigente' ? 'Solo se retira un documento Vigente' : unico ? 'Es el único documento Vigente para «' + d.destino + '»: publica otro para ese destino antes de retirarlo.' : '',
       eliminar: d.base ? 'Es una base del modelo: no se puede eliminar; sí duplicar y modificar.' : g ? 'Ya se generaron ' + g + (g === 1 ? ' PDF' : ' PDF') + ' con este documento: solo se puede retirar.' : unico ? 'Es el único documento Vigente para «' + d.destino + '».' : '' }; }
   function retirar(id, motivo, por) { const p = puede(id); if (p.retirar) return false; const d = porId(id); d.estado = 'Retirada'; anotar(d, 'Retiró el documento (los PDF ya generados no cambian)', motivo, por); tocar(); return true; }
-  function eliminar(id, por) { const p = puede(id); if (p.eliminar) return false; const D = modelo(), d = porId(id); D.documentos.splice(D.documentos.indexOf(d), 1); D.historial.unshift({ fecha: sello(), por: quien(por), doc: d.nombre, id: d.id, que: 'Eliminó el documento', motivo: '' }); tocar(); return true; }
+  function eliminar(id, por, motivo) { const p = puede(id); if (p.eliminar) return false; const D = modelo(), d = porId(id); D.documentos.splice(D.documentos.indexOf(d), 1); D.historial.unshift({ fecha: sello(), por: quien(por), doc: d.nombre, id: d.id, que: 'Eliminó el documento', motivo: motivo || '' }); /* RG-6d: con motivo */ tocar(); return true; }
   // Cada PDF guarda la versión con la que se hizo.
   function registrarGenerado(id, n, version) { const d = typeof id === 'string' ? (vigentePara(DOC_ID[id] || id) || porId(id)) : id; if (!d) return; const v = version || d.version || 1; d.generados[v] = (d.generados[v] || 0) + (n || 1); tocar(); }
   // Ramos Generales: capítulos de SIRIUS_SALIDA_RG reconstruidos desde las secciones (Vigente u override del diseñador).

@@ -4,6 +4,380 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 17/12/2026 · 15:43 — ENVÍO RG-6d · Estándar de pantallas: Documento PDF y Editor de plantilla con su patrón, ajustes de la auditoría y las dos decisiones de versiones
+
+Publiqué la versión 723 de SIRIUS. Los archivos subieron en la versión 722 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): la versión vigente ya no se edita en ninguna pantalla con versiones; la línea de datos dice «Sin publicar · vigente: versión N desde dd/mm/aa»; Documento PDF usa CabeceraVersion; Editor de plantilla, Catálogos, Configuración general y Notificaciones quedan con el Patrón de Administración.
+
+### Mapa de impacto
+
+- **`CLAUDE.md`:** punto 6 de «Coherencia entre pantallas», tal como se envió.
+- **`CabeceraVersion.dc.html` v1.1:**
+  - Arma el texto de la versión (decisión 2) cuando la pantalla le pasa la vigente: con un borrador elegido, «Sin publicar · vigente: versión N desde dd/mm/aa» (solo «Sin publicar» si no hay vigente); con la vigente, «Vigente desde dd/mm/aa». Otros estados (Programada, Retirada, Histórica) usan el texto de la pantalla.
+  - Atajo en el aviso de solo lectura (soloLectura.accion), título como h2 cuando la cabecera está dentro de otra pantalla (nivel, tituloId), motivo mínimo opcional (motivoMin) y «abrir» también al cambiar.
+- **`Modelos.dc.html`:**
+  - Con el modelo vigente (sin borrador) o la vigente elegida: Escala, Estructura, Criterios y Reglas de severidad de solo lectura, con su razón y el atajo «Crear nueva versión».
+  - Ningún cambio crea el borrador solo. «Crear borrador con estos cortes y pesos» (Calibración, con motivo) lo sigue creando de forma explícita.
+  - Simulador y Calibración calculan con la versión elegida.
+  - Escena rg6d-mod-vig.
+- **`Formularios.dc.html`:** le pasa la vigente a CabeceraVersion; escenas rg6d-pdf y rg6d-pdf-cmp.
+- **`DocumentoPdf.dc.html`:**
+  - CabeceraVersion: «← Documentos PDF», título con un solo Badge de estado y el selector «Versión» (las publicadas y el borrador). Línea de datos: «Documento PDF · <destino> · <id> · Versión […] · <desde> · PDF generados con esta versión: N · Modificada el … por …».
+  - Barra: Historial de cambios · Eliminar documento · Versiones (n) · Comparar versiones · Guardar · Vista previa · Descartar borrador · Publicar; sin borrador, Crear nueva versión. Lo que no aplica queda aria-disabled con su motivo.
+  - «Vista previa» abre la vista previa a pantalla completa (la del panel). «Versiones (n)» abre el panel «Versiones del documento».
+  - «Comparar versiones» muestra el borrador frente a la vigente en tres grupos (Secciones, Campos, Estilo y logos), con los cambios resaltados.
+  - Ventanas estándar de publicación («Publicar versión N»), descarte y eliminación, con motivo de al menos 10 caracteres.
+  - Una versión vigente o anterior elegida es de solo lectura: las propiedades, «Agregar sección» y Estilo y logos se desactivan; subir y bajar quedan aria-disabled y no se arrastra. La vista previa y la selección de secciones siguen activas.
+  - Escenas rg6d-pdf y rg6d-pdf-cmp. dppublicar abre la ventana estándar.
+- **`sirius-documentos-pdf.js`:** descartar y eliminar guardan el motivo en el historial; nada más cambia.
+- **`EditorPlantilla.dc.html`:**
+  - Patrón de Administración: «← Plantillas» a la izquierda, título con el Badge y, a la derecha, Historial de cambios · Enviar prueba a mi correo · Probar envío · Guardar (primary).
+  - Todos son Button del sistema de diseño. Guardar queda aria-disabled con su motivo cuando no hay cambios o hay algo por corregir.
+- **`Notificaciones.dc.html`:**
+  - Descripción en una línea a 1280 px: «Reglas, plantillas y canales: correo, WhatsApp, SMS y SIRIUS.».
+  - El panel de historial se abre también desde el editor de plantilla, filtrado por la plantilla.
+- **`Catalogos.dc.html` y `SIRIUS Back-office.dc.html`:**
+  - Pestañas con el Tabs del sistema de diseño (35 px); el contador de Recomendaciones es un Badge.
+  - Márgenes de la página como las demás pantallas de Administración (24 px).
+  - Escenas.
+- **`ConfiguracionGeneral.dc.html`:** «Historial de cambios» en la cabecera. Abre los cambios de las cinco pestañas en una ventana, con el filtro «Pestaña».
+- **`datos-escenas.js`:** las cinco escenas.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Formularios y Modelos en borrador | ✔ rg6c (Modelos) y rg6a (Formularios › Ramos Técnicos y Generales v2): «Sin publicar · vigente: versión 1 desde 18/10/26». |
+| 2 | Modelos vigente sin borrador | ✔ rg6d-mod-vig: «Versión 1 · Vigente · Vigente desde 18/10/26», el aviso «Esta versión está vigente y no se puede editar…» con su razón y el atajo «Crear nueva versión». El corte de 85 está desactivado. La barra queda «Historial de cambios · Eliminar modelo · Versiones (1) · Comparar versiones · Crear nueva versión». Con el atajo se crea la versión 2 en borrador y vuelve la barra de borrador. |
+| 3 | Documento PDF (rg6d-pdf) | ✔ «← Documentos PDF», h2 «Informe de inspección vehicular» con un Badge («Borrador»), el selector «Versión» (Versión 1 · Vigente / Versión 2 · Borrador) y la barra completa en el orden del estándar. |
+| 4 | Comparar versiones (rg6d-pdf-cmp) | ✔ «3 cambios…». Secciones: «Quitada · Trazabilidad». Campos: «Quitado · Motor (de «Tarjeta de identificación»)» y «Nuevo · Color (en «Datos de la inspección»)», resaltados. Estilo y logos: «Sin cambios». |
+| 5 | Publicar (rg6d-pdf) | ✔ Ventana estándar: resumen e impacto, «Revisión de la versión 2: 0 errores · 0 avisos», motivo obligatorio (con «corto» pide al menos 10 caracteres) y «Publicar versión 2». Queda la v2 Vigente, «Vigente desde 18/10/26», y el historial guarda los cambios y el motivo. Después, «Crear nueva versión» abre la v3 en borrador y «Descartar borrador» (con motivo) vuelve a la v2. PDF de Vehículos 407/407 y Equipo 264/264. |
+| 6 | Editor de plantilla (rg6d-plantilla) | ✔ «← Plantillas» a la izquierda; a la derecha «Historial de cambios · Enviar prueba a mi correo · Probar envío · Guardar». «Historial de cambios» abre «Historial · Garantías por vencer». notifprueba sigue abriendo su ventana. |
+| 7 | Catálogos y Configuración general frente a Niveles | ✔ El título empieza en x = 140 en las tres pantallas (Catálogos estaba en 164). Las pestañas miden 35 px en las tres. «Historial de cambios» está en la cabecera, y en Configuración general abre la ventana con el filtro «Pestaña». |
+| 8 | Notificaciones a 1280 px | ✔ La descripción mide una línea (17 px). |
+| 9 | CLAUDE.md | ✔ Punto 6 agregado. |
+| 10 | Regresión | ✔ Ver abajo. Consola sin errores. |
+| — | 1280 y 1920 px | ✔ rg6d-plantilla, rg6d-mod-vig, rg6d-cat, confgeneral, notifreglas y rg6c: 0 superposiciones y 0 textos cortados. En rg6d-pdf y rg6d-pdf-cmp solo se cruza la marca de agua «BORRADOR» de la vista previa, como en dpborrador antes de esta etapa. |
+
+### Regresión
+
+- Igual a la base: form.
+- rg6c, rg6c-cmp y rg5c2 solo cambian en el texto de la versión: «Versión 1 vigente desde 18/10/26» → «Sin publicar · vigente: versión 1 desde 18/10/26».
+- mcalsim (modelo vigente sin borrador) suma el aviso de solo lectura, su razón y el atajo «Crear nueva versión»: es la decisión 1.
+- PDF de Vehículos 407/407 y de Equipo 264/264.
+
+### Auditoría de coherencia (actualizada)
+
+| Pantalla | Patrón | Estado | Qué difiere todavía | Esfuerzo |
+|---|---|---|---|---|
+| Motores de IA | Patrón de Administración | Sin cambios | No tiene acción principal en la cabecera («Cargar documento» vive en Documentos base). | Bajo |
+| Flujo y SLA | Patrón de Administración | Sin cambios | No tiene acción principal en la cabecera («Agregar feriado» vive en Calendario). | Bajo |
+| Notificaciones | Patrón de Administración | ✔ Descripción en una línea | El interruptor «Notificaciones: Encendidas» sigue en la fila de acciones, antes de «Historial de cambios». | Bajo |
+| Documento PDF | CabeceraVersion | ✔ Resuelto | El título es h2 porque la pantalla vive dentro de Formularios, que ya tiene el h1 (mismo tamaño y estilo). La versión base no tiene fecha de publicación: «vigente: versión 1» sin «desde». | Ninguno |
+| Editor de plantilla | Patrón de Administración | ✔ Resuelto | A 1280 px el Badge baja debajo del título para que las cuatro acciones queden a la derecha. | Ninguno |
+| Catálogos | Patrón de Administración | ✔ Resuelto | Ninguna. | Ninguno |
+| Niveles | Patrón de Administración | Coincide | Ninguna. | Ninguno |
+| Garantías y políticas | Patrón de Administración | Coincide | Ninguna. | Ninguno |
+| Configuración general | Patrón de Administración | ✔ Historial en la cabecera | Sin acción principal. A 1280 px la descripción ocupa dos líneas. | Bajo |
+
+### Diferencias y pendientes
+
+- **Solo lectura:**
+  - En Modelos y Documento PDF los controles de edición quedan desactivados de forma nativa (fieldset), no uno por uno con aria-disabled. La razón está en el aviso de arriba.
+  - En Documento PDF, subir y bajar sí quedan aria-disabled con su motivo.
+- **Atajo «Crear nueva versión» con un borrador existente:** cuando la vigente está elegida y ya hay borrador, el atajo y el botón quedan aria-disabled («Ya hay un borrador: la versión N. Elígelo en «Versión».»).
+- **Calibración:** «Crear borrador con estos cortes y pesos» sigue creando la versión nueva, porque es una acción explícita con motivo, no un cambio que lo cree solo. No lo probé con clics en esta etapa.
+- **Documento PDF:**
+  - «Guardar» confirma con un aviso: cada cambio ya se guarda en el borrador al editar.
+  - La nota «Borrador sobre la versión 1: «Generar informe» sigue usando la versión Vigente hasta publicar.» se conserva bajo la cabecera.
+  - La ventana de publicación propia queda en el código, pero ya no se usa.
+  - La versión base dice «Vigente · base del modelo» porque no tiene fecha.
+  - El identificador del documento (veh-informe) pasa al alcance de la línea de datos.
+- **Formularios en las escenas dp…:** abre la versión 1 (Retirada) del formulario, como antes de esta etapa. En rg6d-pdf se ven las dos cabeceras comunes: la del formulario y la del documento.
+- **Editor de plantilla:**
+  - «Guardar» sin cambios o con algo por corregir ahora queda aria-disabled con el motivo en el tooltip; antes avisaba al pulsar.
+  - El historial que abre es el de Notificaciones, filtrado por la plantilla.
+- **Notificaciones:** para que la descripción quepa en una línea, sale «de los avisos»; el resto de la información se mantiene.
+- **Catálogos:** el contador de Recomendaciones pasa a Badge «warning» del sistema de diseño (antes tenía color propio). Las pestañas ya no llevan role="tab", como el Tabs de las demás pantallas.
+- **Fuera de lo pedido:** Mapa del predio y app (RG-6b) también usa los márgenes de 48 px. No lo cambié porque no se pidió.
+
+### Escenas
+
+- `rg6d-pdf`, `rg6d-pdf-cmp`, `rg6d-plantilla`, `rg6d-mod-vig` y `rg6d-cat`.
+
+### Tiempo
+
+Inicio 15:15 · fin 15:43 · 28 min.
+
+## 17/12/2026 · 15:15 — ENVÍO RG-6b2 · Mapa del predio y app: gravedades con los valores de la base y la llave de las capas sin perder su parámetro
+
+Publiqué la versión 721 de SIRIUS. Los archivos subieron en la versión 720 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): la pantalla muestra «Bloquea» y guarda 'Error', como la base y la app; un valor de gravedad que la app no reconoce no deja publicar; al publicar las capas se conserva token.parametro.
+
+### Mapa de impacto
+
+- **`MapaPredio.dc.html`:**
+  - Gravedades: acepta en SIRIUS_PREDIO_REGLAS.gravedades strings u objetos { v, l }; sin ellas usa las de datos-mapa-predio.js. Muestra la etiqueta de etiquetasGravedad y guarda el valor: «Bloquea» guarda 'Error'.
+  - Ya no ofrece el valor 'Bloquea'. Un valor fuera de la lista se ve tal cual, con el error junto a la lista («Gravedad no válida: usa Aviso o Bloquea»), y no deja publicar.
+  - sinLlaves() conserva token.secreto y token.parametro. Sigue quitando de cada capa las claves de prohibido.capaClaves, y url solo si lleva una llave (urlConLlave).
+  - Panel de la capa: «Parámetro de la llave: token» de solo lectura, debajo del nombre del secreto.
+  - Escena rg6b-grav (abre Validaciones).
+- **`datos-mapa-predio.js` v1.1:** gravedades [{ v: 'Aviso', l: 'Aviso' }, { v: 'Error', l: 'Bloquea' }]; etiquetasGravedad { Aviso: 'Aviso', Error: 'Bloquea' }; el texto gravedadNoValida; llaveParametro (etiqueta y «token» por defecto de sirius-mapas).
+- **`datos-cx-predio.js` v1.10 (base simulada):** gravedades ["Aviso", "Error"] como las deja el SQL 225 (las validaciones ya estaban en «Aviso» o «Error»); el token de las dos capas de Esri trae parametro: 'token'; escena rg6b-grav.
+- **`datos-cx-rg2b.js`, `SIRIUS Back-office.dc.html` y `datos-escenas.js`:** escena rg6b-grav como Administrador.
+- `inventario-proyecto.md`: tamaños y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Validaciones › V02, lista de gravedad | ✔ rg6b-grav: las 12 validaciones ofrecen «Aviso / Bloquea». V02 y V12 (valor 'Error') muestran «Bloquea»; las demás, «Aviso». |
+| 2 | V01 a «Bloquea» y publicar | ✔ La confirmación dice «Validaciones › V01 › Gravedad: Aviso → Error». SIRIUS_PREDIO_REGLAS queda en la versión 2 con V01 'Error' y gravedades ["Aviso", "Error"]. Al volver, la lista muestra «Bloquea». |
+| 3 | Capas del mapa › Imagen satelital | ✔ El panel muestra «ESRI_API_KEY · en Supabase › Edge Functions › Secrets» y «Parámetro de la llave: token». |
+| 4 | Cambiar el orden y publicar | ✔ «Capa «Imagen satelital» › Orden: 1 → 5». Las dos capas de Esri quedan con token { secreto: 'ESRI_API_KEY', parametro: 'token' }; las que no tienen llave siguen con token null. |
+| — | Valor fuera de la lista | ✔ Con V03 en 'Bloquea' (inyectado en la configuración): la lista muestra «Bloquea» en rojo con «Gravedad no válida: usa Aviso o Bloquea». Al publicar: «No se puede guardar: 1 valor por corregir · Validaciones › V03 › Gravedad — Gravedad no válida: usa Aviso o Bloquea», sin abrir la confirmación. Al elegir «Aviso» desaparece el error. |
+| — | Otra llave | ✔ Una capa con token { secreto: 'PROV_A_KEY', parametro: 'apikey', valor }, url con ?apikey= y llave: el panel muestra «Parámetro de la llave: apikey». Al publicar quedan solo { secreto, parametro }, sin url ni llave. La url de otra capa sin llave se conserva. |
+| 5 | Regresión | ✔ Ver abajo. Consola sin errores. |
+| — | 1280 y 1920 px | ✔ rg6b-grav, rg6b-capas y rg6b con ?fvista=validaciones: 0 superposiciones y 0 textos cortados. |
+
+### Regresión
+
+- Iguales a la base: rg6b, rg6b-ro, rg4b-mapa, rg4m-captura, form y rg6b-capas (con el panel cerrado).
+
+### Diferencias y pendientes
+
+- **parametro en la base simulada:**
+  - Las capas de Esri no traían token.parametro, así que se lo agregué ('token') para la validación 4. El pedido para la base simulada solo nombraba las gravedades.
+  - Si una capa de la base no trae parametro, el panel muestra «Parámetro de la llave: token (por defecto de sirius-mapas)», y al publicar no se agrega: la pantalla no inventa el valor.
+- **Valor fuera de la lista:**
+  - Se muestra tal cual, como se pidió. Si la base trae literalmente 'Bloquea', la lista tiene dos opciones con el texto «Bloquea»: la válida ('Error') y la no válida, marcada en rojo con su mensaje.
+  - El error se ve desde que se abre la pestaña. Si no hay ningún otro cambio, «Publicar» sigue sin aplicar (sin cambios).
+  - No dejé una escena con ese valor; lo probé inyectándolo en la configuración.
+- **rg6b › Validaciones:** antes V02 y V12 mostraban «Bloquea (Error)»; ahora «Bloquea».
+- **Gravedades de la configuración:** si la base trae objetos { v, l }, su etiqueta manda sobre etiquetasGravedad.
+
+### Escenas
+
+- `rg6b-grav` (Validaciones, V02 y V12 en «Bloquea») y `rg6b-capas` (Imagen satelital con «Parámetro de la llave: token»).
+
+### Tiempo
+
+Inicio 15:02 · fin 15:15 · 13 min.
+
+## 17/12/2026 · 14:57 — ENVÍO RG-6c · Estándar de versiones y publicación: cabecera común y Modelos de calificación con el orden de Formularios
+
+Publiqué la versión 719 de SIRIUS. Los archivos subieron en la versión 718 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): regla «Coherencia entre pantallas» en CLAUDE.md; cabecera común «CabeceraVersion» tomada de Formularios; Formularios y Modelos de calificación la usan con el mismo orden; auditoría de las otras 9 pantallas de Administración, sin cambiarlas.
+
+### Mapa de impacto
+
+- **`CLAUDE.md`:** la regla «Coherencia entre pantallas (regla vigente · 17/12/2026)», tal como se envió, después de «Controles accesibles» y antes de «# Mudanza a Claude».
+- **`CabeceraVersion.dc.html` (nuevo):** cabecera y barra de las pantallas con versiones.
+  - Recibe la lista y su enlace, el título, el estado, la línea de datos, las versiones, el nombre del uso, el objeto y las acciones disponibles, cada una con su razón cuando no aplica.
+  - Barra en el orden del estándar; todos son Button del sistema de diseño (también «Eliminar <objeto>»); lo que no aplica queda aria-disabled con el motivo en el tooltip.
+  - Ventanas estándar: publicación (resumen, revisión con errores y avisos, casilla de avisos, motivo obligatorio y «Publicar versión N») y confirmación con motivo (descartar el borrador, eliminar).
+- **`Formularios.dc.html`:** la cabecera y la barra del editor pasan a CabeceraVersion. Formularios sigue usando sus propias ventanas (publicar, descartar, panel de versiones), que el componente llama. El único cambio visible es «Eliminar formulario» como Button del sistema de diseño.
+- **`Modelos.dc.html`:** CabeceraVersion con el orden de Formularios.
+  - Línea de datos: «Modelo de calificación · <ramos de la composición> · Versión [selector] · <desde> · Calificaciones con esta versión: N · Modificada el … por …». Ya no muestra «Plantilla «…»» ni «Aseguradora del Sur».
+  - «Guardar borrador» pasa a «Guardar» y «Publicar versión 2» a «Publicar». La ventana estándar confirma con «Publicar versión 2» y conserva las validaciones de antes (bandas, niveles, pesos de los criterios, reglas de severidad, campos de la versión ligada) y los grupos de impacto.
+  - «Versiones (n)»: panel «Versiones del modelo» con la vigente, el borrador y las anteriores tomadas del historial de publicaciones, con fecha y motivo.
+  - «Comparar versiones»: el borrador frente a la vigente. Muestra las bandas en una tabla con los cambios resaltados, los pesos y la composición, los criterios y las reglas de severidad (Nueva / Quitada / Cambia).
+  - «Descartar borrador»: con motivo; vuelve a la vigente y queda en el historial; luego aparece «Crear nueva versión».
+  - «Crear nueva versión»: con el modelo vigente sin borrador.
+  - «Eliminar modelo»: aria-disabled con su razón si tiene una versión vigente o calificaciones; si no, pide motivo y queda en el historial.
+  - Elegir la versión vigente en el selector deja Escala, Estructura, Criterios y Reglas de severidad de solo lectura, con su razón. Simulador y Calibración calculan con esa versión.
+  - Las pestañas no cambian. «Vista previa» no aplica. Guarda en SIRIUS_MODELOS_CALIFICACION como antes, sin SQL nuevo.
+- **`datos-cx-modelos.js` v1.5:** rg6c, rg6c-vig y rg6c-cmp con el mismo borrador v2 de rg5c2.
+- **`SIRIUS Back-office.dc.html` y `datos-escenas.js`:** las escenas rg6c, rg6c-vig, rg6c-cmp y rg6c-form.
+- `inventario-proyecto.md`: tamaños, la fila de CabeceraVersion y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Formularios igual a la captura, salvo «Eliminar formulario» | ✔ Comparé pasoseditar (base contra nueva): solo cambia el botón «Eliminar formulario» (Button del sistema de diseño). rg6c-form: «Historial de cambios · Eliminar formulario · Versiones (5) · Comparar versiones · Guardar · Vista previa · Descartar borrador · Publicar». |
+| 2 | Barra de Modelos | ✔ rg6c: «Historial de cambios · Eliminar modelo · Versiones (2) · Comparar versiones · Guardar · Descartar borrador · Publicar». A 1280 px, «Publicar» baja a la segunda línea sin cambiar el orden. |
+| 3 | Línea de datos | ✔ «Modelo de calificación · Incendio y líneas aliadas, Robo, Equipo electrónico · Versión [Versión 2 · Borrador] · Versión 1 vigente desde 18/10/26 · Calificaciones con esta versión: 0 · Modificada el 16/12/26 por Andrea Salazar». Sin «Plantilla». |
+| 4 | Versión vigente en el selector | ✔ rg6c-vig: Badge «Vigente», «Vigente desde 18/10/26» y el aviso «Esta versión está vigente y no se puede editar…» con su razón. Barra: «Historial de cambios · Eliminar modelo · Versiones (2) · Comparar versiones · Crear nueva versión» (esta última aria-disabled: «Ya hay un borrador: la versión 2…»). Sin Guardar ni Publicar. Las bandas muestran 85 / 70 / 50. |
+| 5 | Comparar versiones | ✔ rg6c-cmp: «5 cambios…», «Cortes: 85 / 70 / 50 → 77 / 60 / 50». Preferente, Estándar y Subestándar resaltadas con «Cambia»; Crítico igual. Las dos reglas nuevas resaltadas con «Nueva». Pesos y composición y Criterios: «Sin cambios». |
+| 6 | Publicar | ✔ La ventana estándar muestra el resumen, «Revisión de la versión 2: 0 errores · 0 avisos», los grupos de impacto y el motivo obligatorio. Sin motivo no publica y lo marca; con motivo queda «Versión 2 · Vigente» y aparece «Crear nueva versión». mcalpub abre la misma ventana. |
+| 7 | Descartar | ✔ Con motivo vuelve a «Versión 1 · Vigente». El historial muestra «Descartó el borrador de la versión 2; el modelo vuelve a la versión 1 vigente» con el motivo, y aparece «Crear nueva versión». Al crearla queda la versión 3: el número 2 no se reutiliza. |
+| 8 | CLAUDE.md | ✔ La regla, palabra por palabra, después de «Controles accesibles». |
+| 9 | Auditoría | ✔ Tabla de 9 pantallas, abajo. |
+| 10 | Regresión | ✔ Ver abajo. Consola sin errores. |
+| — | 1280 y 1920 px | ✔ rg6c, rg6c-vig, rg6c-cmp, rg6c-form y mcalpub: 0 superposiciones y 0 textos cortados. |
+| — | Eliminar modelo | ✔ En «Eurosurvey 1 a 5» (borrador nunca publicado) pide motivo y lo elimina. En «Ramos Técnicos y Generales» queda aria-disabled: «No se puede eliminar: tiene la versión 1 vigente.» |
+
+### Regresión
+
+- Iguales a la base: form, rg2a, rg6a, catalogoramos y cxnuevaveh.
+- mcalsev, mcalsim y rg5c2 solo cambian en la cabecera, como se pidió:
+  - sale «Versión N · Aseguradora del Sur · Plantilla «…» · Guardar borrador»;
+  - entra la línea de datos y la barra estándar.
+- PDF de Vehículos 407/407 y de Equipo 264/264.
+
+### Auditoría de coherencia (sin cambiar estas pantallas)
+
+Se compararon a 1280 px con su patrón. CabeceraVersion: título de 32 px, Historial «ghost». Patrón de Administración: título de 36 px, Historial «secondary» y acción principal a la derecha.
+
+| Pantalla | Patrón que corresponde | Qué difiere (cabecera, botones, nombres, orden, estilos) | Esfuerzo |
+|---|---|---|---|
+| Motores de IA | Patrón de Administración | Cabecera en una fila, con título, descripción e «Historial de cambios». No tiene acción principal en la cabecera («Cargar documento» vive en Documentos base). Los documentos base tienen versiones, pero se ven por fila en la tabla, no con CabeceraVersion. | Bajo |
+| Flujo y SLA | Patrón de Administración | Coincide (título, descripción, «Historial de cambios»). No tiene acción principal en la cabecera («Agregar feriado» vive en Calendario). | Bajo |
+| Notificaciones | Patrón de Administración | Agrega el interruptor «Notificaciones: Encendidas» antes de «Historial de cambios». La acción principal cambia con la pestaña («Agregar regla» / «Agregar plantilla»). A 1280 la descripción se parte en dos líneas. | Bajo |
+| Documento PDF | CabeceraVersion (tiene vigente y borrador) | Cabecera propia: «‹ Documentos PDF» con chevron y título de 24 px. Dos Badges («Vigente» y «Borrador sin publicar») en lugar de un estado y el selector «Versión». Línea de datos con otro orden y otros nombres («Vigente: v1 · Actualizado … · 0 PDF generados»). La barra solo tiene «Historial de cambios · Descartar borrador (secondary) · Publicar»: faltan «Eliminar documento», «Versiones (n)», «Comparar versiones», «Guardar» y «Vista previa» (tiene una vista previa en el panel). | Alto |
+| Editor de plantilla (Notificaciones) | Patrón de Administración (guarda sin borrador) | «Volver» es un botón a la derecha, no «← Plantillas» a la izquierda. No tiene «Historial de cambios» en la cabecera (sí pide motivo, que «queda en el Historial de cambios»). Orden: Volver · Enviar prueba a mi correo · Probar envío · Guardar. El Badge del estado («Activa») coincide. | Medio |
+| Catálogos | Patrón de Administración | Coincide en título, descripción e «Historial de cambios». La cabecera y las pestañas tienen más margen lateral que las demás pantallas. Las pestañas miden 44 px (35 px en el resto). La acción principal («Nuevo registro») solo aparece en la pestaña Catálogos. | Bajo |
+| Niveles | Patrón de Administración | Coincide. La acción principal depende de la pestaña (en «Niveles por ramo» no hay). | Bajo |
+| Garantías y políticas | Patrón de Administración | Coincide: «Historial de cambios · Nuevo ítem». | Ninguno |
+| Configuración general | Patrón de Administración | No tiene «Historial de cambios» en la cabecera: el historial está dentro de cada pestaña. No tiene acción principal. Sí pide motivo. | Bajo |
+
+### Diferencias y pendientes
+
+- **«desde» con borrador:**
+  - En el borrador, Modelos muestra «Versión 1 vigente desde 18/10/26»; con la vigente elegida, «Vigente desde 18/10/26».
+  - Formularios muestra «Sin publicar» en el borrador. Elegí el texto que dice cuál está vigente; si prefieren «Sin publicar», es un cambio de una línea.
+- **Solo lectura:**
+  - Las pestañas Escala, Estructura, Criterios y Reglas de severidad van dentro de un fieldset desactivado.
+  - Los controles quedan desactivados de forma nativa, no con aria-disabled uno por uno; el motivo está en el aviso de arriba.
+  - Simulador y Calibración siguen activos y calculan con la versión vigente.
+- **Vigente sin borrador:**
+  - Como antes, el primer cambio crea solo el borrador (versión siguiente) y lo avisa.
+  - Además aparece «Crear nueva versión».
+  - Formularios, en cambio, no deja editar la vigente: hay que crear la versión.
+  - No lo cambié para no quitar funciones en mcalsev y mcalsim. Decidan si Modelos debe hacer lo mismo que Formularios.
+- **«Crear nueva versión» con la vigente elegida:** aparece aria-disabled («Ya hay un borrador…»). El estándar no dice qué hacer en ese caso.
+- **Casilla de avisos:** la ventana estándar pide «Revisé los avisos y quiero publicar igual» cuando hay avisos. La ventana anterior de Modelos no la pedía.
+- **«Calificaciones con esta versión»:** cuenta los informes con __scoring de ese modelo y esa versión en SIRIUS_CONEXION.informes. En las escenas es 0.
+- **Números descartados:** un número de versión descartado no se reutiliza (como en Formularios). Tras descartar la v2, la siguiente es la v3.
+- **rg6c-form:** abre Vehículos livianos en el borrador local, que es la v5 de la demostración, no la v2 de la captura. Lo que se compara es la cabecera.
+- **Alcance:** en Modelos son los ramos de la composición. El modelo no tiene un campo «familia».
+
+### Escenas
+
+- `rg6c` (Modelos › Ramos Técnicos y Generales con el borrador v2).
+- `rg6c-vig` («Versión 1 · Vigente» elegida, solo lectura).
+- `rg6c-cmp` («Comparar versiones» abierta).
+- `rg6c-form` (Formularios › Vehículos livianos en borrador).
+
+### Tiempo
+
+Inicio 14:25 · fin 14:57 · 32 min.
+
+## 17/12/2026 · 13:37 — ENVÍO RG-6b · Administración › Mapa del predio y app: parámetros del predio, de la app y de las capas del mapa
+
+Publiqué la versión 717 de SIRIUS. Los archivos subieron en la versión 716 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): pantalla «Mapa del predio y app» para SIRIUS_PREDIO_REGLAS y SIRIUS_MAPAS_BASE, con validaciones al guardar, capas sin llaves a la vista y publicación con motivo e historial.
+
+Contexto:
+- SIRIUS_PREDIO_REGLAS y SIRIUS_MAPAS_BASE no tenían pantalla: solo se cambiaban con SQL.
+- La app del inspector (V8.6) y la función sirius-mapas los leen de la base. Con la conexión llegan por CX-13; en la base simulada, de datos-cx-predio.js.
+
+### Mapa de impacto
+
+- **`MapaPredio.dc.html` (nuevo, BO-27):** Administración › Mapa del predio y app.
+  - Pestañas:
+    - Precisión y niveles: niveles A–E con lote, huellas, fuentes y precisión máxima, y la precisión objetivo.
+    - Validaciones: V01–V12 con gravedad y umbral en su unidad; V04 en %.
+    - Fotos y GPS.
+    - Áreas: rangos de pisos con «hasta» y plantas sugeridas.
+    - Linderos: nombre y color de cada lado, desvío de la brújula y texto del aviso.
+    - Recorrido y obligatorios.
+    - Capas del mapa: DataTable.
+    - Captura para el informe.
+    - Quién corrige: roles y distancia del mismo predio.
+  - Cada parámetro lleva nombre de negocio, ayuda breve (también en el título) y la unidad a la derecha.
+  - «Avanzado» va plegado:
+    - campos y secciones con un selector de los campos del formulario (la versión vigente con secciones o, si no tiene, la última con secciones, como la base);
+    - lo que la configuración trae y la pantalla no conoce (si la base agrega un parámetro de la app, aparece aquí).
+  - Al guardar no deja publicar si:
+    - un número está fuera de rango (el rango viene de la configuración, o del catálogo de la pantalla si no lo trae);
+    - «hasta» no crece en los rangos de pisos o el último rango tiene «hasta»;
+    - la capa de la captura o del PDF no existe, no está Activa o no tiene el uso del informe;
+    - usoInforme no es uno de los usos.
+  - Publicar:
+    - guarda una versión nueva de cada objeto que cambió, con motivo, mediante SiriusPublicar;
+    - la confirmación lista los cambios (antes → después) y dice que la app la toma al descargar la siguiente visita;
+    - queda en el historial (qué, quién, cuándo, motivo).
+  - Capas del mapa:
+    - aviso cuando una llave caduca en menos de 30 días;
+    - de la llave solo se ve el nombre del secreto («ESRI_API_KEY · en Supabase › Edge Functions › Secrets»);
+    - al publicar se quitan de las capas llaves y direcciones con llave, y del token solo queda token.secreto.
+  - Solo el Administrador edita. Los demás roles la ven de solo lectura, con su razón.
+- **`datos-mapa-predio.js` (nuevo, SIRIUS_MAPA_PREDIO_UI):** cómo se muestra cada parámetro (pestaña, nombre, ayuda, unidad, escala y rango por defecto), gravedades, usos, días del aviso de la llave y dónde vive el secreto.
+- **`datos-cx-predio.js` v1.9 (base simulada):**
+  - Agrega lo que leen la app V8.6 y sirius-mapas, sin cambiar los valores que ya estaban:
+    - niveles con lote, huellas, fuentes y precisionMax;
+    - app.zoom, app.fotos (fotos extra por paso: 2), precisionObjetivo, recorrido y obligatorios, plantasSugeridas;
+    - mismoPredioMetros y clavesMunicipio;
+    - capas con usos, estado, licencia, llaveCaduca, límite y token.secreto;
+    - usos y rangos.
+  - Escenas rg6b, rg6b-capas y rg6b-ro.
+  - La pantalla publica sobre los mismos objetos (window.SIRIUS_PREDIO_REGLAS y window.SIRIUS_MAPAS_BASE), que el mapa del predio lee en la sesión.
+- **`SIRIUS Back-office.dc.html`:** «Mapa del predio y app» después de «Formularios de inspección» (MapaPredio con el rol); escenas.
+- **`sirius-usuarios.js`:** la opción la ven todos los roles.
+- **`datos-cx-rg2b.js`:** rg6b y rg6b-capas como Administrador; rg6b-ro como Suscriptor.
+- **`datos-escenas.js`:** las tres escenas.
+- `inventario-proyecto.md`: tamaños, las dos filas nuevas y la sección de la etapa.
+- No toqué `sirius-conexion.js` (sigue en 70 bytes) ni `index.html`.
+
+### Verificación
+
+| # | Validación | Resultado |
+|---|---|---|
+| 1 | Administración › Mapa del predio y app | ✔ En el menú: «Formularios de inspección / Mapa del predio y app / Portal del cliente». Pestañas: Precisión y niveles · Validaciones · Fotos y GPS · Áreas · Linderos · Recorrido y obligatorios · Capas del mapa · Captura para el informe · Quién corrige. |
+| 2 | Fotos y GPS: de 2 a 3 y publicar | ✔ La confirmación muestra «Fotos extra por paso: 2 fotos → 3 fotos» y «La app del inspector toma la configuración nueva al descargar la siguiente visita». Al publicar: «Publicado: SIRIUS_PREDIO_REGLAS versión 2. La app del inspector toma la configuración nueva al descargar la siguiente visita.». El objeto queda con extraPorPaso 3 y versión 2, SiriusPublicar registra la versión 2 con el motivo y el historial dice quién, cuándo, qué y el motivo. |
+| 3 | Validaciones › V04 en 250 % | ✔ No abre la confirmación: «No se puede guardar: 1 valor por corregir · Validaciones › V04 › Diferencia máxima — Fuera de rango: debe estar entre 0 y 100 %.» |
+| 4 | Áreas › «hasta» 6 antes que 3 | ✔ «Áreas › Rangos de pisos — «Hasta» debe ser creciente: 3 va después de 6.» |
+| 5 | Captura con «Calles» (sin uso «informe») | ✔ «Capa de la captura: «Calles» no tiene el uso «Informe».» |
+| 6 | Capas del mapa (rg6b-capas) | ✔ Columnas Nombre · Proveedor · Usos · Orden · Zoom máximo · Estado · Llave caduca. «Llave: ESRI_API_KEY» y, en el panel, «ESRI_API_KEY · en Supabase › Edge Functions › Secrets». Aviso: «La llave de «Imagen satelital» (ESRI_API_KEY) caduca el 05/11/2026, en 18 días…». Ninguna llave, token= ni dirección con llave en la pantalla. |
+| 7 | Como Suscriptor (rg6b-ro) | ✔ «Solo lectura: solo el Administrador cambia esta configuración (tu rol: Suscriptor)…». Sin el botón Publicar y con todos los campos desactivados. |
+| 8 | Regresión | ✔ Ver abajo. Consola sin errores. |
+| 9 | Revisión a 1280 y 1920 px | ✔ Las 9 pestañas, «Avanzado» abierto, rg6b-capas y rg6b-ro: 0 superposiciones y 0 textos cortados sin «…» y título. |
+
+### Regresión
+
+- Iguales a la base: rg4b-mapa, rg4m-captura, rg4i-areas, rg4d-app, form, cxnuevaveh (solo cambia la hora del reloj) y rg6a.
+- PDF de Vehículos 407/407 y de Equipo 264/264.
+
+### Diferencias y pendientes
+
+- **Quién la ve:** la ven todos los roles, como Ciudades y zonas. Con «la ve quien ve Administración», el Suscriptor no la vería (no ve Administración) y la validación 7 no se podría hacer.
+- **Base simulada:**
+  - La configuración estaba en datos-cx-predio.js, no en datos-cx-rg2b.js.
+  - Le faltaban parámetros de la app V8.6 y la lista de capas, así que los agregué con valores de demostración, sin cambiar los que ya había.
+  - Los nombres reales los trae la base: la pantalla reconoce también captura.zoomMax, minMargenM y vigenciaUrlSeg.
+  - Lo que no conoce queda en «Avanzado».
+- **Gravedad:** la configuración simulada usa «Error» en V02 y V12. Se muestra como «Bloquea (Error)» y se conserva; las opciones son Aviso y Bloquea (o las que traiga la configuración en gravedades).
+- **Rangos:**
+  - Los define la configuración (rangos, con la ruta sin el nombre del objeto; las validaciones por su código).
+  - Si no los trae, se usan los del catálogo de la pantalla.
+  - Los números de «Avanzado» solo se revisan como números, salvo que la configuración traiga su rango.
+- **Campos del formulario:** la vigente de Ramos Técnicos y Generales (v1) es modular. El selector usa los campos de la v2 (Borrador) y lo dice. «rg_con_tipo» aparece como «no está en el formulario» porque la v2 de la demostración no lo tiene.
+- **Capas:**
+  - El panel edita usos, orden, zoom máximo, estado, fecha de caducidad y límite.
+  - No se pueden agregar ni quitar capas: eso sigue en la base, porque cada una necesita su secreto en Supabase.
+- **Historial:**
+  - El de esta pantalla vive en la sesión; el de la base queda con cada versión (publicarConfiguracion).
+  - Sin conexión, el cambio se guarda solo en la sesión y la pantalla lo dice.
+- **Revisión de cada pestaña:** se abre con ?fvista=<pestaña> (niveles, validaciones, fotos, areas, linderos, recorrido, capas, captura, quien) o ?fvista=avanzado.
+
+### Escenas
+
+- `rg6b` (Precisión y niveles), `rg6b-capas` (Capas del mapa, con la llave de Esri a 18 días de caducar) y `rg6b-ro` (Suscriptor, solo lectura).
+
+### Tiempo
+
+Inicio 13:08 · fin 13:37 · 29 min.
+
 ## 17/12/2026 · 10:12 — ENVÍO RG-6a · Ramos que atiende cada formulario, cobertura del catálogo y Autoinspección solo donde aplica
 
 Publiqué la versión 715 de SIRIUS. Los archivos subieron en la versión 714 y esta versión cierra el registro con el tiempo de la etapa.

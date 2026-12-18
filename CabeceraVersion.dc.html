@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/styles.css">
+<script src="_ds/aseguradora-del-sur-design-system-4fbf29c7-c6fa-4b75-8e0c-06d62c8a6887/_ds_bundle.js"></script>
+<style>html,body{margin:0}*{box-sizing:border-box}</style>
+</helmet>
+<div data-cabecera-version="{{ objeto }}" style="display:flex;flex-direction:column;gap:14px;min-width:0;font-family:var(--font-brand)">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;min-width:0">
+<x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="ghost" size="sm" icon-left="{{ backIcon }}" on-click="{{ onLista }}" hint-size="230px,36px">{{ lista }}</x-import>
+<div style="display:flex;flex-direction:column;gap:4px;min-width:0">
+
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px"><sc-if value="{{ esH1 }}" hint-placeholder-val="{{ true }}"><h1 id="{{ tId }}" tabindex="-1" style="margin:0;font-weight:300;font-size:32px;line-height:1.05;color:var(--text-strong);outline:none">{{ titulo }}</h1></sc-if><sc-if value="{{ esH2 }}" hint-placeholder-val="{{ false }}"><h2 id="{{ tId }}" tabindex="-1" style="margin:0;font-weight:300;font-size:32px;line-height:1.05;color:var(--text-strong);outline:none">{{ titulo }}</h2></sc-if><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Badge" tone="{{ tono }}" hint-size="90px,24px"><span data-cv-estado="1" style="white-space:nowrap">{{ estado }}</span></x-import></div>
+<div data-cv-datos="1" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:14px;color:var(--text-muted)">
+<span>{{ tipoAlcance }}</span>
+<label style="display:inline-flex;align-items:center;gap:6px">Versión<select aria-label="Versión" data-cv-version="1" key="{{ version }}" defaultValue="{{ version }}" onChange="{{ onVersion }}" style="height:30px;padding:0 6px;border:1.5px solid var(--input-outlined-border);border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:14px;font-weight:700;color:var(--text-strong)" style-focus="border-color:var(--color-brand);outline:none;box-shadow:0 0 0 3px var(--cyan-100)"><sc-for list="{{ versiones }}" as="o" hint-placeholder-count="2"><option value="{{ o.v }}">{{ o.l }}</option></sc-for></select></label>
+<span style="white-space:nowrap">{{ desde }}</span>
+<span style="white-space:nowrap">{{ usoTxt }} <strong style="color:var(--text-strong)">{{ usoN }}</strong></span>
+<span style="white-space:nowrap;color:{{ modColor }}">{{ modificado }}</span>
+</div>
+</div>
+</div>
+<div data-cv-acciones="1" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
+<x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="ghost" size="md" icon-left="{{ histIcon }}" on-click="{{ hi.on }}" hint-size="200px,40px">Historial de cambios</x-import>
+<sc-if value="{{ el.show }}" hint-placeholder-val="{{ false }}"><span data-eliminar="{{ objeto }}" data-eliminar-formulario="{{ el.formAttr }}" style="display:inline-flex"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" unavailable-reason="{{ el.why }}" title="{{ el.title }}" on-click="{{ el.on }}" hint-size="190px,40px">{{ el.label }}</x-import></span></sc-if>
+<sc-if value="{{ vs.show }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="ghost" size="md" unavailable-reason="{{ vs.why }}" on-click="{{ vs.on }}" hint-size="150px,40px">{{ vs.label }}</x-import></sc-if>
+<sc-if value="{{ cm.show }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="ghost" size="md" unavailable-reason="{{ cm.why }}" on-click="{{ cm.on }}" hint-size="190px,40px">Comparar versiones</x-import></sc-if>
+<sc-if value="{{ borrador }}" hint-placeholder-val="{{ true }}">
+<x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" unavailable-reason="{{ gu.why }}" on-click="{{ gu.on }}" hint-size="100px,40px">Guardar</x-import>
+<sc-if value="{{ vp.show }}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="md" unavailable-reason="{{ vp.why }}" on-click="{{ vp.on }}" hint-size="130px,40px">Vista previa</x-import></sc-if>
+<x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="ghost" size="md" unavailable-reason="{{ de.why }}" on-click="{{ de.on }}" hint-size="170px,40px">Descartar borrador</x-import>
+<x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="primary" size="md" unavailable-reason="{{ pu.why }}" on-click="{{ pu.on }}" hint-size="110px,40px">Publicar</x-import>
+</sc-if>
+<sc-if value="{{ cr.show }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="primary" size="md" unavailable-reason="{{ cr.why }}" on-click="{{ cr.on }}" hint-size="200px,40px">Crear nueva versión</x-import></sc-if>
+</div>
+</div>
+<sc-if value="{{ ro.show }}" hint-placeholder-val="{{ false }}"><div data-cv-ro="1"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Alert" tone="info" size="sm" hint-size="100%,48px">{{ ro.texto }}</x-import></div></sc-if><sc-if value="{{ ro.hayPorque }}" hint-placeholder-val="{{ false }}"><p id="{{ ro.id }}" style="margin:0;font-size:13px;color:var(--text-muted)">{{ ro.porque }}</p></sc-if><sc-if value="{{ ro.hayAccion }}" hint-placeholder-val="{{ false }}"><div data-cv-ro-accion="1" style="display:flex"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Button" variant="secondary" size="sm" unavailable-reason="{{ ro.accWhy }}" on-click="{{ ro.accOn }}" hint-size="190px,36px">{{ ro.accLabel }}</x-import></div></sc-if>
+</div>
+<x-import component-from-global-scope="SiriusModal" from="./sirius-modal.js" open="{{ pub.open }}" on-close="{{ cerrar }}" size="md" align="left" title="{{ pub.titulo }}" footer="{{ pub.footer }}" hint-size="0px,0px">
+<div data-cv-publicar="1" style="display:flex;flex-direction:column;gap:18px;text-align:left">
+<section style="display:flex;flex-direction:column;gap:6px"><h3 style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Resumen de cambios</h3><p style="margin:0;font-size:18px;font-weight:700;color:var(--text-strong)">{{ pub.resumen }}</p>
+<sc-if value="{{ pub.hayCambios }}" hint-placeholder-val="{{ false }}"><ul tabIndex="0" aria-label="Cambios de la versión" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;max-height:200px;overflow-y:auto"><sc-for list="{{ pub.cambios }}" as="i" hint-placeholder-count="2"><li style="padding:6px 0;border-top:{{ i.border }};font-size:14px;line-height:1.4;color:var(--text-body)">{{ i.t }}</li></sc-for></ul></sc-if></section>
+<section data-pub-rev aria-labelledby="cv-rev-t" style="display:flex;flex-direction:column;gap:8px;min-width:0"><h3 id="cv-rev-t" style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">Revisión de la versión</h3>
+<span role="status" data-pub-rev-resumen style="font-size:14px;font-weight:700;color:var(--text-strong)">{{ pub.revResumen }}</span>
+<sc-if value="{{ pub.hayErr }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Alert" tone="danger" size="sm" hint-size="100%,56px"><span data-pub-rev-errores style="display:flex;flex-direction:column;gap:4px;min-width:0"><sc-for list="{{ pub.errores }}" as="x" hint-placeholder-count="1"><span style="white-space:pre-line;overflow-wrap:anywhere">{{ x.t }}</span></sc-for><strong>Corrige los errores en el borrador antes de publicar.</strong></span></x-import></sc-if>
+<sc-if value="{{ pub.hayAv }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Alert" tone="warning" size="sm" hint-size="100%,56px"><span data-pub-rev-avisos style="display:flex;flex-direction:column;gap:4px;min-width:0"><sc-for list="{{ pub.avisos }}" as="x" hint-placeholder-count="1"><span style="white-space:pre-line;overflow-wrap:anywhere">{{ x.t }}</span></sc-for></span></x-import><span data-pub-rev-casilla style="display:flex"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Checkbox" checked="{{ pub.ack }}" on-change="{{ pub.onAck }}" unavailable-reason="{{ pub.ackWhy }}" label="Revisé los avisos y quiero publicar igual" hint-size="320px,24px"></x-import></span></sc-if>
+<sc-if value="{{ pub.limpio }}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="AseguradoraDelSurDesignSystem_4fbf29.Alert" tone="success" size="sm" hint-size="100%,44px"><span data-pub-rev-limpio>Sin errores ni avisos</span></x-import></sc-if>
+</section>
+<sc-for list="{{ pub.grupos }}" as="g" hint-placeholder-count="1"><section style="display:flex;flex-direction:column;gap:4px"><h3 style="margin:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)">{{ g.titulo }}</h3><sc-for list="{{ g.items }}" as="it" hint-placeholder-count="1"><span style="font-size:13px;line-height:1.4;color:var(--text-body)">{{ it.t }}</span></sc-for></section></sc-for>
+<div style="display:flex;flex-direction:column;gap:6px"><label for="cv-pub-mot" style="font-size:14px;font-weight:700;color:var(--text-strong)">Motivo de la publicación <span aria-hidden="true" style="color:var(--color-danger)">*</span></label><textarea id="cv-pub-mot" rows="3" value="{{ mot }}" onInput="{{ onMot }}" aria-invalid="{{ motInv }}" aria-describedby="cv-pub-mot-h" placeholder="{{ pub.ph }}" style="width:100%;padding:10px 12px;border:1.5px solid {{ motBd }};border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:15px;color:var(--text-strong);resize:vertical" style-focus="border-color:var(--color-brand);outline:none;box-shadow:0 0 0 3px var(--cyan-100)"></textarea><span id="cv-pub-mot-h" style="font-size:13px;color:{{ motHelpC }}">{{ motHelp }}</span></div>
+</div>
+</x-import>
+<x-import component-from-global-scope="SiriusModal" from="./sirius-modal.js" open="{{ conf.open }}" on-close="{{ cerrar }}" size="sm" align="left" title="{{ conf.titulo }}" description="{{ conf.texto }}" footer="{{ conf.footer }}" hint-size="0px,0px">
+<div data-cv-confirmar="{{ conf.tipo }}" style="display:flex;flex-direction:column;gap:6px;text-align:left"><label for="cv-conf-mot" style="font-size:14px;font-weight:700;color:var(--text-strong)">Motivo <span aria-hidden="true" style="color:var(--color-danger)">*</span></label><textarea id="cv-conf-mot" rows="3" value="{{ mot }}" onInput="{{ onMot }}" aria-invalid="{{ motInv }}" aria-describedby="cv-conf-mot-h" style="width:100%;padding:10px 12px;border:1.5px solid {{ motBd }};border-radius:var(--radius-sm);background:#FFFFFF;font-family:var(--font-brand);font-size:15px;color:var(--text-strong);resize:vertical" style-focus="border-color:var(--color-brand);outline:none;box-shadow:0 0 0 3px var(--cyan-100)"></textarea><span id="cv-conf-mot-h" style="font-size:13px;color:{{ motHelpC }}">{{ motHelp }}</span></div>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+// SIRIUS · CabeceraVersion (v1.0 · etapa RG-6c · 17/12/2026): cabecera común de las pantallas con versiones (borrador → vigente → retirada), tomada de Formularios de inspección.
+// Cabecera: «← <lista>», título (Light) + Badge del estado y la línea de datos (tipo · alcance · selector «Versión» · desde / «Sin publicar» · «<Uso> con esta versión: N» · «Modificada el … por …»).
+// Barra, en este orden: Historial de cambios · Eliminar <objeto> · Versiones (n) · Comparar versiones · en borrador: Guardar · Vista previa (si la pantalla la tiene) · Descartar borrador ·
+// Publicar; sin borrador: Crear nueva versión. Todos con el Button del sistema de diseño; un botón que no aplica queda aria-disabled con su motivo en el tooltip (unavailableReason).
+// Ventanas estándar (opcionales): publicación (resumen, revisión con errores y avisos, casilla de avisos, motivo obligatorio, «Publicar versión N») y confirmación con motivo
+// (descartar el borrador, eliminar). Si la pantalla pasa su propia acción (on) sin ventana, la cabecera solo la llama.
+// Props: lista, onLista, titulo, estado, tono, tipo, alcance, version, versiones [{ v, l }], onVersion, desde, uso ('Informes', 'Calificaciones'…), usoN, modificado, modColor,
+//   objeto ('formulario', 'modelo'…), borrador (bool), acciones { historial, eliminar, versiones, comparar, guardar, vistaPrevia, descartar, publicar, crear },
+//   cada una { show?, why?, on?, label? }; publicar.revisar() → { version, titulo, resumen, cambios, errores, avisos, grupos } y publicar.confirmar(motivo);
+//   descartar / eliminar con ventana: { titulo, texto, boton, confirmar(motivo) }; soloLectura { texto, porque, id }; abrir ('publicar': abre la ventana al montar o al cambiar); vigente { n, desde } (RG-6d: texto estándar de «desde»); nivel ('h2' si la pantalla ya tiene un h1) y tituloId;
+//   motivoMin en publicar / descartar / eliminar.
+class Component extends DCLogic {
+  state = { md: null, mot: '', motErr: false, ack: false };
+  svg(d, size = 18) { return React.createElement('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' }, React.createElement('path', { d })); }
+  btn(label, variant, onClick, why) { const NS = window.AseguradoraDelSurDesignSystem_4fbf29 || {}; return NS.Button ? React.createElement(NS.Button, { key: label, variant, onClick, unavailableReason: why || undefined }, label) : null; }
+  footer(...b) { return React.createElement('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'flex-end', width: '100%' } }, ...b); }
+  // abrir='publicar' (escenas): abre la ventana de publicación al montar, si «Publicar» aplica.
+  componentDidMount() { this.chkAbrir(); }
+  // RG-6d · CLAUDE.md «Coherencia entre pantallas» punto 6: con un borrador elegido, «Sin publicar · vigente: versión N desde dd/mm/aa» (o solo «Sin publicar»);
+  //   con la vigente elegida, «Vigente desde dd/mm/aa». La pantalla pasa vigente { n, desde } (o null); sin esa prop, o con otro estado (Programada, Retirada…), se usa su texto «desde».
+  textoDesde(p) { if (p.vigente === undefined) return p.desde || ''; const V = p.vigente; if (p.borrador) return 'Sin publicar' + (V && V.n ? ' · vigente: versión ' + V.n + (V.desde ? ' desde ' + V.desde : '') : ''); if (p.estado === 'Vigente' && V && V.desde) return 'Vigente desde ' + V.desde; return p.desde || ''; }
+  // abrir='publicar' abre la ventana de publicación (al montar o cuando la prop cambia), si «Publicar» aplica.
+  chkAbrir() { const a = this.props.abrir || ''; if (a === this._ab) return; this._ab = a; if (a !== 'publicar') return; setTimeout(() => { const P = (this.props.acciones || {}).publicar; if (P && P.ventana && !P.why) this.abrirPub(P); }, 0); }
+  componentDidUpdate() { this.chkAbrir(); }
+  cerrar() { this.setState({ md: null, mot: '', motErr: false, ack: false }); }
+  abrirPub(P) { const rev = (P.revisar && P.revisar()) || {}; this.setState({ md: { tipo: 'pub', rev }, mot: '', motErr: false, ack: false }); }
+  abrirConf(tipo, X) { this.setState({ md: { tipo, x: X }, mot: '', motErr: false, ack: false }); }
+  motMin() { const md = this.state.md, A = this.props.acciones || {}; if (!md) return 0; const X = md.tipo === 'pub' ? (A.publicar || {}) : (md.x || {}); return Number(X.motivoMin) || 0; } /* RG-6d: motivoMin opcional (p. ej. Documento PDF: 10) */
+  pedirMotivo() { this.setState({ motErr: true }); setTimeout(() => { const el = document.getElementById(this.state.md && this.state.md.tipo === 'pub' ? 'cv-pub-mot' : 'cv-conf-mot'); if (el) el.focus(); }, 30); }
+  renderVals() {
+    const p = this.props, A = p.acciones || {}, st = this.state, obj = p.objeto || 'elemento';
+    if (!this.backIcon) this.backIcon = this.svg('M19 12H5 M12 19l-7-7 7-7'); if (!this.histIcon) this.histIcon = this.svg('M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M12 7v5l4 2');
+    const a = (k) => A[k] || {}, show = (k, def) => a(k).show === undefined ? def : !!a(k).show, why = (k) => a(k).why || undefined;
+    const H = a('historial'), E = a('eliminar'), V = a('versiones'), C = a('comparar'), G = a('guardar'), VP = a('vistaPrevia'), D = a('descartar'), P = a('publicar'), CR = a('crear');
+    const run = (x) => () => { if (x && x.on) x.on(); };
+    const v = { objeto: obj, backIcon: this.backIcon, histIcon: this.histIcon, lista: p.lista || '', onLista: p.onLista || (() => {}), titulo: p.titulo || '', estado: p.estado || '', tono: p.tono || 'neutral',
+      tipoAlcance: [p.tipo, p.alcance].filter(Boolean).join(' · '), version: p.version == null ? '' : String(p.version), versiones: p.versiones || [], onVersion: p.onVersion || (() => {}), desde: this.textoDesde(p), esH1: p.nivel !== 'h2', esH2: p.nivel === 'h2', tId: p.tituloId || undefined,
+      usoTxt: (p.uso || 'Usos') + ' con esta versión:', usoN: p.usoN == null ? '0' : String(p.usoN), modificado: p.modificado || '', modColor: p.modColor || 'var(--text-muted)', borrador: !!p.borrador,
+      hi: { on: () => { if (H.on) H.on(); else if (p.onHistorial) p.onHistorial(); } },
+      el: { show: show('eliminar', false), why: why('eliminar'), title: E.title || undefined, label: E.label || 'Eliminar ' + obj, formAttr: obj === 'formulario' ? '' : undefined, on: () => { if (E.why) return; if (E.ventana) this.abrirConf('eliminar', E); else if (E.on) E.on(); } },
+      vs: { show: show('versiones', true), why: why('versiones'), label: V.label || 'Versiones (' + (V.n == null ? (p.versiones || []).length : V.n) + ')', on: run(V) },
+      cm: { show: show('comparar', true), why: why('comparar'), on: run(C) },
+      gu: { why: why('guardar'), on: run(G) }, vp: { show: show('vistaPrevia', false), why: why('vistaPrevia'), on: run(VP) },
+      de: { why: why('descartar'), on: () => { if (D.why) return; if (D.ventana) this.abrirConf('descartar', D); else if (D.on) D.on(); } },
+      pu: { why: why('publicar'), on: () => { if (P.why) return; if (P.ventana) this.abrirPub(P); else if (P.on) P.on(); } },
+      cr: { show: show('crear', false), why: why('crear'), on: run(CR) },
+      ro: (() => { const R = p.soloLectura || null; return { show: !!(R && R.texto), texto: (R && R.texto) || '', hayPorque: !!(R && R.porque), porque: (R && R.porque) || '', id: (R && R.id) || 'cv-ro-note', hayAccion: !!(R && R.accion), accLabel: (R && R.accion && R.accion.label) || '', accWhy: (R && R.accion && R.accion.why) || undefined, accOn: () => { const X = R && R.accion; if (X && !X.why && X.on) X.on(); } }; })(), /* RG-6d: soloLectura.accion = atajo { label, on, why } */
+      cerrar: () => this.cerrar(), mot: st.mot, onMot: (e) => this.setState({ mot: e.target.value, motErr: false }), motInv: st.motErr ? 'true' : undefined, motBd: st.motErr ? 'var(--color-danger)' : 'var(--input-outlined-border)',
+      motHelp: st.motErr ? (this.motMin() ? 'Escribe el motivo (mínimo ' + this.motMin() + ' caracteres): queda en el historial.' : 'Escribe el motivo: queda en el historial.') : (this.motMin() ? 'Mínimo ' + this.motMin() + ' caracteres. ' : '') + 'Queda en el historial con la fecha y tu nombre.', motHelpC: st.motErr ? 'var(--color-danger)' : 'var(--text-muted)' };
+    const md = st.md;
+    if (md && md.tipo === 'pub') { const r = md.rev || {}, errs = r.errores || [], avs = r.avisos || [], N = r.version, ack = !!st.ack, bloq = errs.length > 0, falta = !bloq && avs.length > 0 && !ack;
+      const ok = () => { if (bloq || falta) return; const m = st.mot.trim(); if (!m || m.length < this.motMin()) return this.pedirMotivo(); const res = P.confirmar ? P.confirmar(m) : null; if (!res || res.ok !== false) this.cerrar(); };
+      v.pub = { open: true, titulo: r.titulo || 'Publicar la versión ' + N, resumen: r.resumen || '', hayCambios: (r.cambios || []).length > 0, cambios: (r.cambios || []).map((t, i) => ({ t, border: i ? '1px solid var(--border-subtle)' : 'none' })),
+        revResumen: 'Revisión de la versión ' + N + ': ' + errs.length + (errs.length === 1 ? ' error' : ' errores') + ' · ' + avs.length + (avs.length === 1 ? ' aviso' : ' avisos'), hayErr: bloq, errores: errs.map(t => ({ t })), hayAv: avs.length > 0, avisos: avs.map(t => ({ t })), limpio: !errs.length && !avs.length,
+        ack, onAck: (val) => this.setState({ ack: !!val }), ackWhy: bloq ? 'Corrige los errores en el borrador antes de publicar.' : undefined, grupos: (r.grupos || []).map(g => ({ titulo: g.titulo, items: (g.items || []).map(t => ({ t })) })), ph: r.placeholder || 'Ej.: qué cambia y por qué',
+        footer: this.footer(this.btn('Cancelar', 'ghost', () => this.cerrar()), this.btn(r.boton || 'Publicar versión ' + N, 'primary', ok, bloq ? 'Corrige los errores en el borrador antes de publicar.' : falta ? 'Marca «Revisé los avisos y quiero publicar igual».' : undefined)) }; }
+    else v.pub = { open: false, cambios: [], errores: [], avisos: [], grupos: [] };
+    if (md && md.tipo !== 'pub') { const X = md.x || {}, ok = () => { const m = st.mot.trim(); if (!m || m.length < this.motMin()) return this.pedirMotivo(); const res = X.confirmar ? X.confirmar(m) : null; if (!res || res.ok !== false) this.cerrar(); };
+      v.conf = { open: true, tipo: md.tipo, titulo: X.titulo || (md.tipo === 'descartar' ? 'Descartar el borrador' : 'Eliminar ' + obj), texto: X.texto || '', footer: this.footer(this.btn('Cancelar', 'ghost', () => this.cerrar()), this.btn(X.boton || (md.tipo === 'descartar' ? 'Descartar borrador' : 'Eliminar ' + obj), 'primary', ok)) }; }
+    else v.conf = { open: false, tipo: '' };
+    return v; }
+}
+</script>
+</body>
+</html>

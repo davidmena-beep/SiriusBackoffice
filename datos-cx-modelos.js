@@ -8,16 +8,17 @@
 // · rg3s-final: el mismo informe completado con la v1 vigente y su __scoring final (sin dato = 0).
 // · rg5c2 (v1.4 · RG-5c2 · SQL 222): en la base, «Ramos Técnicos y Generales» con la v1 vigente y un borrador v2 con los cortes 77 / 60 / 50 y dos reglas nuevas con tope
 //   para los giros Comercial e Industrial: «Sin protección contra incendio · comercial e industrial» (C1 bajo 20 % → Crítico) y «… · mercancía combustible» (C1 bajo 40 % → Subestándar).
+// · rg6c, rg6c-vig y rg6c-cmp (v1.5 · RG-6c): el mismo borrador v2 de rg5c2, para la cabecera común de Modelos de calificación.
 (function () {
   const W = window, E = W.SIRIUS_EJEMPLO; if (!E) return;
   const esc = (() => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } })();
-  if (['rg3a', 'rg3a-sim', 'rg3b', 'rg3b-cal', 'rg3s', 'rg3s-final', 'rg3v', 'rg3c-tec', 'rg3c-aps', 'rg3c-sinref', 'rg3c-unbien', 'rg3f', 'rg5c2'].indexOf(esc) < 0) return; /* RG-5c2: rg5c2, con el borrador v2 */ /* RG-3f: rg3f, con la regla de A.4 de producción */ /* RG-3e: rg3c-unbien (el modelo; el resultado es el de «Criterio y decisión») */ /* RG-3d: rg3c-sinref */ /* RG-3v: rg3v */ /* RG-3c: rg3c-tec y rg3c-aps */
+  if (['rg3a', 'rg3a-sim', 'rg3b', 'rg3b-cal', 'rg3s', 'rg3s-final', 'rg3v', 'rg3c-tec', 'rg3c-aps', 'rg3c-sinref', 'rg3c-unbien', 'rg3f', 'rg5c2', 'rg6c', 'rg6c-vig', 'rg6c-cmp'].indexOf(esc) < 0) return; /* RG-6c: rg6c, rg6c-vig y rg6c-cmp, con el mismo borrador v2 */ /* RG-5c2: rg5c2, con el borrador v2 */ /* RG-3f: rg3f, con la regla de A.4 de producción */ /* RG-3e: rg3c-unbien (el modelo; el resultado es el de «Criterio y decisión») */ /* RG-3d: rg3c-sinref */ /* RG-3v: rg3v */ /* RG-3c: rg3c-tec y rg3c-aps */
   const cl = (x) => JSON.parse(JSON.stringify(x));
   if (!W.SIRIUS_MODELOS_CALIFICACION) W.SIRIUS_MODELOS_CALIFICACION = { version: 1, modelos: cl(E.modelosCalificacion || []), historial: cl(E.historialModelos || []), nota: 'SQL 201: modelos de calificación en la base (CX-11). Las pantallas los leen de aquí; publicar guarda el objeto completo.' };
   const B = W.SIRIUS_MODELOS_CALIFICACION, i = B.modelos.findIndex((x) => x && x.id === 'sv3'); if (i < 0) return; const v1 = cl(B.modelos[i]);
   if (esc === 'rg3f') { const m = B.modelos[i], con = (L) => { const a4 = (L || []).find((c) => c.id === 'A.4'); if (a4 && !(a4.tabla || []).some((t) => t.cuando === 'Con subsuelos')) a4.tabla.unshift({ cuando: 'Con subsuelos', p: 0, prov: false, manual: false, si: { une: 'todas', conds: [{ k: 'rg_con_subsuelos', op: 'no es', vals: ['Sin subsuelos', ''] }] } }); };
     con(m.criterios); if (m.publicado) con(m.publicado.criterios); } /* RG-3f: A.4 da 0 si los subsuelos «no es» ['Sin subsuelos', ''] (como en producción): con el campo sin llenar ya no se cumple */
-  if (esc === 'rg5c2') { if (B._rg5c2) return; B._rg5c2 = true; /* una sola vez aunque el archivo se cargue dos veces */ const m = B.modelos[i], cortes = { pref: 77, est: 60, sub: 50 }, G = ['Comercial', 'Industrial'], R0 = ['Incendio y líneas aliadas'];
+  if (esc === 'rg5c2' || /^rg6c(-vig|-cmp)?$/.test(esc)) { if (B._rg5c2) return; B._rg5c2 = true; /* una sola vez aunque el archivo se cargue dos veces */ const m = B.modelos[i], cortes = { pref: 77, est: 60, sub: 50 }, G = ['Comercial', 'Industrial'], R0 = ['Incendio y líneas aliadas'];
     m.publicado = { escala: cl(m.escala), bandas: cl(m.bandas), niveles: cl(m.niveles), modulos: cl(m.modulos), composicion: cl(m.composicion), criterios: cl(m.criterios || []), severidad: cl(m.severidad || []) };
     Object.assign(m, { version: 2, estado: 'Borrador', vigenteVersion: 1, vigenteDesde: m.vigenteDesde || '18/10/26' });
     const bs = m.bandas.slice().sort((a, b) => b.desde - a.desde); bs.forEach((b) => { if (cortes[b.id] != null) b.desde = cortes[b.id]; }); bs.forEach((b, k) => { b.hasta = k === 0 ? m.escala.max : Number((bs[k - 1].desde - 0.1).toFixed(1)); });

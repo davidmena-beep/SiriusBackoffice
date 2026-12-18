@@ -82,6 +82,7 @@
     // Etapas 16f-3 y 16f-3b · DEC-170: «Flujo y SLA › Monitor» para quien tenga «Ver el monitor del proceso» en la matriz (Administrador y Coordinador
     // por defecto); sin permisos de configuración se ve solo esa pestaña.
     var monV = SU.puede(rol, 'monitor');
+    if (mod === 'administracion' && child === 'mapapredio') return true; // RG-6b: Mapa del predio y app la ven todos los roles, como Ciudades y zonas (solo el Administrador edita; los demás, de solo lectura con su razón)
     if (mod === 'administracion' && child === 'zonas') return true; // etapa G-2a · DEC-221: Ciudades y zonas la ven todos los roles (solo el Administrador edita)
     if (mod === 'administracion' && child === 'flujo' && monV) return true;
     if (mod === 'administracion' && !child && monV) return true;

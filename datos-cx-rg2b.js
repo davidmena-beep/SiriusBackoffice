@@ -5,6 +5,7 @@
 // v1.4 · RG-2p · SQL 199: rg2p abre Formularios como Administrador (la v2 › Ubicación › «Provincia» y su «Dato de la solicitud»).
 // v1.5 · RG-2q · SQL 200: rg2q (los datos de rg2c-informe con Provincia Tungurahua y Cantón Ambato; abre en Ubicación con el foco en Cantón) y rg2q-num
 //   (Descripción constructiva con una sola edificación, «Bodega de producto terminado», con el área como la escribió la app: «1.320»).
+// v1.26 · RG-6b: escenas rg6b, rg6b-capas (como Administrador) y rg6b-ro (como Suscriptor) de Administración › Mapa del predio y app; la configuración la pone datos-cx-predio.js.
 // v1.25 · RG-6a · SQL 223: el formulario declara los ramos que atiende (ramos, de plantillasRG); escenas rg6a (Formularios › la v2 en borrador con «Ramos que atiende»),
 //   rg6a-cob (Catálogos › Ramos › Cobertura) y rg6a-ns (Nueva solicitud con Incendio y líneas aliadas + Todo riesgo de montaje; la v2 Vigente, como en rg4j).
 // v1.24 · RG-4m: rg4m-captura y rg4m-guardar usan la v2 de aquí (el 60060 lo arma datos-cx-rg4j.js).
@@ -39,7 +40,7 @@
 // del prototipo) y la v2 Borrador tal como viene (22 secciones, rep e incluye); con la base real manda lo publicado.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO, V2 = W.SIRIUS_RG_V2; if (!A || !A.cxSim || !A.formularios || !V2 || !Array.isArray(V2.secs)) return;
-  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1, rg3v: 1, 'rg3v-ns': 1, 'rg3c-tec': 1, 'rg3c-aps': 1, 'rg3c-sinref': 1, 'rg3c-unbien': 1, rg3f: 1, 'rg4b-mapa': 1, 'rg4b-sinlote': 1, 'rg4b-editar': 1, 'rg4d-app': 1, 'rg4e-sininsp': 1, 'rg4i-areas': 1 /* RG-4i: el caso lo arma datos-cx-rg4d.js */, rg4j: 1, 'rg4j-informe': 1, 'rg4j-vacia': 1 /* RG-4j: el caso lo arma datos-cx-rg4j.js */, rg4k: 1, 'rg4k-error': 1 /* RG-4k */, 'rg4l-editar': 1, 'rg4l-duplicar': 1 /* RG-4l: el 60090 lo arma datos-cx-rg4j.js */, 'rg4m-captura': 1, 'rg4m-guardar': 1 /* RG-4m: el 60060 */, rg6a: 1, 'rg6a-cob': 1, 'rg6a-ns': 1 /* RG-6a */ }, ADMIN = { rg6a: 1, 'rg6a-cob': 1, 'rg6a-ns': 1 /* RG-6a */, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1, 'rg3v-ns': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
+  const ESC = { rg2b: 1, 'rg2b-pend': 1, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, 'rg2c-informe': 1, rg2p: 1, rg2q: 1, 'rg2q-num': 1, rg3a: 1, 'rg3a-sim': 1, rg3b: 1, 'rg3b-cal': 1, rg3s: 1, 'rg3s-final': 1, rg3v: 1, 'rg3v-ns': 1, 'rg3c-tec': 1, 'rg3c-aps': 1, 'rg3c-sinref': 1, 'rg3c-unbien': 1, rg3f: 1, 'rg4b-mapa': 1, 'rg4b-sinlote': 1, 'rg4b-editar': 1, 'rg4d-app': 1, 'rg4e-sininsp': 1, 'rg4i-areas': 1 /* RG-4i: el caso lo arma datos-cx-rg4d.js */, rg4j: 1, 'rg4j-informe': 1, 'rg4j-vacia': 1 /* RG-4j: el caso lo arma datos-cx-rg4j.js */, rg4k: 1, 'rg4k-error': 1 /* RG-4k */, 'rg4l-editar': 1, 'rg4l-duplicar': 1 /* RG-4l: el 60090 lo arma datos-cx-rg4j.js */, 'rg4m-captura': 1, 'rg4m-guardar': 1 /* RG-4m: el 60060 */, rg6a: 1, 'rg6a-cob': 1, 'rg6a-ns': 1 /* RG-6a */, rg6b: 1, 'rg6b-capas': 1, 'rg6b-ro': 1 /* RG-6b */, 'rg6b-grav': 1 /* RG-6b2 */ }, ADMIN = { rg6b: 1, 'rg6b-capas': 1 /* RG-6b */, 'rg6b-grav': 1 /* RG-6b2 */, rg6a: 1, 'rg6a-cob': 1, 'rg6a-ns': 1 /* RG-6a */, rg2a: 1, 'rg2a-campo': 1, rg2c: 1, rg2p: 1, rg3a: 1, 'rg3a-sim': 1, rg3s: 1, 'rg3v-ns': 1 }, ID = '60081', RID = ID + '-U1', FORM = V2.formulario, VER = V2.version;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
   Object.keys(ESC).forEach((k) => { A.cxEscenas[k] = [ID, 'interno', 'ejecutivo']; });
   const baseF = A.formularios;
@@ -125,6 +126,7 @@
       RS.rg_pci_extintores = { valor: [{ agente: 'PQS', capacidad: '100', cantidad: '3', ubicacion: 'Cocina', fecha_de_ultima_recarga: '01/01/2026', estado_del_manometro_descarg: 'En zona de operación (verde)' } /* la clave de la columna como la arma SiriusGrilla.slug */, { agente: 'CO2', capacidad: '100', cantidad: '4', ubicacion: 'Bodega' }], org: 'Campo' };
       delete RS.rg_lin; delete RS.rg_sin_siniestros; }
     out.eventos[ID] = hist; out.evidencias[ID] = escena === 'rg3f' ? [] : fotos; out.controles[ID] = []; out.informes[ID] = [inf]; out.calificaciones[ID] = [];
+    if (escena === 'rg6b-ro') out.usuario = { nombre: 'Ricardo Almeida', email: 'ricardo.almeida.suscriptor@gmail.com', rol: 'Suscriptor', roles: ['Suscriptor'] }; /* RG-6b: de solo lectura */
     if (ADMIN[escena]) out.usuario = { nombre: 'Andrea Salazar', email: 'andrea.salazar@asur.ec', rol: 'Administrador', roles: ['Administrador', 'Coordinador de inspecciones'] }; /* RG-2a: Formularios */
     return out; };
 })();
