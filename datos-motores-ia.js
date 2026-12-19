@@ -1,4 +1,6 @@
 // SIRIUS · Datos de Motores de IA (BO-24) · v1.18
+// RG-9a (18/12/26 · SQL 228 y 229 · CX-17 · app V8.8): motor IA-08 «Bitácora de voz» (Transcripción y resumen, CNX-01, función bitacora-voz, instrucción, glosario e idioma
+//   es-EC versionados); CNX-01 suma la capacidad «Audio»; IA-05 recibe las transcripciones y los resúmenes de las notas por capítulo. La versión del archivo no sube.
 // IA-5a (07/12/26 · SQL 160 · DEC-355 a 358): cada lector con caras ('cadaPaso' | 'conjunto' | 'varios') y mapa [{ dato, campo, forma, uso, prioridad }] como en la base
 //   y el lector LEC-TEXTO; la versión del archivo NO sube (la base está en 1.22 y manda).
 // IA-5e (08/12/26 · SQL 163 · DEC-366 y 367): LEC-TABLERO igual a la base: motor_en_marcha, rpm y observacion (→ veh_obs_tablero, forma «parrafo»), instrucción con
@@ -82,7 +84,7 @@ window.SIRIUS_DATOS_IA = {
   variantes: {
     regla: "Un motor puede tener una variante por plantilla (alcance). Cada variante tiene código propio (IA-02-VL), su propia línea de versiones, salidas, umbrales, documentos base e instrucciones, y comparte la conexión del motor base. Se publica, se programa y se da de baja por separado.",
     lista: [
-      { variante: "Ramos Generales", plantilla: "Ramos Técnicos y Generales", sufijo: "", motores: ["IA-01", "IA-02", "IA-03", "IA-04", "IA-05", "IA-06"] },
+      { variante: "Ramos Generales", plantilla: "Ramos Técnicos y Generales", sufijo: "", motores: ["IA-01", "IA-02", "IA-03", "IA-04", "IA-05", "IA-06", "IA-08"] },
       { variante: "Vehículos livianos", plantilla: "Vehículos livianos", sufijo: "-VL", motores: ["IA-02-VL", "IA-03-VL", "IA-04-VL"] },
     ],
     nombreVisible: "[código del motor base] · [variante] (\"IA-02 · Vehículos livianos\")",
@@ -274,7 +276,8 @@ window.SIRIUS_DATOS_IA = {
       "capacidades": [
         "Texto",
         "Imágenes",
-        "Documentos PDF"
+        "Documentos PDF",
+        "Audio"
       ],
       "notaPruebas": "Clave de una cuenta personal en nivel gratuito: Google puede usar el contenido. Solo fotos de prueba hasta F-21.",
       "tipoConexion": "Modelo de lenguaje",
@@ -284,7 +287,7 @@ window.SIRIUS_DATOS_IA = {
           "alertaPresupuestoPct": 80
         },
         "acceso": {
-          "endpoint": "Funciones de Supabase lectura-tablero y lectura-ia",
+          "endpoint": "Funciones de Supabase lectura-tablero, lectura-ia y bitacora-voz",
           "autenticacion": "Sesión del usuario interno (es_interno)",
           "referenciaSecreto": "GEMINI_API_KEY (Supabase › Edge Functions › Secrets)"
         },
@@ -860,6 +863,7 @@ window.SIRIUS_DATOS_IA = {
         { tipo: "Campo", ref: "Todos los campos del informe, con su valor, origen y evidencia" },
         { tipo: "Calificación", ref: "Criterios marcados como agravantes y atenuantes por la fórmula del sistema, sin puntajes ni bandas (solo lectura)" },
         { tipo: "Notas", ref: "Notas del inspector por capítulo" },
+        { tipo: "Notas de voz", ref: "Transcripción y resumen de las notas de voz procesadas por IA-08, por capítulo (RG-9a)" },
         { tipo: "Evidencia", ref: "Leyendas de las fotos marcadas \"Incluir en el informe\"" },
       ],
       salidas: [
@@ -958,6 +962,55 @@ window.SIRIUS_DATOS_IA = {
           "Separa las GARANTÍAS (obligatorias para emitir: incumplimientos críticos o condiciones para levantar exclusiones relativas) de las RECOMENDACIONES (opcionales, de mejora).\n" +
           "Propón garantías adicionales solo del catálogo y justifica cada una con un hallazgo y su evidencia.\n" +
           "Respeta el resultado calculado por el sistema y las políticas: no cambies puntajes ni bandas.",
+      },
+    },
+
+    // 7 · Bitácora de voz (RG-9a · SQL 228 y 229 · CX-17): transcribe las notas de voz del inspector, resume cada sección y propone valores de campos.
+    {
+      codigo: "IA-08",
+      variante: "Ramos Generales",
+      motorBase: null,
+      contieneDatosPersonales: true,
+      motivoDatosPersonales: "Las notas pueden incluir la voz y lo que dice el entrevistado (con su consentimiento)",
+      nombre: "Bitácora de voz",
+      tipo: "Transcripción y resumen",
+      version: "1",
+      estado: "Borrador",
+      versiones: [{ version: "1", estado: "Borrador", vigenteDesde: null, publicadaPor: null, motivo: null, precisionPrueba: null }],
+      conexion: "CNX-01",
+      funcion: "bitacora-voz",
+      idioma: "es-EC",
+      alcance: { plantillas: ["Ramos Técnicos y Generales"], ramos: ["Todos los de ubicación"], modalidades: ["Presencial"] },
+      activador: "Al abrir «Bitácora de voz» o la sección del informe que tiene notas sin procesar (una por una); «Volver a procesar» por nota",
+      entradas: [
+        { tipo: "Evidencia", ref: "Audio de la nota (tipoArchivo «audio», paso «voz@<sección>#<id>»), con su duración y quién habla" },
+        { tipo: "Plantilla", ref: "Campos de la sección y de su fila (estructura o lindero) con sus opciones" },
+        { tipo: "Instrucción", ref: "Instrucción, glosario e idioma vigentes de IA-08" },
+      ],
+      salidas: [
+        { destino: "Evidencia", dato: "Transcripción de la nota", conConfianza: false },
+        { destino: "Evidencia", dato: "Resumen de la sección", conConfianza: false },
+        { destino: "Propuesta", dato: "Valor propuesto por campo, con la cita, el segundo de la nota y la confianza", conConfianza: true },
+      ],
+      controles: [
+        "Nada se escribe en el informe sin una persona: cada propuesta se acepta, se corrige o se descarta con motivo.",
+        "En un campo que el inspector ya llenó solo indica «Coincide» o «Difiere»; nunca lo sobrescribe.",
+        "Cada propuesta cita la frase de la nota y el segundo donde se dice, para escucharla.",
+        "Con el entrevistado en la nota, la app registra su consentimiento antes de grabar.",
+        "Los audios no son fotos: no entran en el clasificador IA-01, la cobertura ni el registro fotográfico.",
+      ],
+      documentosBase: [],
+      glosario: "PCI = protección contra incendios\nBCI = bomba contra incendios\nGabinete = gabinete contra incendios con manguera\nPQS = polvo químico seco\nTablero = tablero eléctrico\nLindero = colindancia del predio por un punto cardinal\nGalpón = nave industrial o bodega de estructura metálica",
+      instrucciones: {
+        estado: "Borrador",
+        origen: "Nuevo · etapa RG-9a (bitácora de voz del inspector)",
+        texto:
+          "Recibes el audio de una nota de voz que el inspector grabó durante la visita de riesgos, la sección del informe y, si aplica, la fila (estructura o lindero).\n" +
+          "1. Transcribe en español de Ecuador, tal como se dice, sin corregir cifras ni nombres. Marca [inaudible] lo que no se entiende.\n" +
+          "2. Resume en dos o tres oraciones lo que la nota aporta a la sección.\n" +
+          "3. Propón valores solo para campos de la sección (o de su fila) que la nota diga explícitamente. Para cada uno: campo, valor (una opción del campo si tiene opciones), confianza de 0 a 1, el segundo donde empieza la frase y la cita textual.\n" +
+          "4. No inventes ni deduzcas: si la nota no lo dice, no propongas. No cites ni infieras datos personales del entrevistado.\n" +
+          "Usa el glosario para los términos técnicos.",
       },
     },
 

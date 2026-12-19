@@ -1,4 +1,8 @@
-// SIRIUS · Documentos PDF de los formularios (v1.14 · provisional · etapa RG-7c · 18/12/2026: cada documento se vincula al formulario por su nombre (plantilla, sin número de
+// SIRIUS · Documentos PDF de los formularios (v1.15 · provisional · etapa RG-7d · 18/12/2026: el Informe técnico (rgt-informe) recupera el contenido del prototipo SAL-RG-01:
+//   rgSecciones con bloques (datos, lista de verificación, observaciones, calificación del capítulo y sustento, documentos de respaldo y registro fotográfico), «Mostrar campos
+//   sin dato» y «Fotos por fila»; al final, Resumen ejecutivo (rgTexto) y Anexo de decisiones del calificador (rgAnexo); el Resumen para el APS (rgt-resumen) suma Datos del
+//   asegurado y Ubicación del riesgo (rgDatos), Recomendaciones, Documentos solicitados y Resumen ejecutivo; tipos de sección nuevos;
+//   v1.14 · provisional · etapa RG-7c · 18/12/2026: cada documento se vincula al formulario por su nombre (plantilla, sin número de
 //   versión) y a las versiones desde las que aplica (desdeVersion y, opcional, hastaVersion); rgt-informe y rgt-resumen aplican desde la v2 de «Ramos Técnicos y Generales»;
 //   rg-informe y rg-resumen (el prototipo DP2) quedan Retirados hasta la v1 y reemplazados por ellos (reemplazadoPor y retiro con su motivo); Vehículos y Equipo desde la v1;
 //   v1.13 · provisional · etapa RG-4i · 14/12/2026: identificacion con la fila «{terreno}» (terreno medido frente al documento) y
@@ -67,11 +71,18 @@ window.SIRIUS_DOCUMENTOS_PDF = {
     { id: 'rgCalificacion', nombre: 'Calificación del riesgo', opciones: ['titulo', 'avisosSeveridad'], nota: 'Criterio por criterio, agrupado por módulo, con el dato del informe y los puntos («Sin dato · 0»); avisos de las reglas de severidad que se cumplieron' },
     { id: 'rgGarantias', nombre: 'Garantías y recomendaciones', opciones: ['titulo', 'aplicaTodo'], nota: 'Del catálogo de seguimientos: código, tipo, norma, hallazgo con sus marcadores llenados, qué hacer, aplica a, evidencia, origen, plazo y prioridad' },
     { id: 'rgDecision', nombre: 'Criterio y decisión', opciones: ['titulo', 'nota'] },
-    { id: 'rgSecciones', nombre: 'Capítulos del formulario', opciones: ['omitir', 'resumenFila', 'especiales'], nota: 'Las secciones del formulario en su orden y solo con datos; una sección que repite, una tarjeta por fila; croquis y fichas según «especiales»' },
+    { id: 'rgSecciones', nombre: 'Capítulos del formulario', opciones: ['omitir', 'resumenFila', 'especiales', 'bloques', 'sinDato', 'fotosPorFila', 'grupoObservaciones', 'camposTexto', 'omitirCampos', 'fotosEstados', 'canalMapa', 'coloresNivel'],
+      bloques: [{ id: 'datos', nombre: 'Datos (una tabla por grupo, grillas y textos)' }, { id: 'verificacion', nombre: 'Lista de verificación' }, { id: 'observaciones', nombre: 'Observaciones' }, { id: 'calificacion', nombre: 'Calificación del capítulo y sustento' }, { id: 'documentos', nombre: 'Documentos de respaldo' }, { id: 'fotos', nombre: 'Registro fotográfico' }] /* RG-7d */, nota: 'Las secciones de la versión del formulario en su orden (SAL-RG-01): por capítulo, datos en tablas por grupo, lista de verificación, observaciones, calificación del capítulo y sustento, documentos de respaldo y registro fotográfico; una sección que repite, una tarjeta por fila; croquis y amenazas según «especiales»' },
     { id: 'rgResultadoRamos', nombre: 'Resultado por ramo', opciones: ['titulo', 'nota'] },
     { id: 'rgGarantiasAps', nombre: 'Garantías para el asegurado', opciones: ['titulo', 'aplicaTodo'], nota: 'Código, garantía con su solución, dónde y plazo (sin reglas ni puntajes)' },
     { id: 'rgTarjetas', nombre: 'Tarjetas', opciones: ['tarjetas', 'siguiente'] },
     { id: 'rgFotos', nombre: 'Fotos de portada', opciones: ['titulo', 'cantidad', 'secciones', 'aspecto'] },
+    /* RG-7d */
+    { id: 'rgDatos', nombre: 'Tabla de datos del formulario', opciones: ['titulo', 'campos', 'sinDato', 'capitulo'], nueva: { titulo: 'Datos', campos: [], sinDato: false },  nota: '«Tabla N · título» con los campos elegidos (dos pares por fila si son cortos); sin «Mostrar campos sin dato», omite las filas vacías' },
+    { id: 'rgTexto', nombre: 'Texto del informe', opciones: ['titulo', 'campo', 'capitulo'], nueva: { titulo: 'Resumen ejecutivo', campo: 'rg_cnc_resumen' },  nota: 'Un texto redactado del informe (p. ej. el Resumen ejecutivo de Conclusiones) con las reglas DEC-060: en el Informe técnico, «Texto pendiente de actualizar» o «Sin texto redactado»; el Resumen para el APS los omite' },
+    { id: 'rgRecomendaciones', nombre: 'Recomendaciones', opciones: ['titulo', 'tipos', 'capitulo'], nueva: { titulo: 'Recomendaciones', tipos: ['Recomendación'] },  nota: 'Los seguimientos del caso del tipo Recomendación: código, recomendación con qué hacer y ramo' },
+    { id: 'rgDocumentos', nombre: 'Documentos solicitados', opciones: ['titulo', 'tipos', 'capitulo'], nueva: { titulo: 'Documentos solicitados', tipos: ['Documento'] },  nota: 'Los seguimientos del caso del tipo Documento: documento con la evidencia, ramo y estado' },
+    { id: 'rgAnexo', nombre: 'Anexo · Decisiones del calificador', opciones: ['titulo', 'estados'], nueva: { titulo: 'Anexo · Decisiones del calificador', estados: ['Retirada'] },  nota: 'Garantías no exigidas (Ya cumple, sustituidas o descartadas) con su motivo, persona y fecha, y los textos pendientes de actualizar. Solo en el Informe técnico' },
     { id: 'seguimientos', nombre: 'Seguimientos del caso', opciones: ['soloAceptados'], nota: 'Con la conexión: las garantías de la base del caso y del bien. Sin conexión (Equipo y maquinaria): los seguimientos sugeridos desde los hallazgos que se aceptaron en la calificación' },
   ],
 
@@ -206,16 +217,27 @@ window.SIRIUS_DOCUMENTOS_PDF = {
         { tipo: 'rgGarantias', titulo: 'Garantías y recomendaciones', aplicaTodo: 'Predio completo' },
         { tipo: 'rgDecision', titulo: 'Criterio y decisión', nota: 'queda en el Historial del caso' },
         { tipo: 'rgSecciones', omitir: [], resumenFila: { rg_con: ['{rg_con_area}', '{rg_con_pisos} pisos', 'altura {rg_con_altura_m}'], rg_alm: ['{rg_alm_area}'], rg_pmp: [] },
-          especiales: { rg_lin: { tipo: 'croquis', distancia: 'rg_lin_distancia', minimo: 'rg_lin_dist_min_colapso', riesgo: 'rg_lin_tipo_riesgo', descripcion: 'rg_lin_descripcion', extra: ['rg_lin_altura_colindante', 'rg_lin_tipo_estructura'], izquierda: ['norte', 'oeste'], derecha: ['este', 'sur'] },
+          /* RG-7d · SAL-RG-01: bloques de cada capítulo (se encienden, se apagan y se ordenan en Documento PDF › Contenido) */
+          bloques: [{ id: 'datos', on: true }, { id: 'verificacion', on: true }, { id: 'observaciones', on: true }, { id: 'calificacion', on: true }, { id: 'documentos', on: true }, { id: 'fotos', on: true }],
+          sinDato: true, fotosPorFila: 2, grupoObservaciones: 'Observaciones', camposTexto: ['rg_lin_descripcion', 'rg_con_preexistencias'], omitirCampos: ['rg_cnc_resumen'],
+          fotosEstados: ['Asignada', 'Asignada por el inspector', 'Confirmada', 'Aceptada'], canalMapa: 'Contexto externo', coloresNivel: { n1: 'ok', n2: 'ok', n3: 'warn', n4: 'bad', n5: 'bad' },
+          especiales: { rg_lin: { tipo: 'croquis', columnaFila: 'Lindero', distancia: 'rg_lin_distancia', minimo: 'rg_lin_dist_min_colapso', riesgo: 'rg_lin_tipo_riesgo', descripcion: 'rg_lin_descripcion', extra: ['rg_lin_altura_colindante', 'rg_lin_tipo_estructura'], izquierda: ['norte', 'oeste'], derecha: ['este', 'sur'] },
             rg_nat: { tipo: 'fichas', nivel: 'rg_nat_exposicion', descripcion: 'rg_nat_descripcion', colores: { Alta: 'bad', Media: 'warn', Baja: 'ok' } } } },
+        { tipo: 'rgTexto', titulo: 'Resumen ejecutivo', campo: 'rg_cnc_resumen' } /* RG-7d */,
+        { tipo: 'rgAnexo', titulo: 'Anexo · Decisiones del calificador', estados: ['Retirada'] } /* RG-7d */,
         { tipo: 'firmas', titulo: 'Firmas' },
       ] },
     // ===== Ramos Técnicos y Generales (desde la v2) · Resumen para el APS (sin puntajes, bandas, módulos, criterios ni nombres de reglas) =====
     { id: 'rgt-resumen', plantilla: 'Ramos Técnicos y Generales', desdeVersion: 2, nombre: 'Resumen para el APS', destino: 'Bróker (APS)', estado: 'Vigente', version: 1, base: true, codigo: 'RA', archivo: 'Resumen-APS',
       secciones: [
         { tipo: 'rgPortada', titulo: 'Resumen para el APS', medidor: false, modulos: false, tarjetas: [] },
+        { tipo: 'rgDatos', titulo: 'Datos del asegurado', campos: ['rg_gen_asegurado', 'rg_gen_ruc', 'rg_gen_representante_legal', 'rg_gen_entrevistado', 'rg_gen_cargo_entrevistado', 'rg_gen_telefono', 'rg_gen_email'], sinDato: false } /* RG-7d */,
+        { tipo: 'rgDatos', titulo: 'Ubicación del riesgo', campos: ['rg_ubi_direccion', 'rg_ubi_parroquia', 'rg_ubi_canton', 'rg_ubi_provincia', 'rg_ubi_region', 'rg_ubi_latitud', 'rg_ubi_longitud', 'rg_ubi_altitud'], sinDato: false } /* RG-7d */,
         { tipo: 'rgResultadoRamos', titulo: 'Resultado por ramo', nota: 'Este documento no muestra puntajes, bandas, módulos ni criterios (regla del Resumen para el APS).' },
-        { tipo: 'rgGarantiasAps', titulo: 'Garantías que debe cumplir el asegurado', aplicaTodo: 'Predio completo' },
+        { tipo: 'rgGarantiasAps', titulo: 'Garantías que debe cumplir el asegurado', aplicaTodo: 'Predio completo', excluirTipos: ['Recomendación', 'Documento'] /* RG-7d: van en sus secciones */ },
+        { tipo: 'rgRecomendaciones', titulo: 'Recomendaciones', tipos: ['Recomendación'] } /* RG-7d */,
+        { tipo: 'rgDocumentos', titulo: 'Documentos solicitados', tipos: ['Documento'] } /* RG-7d */,
+        { tipo: 'rgTexto', titulo: 'Resumen ejecutivo', campo: 'rg_cnc_resumen', capitulo: false } /* RG-7d */,
         { tipo: 'rgTarjetas', tarjetas: ['suma', 'actividad', 'siguiente'],
           siguiente: { 'Asegurable': ['Emitir', 'Sin garantías pendientes'], 'Asegurable con garantías': ['Emitir con garantías', 'Seguimiento en SIRIUS hasta su cumplimiento'], 'No asegurable': ['No emitir', 'El riesgo no se acepta en estas condiciones'], '': ['Esperar la calificación', 'La compañía define el resultado y las garantías'] } },
         { tipo: 'rgFotos', titulo: 'Registro fotográfico', cantidad: 3, secciones: ['rg_gen', 'rg_ubi'], aspecto: 1.6 },

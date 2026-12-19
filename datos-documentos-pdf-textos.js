@@ -1,4 +1,6 @@
-// SIRIUS · Documentos PDF: valores por defecto de la portada y de los textos fijos (v1.0 · etapa RG-7a · 18/12/2026; v1.1 · RG-7b · 18/12/2026: todos los textos
+// SIRIUS · Documentos PDF: valores por defecto de la portada y de los textos fijos (v1.0 · etapa RG-7a · 18/12/2026; v1.2 · RG-7d · 18/12/2026: los textos de los capítulos
+//   (tablas, sin dato, No consultado, textos pendientes, calificación del capítulo, documentos de respaldo) y del cierre (Recomendaciones, Documentos solicitados y Anexo), grupos «Capítulos» y «Cierre»;
+//   v1.1 · RG-7b · 18/12/2026: todos los textos
 //   visibles del PDF que quedaban en los motores, agrupados por dónde aparecen; los plurales llevan las dos formas «singular / plural»).
 // Cada documento guarda su portada (sección «Portada» de Vehículos y Equipo, «rgPortada» de Ramos Técnicos y Generales) y sus textos (estiloDoc.textos) con su versión;
 // lo que el documento no trae toma el valor de aquí, que es exactamente lo que el PDF mostraba antes (así un documento de la base sin estas propiedades sale igual).
@@ -45,7 +47,7 @@ window.SIRIUS_DOCUMENTOS_PDF_TEXTOS = {
       { v: 'suma', l: 'Suma asegurada' }, { v: 'sumaSub', l: 'Edificaciones y bodegas' }, { v: 'asegurado', l: 'Asegurado' }, { v: 'direccion', l: 'Dirección' }, { v: '', l: 'Nada' }]
   },
   // Grupos de la pestaña «Textos», en el orden en que aparecen en el documento (RG-7b).
-  grupos: ['Portada',  'Identificación',  'Hallazgos',  'Datos del informe',  'Calificación',  'Garantías',  'Firmas',  'Fotos',  'Pie de página',  'Mapa',  'Archivo'],
+  grupos: ['Portada',  'Identificación',  'Hallazgos',  'Datos del informe',  'Capítulos',  'Calificación',  'Garantías',  'Cierre',  'Firmas',  'Fotos',  'Pie de página',  'Mapa',  'Archivo'],
   // Textos fijos de cada documento (estiloDoc.textos). g: grupo en la pestaña «Textos»; vars: las variables que acepta; p: singular y plural separados por « / ».
   textos: {
     veh: [
@@ -423,7 +425,40 @@ window.SIRIUS_DOCUMENTOS_PDF_TEXTOS = {
       { k: 'mapaNoDisponible', g: 'Mapa', l: 'Mapa que no se pudo cargar', d: 'Mapa del lugar no disponible' },
       { k: 'sinUbicacion', g: 'Mapa', l: 'Sin ubicación', d: 'Sin ubicación de la inspección' },
       { k: 'mapaAtribucion', g: 'Mapa', l: 'Atribución sobre el mapa', d: 'OpenStreetMap' },
-      { k: 'puntoCoordinacion', g: 'Mapa', l: 'Punto de Coordinación', d: 'Punto de Coordinación' }
+      { k: 'puntoCoordinacion', g: 'Mapa', l: 'Punto de Coordinación', d: 'Punto de Coordinación' },
+      /* RG-7d: capítulos del formulario (SAL-RG-01) y cierre */
+      { k: 'tablaN', g: 'Capítulos', l: 'Título de una tabla', d: 'Tabla {n} · {titulo}', vars: '{n} {titulo}' },
+      { k: 'continua', g: 'Capítulos', l: 'Tarjeta que sigue en otra página', d: '(continúa)' },
+      { k: 'colCampo', g: 'Capítulos', l: 'Columna «Campo»', d: 'Campo' },
+      { k: 'colValor', g: 'Capítulos', l: 'Columna «Valor»', d: 'Valor' },
+      { k: 'sinValor', g: 'Capítulos', l: 'Campo sin valor', d: '—' },
+      { k: 'noConsultado', g: 'Capítulos', l: 'Campo no consultado', d: 'No consultado', nota: 'Solo en el Informe técnico; sigue su motivo.' },
+      { k: 'tituloVerificacion', g: 'Capítulos', l: 'Título de la lista de verificación', d: 'Lista de verificación', nota: 'Si el grupo del formulario no tiene nombre.' },
+      { k: 'tituloObservaciones', g: 'Capítulos', l: 'Título de las observaciones', d: 'Observaciones' },
+      { k: 'sinTextoRedactado', g: 'Capítulos', l: 'Texto omitido al redactar', d: 'Sin texto redactado' },
+      { k: 'textoPendiente', g: 'Capítulos', l: 'Texto pendiente de actualizar', d: 'Texto pendiente de actualizar: {campo} pasó de {anterior} a {valor}', vars: '{campo} {anterior} {valor}' },
+      { k: 'tituloCalifCapitulo', g: 'Capítulos', l: 'Título de la calificación del capítulo', d: 'Calificación del capítulo y sustento' },
+      { k: 'colPuntaje', g: 'Capítulos', l: 'Columna «Puntaje»', d: 'Puntaje' },
+      { k: 'colNivel', g: 'Capítulos', l: 'Columna «Nivel»', d: 'Nivel' },
+      { k: 'colDeterminado', g: 'Capítulos', l: 'Columna «Determinado por»', d: 'Determinado por' },
+      { k: 'xDeY', g: 'Capítulos', l: 'Puntaje «x de y»', d: '{x} de {y}', vars: '{x} {y}' },
+      { k: 'filaCapitulo', g: 'Capítulos', l: 'Fila del capítulo', d: 'Capítulo · {pct} · {nivel}', vars: '{pct} {nivel}' },
+      { k: 'tituloDocumentos', g: 'Capítulos', l: 'Título de los documentos de respaldo', d: 'Documentos de respaldo' },
+      { k: 'documentoN', g: 'Capítulos', l: 'Documento de respaldo', d: 'Documento {n} · {nombre} · {paginas}', vars: '{n} {nombre} {paginas}' },
+      { k: 'paginas', g: 'Capítulos', l: 'Páginas de un documento', d: 'página / páginas' },
+      { k: 'tituloRecomendaciones', g: 'Cierre', l: 'Título de las recomendaciones', d: 'Recomendaciones' },
+      { k: 'colRecomendacion', g: 'Cierre', l: 'Columna «Recomendación»', d: 'Recomendación' },
+      { k: 'tituloDocumentosSolicitados', g: 'Cierre', l: 'Título de los documentos solicitados', d: 'Documentos solicitados' },
+      { k: 'colDocumento', g: 'Cierre', l: 'Columna «Documento»', d: 'Documento' },
+      { k: 'colEstado', g: 'Cierre', l: 'Columna «Estado»', d: 'Estado' },
+      { k: 'solicitado', g: 'Cierre', l: 'Estado de un documento solicitado', d: 'Solicitado' },
+      { k: 'tituloAnexo', g: 'Cierre', l: 'Título del anexo', d: 'Anexo · Decisiones del calificador' },
+      { k: 'tituloNoExigidas', g: 'Cierre', l: 'Tabla del anexo', d: 'Garantías no exigidas' },
+      { k: 'colQue', g: 'Cierre', l: 'Columna «Qué»', d: 'Qué' },
+      { k: 'colDecision', g: 'Cierre', l: 'Columna «Decisión»', d: 'Decisión' },
+      { k: 'colMotivo', g: 'Cierre', l: 'Columna «Motivo»', d: 'Motivo' },
+      { k: 'colPersonaFecha', g: 'Cierre', l: 'Columna «Persona y fecha»', d: 'Persona y fecha' },
+      { k: 'textosDesactualizados', g: 'Cierre', l: 'Textos pendientes (anexo)', d: 'Textos pendientes de actualizar: {lista}', vars: '{lista}' }
     ]
   }
 };

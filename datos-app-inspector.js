@@ -1,4 +1,6 @@
-// SIRIUS · App del inspector (v1.6 · provisional · etapa N-b · 09/12/2026) · DEC-173, DEC-174, DEC-180 y DEC-186
+// SIRIUS · App del inspector (v1.7 · provisional · etapa RG-9a · 18/12/2026) · DEC-173, DEC-174, DEC-180 y DEC-186
+// v1.7 (etapa RG-9a · SQL 228 y 229 · app V8.8): bitacoraVoz — notas de voz del inspector en la ubicación (duración máxima, máximo por visita, consentimiento del entrevistado,
+//       formularios, pantalla encendida y retención). Se editan en Motores de IA › IA-08 › Parámetros de la app y se publican como una nueva versión de esta configuración.
 // v1.6 (etapa N-b · SQL 172 y app V7g): devolucion — el inspector devuelve una visita desde la app («No llegaré a esta visita…» o «El cliente no se presentó…»);
 //       los minutos de espera, las llamadas mínimas, la foto obligatoria, cada cuánto se repite el aviso y los motivos se editan en Configuración general › App del inspector.
 // v1.5 (etapa C2-7 · DEC-186): qué se captura en campo y qué es obligatorio para terminar la visita lo define la plantilla (datos-llenado.js:
@@ -113,6 +115,10 @@ window.SIRIUS_APP_INSPECTOR = {
   // repetirAvisoMin: cada cuántos minutos la app recuerda al inspector que puede devolverla mientras espera.
   devolucion: { minutosEspera: 15, llamadasMinimas: 2, fotoObligatoria: true, repetirAvisoMin: 5,
     motivosNoLlegare: ['Vehículo o transporte', 'Salud o emergencia personal', 'Otra visita se extendió', 'Clima o vía cerrada', 'Otro'] },
+  // ---------- Bitácora de voz (etapa RG-9a · SQL 228 y 229 · app V8.8 · CX-17) ----------
+  // activa: la app ofrece grabar notas; formularios: en cuáles; maxSegNota: segundos por nota; maxMinVisita: minutos por visita; pedirConsentimiento: con el entrevistado,
+  // la app registra su consentimiento antes de grabar (consentimientoPasos: en qué pasos; null = el primero); pantallaEncendida: no se apaga mientras graba; retencionDias: días de los audios.
+  bitacoraVoz: { activa: false, formularios: ['Ramos Técnicos y Generales'], maxSegNota: 120, maxMinVisita: 30, pedirConsentimiento: true, consentimientoPasos: null, pantallaEncendida: true, retencionDias: 90 },
   // ---------- Correcciones de 14b ----------
   correcciones: [
     'R06 (recordatorio de la visita) sale el día anterior (hora vigente en confirmacionVisita: 15:00).',

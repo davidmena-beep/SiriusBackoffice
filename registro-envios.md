@@ -4,6 +4,355 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 18/12/2026 · 21:44 — ENVÍO RG-9a · Bitácora de voz en el Back-office: notas del inspector con transcripción, resumen y propuestas de IA-08 (Gemini)
+
+Publiqué la versión 742 de SIRIUS. Los archivos subieron en la versión 741 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): las notas de voz que la app V8.8 sube como evidencias de audio (CX-17) se ven en Completar el informe:
+
+- cada sección muestra sus notas con reproductor, transcripción con las frases citadas y resumen;
+- junto a cada campo aparece la propuesta de IA-08, que una persona acepta, corrige o descarta con motivo;
+- en un campo ya lleno solo se indica «Coincide» o «Difiere».
+
+La pestaña «Bitácora de voz · N» agrupa las notas por paso de la app con su estado. Los audios no cuentan como fotos. En Motores de IA está IA-08 con sus «Parámetros de la app» (SIRIUS_APP_INSPECTOR.bitacoraVoz) y su instrucción, glosario e idioma versionados. Nada se escribe en el informe sin una persona.
+
+### Mapa de impacto
+
+- **`sirius-bitacora-voz.js` v1.0 (nuevo):**
+  - Modelo `SiriusBitacoraVoz`:
+    - notas del caso desde las evidencias de audio (tipoArchivo «audio» o paso «voz@…»);
+    - estado por nota: Sin procesar · Procesando… · Procesada · Error;
+    - `procesar` una por una con `SIRIUS_CONEXION.funcion('bitacora-voz', { evidencia })` cuando la conexión está activa; si no, con la base simulada de la escena;
+    - un reintento automático ante un error temporal;
+    - propuestas y decisiones (Aceptada, Usado, Corregida, Descartada con motivo);
+    - `saltar(id, segundo)` en el reproductor;
+    - `paraRedaccion(caso)` para IA-05.
+  - Componentes del sistema de diseño (Button con `unavailableReason`, Badge, Alert):
+    - `SiriusVozSeccion`;
+    - `SiriusVozPropuesta`;
+    - `SiriusVozVista`;
+    - `SiriusVozParametros` (Patrón de Administración: título, descripción, «Editar» e «Historial de cambios» en una fila; motivo de 10 caracteres; publica una nueva versión de SIRIUS_APP_INSPECTOR con SiriusPublicar cuando la conexión está activa);
+    - `SiriusVozInstruccion` (la vigente es de solo lectura: «Crear nueva versión»).
+  - El reproductor es el nativo del navegador (`<audio controls>`), accesible con el teclado y el lector de pantalla, con su `aria-label`.
+- **`SIRIUS Back-office.dc.html`:**
+  - Carga el módulo y `datos-cx-rg9a.js`.
+  - `cxEvidencias` deja fuera los audios. Como es la única fuente de Fotos y evidencias, el panel de evidencias, la cobertura, los conteos, IA-01 y el PDF quedan sin audios. `cxNotasVoz` los entrega a la bitácora.
+  - Arriba de los campos de cada sección van sus notas (`gp.vozShow`).
+  - Junto a cada campo va la propuesta (`fd.voz`). Aceptar escribe el valor con el origen nuevo «IA · nota de voz N» (INF_ORIGEN.voz), con su título, y deja el evento en el historial del caso (`pushEvent`).
+  - Corregir escribe el valor y enfoca el campo. Descartar pide un motivo de al menos 5 caracteres y queda en el historial.
+  - En las secciones que se repiten, la propuesta va en el pie del campo de la fila (`vozRepExtra`).
+  - Paso «Bitácora de voz · N» entre «Informe» y «Criterio y decisión», con «1 con error», «N por procesar» o «procesadas».
+  - Escenas `rg9a-bitacora` (`?sec=` y `?fpaso=voz`) y `rg9a-motor` (IA-08 › General).
+- **`sirius-seccion-rep.js` v1.6:** `d.extra(fila, campo)` también puede traer `nodo(pon)`, que se pinta en el pie del campo de la fila.
+- **`datos-motores-ia.js`** (la versión del archivo no sube; la base está en 1.22 y manda):
+  - IA-08 «Bitácora de voz»:
+    - tipo «Transcripción y resumen»;
+    - conexión CNX-01 y función `bitacora-voz`;
+    - idioma es-EC;
+    - alcance Ramos Técnicos y Generales · Presencial;
+    - activador, entradas, salidas y controles;
+    - glosario e instrucción.
+  - IA-08 entra en la variante Ramos Generales.
+  - CNX-01 suma la capacidad «Audio» y la función en su endpoint.
+  - IA-05 suma la entrada «Notas de voz: transcripción y resumen de las notas procesadas por IA-08, por capítulo».
+- **`datos-app-inspector.js` v1.7 (SQL 228 y 229):** `bitacoraVoz` = { activa false, formularios ["Ramos Técnicos y Generales"], maxSegNota 120, maxMinVisita 30, pedirConsentimiento true, consentimientoPasos null, pantallaEncendida true, retencionDias 90 }.
+- **`MotoresIA.dc.html`:**
+  - fila «Función» en la ficha (en IA-08: «Función de Supabase con CNX-01 · capacidad «Audio» · idioma es-EC»);
+  - «Parámetros de la app» debajo de la ficha de IA-08;
+  - en Instrucciones de IA-08, la instrucción, el glosario y el idioma con versiones.
+- **`sirius-documentos-pdf-rg.js` v1.14:** defensa adicional: una evidencia de audio no entra en el registro fotográfico.
+- **`datos-cx-rg9a.js` v1.0 (nuevo)** y **`datos-cx-rg2b.js` v1.33:** escena `rg9a-bitacora` sobre el 60081 de rg2c-informe, con 7 notas:
+  - 5 procesadas;
+  - la de Ocupación sin procesar;
+  - la de Seguridad física con un error temporal.
+  - Audio de silencio de la duración de cada nota y `SIRIUS_CX_VOZ.funcion('bitacora-voz')`.
+- **`datos-escenas.js`** e **inventario.**
+- No cambian `sirius-conexion.js` ni `index.html`.
+
+### Verificación
+
+1. **Sección Protección contra incendios** (rg9a-bitacora):
+   - «Notas de voz · 1» con la Nota 3 · 10:02 · 0:31;
+   - reproductor con `aria-label` «Reproducir Nota 3 · 10:02 · 0:31»;
+   - transcripción con las 3 frases citadas resaltadas y resumen;
+   - 3 propuestas junto a sus campos.
+2. **«Nota 3 · 0:09»:** el audio queda en el segundo 9, con el foco en el reproductor y reproduciendo.
+3. **Aceptar en «Mantenimiento de extintores»** (opcional):
+   - valor «Vencido»;
+   - origen «IA · nota de voz 3» con el título «Propuesto por IA-08 en la nota de voz 3 (0:09) · aceptado por …»;
+   - nota «Aceptado de IA · nota de voz 3 · 0:09».
+   - En Linderos › Este, Aceptar «Baldío» y Descartar «12» con motivo dejan los dos eventos en el historial del caso. «Descartar propuesta» queda `aria-disabled` hasta escribir el motivo.
+   - Corregir (Sistema eléctrico) escribe «Correctivo» y enfoca el campo.
+4. **Campos ya llenos:**
+   - «¿Tiene extintores?» (clave, «Sí») muestra «Coincide», sin «Usar este valor».
+   - En Información general, «Cargo del entrevistado» y «Tipo de propiedad» coinciden.
+   - «Año de inicio» (1998 frente a 1996) muestra «Difiere» y no cambia hasta «Usar este valor», que deja 1996 con origen «IA · nota de voz 1».
+5. **Vista «Bitácora de voz · 7»:**
+   - Paso 1 Llegada y entrevista (1, 6);
+   - Paso 2 Qué hay en el predio (2);
+   - Paso 4 Linderos (5);
+   - Paso 5 Secciones del predio y de los ramos (3, 4, 7).
+   - La 6 pasa de «Procesando…» a «Procesada» al abrir la vista.
+   - La 7 queda en «Error» con «Reintentar». Al reintentar falla una vez y el reintento automático la procesa (2 llamadas).
+6. **Audios fuera de las fotos:**
+   - cxEvidencias del 60081 = 0;
+   - notas de voz = 7;
+   - evidencias del contexto del PDF = 0;
+   - Evidencias «0 · El caso no tiene fotos».
+7. **rg9a-motor:**
+   - ficha de IA-08 con tipo, alcance, activador, conexión, datos personales, tarifa, controles y función;
+   - «Parámetros de la app» con el aviso «Clave en nivel gratuito: usa solo notas de prueba» (CNX-01 en Pruebas).
+   - El interruptor pide el motivo y publica (activa = true).
+   - Editar «Duración máxima de una nota» a 90 s con motivo queda en el historial («120 s → 90 s»).
+   - Instrucciones: «Publicar versión 1» la deja vigente y de solo lectura; «Crear nueva versión» crea la 2 en borrador.
+   - Entradas muestra el audio.
+   - CNX-01 lista IA-08 entre sus motores.
+8. **IA-05:**
+   - Entradas muestra «Transcripción y resumen de las notas de voz procesadas por IA-08, por capítulo» (ia05ent).
+   - `paraRedaccion` entrega 5 capítulos con sus notas.
+9. **Revisión a 1280 y 1920 px de rg9a-bitacora (Protección contra incendios, Linderos y la bitácora) y rg9a-motor:**
+   - sin textos cortados;
+   - los «superpuestos» que marca la revisión son las frases resaltadas de una misma línea: medidas con getClientRects, ninguna se superpone.
+
+### Regresión
+
+- **Seis documentos (8767 contra 8765):**
+  - Vehículos: 407 y 114 textos, iguales;
+  - Equipo: 264 y 83, iguales;
+  - Informe técnico y Resumen para el APS de rg3c-tec: 651 y 89, iguales, con los mismos códigos.
+- **Escenas iguales:** rg2c-informe (110), rg2b (78), rg3c-tec (251), rg7d-completo (186), rg7a-veh (265), rg7a-em (234), cxnuevaveh (76), dpdocs (54) e ia05 (62), sin errores.
+
+### Diferencias y pendientes
+
+- **IA-05 «Generar informe»:**
+  - En los casos v2 con la conexión todavía no existe; solo está en el prototipo InformeRG (20195).
+  - IA-05 tiene la entrada nueva y `SiriusBitacoraVoz.paraRedaccion(caso)` entrega las transcripciones y los resúmenes por capítulo. La vista lo explica.
+  - Falta conectarlo cuando exista la redacción de los casos v2: no verificado en un informe generado.
+- **Persistencia:**
+  - El estado de procesamiento y las decisiones viven en la sesión.
+  - El valor aceptado se guarda como cualquier campo («Guardar borrador»).
+  - Guardar el resultado de IA-08 en la evidencia (`ia`) lo hace la función `bitacora-voz` en la base.
+- **Parámetros de la app:**
+  - En la demostración sin conexión quedan «Guardado» en la sesión.
+  - Con la conexión activa publican SIRIUS_APP_INSPECTOR con SiriusPublicar.
+  - El historial de los parámetros es el de la sesión.
+- **Instrucción y glosario:** las versiones de IA-08 se guardan en la sesión, como las del resto de Motores de IA del prototipo.
+- **Audio de las escenas:** es un silencio de la duración de cada nota. Con la base real se usa la `url` firmada de la evidencia.
+
+### Escenas
+
+- `rg9a-bitacora`: el 60081 en Completar el informe › Protección contra incendios con las 7 notas.
+  - `&sec=rg_lin` abre Linderos (fila Este).
+  - `&sec=rg_gen` abre Información general.
+  - `&fpaso=voz` abre la bitácora.
+- `rg9a-motor`: Motores de IA › IA-08 › General con «Parámetros de la app».
+
+### Tiempo
+
+Inicio 21:01 · fin 21:44 · 43 min.
+
+## 18/12/2026 · 15:48 — ENVÍO RG-7d · Documento PDF: el Informe técnico de Ramos Técnicos y Generales recupera el contenido completo del prototipo (SAL-RG-01) con la imagen nueva
+
+Publiqué la versión 740 de SIRIUS. Los archivos subieron en la versión 739 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): el Informe técnico (rgt-informe) mantiene la imagen nueva. Ahora cada capítulo lleva el contenido y las reglas del prototipo SAL-RG-01, leídos de la versión del formulario del informe:
+
+- tablas numeradas con todos los campos;
+- lista de verificación con colores;
+- observaciones;
+- calificación del capítulo con su sustento;
+- documentos de respaldo;
+- registro fotográfico con mapas y rutas.
+
+Al final van el Resumen ejecutivo y el Anexo de decisiones del calificador. El Resumen para el APS suma asegurado, ubicación, recomendaciones, documentos y resumen. Los bloques se configuran en Documento PDF › Contenido. Vehículos y Equipo salen idénticos.
+
+### Mapa de impacto
+
+- **`sirius-documentos-pdf-rg.js` v1.13 (el motor del PDF de Ramos Técnicos y Generales):**
+  - `preparar`: toma de la versión del formulario lo que la plantilla del caso no trae:
+    - polaridad, origen y campo de origen de los espejos;
+    - si el campo se repite por fila;
+    - las columnas de las grillas.
+  - `preparar` también arma los documentos del informe y los datos de cada foto: etiqueta, observación, fuente, canal y estado.
+  - **«Capítulos del formulario» (rgSecciones):** recorre las secciones de la versión. Por capítulo:
+    - las filas de las secciones que repiten: tarjetas, croquis de Linderos o amenazas;
+    - después, los bloques en el orden configurado: datos, lista de verificación, observaciones, calificación, documentos y fotos.
+    - Un bloque sin contenido no sale. Un capítulo sin ningún valor, texto ni foto tampoco (DEC-062).
+  - **Datos:**
+    - Una tabla «Tabla N · grupo» por cada grupo de la sección. Si la sección no tiene grupos, la tabla lleva el nombre de la sección.
+    - Dos pares por fila cuando los valores tienen 40 caracteres o menos.
+    - Sin valor «—»; No aplica en gris; «No consultado · motivo» solo en el Informe técnico.
+    - Espejos resueltos con su campo de origen; cálculos con su unidad.
+    - Grillas con el nombre de cada columna.
+    - Los textos redactados van como párrafos.
+    - Nunca una clave interna: un «rg_…» en el texto del motor se cambia por la etiqueta del campo.
+  - **Lista de verificación:** los campos con polaridad. Valor favorable en verde, desfavorable en rojo y No aplica en gris. Si no tiene ningún valor, no sale.
+  - **Observaciones (DEC-067 y DEC-060):** el campo del grupo «Observaciones».
+    - «Texto pendiente de actualizar: [etiqueta] pasó de [anterior] a [valor]», con unidades.
+    - «Sin texto redactado» para un texto omitido.
+    - El Resumen para el APS omite los dos.
+  - **Calificación del capítulo y sustento (DEC-058 y DEC-068):**
+    - Una tabla: Criterio · Puntaje («x de y») · Nivel (niveles del modelo) · Determinado por.
+    - Todo sale del mismo `__scoring`.
+    - Una fila final «Capítulo · % · nivel», con % = puntos ÷ máximo de los criterios con dato.
+    - Un criterio No aplica se lista y no entra en el cálculo.
+  - **Documentos de respaldo (DEC-069):** «Documento N · nombre · N páginas», numerados en todo el documento. Se asignan a la sección por sus campos leídos, por la sección o por «cumple en».
+  - **Registro fotográfico (DEC-074):**
+    - Solo fotos asignadas o confirmadas.
+    - «Foto N · etiqueta · instancia · observación» en hasta dos líneas.
+    - «Fotos por fila», 2 por defecto.
+    - Numeración por orden de aparición: una foto que sale de nuevo conserva su número.
+  - **Mapas y rutas (DEC-070):**
+    - En Riesgos de la naturaleza, cada amenaza va en una fila con su nivel, su descripción y el mapa de 35 mm con su fuente.
+    - Las rutas a bomberos y UPC van al registro fotográfico con su fuente.
+  - **Linderos:** el croquis, la tabla «Linderos» con todos sus campos y la descripción de cada lindero.
+  - **Paginación (DEC-076):**
+    - Una tarjeta por fila se parte entre filas de datos cuando no cabe; la continuación dice «(continúa)».
+    - Una fila de fotos se achica hasta el 60 % para llenar la página.
+    - El título de una tabla va con al menos dos filas.
+    - Un subtítulo va con su texto, y el título del capítulo con su primer bloque.
+    - `documentoVector` devuelve `altos`, el alto usado de cada página.
+  - **Secciones nuevas:**
+    - `rgDatos`: tabla con los campos elegidos.
+    - `rgTexto`: un texto del informe, como el Resumen ejecutivo.
+    - `rgRecomendaciones` y `rgDocumentos`: seguimientos del caso por tipo.
+    - `rgAnexo`: garantías no exigidas con decisión, motivo, persona y fecha, y los textos pendientes de actualizar.
+  - **Ajustes en lo que ya existía:**
+    - Los marcadores del catálogo `{campo·Instancia}`, `{conteo campo}` y `[campo]` se llenan, por ejemplo «exposición sísmica: Alta» o «Bodega 1 · Bodega posterior».
+    - «Dato del informe» en la Calificación del riesgo, sin claves.
+    - En el Resumen, «Resultado por ramo» y «Garantías» van numeradas como tablas.
+- **`datos-documentos-pdf.js` v1.15:**
+  - **rgt-informe:** «Capítulos del formulario» con:
+    - `bloques`: los seis, encendidos;
+    - `sinDato: true` y `fotosPorFila: 2`;
+    - `grupoObservaciones`;
+    - `camposTexto` (descripción del lindero y preexistencias);
+    - `omitirCampos` (rg_cnc_resumen, que pasa al Resumen ejecutivo);
+    - `fotosEstados`, `canalMapa` y `coloresNivel`.
+    - Al final, «Resumen ejecutivo» y «Anexo · Decisiones del calificador».
+  - **rgt-resumen:** Datos del asegurado y Ubicación del riesgo (sin filas vacías), Recomendaciones, Documentos solicitados y Resumen ejecutivo. Las garantías ya no repiten recomendaciones ni documentos.
+  - **Tipos de sección nuevos,** con su valor inicial (`nueva`). Los nombres de los bloques viven en el tipo rgSecciones.
+- **`datos-documentos-pdf-textos.js` v1.2:** 34 textos nuevos en los grupos «Capítulos» y «Cierre» (pestaña «Textos»).
+- **`DocumentoPdf.dc.html`:**
+  - **Contenido › «Capítulos del formulario»:**
+    - «Bloques de cada capítulo»: cada uno con su casilla, y subir o bajar (aria-disabled con su razón en los extremos).
+    - «Mostrar campos sin dato («—»)».
+    - «Fotos por fila (registro fotográfico)».
+  - Propiedades de rgDatos (campos y «Mostrar campos sin dato») y de rgTexto (campo).
+  - En los documentos de Ramos Técnicos y Generales con rgPortada se agregan los tipos nuevos; en Vehículos y Equipo no aparecen.
+- **Base simulada:**
+  - **`datos-cx-rg7d.js` (nuevo):** arma la escena rg7d-completo con el 20195 llevado a las claves de la v2:
+    - 131 respuestas;
+    - 0 claves sin lugar en la v2;
+    - 44 fotos, 4 documentos y 9 garantías.
+  - `datos-cx-rg2b.js` v1.32, `datos-cx-modelos.js`, `datos-cx-predio.js`, Back-office (carga el archivo nuevo y conoce las escenas), `Formularios.dc.html` y `datos-escenas.js`.
+- **`inventario-proyecto.md`:** tamaños, la fila nueva y la sección de la etapa.
+- **Sin cambios:** `sirius-conexion.js` e `index.html` (comparados con la base: iguales), y `sirius-documentos-pdf.js` (motor de Vehículos y Equipo).
+
+### ¿Manda la base de SIRIUS_DOCUMENTOS_PDF?
+
+- La base guarda una versión anterior del modelo, la v1.4: 6 documentos (Vehículos, Equipo y el prototipo de Ramos Generales), sin rgt-informe ni rgt-resumen.
+- En este prototipo, el motor y Documento PDF leen el archivo `datos-documentos-pdf.js`. Ninguna pantalla pone encima la configuración de la base.
+- Si la conexión de producción aplica la versión vigente de la base sobre el archivo, la base mandaría y el Informe técnico no tendría sus documentos.
+- Por eso, para llevar el modelo nuevo hay dos caminos:
+  - «Publicar» desde Documento PDF como Administrador, con la conexión activa: guarda SIRIUS_DOCUMENTOS_PDF completo (8 documentos con su estado, vínculo, bloques y textos).
+  - El SQL que entregue la asesoría con ese mismo objeto. Va adjunto como `SIRIUS_DOCUMENTOS_PDF-RG-7d.json`.
+- Por confirmar en la base:
+  - si `configuracion_vigente` de SIRIUS_DOCUMENTOS_PDF manda sobre el archivo;
+  - qué versión queda después de publicar.
+
+### Verificación
+
+1. **rg7d-completo › Informe técnico: 24 páginas, 22 capítulos.**
+   - 40 tablas numeradas (Tabla 1 a 40) y 42 fotos numeradas.
+   - 4 documentos de respaldo: extintores, permiso de bomberos, listado de bienes y bitácoras.
+   - Cada capítulo con observaciones y, donde hay criterios, «Calificación del capítulo y sustento». Planes de gestión: 44,4 %, (4 + 0) ÷ (8 + 1), igual que la regla del prototipo. C.9 No aplica, listado y fuera del cálculo.
+2. **Campos sin dato:**
+   - «Correo electrónico —» y «Área según documento —».
+   - «Representante legal / Objeto social / Fecha de constitución / Situación legal: No consultado · Persona natural: la consulta a la SCVS solo aplica a RUC de sociedad».
+   - «Zonas de aproximación NFPA 70E» y «¿Hay control de trabajos en caliente?»: No aplica.
+3. **Mapas y rutas:**
+   - Riesgos de la naturaleza: 5 amenazas, cada una con su mapa en la fila, por ejemplo «Foto 7 · Mapa de referencia de amenaza · Sísmico · Zonificación sísmica NEC-15 · Simulada».
+   - Cuerpo de bomberos: «Foto 28 · Ruta a la estación de bomberos · CNX-04 Servicio de mapas · Simulada».
+   - Seguridad física: «Foto 34 · Ruta a la UPC · …».
+4. **Cierre:**
+   - «21 Resumen ejecutivo».
+   - «22 Anexo · Decisiones del calificador» con:
+     - Tabla 40: GAR-INC-01 y GAR-INC-02 «Ya cumple», GAR-INC-07 «Descartada», con motivo, Verónica Lema y la fecha;
+     - «Textos pendientes de actualizar: Linderos › Descripción › Norte».
+   - Texto pendiente en Linderos › Norte: «Texto pendiente de actualizar: Distancia al colindante pasó de 12 m a 15 m». Oeste: «Sin texto redactado».
+5. **Paginación:**
+   - Alto libre por página, de `altos`: ninguna supera el 30 %, salvo la última (solo firmas). La mayor es la 9, con 28 %.
+   - Ningún título de capítulo ni subtítulo queda solo al pie; revisé los textos de cierre de cada página.
+   - Las tarjetas largas se parten con «(continúa)».
+   - Tablas y fotos sin partir: solo las tablas de más de 70 mm se parten entre filas, y repiten la cabecera.
+   - Hoja de contacto revisada a ojo.
+6. **Resumen para el APS: 2 páginas.**
+   - Contenido: Datos del asegurado, Ubicación del riesgo, Resultado por ramo, Garantías (GAR-INC-03 y GAR-ROB-01), Recomendaciones (REC-02 y REC-05), Documentos solicitados (DOC-01 y DOC-02), Resumen ejecutivo, tarjetas, foto y firmas.
+   - Busqué «puntaje», «puntos», «banda», «Subestándar», «Crítico», «módulo» y «criterio»: solo aparece la nota que dice que el documento no los muestra.
+7. **Contenido › Capítulos del formulario:**
+   - Pasos: creé el borrador, apagué «Mostrar campos sin dato», puse 3 fotos por fila y subí «Documentos de respaldo» antes de la calificación.
+   - La vista previa pasó de 24 a 20 páginas.
+   - Después de publicar, «Generar informe» da el mismo contenido. Solo cambian la fecha de la línea de la portada (la vista previa no se registra en la base) y «SIRIUS · v1 → v2».
+8. **Consola y revisión a 1280 y 1920 px:** sin errores en rg7d-completo, rg7d-60058 y las escenas de la regresión. Revisión automática de rg7d-completo y rg7d-60058 a 1280 y 1920 px: 0 textos encimados y 0 cortados.
+
+### Comparación con el Informe técnico del prototipo (20195)
+
+| | Prototipo (dprg, 20195) | rg7d-completo (v2, valores del 20195) |
+|---|---|---|
+| Páginas | 23 | 24 |
+| Capítulos | 18 + anexo | 22 (calificación, garantías y decisión al inicio; 17 del formulario; resumen ejecutivo y anexo) |
+| Tablas numeradas | 57 | 40 |
+| Fotos numeradas | 42 | 42 |
+
+- Mismos capítulos del formulario, en el orden de la v2. No salen Procesos, Maquinaria, Dinero y valores ni Bombas: no tienen datos (en el prototipo estaban inactivos o vacíos).
+- Hay menos tablas porque las edificaciones, bodegas y escenarios van en tarjetas por fila.
+- La «Calificación del riesgo» va al inicio, como en la imagen nueva (medidor y tabla por criterio). No hay mapa de calor ni escala al final.
+- Hoja de contacto de las 24 páginas: `rg7d-completo-hoja.png`.
+
+### Regresión
+
+- **Seis documentos:**
+
+  | Escena | Documento | Textos | Resultado |
+  |---|---|---|---|
+  | pdfvehvector | informe | 407/407 | idéntico |
+  | pdfvehvector | resumen | 114/114 | idéntico |
+  | pdfeqcxfinal | informe | 264/264 | idéntico |
+  | pdfeqcxfinal | resumen | 83/83 | idéntico |
+  | rg3c-tec | informe | 403 → 651 (6 → 11 páginas) | cambia, como pide el envío |
+  | rg3c-tec | resumen | 59 → 89 | cambia, como pide el envío |
+
+  En los cuatro de Vehículos y Equipo coinciden también las páginas, el código y sinPos 0.
+- **Pantallas:**
+  - Iguales: form, rg8a-secuencia, rg7a-veh, rg7a-em, dpdocs, rg7c-v2 y rg6c.
+  - cxnuevaveh: solo cambia la hora del reloj.
+  - rg7a-rg y rg7b-rg: la lista de tipos para agregar trae los nuevos de Ramos Técnicos y Generales, y la vista previa dice 11 páginas.
+  - rg7b-textos: «1 de 163 textos» (antes 131).
+  - rg3c-tec: «11 páginas» y otro código, porque cambió el contenido y con él la huella.
+
+### Diferencias y pendientes
+
+- **rg7d-60058:** no tengo los datos reales del 60058. La escena usa el mismo caso que rg3f (un bien en Ambato, como el 60058 de producción). Sale en 7 páginas con los campos sin dato en «—».
+- **«Mostrar campos sin dato»:** con la opción apagada siguen los «—» dentro de grillas, la tabla de linderos y la Calificación del riesgo, porque son celdas de una tabla.
+- **Convenciones nuevas que lee el PDF (por confirmar con la base y la app):**
+  - `{ valor: '', org: 'No aplica' | 'No consultado', motivo }` (en una fila, `_estados`);
+  - `respuestas.__textos.estados` para Texto desactualizado y Omitido;
+  - documentos como evidencias con `tipoArchivo: 'documento'`, `paginas` y `campos`;
+  - `garantias[].decision` y `motivo` para el anexo.
+- **Valores calculados:** los cálculos y espejos salen de los valores que arma el Back-office. Si un cálculo de fila no viene, sale «—»; en 20195 pasa con la distancia mínima por colapso, porque falta la altura del cliente.
+- **Fotos de 20195:** son marcadores (sin imagen). Solo salen las fotos asignadas o confirmadas: «Por confirmar», «Sin clasificar» y las excluidas no salen.
+- **Versión del modelo:** el campo `version` del archivo sigue en «1.9», para no cambiar el modelo de la sesión.
+
+### Escenas
+
+- `rg7d-completo`: Formularios › Ramos Técnicos y Generales v2 › Documento PDF › Informe técnico, con el caso de la v2 lleno con los valores del 20195.
+- `rg7d-60058`: el mismo documento con el caso como el 60058 de producción.
+
+### Tiempo
+
+Inicio 15:04 · fin 15:48 · 44 min.
+
 ## 18/12/2026 · 14:24 — ENVÍO RG-7c · Documento PDF: los documentos se vinculan al formulario y a la versión desde la que aplican (Ramos Técnicos y Generales muestra el Informe técnico y el Resumen para el APS de la v2)
 
 Publiqué la versión 738 de SIRIUS. Los archivos subieron en la versión 737 y esta versión cierra el registro con el tiempo de la etapa.
