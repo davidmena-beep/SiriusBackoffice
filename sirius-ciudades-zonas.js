@@ -1,4 +1,6 @@
-// SIRIUS · Pantalla «Ciudades y zonas» (v2.0 · etapa G-2a2 · DEC-221, DEC-234 y DEC-235 · 18/10/2026). Administración › Ciudades y zonas (también desde el índice de Catálogos).
+// SIRIUS · Pantalla «Ciudades y zonas» (v2.1 · etapa RG-14b · 19/12/2026: «Probar una dirección» sale de encima del mapa: el campo va en una barra arriba del mapa y el
+//   resultado, en la tarjeta «Dirección probada» arriba del panel (con «Quitar»); con el panel contraído, el resultado queda bajo el campo. El mapa queda libre mientras
+//   se dibujan las zonas; «Ajustes de la ciudad» sigue abajo a la derecha. v2.0 · etapa G-2a2 · DEC-221, DEC-234 y DEC-235 · 18/10/2026). Administración › Ciudades y zonas (también desde el índice de Catálogos).
 // Disposición (maqueta G-1b): el mapa ocupa todo el espacio libre y hay un solo panel a la derecha, ajustable (300 a 560 px, tirador con mouse o flechas) y contraíble
 // a un riel. Panel: cabecera con la ciudad en una lista desplegable con búsqueda, los chips del resumen, Historial y Contraer; cuerpo con «Agregar zona» y las tarjetas;
 // pie fijo con la publicación. Sobre el mapa: «Probar una dirección» (abajo a la izquierda, con SiriusUbicacion), «Ajustes de la ciudad» (abajo a la derecha), la barra de
@@ -186,8 +188,8 @@
         rTxt = r.tipo === 'area' ? line('ok', 'Zona ' + r.zona.nombre, 'dentro de su área dibujada' + (r.varias > 1 ? ' (cae en ' + r.varias + ' áreas: gana la del punto más cercano)' : ''))
           : r.tipo === 'punto' && r.lejos ? line('warn', 'Zona ' + r.zona.nombre + ' · lejos del centro', 'a ' + S.fmtKm(r.distanciaKm) + ', fuera del radio (' + r.radio + ' km)')
             : r.tipo === 'punto' ? line('ok', 'Zona ' + r.zona.nombre, 'su punto está a ' + S.fmtKm(r.distanciaKm)) : line('info', nom2 + ' · sin zonas', 'se asigna por ciudad'); } }
-    const probar = h('div', { className: 'zcz-flot', role: 'search', 'aria-label': 'Probar una dirección', 'data-zcz-probar': '', style: { position: 'relative', flex: '1 1 auto', minWidth: 0, maxWidth: 620, padding: 8, display: 'flex', flexDirection: 'column', gap: 6 } },
-      s.sugOpen && s.sugs.length ? h('ul', { id: 'zcz-sugs', role: 'listbox', 'aria-label': 'Direcciones sugeridas', style: { listStyle: 'none', margin: 0, padding: '4px 0', border: '1px solid var(--border-subtle)', borderRadius: 8, maxHeight: 170, overflowY: 'auto' } },
+    const probar = h('div', { role: 'search', 'aria-label': 'Probar una dirección', 'data-zcz-probar': '', style: { position: 'relative', flex: '1 1 auto', minWidth: 0, maxWidth: 720, display: 'flex', flexDirection: 'column', gap: 6 } }, /* RG-14b: arriba del mapa, no encima */
+      s.sugOpen && s.sugs.length ? h('ul', { id: 'zcz-sugs', role: 'listbox', 'aria-label': 'Direcciones sugeridas', style: { position: 'absolute', left: 0, right: 0, top: 46, zIndex: 1200, listStyle: 'none', margin: 0, padding: '4px 0', background: '#fff', border: '1px solid var(--border-subtle)', borderRadius: 8, boxShadow: '0 8px 24px rgba(1,30,65,.16)', maxHeight: 240, overflowY: 'auto' } },
         s.sugs.map((d, k) => h('li', { key: k, role: 'none' }, h('button', { type: 'button', role: 'option', id: 'zcz-sug-' + k, className: 'zcz-sug', tabIndex: -1, 'aria-selected': k === s.sugIdx ? 'true' : 'false', 'data-zcz-sug': d.texto, onMouseDown: (e) => { e.preventDefault(); elegirDir(d); } },
           d.texto, h('span', { style: { color: 'var(--text-muted)', fontSize: 12.5 } }, ' · ' + ((S.ciudad(d.ciudad) || {}).nombre || d.ciudad)))))) : null,
       h('div', { style: { display: 'flex', gap: 6, alignItems: 'center' } },
@@ -196,9 +198,14 @@
           onChange: (e) => { s.pq = e.target.value; rer(); sugerir(e.target.value); }, onFocus: () => { if (String(s.pq).trim().length >= 3 && !s.prueba) sugerir(s.pq); }, onBlur: () => setTimeout(() => { if (s.sugOpen) { s.sugOpen = false; rer(); } }, 150),
           onKeyDown: (e) => { const n = s.sugOpen ? s.sugs.length : 0; if (e.key === 'ArrowDown' && n) { e.preventDefault(); s.sugIdx = (s.sugIdx + 1) % n; rer(); } else if (e.key === 'ArrowUp' && n) { e.preventDefault(); s.sugIdx = (s.sugIdx - 1 + n) % n; rer(); }
             else if (e.key === 'Enter') { e.preventDefault(); if (n && s.sugIdx >= 0) elegirDir(s.sugs[s.sugIdx]); else buscarDir(); } else if (e.key === 'Escape' && s.sugOpen) { e.preventDefault(); e.stopPropagation(); s.sugOpen = false; rer(); } } }),
-        btn('primary', 'Buscar', buscarDir, { id: 'zcz-buscar' }),
+        btn('secondary', 'Buscar', buscarDir, { id: 'zcz-buscar' }),
         s.prueba ? h('button', { type: 'button', className: 'zcz-ico', 'aria-label': 'Quitar la prueba', title: 'Quitar la prueba', onClick: quitarPrueba, style: { width: 32, height: 32 } }, ico(I.x, 16)) : null),
-      rTxt);
+      PANEL.contraido ? rTxt : null /* con el panel contraído, el resultado queda bajo el campo */);
+    const dirTxt = s.prueba ? s.prueba.t + (s.prueba.p && /Punto marcado/.test(s.prueba.t || '') ? ' · ' + s.prueba.p.map((x) => String(x).replace('.', ',')).join('; ') : '') : '';
+    const tarjPrueba = s.prueba && !PANEL.contraido ? h('section', { 'aria-labelledby': 'zcz-pr-t', 'data-zcz-prueba': '', style: { position: 'sticky', top: -12, zIndex: 2, background: '#fff', border: '2px solid var(--color-brand-strong,#0033A1)', borderRadius: 12, padding: '10px 12px', margin: '0 0 12px', display: 'flex', flexDirection: 'column', gap: 6 } },
+      h('h3', { id: 'zcz-pr-t', style: { margin: 0, font: '700 12.5px var(--font-brand)', letterSpacing: '.04em', textTransform: 'uppercase', color: 'var(--text-muted)' } }, 'Dirección probada'),
+      h('div', { title: dirTxt, 'data-zcz-pr-dir': '', style: { fontSize: 13.5, color: 'var(--text-strong)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, dirTxt), rTxt,
+      h('div', null, h('button', { type: 'button', className: 'zcz-mb', 'data-zcz-quitar': '', onClick: quitarPrueba }, 'Quitar'))) : null; /* RG-14b: el resultado, en el panel */
     const ajustes = cz ? h('div', { className: 'zcz-flot', role: 'group', 'aria-label': 'Ajustes de la ciudad', 'data-zcz-ajustes': '', style: { position: 'relative', flex: '0 0 auto', padding: '8px 10px', display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: 'var(--text-strong)', whiteSpace: 'nowrap' } },
       h('label', { htmlFor: 'zcz-radio', title: 'Radio de referencia: se dibuja alrededor de cada punto como guía' }, h('span', { 'aria-hidden': 'true' }, 'Radio'), h('span', { style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' } }, 'Radio de referencia en kilómetros')),
       h('input', { id: 'zcz-radio', className: 'zcz-in', type: 'number', min: 1, max: 60, step: 0.5, readOnly: !puede, 'aria-readonly': puede ? undefined : 'true', title: puede ? 'Se dibuja alrededor de cada punto como guía; una dirección más lejos se asigna igual y se marca «lejos del centro».' : 'Solo el Administrador cambia el radio', value: s.radioEd !== null ? s.radioEd : (cz.radio || ''), style: { width: 60, padding: '0 6px' },
@@ -214,14 +221,14 @@
           v.cambios.length ? h('ul', { style: { margin: '6px 0 0', paddingLeft: 18, fontSize: 13, color: 'var(--text-body)' } }, v.cambios.map((c, k) => h('li', { key: k }, c))) : null,
           h('div', { style: { fontSize: 12, color: 'var(--text-muted)', marginTop: 4 } }, v.estado)))) : h('p', { style: { margin: 0, fontSize: 13, color: 'var(--text-muted)' } }, 'Todavía no hay publicaciones.'),
         h('div', { style: { marginTop: 12 } }, btn('secondary', 'Cerrar', cerrarHist)))) : null;
-    const mapa = h('div', { style: { flex: '1 1 auto', minWidth: 0, position: 'relative', background: '#E6ECF1' } },
+    const mapa = h('div', { style: { flex: '1 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column' } }, h('div', { 'data-zcz-barra-probar': '', style: { flex: '0 0 auto', padding: '10px 12px', borderBottom: '1px solid var(--border-subtle)', background: '#fff', display: 'flex' } }, probar), h('div', { style: { flex: '1 1 auto', minHeight: 0, position: 'relative', background: '#E6ECF1' } },
       h('div', { ref: mapEl, role: 'application', 'aria-label': 'Mapa de ' + ciu.nombre + ' con sus zonas', style: { position: 'absolute', inset: 0 } }),
       !herrTxt && !S.centro(cod) ? h('div', { className: 'zcz-flot', role: 'note', 'data-zcz-sincentro': '', style: { pointerEvents: 'none', top: 12, left: 56, padding: '8px 12px', fontSize: 13, color: 'var(--text-strong)', maxWidth: '62%' } }, 'Aún no hay un centro aproximado para ' + ciu.nombre + ': el mapa no se mueve. Puedes probar una dirección o agregar zonas igual.') : null,
       s.toast ? h('div', { className: 'zcz-flot', role: 'status', 'aria-live': 'polite', 'data-zcz-aviso': '', style: { left: '50%', top: 14, transform: 'translateX(-50%)', zIndex: 960, background: 'var(--text-strong,#011E41)', color: '#fff', padding: '9px 14px', fontSize: 14, display: 'flex', gap: 12, alignItems: 'center', maxWidth: '90%' } },
         h('span', null, s.toast.txt), s.toast.acc ? h('button', { type: 'button', onClick: () => { const a = s.toast.acc; s.toast = null; a.f(s); rer(); }, style: { background: 'none', border: 0, color: '#7FD8FA', font: '700 14px var(--font-brand)', cursor: 'pointer', padding: 0, textDecoration: 'underline' } }, s.toast.acc.t) : null) : null,
       herrTxt ? barraDibujo : h('div', { 'data-zcz-barrainf': '', style: { position: 'absolute', zIndex: 950, left: 12, right: 12, bottom: 28, display: 'flex', gap: 8, alignItems: 'flex-end', justifyContent: 'space-between', pointerEvents: 'none' } },
-        h('div', { style: { pointerEvents: 'auto', flex: '1 1 auto', minWidth: 0, display: 'flex' } }, probar), ajustes ? h('div', { style: { pointerEvents: 'auto', flex: '0 0 auto' } }, ajustes) : null),
-      cajon);
+        h('span', { style: { flex: '1 1 auto' } }), ajustes ? h('div', { style: { pointerEvents: 'auto', flex: '0 0 auto' } }, ajustes) : null),
+      cajon));
     // ---------- panel único ----------
     const ancho = PANEL.ancho;
     const tirador = PANEL.contraido ? null : h('div', { className: 'zcz-tir', role: 'separator', tabIndex: 0, 'aria-orientation': 'vertical', 'aria-label': 'Ajustar el ancho del panel de zonas (flechas; Enter o doble clic contrae)', 'aria-valuemin': MIN, 'aria-valuemax': MAX, 'aria-valuenow': ancho, 'aria-valuetext': ancho + ' px', 'data-zcz-tirador': '',
@@ -278,7 +285,7 @@
         av.length && !inac ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: 4, margin: '4px 0 2px 6px' } }, av.map((a, i) => h('span', { key: i, role: 'note', 'data-zcz-avisoarea': '', style: { fontSize: 12.5, fontWeight: 600, lineHeight: 1.35, color: 'var(--text-strong)', background: 'var(--gold-100,#FFF4D6)', borderRadius: 6, padding: '3px 8px' } }, a))) : null,
         pie2); };
     const nombreNuevo = (v) => { s.agr.n = v; const t = v.trim(); s.agr.err = t && S.nombreRepetido(cod, t) ? 'Ya hay una zona con ese nombre en ' + ciu.nombre + '.' : ''; rer(); };
-    const cuerpo = h('div', { 'data-zcz-cuerpo': '', style: { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '12px 14px' } },
+    const cuerpo = h('div', { 'data-zcz-cuerpo': '', style: { flex: '1 1 auto', minHeight: 0, overflowY: 'auto', padding: '12px 14px' } }, tarjPrueba,
       h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 } }, h('h3', { style: { margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-strong)' } }, 'Zonas'),
         puede && !s.herr ? btn('primary', 'Agregar zona', () => { s.herr = 'agregar'; s.agr = { n: '', err: '' }; s.foco = 'nueva'; s.toast = null; s.confElim = null; rer(); }, { id: 'zcz-agregar' }) : null),
       s.herr === 'agregar' ? h('div', { role: 'group', 'aria-label': 'Zona nueva', style: { border: '1.5px dashed var(--color-brand)', borderRadius: 10, padding: 10, marginBottom: 10, background: 'var(--cyan-100)' } },

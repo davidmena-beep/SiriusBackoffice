@@ -4,6 +4,231 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 19/12/2026 · 23:30 — ENVÍO RG-14b · Red de inspectores: «Probar una dirección» fuera del mapa (búsqueda arriba, resultado en el panel)
+
+Publiqué la versión 765 de SIRIUS. Los archivos subieron en la versión 764 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): en Red de inspectores › Por zona y en Ciudades y zonas, «Probar una dirección» sale de encima del mapa.
+
+- La búsqueda va arriba y el resultado en la tarjeta «Dirección probada» del panel.
+- El mapa queda libre, salvo el zoom, la leyenda plegable y el punto con la etiqueta de su zona.
+- El clic en cualquier parte del mapa sigue marcando el punto (RG-14a).
+
+### Mapa de impacto
+
+- **`sirius-red.js` v1.3 (Por zona):**
+  - **Barra superior en una fila:**
+    - «Ciudad»;
+    - el campo «Probar una dirección (o clic en el mapa)», que ocupa el espacio libre, con «Quitar» (la x) y «Buscar» dentro;
+    - «Asignar inspectores», la única acción principal.
+    - Las sugerencias se despliegan bajo el campo (flechas, Enter, Esc).
+    - Debajo, en texto discreto, el resumen con su chip.
+  - **Mapa:**
+    - se quitó el cuadro flotante `rdz-probar`;
+    - la leyenda, arriba a la derecha, es compacta y tiene el botón «Leyenda» para plegarla (`aria-expanded`);
+    - el punto probado lleva una etiqueta fija con la zona de la prueba («Zona Valles Cumbayá y Tumbaco») o «Sin zona»;
+    - al buscar, el mapa encuadra el punto y su zona (el área, o el círculo si no tiene área);
+    - el encuadre inicial de la ciudad ya no deja espacio para el cuadro.
+  - **Tarjeta «Dirección probada»:** es la primera del panel, con el borde de la marca y fija arriba mientras el panel se desplaza. Lleva:
+    - la dirección en una línea (completa al pasar el cursor) o «Punto marcado en el mapa · lat; lng»;
+    - el título del resultado con la insignia del estado de la zona (de la red);
+    - lo que ofrecerá el portal, en una línea;
+    - «Confirmación inmediata (n)» y «Red (n)» en dos columnas, con cada inspector y su tipo;
+    - «Ver la zona» (marca y desplaza la tarjeta de la zona) y «Quitar»;
+    - los estados «Probando…», el error y «Confirma la dirección» (cuando la prueba no pudo ubicarla);
+    - su cuerpo con `role="status"`.
+    - Sin prueba, la tarjeta no aparece.
+  - **Bajo 1.200 px** (antes 1.100): el panel va bajo el mapa y la tarjeta queda primera, justo debajo.
+  - **Teclado:** foco visible en «Buscar», «Quitar», «Leyenda» y «Ver la zona».
+- **`sirius-ciudades-zonas.js` v2.1 (Administración › Ciudades y zonas):**
+  - el campo va en una barra arriba del mapa, ya no encima; las sugerencias, debajo del campo;
+  - el resultado va en la tarjeta «Dirección probada», arriba del cuerpo del panel, con «Quitar»;
+  - con el panel contraído, el resultado queda bajo el campo;
+  - «Ajustes de la ciudad» sigue abajo a la derecha.
+- **Por sucursal:** no tiene prueba ni mapa; sin cambios.
+
+### Verificación
+
+1. **Por zona al abrir (`rg14a-zona`):** «Ciudad», el campo y «Asignar inspectores» en la misma fila; el resumen debajo. Sobre el mapa solo el zoom y la leyenda (ningún otro cuadro).
+2. **«Tumbaco, Av. Interoceánica» y Enter:** el punto con la etiqueta «Zona Valles Cumbayá y Tumbaco» y el mapa encuadrando el punto y el círculo de la zona.
+   - La tarjeta «Dirección probada» es la primera del panel: «Tumbaco, Av. Interoceánica y Juan Montalvo», «Quito · Zona Valles Cumbayá y Tumbaco» con «Con inspectores propios», «El portal ofrece horarios de 3 inspectores…», Confirmación inmediata (3) y Red (3).
+3. **Clic dentro del área de Valle de los Chillos:** la tarjeta pasa a «Quito · Zona Valle de los Chillos» con «Sin inspectores propios» y «Punto marcado en el mapa · -0,…». El punto se mueve con su etiqueta y la tarjeta de la zona queda marcada.
+4. **«Ver la zona»:** se marca la tarjeta Valles Cumbayá y Tumbaco y queda a la vista en el panel.
+5. **«Quitar»:** desde la tarjeta y desde la x del campo se quitan el punto, la etiqueta y la tarjeta.
+6. **«Leyenda»:** se pliega (`aria-expanded="false"`) y se despliega.
+7. **A 1.150 px:** el panel queda bajo el mapa y la tarjeta es la primera, 20 px debajo.
+8. **Ciudades y zonas (`zonasprobar&zdir=2`):** el campo está en la barra arriba del mapa, no encima. La tarjeta del panel dice «Conocoto, calle García Moreno y Montúfar · Zona Valle de los Chillos · su punto está a 2,3 km». «Quitar» la retira.
+9. **Teclado:** Tab desde «Ciudad» llega al campo; «Cono» abre las sugerencias, Esc las cierra, flecha abajo y Enter eligen. Tab sigue a la x y a «Buscar», y «Ver la zona» recibe foco, todos con el contorno visible.
+- **Estados:** `redzonaconfirmar` muestra «Quito · zona por confirmar» y «Confirma la dirección · no se pudo ubicar…»; `redzonaprobar` muestra la prueba de la Av. Amazonas en la tarjeta.
+- **RG-14a sigue funcionando:** clic dentro de áreas y círculos, el pin que elige la zona, la zona superpuesta y el clic fuera de las zonas.
+- **Revisión automática a 1.100, 1.280 y 1.920 px:** sin superpuestos ni cortados en rg14a-zona, redzonaprobar, redzonaconfirmar, zonasprobar, zonas y redsucursal. Ya no aparecen los «· Agencia» encimados que traía la versión anterior.
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- Iguales a la versión anterior (texto en pantalla y sin errores): redsucursal, red, zonas, lugarzoom, rg12a-coordinacion, rg13c-cumulos, rg3c-tec, rg2q y calcola. Cambian a propósito, por la nueva disposición: redzona, redzonaprobar y zonasprobar.
+- Los seis PDF: IGUALES (Vehículos 407/114, Equipo 264/83 y RG 651/89, con el código RG-60081-U1-E477EAF3).
+
+### Diferencias y pendientes
+
+- **Conexión real:** no verificada desde aquí. La prueba sigue saliendo de `SiriusRed.lugar` (con la conexión, `redLugar`).
+- **Lo que ofrece el portal en una línea:** si no cabe, se corta con «…» y se lee completo al pasar el cursor. Los lectores de pantalla leen el texto completo.
+- **Insignia del estado:** sale de la zona de la red. Con «zona por confirmar» o una ciudad sin zonas no hay insignia, porque no hay zona.
+- **«Confirma la dirección»:** se muestra cuando la prueba no pudo ubicar el lugar (`estadoZona` = sinUbicar) o cuando la base lo pide con `confirmar: true`.
+- **Ciudades y zonas:** el campo va arriba del mapa y no en la cabecera del panel, para no cargar la cabecera de la ciudad. La x de «Quitar» queda a la derecha de «Buscar».
+
+### Escenas
+
+- `rg14a-zona`: Por zona con áreas; escribe «Tumbaco, Av. Interoceánica» y Enter.
+- `redzonaprobar` y `redzonaconfirmar`: la tarjeta con una prueba y con «Confirma la dirección».
+- `zonasprobar` (`&zdir=n`): Ciudades y zonas con la búsqueda arriba del mapa y el resultado en el panel.
+
+### Tiempo
+
+Inicio 23:12 · fin 23:30 · 18 min.
+
+## 19/12/2026 · 23:01 — ENVÍO RG-14a · Red de inspectores: el punto se marca con un clic en cualquier parte del mapa, también dentro de las zonas
+
+Publiqué la versión 763 de SIRIUS. Los archivos subieron en la versión 762 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): en Red de inspectores › Por zona, el clic marca el punto de prueba en cualquier parte del mapa, también dentro de un área o de un círculo de zona, y marca la tarjeta de la zona que da la prueba. El pin sigue eligiendo la zona sin marcar un punto.
+
+### Mapa de impacto
+
+- **`sirius-red.js` v1.2 (mapa de Por zona):**
+  - **Clic dentro de una zona:** las áreas (`L.polygon`) y los círculos (`L.circle`) ya no cortan el clic (sin `bubblingMouseEvents: false`). El clic sube a `map.on('click')`, que llama a `onPunto` con las coordenadas, igual que fuera de las zonas.
+  - **Zona del clic:** el área o el círculo solo anota en qué zona cayó; `onPunto(punto, zona)` marca esa tarjeta y la desplaza a la vista.
+  - **Manda la prueba:** cuando llega la prueba (`SiriusRed.lugar`), si dice otra zona (superpuestas, o fuera del radio) se marca esa; si no da zona, no queda ninguna marcada.
+  - **El pin** con el nombre de la zona sigue con `bubblingMouseEvents: false` y solo elige la zona, sin marcar un punto.
+  - **Cursor y texto:** dentro de las zonas, el mismo cursor del mapa (`cursor: inherit` en las áreas y los círculos) y el texto «Zona X · clic para probar este punto» al pasar.
+  - «Buscar» y el clic fuera de las zonas no cambian.
+- **Otros mapas revisados, sin cambios:**
+  - Coordinar visita, el Lugar del caso y Ciudades y zonas dibujan las áreas con `SiriusMapa.dibujarZonas` (`interactive: false`) y los pines de zona sin interacción, así que el clic ya llegaba al mapa.
+  - Por sucursal no tiene mapa.
+- **`datos-cx-rg14a.js` (nuevo, solo escenas):** en la escena rg14a-zona, o con `?areas=rg14a` en otra escena, Quito tiene Centro, Sur y Valle de los Chillos dibujadas como áreas. Sur se superpone con Centro en su borde norte. Norte y Valles Cumbayá y Tumbaco quedan sin área (círculo).
+- **`SIRIUS Back-office.dc.html` y `datos-escenas.js`:** la escena rg14a-zona y el archivo de datos.
+
+### Verificación
+
+1. **Clic dentro del área de Valle de los Chillos (rg14a-zona):** «Dirección probada» queda ahí; el panel dice «Quito · Zona Valle de los Chillos» con lo que ofrece el portal; la tarjeta Valle de los Chillos queda marcada.
+2. **Clic dentro del círculo de Norte (zona sin área):** el punto se marca, el panel dice «Quito · Zona Norte» y la tarjeta Norte queda marcada.
+3. **Clic fuera de las zonas:** el punto y la prueba igual que hoy («Zona Valles Cumbayá y Tumbaco · lejos del centro»); la tarjeta elegida no cambia.
+4. **Clic en el pin «Centro»:** se marca la tarjeta Centro y el punto no se mueve; la prueba sigue siendo la anterior.
+5. **«Buscar» con «Conocoto» en redzona:** el mismo resultado que la versión anterior, con la tarjeta y el punto igual.
+   - Cursor dentro de Valle de los Chillos: «grab», igual que fuera.
+   - Texto al pasar: «Zona Valle de los Chillos · clic para probar este punto».
+6. **Parte común de Centro y Sur:** la capa bajo el cursor es Sur. Con la tarjeta Norte marcada antes del clic, la prueba da Centro (el punto más cercano) y se marca Centro.
+7. **Coordinar visita con las áreas (`lugarzoom&areas=rg14a` y `rg12a-coordinacion&areas=rg14a`):** el clic dentro de un área dibujada mueve o pone el punto del lugar. Por sucursal no tiene mapa.
+- **Revisión automática a 1.280 y 1.920 px:** rg14a-zona y redzona limpias. redzonaprobar tiene los mismos superpuestos que la versión anterior (el panel «Probar una dirección» sobre la etiqueta «Valle de los Chillos» a 1.280 px y los «· Agencia» de la lista); no los introduce esta etapa.
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- Iguales a la versión anterior (texto en pantalla y sin errores): redzona, redzonaprobar, redzonaconfirmar, redzonaasignar, redsucursal, red, lugarzoom, rg12a-coordinacion, zonas, rg13c-cumulos, rg13a-informe, rg3c-tec, rg2q y calcola.
+- Los seis PDF: IGUALES (Vehículos 407/114, Equipo 264/83 y RG 651/89, con el código RG-60081-U1-E477EAF3).
+
+### Diferencias y pendientes
+
+- **Conexión real:** no verificada desde aquí. La zona y lo que ofrece el portal salen de la prueba (`SiriusRed.lugar`), no del polígono del clic; con la conexión responde `redLugar`.
+- **Sin prueba, sin zona:** si la prueba no da zona (por ejemplo «zona por confirmar»), no queda ninguna tarjeta marcada, aunque el clic haya caído dentro de un área.
+- **Áreas de ejemplo:** las áreas de Quito son de ejemplo y solo están en la escena rg14a-zona (o con `?areas=rg14a`). Las zonas publicadas de la demostración no tienen áreas.
+
+### Escenas
+
+- `rg14a-zona`: Red de inspectores › Por zona en Quito, con áreas y círculos.
+- `lugarzoom&areas=rg14a` y `rg12a-coordinacion&areas=rg14a`: Coordinar visita con las mismas áreas.
+
+### Tiempo
+
+Inicio 22:42 · fin 23:01 · 19 min.
+
+## 19/12/2026 · 22:26 — ENVÍO RG-13c · Cúmulos: huellas de las edificaciones en el mapa y en la ficha del bien
+
+Publiqué la versión 761 de SIRIUS. Los archivos subieron en la versión 760 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): Cúmulos dibuja las huellas de las edificaciones.
+
+- Las huellas aparecen al acercar el mapa de Exposición y respetan los filtros; tienen su interruptor en «Capas» y su lugar en la leyenda.
+- La ficha del bien tiene «Edificaciones» con «Ver edificaciones».
+- En Cúmulos por regla (separación y predio) se ven las huellas del cúmulo elegido.
+
+### Mapa de impacto
+
+- **`sirius-cumulos.js` v1.4:**
+  - **Huellas en el mapa de Exposición:**
+    - con el zoom ≥ `capasMapa.huellas.desdeZoom`, 300 ms después de mover el mapa, pide `rpc('cumulos_huellas', { p_oeste, p_sur, p_este, p_norte })` con el recuadro visible redondeado a milésimas;
+    - el mismo recuadro no se vuelve a pedir y las huellas quedan en memoria por id;
+    - se dibujan en su propio plano (sobre las zonas y la amenaza, bajo los marcadores) con `relleno`, `borde` y `opacidad`;
+    - solo se dibujan las de los bienes en pantalla según «Bienes» y «Cobertura» (`properties.riesgo` = `ubicacion`);
+    - al pasar el cursor: «Caso N · asegurado · nombre · área · pisos» (lo que venga); también como `aria-label`;
+    - clic: abre la ficha del bien;
+    - con menos zoom se quitan.
+  - **«Capas»:** interruptor «Huellas de las edificaciones» (`capasMapa.huellas.nombre`), encendido por defecto, guardado en la URL como `cu_huellas`.
+  - **Leyenda:**
+    - con zoom suficiente, el ítem con el relleno;
+    - si la respuesta trae tantas huellas como `tope`: «Se muestran las primeras {tope}: acerca el mapa» (`notaTope` si la configuración lo trae);
+    - con menos zoom y algún bien con huellas a la vista: «Acerca el mapa para ver las edificaciones» (`capasMapa.huellas.nota`).
+  - **Ficha del bien (si `huellas` > 0):**
+    - sección «Edificaciones» con `cumulos_huellas({ p_riesgos: [ubicacion] })`, pedida una vez y guardada en memoria;
+    - «n edificaciones · m² en total» y una línea por huella (nombre o tipo · área · pisos);
+    - «Ver edificaciones» encuadra el mapa en ellas y las resalta con `bordeSel`; al cerrar o cambiar la ficha se quita el resaltado.
+  - **«Participa en cúmulos»:** reconoce el bien por el id nuevo (`ubicacion` = `riesgo` = el de `cumulos_por_regla`) sin cambios. Las reglas que no están «Activo» siguen fuera, pero si el bien está en alguno de sus cúmulos aparece «También en n cúmulos de reglas por confirmar · Ver en Cúmulos por regla».
+  - **Cúmulos por regla (separación y predio):** al elegir un cúmulo pide `cumulos_huellas` con sus riesgos y las dibuja resaltadas y encuadradas en el mapa de la regla, con su ítem en la leyenda. Los bienes del cúmulo quedan sobre las huellas.
+  - **Tarjetas de reglas:** un estado largo («Por confirmar con reaseguro») pasa bajo el nombre en lugar de estrecharlo.
+- **`datos-cx-rg11a.js` v1.4 (solo escenas rg13c):**
+  - `SIRIUS_CUMULOS` v10 con `capasMapa.huellas` (desde zoom 16, tope 800, los colores de las huellas del Mapa del predio y `bordeSel` dorado);
+  - el riesgo como uuid de ejemplo, en `ubicacion`, `riesgo` y en los riesgos de `cumulos_por_regla`;
+  - de 1 a 3 huellas por ubicación con punto, con `huellas` en cada bien;
+  - el caso 60060 en Quito, Zona V: Galpón 1 de 492 m² y Oficinas de 118 m², con tres vecinos a 260–420 m;
+  - R-05 «Por confirmar con reaseguro»;
+  - `cumulos_huellas` simulado (`?htope=n` baja el tope);
+  - el caso 60060 en los casos de ejemplo.
+- **`datos-cx-rg13a.js` v1.2, `datos-cx-predio.js`, `datos-escenas.js` y `SIRIUS Back-office.dc.html`:** las escenas rg13c-cumulos, rg13c-ficha y rg13c-reglas.
+
+### Verificación
+
+1. **Huellas al acercar:**
+   - buscar «60060» y «Ver edificaciones» lleva el mapa a zoom 19;
+   - se dibujan las dos huellas del predio bajo el marcador (planos: amenaza 405, huellas 410, marcadores 420).
+2. **Cursor sobre «Oficinas»:** «Caso 60060 · Bodegas del Norte de prueba S.A. · Oficinas · 118 m² · 2 pisos». La otra huella dice «… · Galpón 1 · 492 m² · 1 piso».
+3. **Clic en la huella:** abre la ficha de ese bien.
+4. **Alejar por debajo de 16:** las huellas se quitan y la leyenda dice «Acerca el mapa para ver las edificaciones».
+5. **Ficha del 60060:** «Edificaciones · 2 edificaciones · 610 m² en total», «Galpón 1 · 492 m² · 1 piso» y «Oficinas · 118 m² · 2 pisos». «Ver edificaciones» encuadra y resalta las dos; al cerrar la ficha, el resaltado se quita.
+6. **«Participa en cúmulos» del 60060:** «Terremoto · zona sísmica · Zona V», reconocido con el riesgo como uuid. Además, «También en 1 cúmulo de reglas por confirmar»; su enlace abre R-05 con el cúmulo que contiene al 60060.
+7. **«Capas» › apagar «Huellas de las edificaciones»:** se ocultan, sale de la leyenda y la URL queda con `cu_huellas=0`.
+8. **Reglas:**
+   - R-02 (separación) › cúmulo 1: las huellas de sus 3 bienes resaltadas y encuadradas; el cúmulo 2 cambia a las suyas;
+   - R-03 (predio): también;
+   - R-01 (radio): sin huellas.
+9. **«Bienes» = Vehículos:** con zoom 19, ninguna huella.
+- **Tope (`&htope=3` a zoom 16):** la leyenda dice «Se muestran las primeras 3: acerca el mapa».
+- **Llamadas:** la ficha pide una vez con `p_riesgos`; el mapa pide un recuadro por movimiento y no repite el mismo.
+- **RG-13b sigue igual:** validaciones 1 a 12 de rg13b y los 7 CSV iguales a la versión anterior (7 de 7).
+- **Revisión automática a 1.100, 1.280 y 1.920 px:** sin superpuestos ni cortados en rg13c-cumulos, rg13c-ficha, rg13c-reglas, la ficha con la zona, rg13b-reglas y rg13b-cumulos.
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- Iguales a la versión anterior (texto en pantalla y sin errores): rg13b-cumulos, rg13b-ficha, rg13b-reglas, rg13b-reportes, rg11b-reglas, rg11a-mapa, rg13a-informe, rg10b-casa, rg2c-informe, rg2q, rg4b-mapa, rg3c-tec, rg12a-editar, rg8a-campos, rg2b y calcola.
+- Los seis PDF: IGUALES (Vehículos 407/114, Equipo 264/83 y RG 651/89, con el código RG-60081-U1-E477EAF3).
+
+### Diferencias y pendientes
+
+- **Conexión real (SQL 244):** no verificada desde aquí, tampoco «Participa en cúmulos» con un bien de la base. La pantalla usa el mismo id en `cumulos_ubicaciones` y `cumulos_por_regla`, como lo describe el envío.
+- **Huellas de ejemplo:** las huellas de las escenas son rectángulos de ejemplo alrededor del punto de cada ubicación. En los cúmulos por separación (edificios a 6–12 m) algunos se tocan o se montan. Las del 60060 son las del envío.
+- **Memoria:** las huellas quedan en memoria por id mientras la pantalla está abierta. Con el tope, el mapa muestra las que llegaron más las ya guardadas de ese recuadro.
+- **Vecinos del 60060:** en las escenas se movieron tres ubicaciones de Quito a 260–420 m del 60060 para que haya un cúmulo de la regla por confirmar. Por eso «En el mismo lugar» (200 m) dice que no hay otro bien.
+
+### Escenas
+
+- `rg13c-cumulos`: Cúmulos con huellas; busca 60060. `&htope=3` prueba la nota del tope.
+- `rg13c-ficha`: la ficha del 60060 abierta.
+- `rg13c-reglas`: R-02 (separación) con el cúmulo 1 y sus huellas resaltadas.
+
+### Tiempo
+
+Inicio 22:02 · fin 22:26 · 24 min.
+
 ## 19/12/2026 · 21:40 — ENVÍO RG-13b · Cúmulos: rediseño para el trabajo diario (tres vistas, buscador, ficha del bien con «Abrir caso»)
 
 Publiqué la versión 759 de SIRIUS. Los archivos subieron en la versión 758 y esta versión cierra el registro con el tiempo de la etapa.

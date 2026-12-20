@@ -1,4 +1,7 @@
-// SIRIUS · Datos de ejemplo de Cúmulos para las escenas sin conexión (v1.3 · etapa RG-13b · SQL 240 · 19/12/2026: escenas rg13b-cumulos, rg13b-ficha, rg13b-reglas y
+// SIRIUS · Datos de ejemplo de Cúmulos para las escenas sin conexión (v1.4 · etapa RG-13c · SQL 244 · 19/12/2026: escenas rg13c-cumulos, rg13c-ficha y rg13c-reglas con
+//   los datos de rg13b más SIRIUS_CUMULOS v10 (capasMapa.huellas), «ubicacion» = «riesgo» = un uuid de ejemplo (el mismo de cumulos_por_regla) y «huellas» en cada bien;
+//   1 a 3 huellas de ejemplo por ubicación con punto y el caso 60060 en Quito (Galpón 1 · 492 m² y Oficinas · 118 m²); rpc('cumulos_huellas', { p_oeste, p_sur,
+//   p_este, p_norte } o { p_riesgos }) con { tope, features } (?htope=n baja el tope para probar la nota); R-05 «Por confirmar con reaseguro». v1.3 · etapa RG-13b · SQL 240 · 19/12/2026: escenas rg13b-cumulos, rg13b-ficha, rg13b-reglas y
 //   rg13b-reportes con los datos de rg13a más el vehículo del caso 60007 (Ferretería El Tornillo, PCH7492 · KIA · SPORTAGE, en Ibarra, GPS de las fotos ±100 m; el asegurado
 //   llega como objeto { nombre, id } como en el SQL 240) y 7 ubicaciones de Ibarra a menos de 200 m; cada fila con asegurado_id, estado_caso y fecha_lugar; configuración
 //   con lugares (Predio, GPS de fotos, Solo cantón, Sin lugar), metodosLlano, nombreCorto de bienes y de la capa sísmica y sus colores; el caso 60007 entra en
@@ -21,8 +24,8 @@
 (function () {
   const W = window;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
-  const ESC = ['rg11a-mapa', 'rg11a-zona', 'rg11a-cresta', 'rg11b-reglas', 'rg11b-sb311', 'rg11b-oed' /* RG-11b */, 'rg13a-cumulos', 'rg13a-zona' /* RG-13a */, 'rg13b-cumulos', 'rg13b-ficha', 'rg13b-reglas', 'rg13b-reportes' /* RG-13b */]; if (ESC.indexOf(esc0()) < 0) return;
-  const R13B = esc0().indexOf('rg13b-') === 0, R13 = esc0().indexOf('rg13a-') === 0 || R13B, R11B = esc0().indexOf('rg11b-') === 0 || R13;
+  const ESC = ['rg11a-mapa', 'rg11a-zona', 'rg11a-cresta', 'rg11b-reglas', 'rg11b-sb311', 'rg11b-oed' /* RG-11b */, 'rg13a-cumulos', 'rg13a-zona' /* RG-13a */, 'rg13b-cumulos', 'rg13b-ficha', 'rg13b-reglas', 'rg13b-reportes' /* RG-13b */, 'rg13c-cumulos', 'rg13c-ficha', 'rg13c-reglas' /* RG-13c */]; if (ESC.indexOf(esc0()) < 0) return;
+  const R13C = esc0().indexOf('rg13c-') === 0, R13B = esc0().indexOf('rg13b-') === 0 || R13C, R13 = esc0().indexOf('rg13a-') === 0 || R13B, R11B = esc0().indexOf('rg11b-') === 0 || R13;
   // ---------- Configuración (SQL 233 · configuracion.SIRIUS_CUMULOS v3) ----------
   W.SIRIUS_CUMULOS = W.SIRIUS_CUMULOS || {
     version: 3, __fecha: '2026-12-19T15:40', __por: 'Andrea Salazar',
@@ -81,6 +84,11 @@
     K.bienes = K.bienes.map((b) => Object.assign({}, b, { nombreCorto: b.composicion === 'Equipo' ? 'Equipos' : b.nombre }));
     K.capasMapa = Object.assign({}, K.capasMapa, { amenazas: K.capasMapa.amenazas.map((a) => (a.id === 'nec_sismica' ? Object.assign({}, a, { nombreCorto: 'Sísmica NEC-15', colores: ['#F3EAD3', '#EFD9A7', '#E9BC7C', '#E29A63', '#D6744A', '#BB4A2E'] }) : a)) }); }
   if (R13B && W.SIRIUS_EJEMPLO && Array.isArray(W.SIRIUS_EJEMPLO.casos) && !W.SIRIUS_EJEMPLO.casos.some((c) => c.id === '60007')) W.SIRIUS_EJEMPLO.casos.push({ id: '60007', orden: 'OE-2026-11407', ramo: 'Vehículos', broker: 'Broker Pacífico', asegurado: 'Ferretería El Tornillo', ident: '1090000007001', placa: 'PCH7492', bien: 'Placa PCH7492, KIA SPORTAGE', fecha: '2026-12-10', sucursal: 'Ibarra', backoffice: 'Verónica Lema', estado: 'Emitida', responsable: 'Marco Tapia', comercial: 'Santiago Ortiz' }); /* RG-13b */
+  // ---------- RG-13c · SQL 244: capa de huellas (v10) y R-05 por confirmar ----------
+  if (R13C && W.SIRIUS_CUMULOS && !(W.SIRIUS_CUMULOS.capasMapa || {}).huellas) { const K = W.SIRIUS_CUMULOS; K.version = 10; K.__fecha = '2026-12-19T22:00';
+    K.capasMapa = Object.assign({}, K.capasMapa, { huellas: { nombre: 'Huellas de las edificaciones', desdeZoom: 16, max: 800, relleno: '#0B2E59', borde: '#0B2E59', bordeSel: '--gold-500', opacidad: 0.4, nota: 'Acerca el mapa para ver las edificaciones' } });
+    K.reglas.forEach((r) => { if (r.id === 'R-05') r.estado = 'Por confirmar con reaseguro'; }); }
+  if (R13C && W.SIRIUS_EJEMPLO && Array.isArray(W.SIRIUS_EJEMPLO.casos) && !W.SIRIUS_EJEMPLO.casos.some((c) => c.id === '60060')) W.SIRIUS_EJEMPLO.casos.push({ id: '60060', orden: 'OE-2026-11460', ramo: 'Incendio y líneas aliadas', broker: 'Broker Pacífico', asegurado: 'Bodegas del Norte de prueba S.A.', ident: '1790000060001', placa: '', bien: 'Galpón y oficinas, Quito', fecha: '2026-11-18', sucursal: 'Quito', backoffice: 'Verónica Lema', estado: 'Emitida', responsable: 'Marco Tapia', comercial: 'Santiago Ortiz' }); /* RG-13c */
   // ---------- Ubicaciones de las maquetas (cantón INEC · ubicaciones · valor total) ----------
   const EJ = { corte: '2026-12-19T17:30', cantones: [
     ['1701', 412, 2420000], ['0901', 286, 1640000], ['0101', 118, 610000], ['1308', 72, 405000], ['0916', 38, 300000], ['1705', 46, 260000], ['1801', 44, 210000],
@@ -117,7 +125,7 @@
           cresta: cr ? cr.codigo : null, cresta_nombre: cr ? cr.nombre : null, zona_sismica: EJ.nec, georreferencia: geo, precision: geo === 'punto' ? Math.round(5 + rnd() * 60) : geo === 'punto_impreciso' ? Math.round(120 + rnd() * 400) : null,
           estructuras: 1 + Math.floor(rnd() * 3), area: Math.round(150 + rnd() * 2400), pisos: 1 + Math.floor(rnd() * 6),
           lat_mapa: pt ? Math.round(pt[1] * 1e6) / 1e6 : null, lng_mapa: pt ? Math.round(pt[0] * 1e6) / 1e6 : null, lugar_mapa: geo === 'canton' ? 'canton' : pt ? 'punto' : null, ciudad_informada: f ? '' : 'Sin ciudad en la solicitud' }); } });
-    if (R11B) acercar(out); if (R13) conBienes(out); if (R13B) conFicha(out); return out; }));
+    if (R11B) acercar(out); if (R13) conBienes(out); if (R13B) conFicha(out); if (R13C) conHuellas(out); return out; }));
   // RG-13a: cada fila con composicion, tipo_bien, bien, direccion, origen_lugar y la zona NEC de ejemplo; más 14 vehículos (en el lugar de su inspección) y 2 equipos (por cantón).
   function conBienes(L) { const N = W.SIRIUS_NEC_EJEMPLO, rnd = semilla(1303), zon = (u) => { const zz = N && u.canton_codigo ? N.zonaDe(u.canton_codigo) : null; u.zona_sismica = zz; u.factor_z = zz ? N.z(zz) : null; u.zona_sismica_fuente = zz ? N.fuente(u.canton) : null; };
     L.forEach((u) => { Object.assign(u, { composicion: 'Ubicación', tipo_bien: u.tipo_riesgo, bien: u.asegurado + (u.canton ? ' · ' + u.canton : ''), direccion: u.canton ? 'Dirección de la solicitud, ' + u.canton : '', origen_lugar: u.georreferencia === 'punto' || u.georreferencia === 'punto_impreciso' ? 'Punto del predio (GPS de la inspección)' : u.georreferencia === 'canton' ? 'Centro del cantón (sin punto)' : 'Sin ubicación' }); zon(u); });
@@ -142,6 +150,24 @@
         zona_sismica: ref.zona_sismica, factor_z: ref.factor_z, zona_sismica_fuente: ref.zona_sismica_fuente }; L.push(u); }
     L.forEach((u, i) => { const n = typeof u.asegurado === 'object' ? u.asegurado.nombre : u.asegurado; if (!ids[n]) ids[n] = 'CLI-' + (k++); u.asegurado_id = u.asegurado_id || (typeof u.asegurado === 'object' ? u.asegurado.id : ids[n]); u.estado_caso = u.estado_caso || (i % 23 === 7 ? 'En renovación' : 'Emitido');
       if (!u.fecha_lugar && u.lat_mapa != null && u.georreferencia !== 'canton') u.fecha_lugar = '2026-' + String(9 + (i % 4)).padStart(2, '0') + '-' + String(1 + (i * 7) % 28).padStart(2, '0'); }); }
+  // RG-13c · SQL 244: el caso 60060 (predio en Quito con dos edificaciones), 1 a 3 huellas por ubicación con punto, «huellas» en cada bien y el riesgo como uuid.
+  let HUELLAS = [];
+  function conHuellas(L) { const rnd = semilla(1344), M_LAT = 110574, mLng = (la) => 111320 * Math.cos(la * Math.PI / 180), N = W.SIRIUS_NEC_EJEMPLO;
+    const uuid = (t) => { let a = 0x811c9dc5, b = 0x12345678; const out = []; for (let k = 0; k < 4; k++) { for (let i = 0; i < t.length; i++) { a = Math.imul(a ^ t.charCodeAt(i), 16777619) >>> 0; b = Math.imul(b + t.charCodeAt(i) + k, 2246822519) >>> 0; } out.push(((a ^ b) >>> 0).toString(16).padStart(8, '0')); a = (a + 0x9e3779b9) >>> 0; } const x = out.join(''); return x.slice(0, 8) + '-' + x.slice(8, 12) + '-4' + x.slice(13, 16) + '-a' + x.slice(17, 20) + '-' + x.slice(20, 32); };
+    const ref = L.find((u) => u.canton_codigo === '1701') || {};
+    L.push({ caso: '60060', ubicacion: 'U-60060-1', asegurado: 'Bodegas del Norte de prueba S.A.', tipo_riesgo: 'Industrial', coberturas: ['Incendio y líneas aliadas', 'Terremoto'], valor_edificio: 300000, valor_contenidos: 100000, valor_lucro: 20000, valor_total: 420000, provincia: ref.provincia, provincia_codigo: '17', canton: ref.canton, canton_codigo: '1701', cresta: ref.cresta, cresta_nombre: ref.cresta_nombre,
+      georreferencia: 'punto', precision: 8, estructuras: 2, area: 610, pisos: 2, lat_mapa: -0.21234, lng_mapa: -78.49876, lugar_mapa: 'punto', ciudad_informada: '', predio: 'PRD-0060060', composicion: 'Ubicación', tipo_bien: 'Industrial', bien: 'Galpón y oficinas · Quito', direccion: 'Dirección de la solicitud, Quito', origen_lugar: 'Punto del predio (GPS de la inspección)', fecha_lugar: '2026-11-20', estado_caso: 'Emitido', asegurado_id: 'CLI-60060',
+      zona_sismica: N ? N.zonaDe('1701') : null, factor_z: N ? N.z(N.zonaDe('1701')) : null, zona_sismica_fuente: N ? N.fuente('Quito') : null });
+    L.filter((u) => u.canton_codigo === '1701' && u.georreferencia === 'punto' && u.composicion === 'Ubicación' && !u.predio).slice(40, 43).forEach((u, i) => { const d = 260 + i * 80, an = 0.7 + i * 2.1; u.lat_mapa = Math.round((-0.21234 + Math.sin(an) * d / M_LAT) * 1e6) / 1e6; u.lng_mapa = Math.round((-78.49876 + Math.cos(an) * d / mLng(-0.21234)) * 1e6) / 1e6; }); /* vecinos a 260–420 m: cúmulo de la regla por confirmar (500 m), fuera de la de 200 m */
+    const rect = (la, ln, w, h, ang, dx, dy) => { const c = Math.cos(ang), s0 = Math.sin(ang), P = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], [-w / 2, -h / 2]].map(([x, y]) => { const X = x * c - y * s0 + dx, Y = x * s0 + y * c + dy; return [Math.round((ln + X / mLng(la)) * 1e7) / 1e7, Math.round((la + Y / M_LAT) * 1e7) / 1e7]; }); return { type: 'Polygon', coordinates: [P] }; };
+    const NOM = { Industrial: ['Galpón 1', 'Bodega', 'Oficinas'], Comercial: ['Local comercial', 'Bodega', 'Parqueadero cubierto'], Oficinas: ['Edificio de oficinas', 'Anexo', 'Garita'], HORECA: ['Edificio principal', 'Cocina', 'Bodega'], 'Casa habitación': ['Casa', 'Garaje', 'Bodega'], Educación: ['Bloque de aulas', 'Coliseo', 'Administración'], Servicios: ['Edificio principal', 'Taller', 'Bodega'] };
+    HUELLAS = []; L.forEach((u) => { u.riesgo = uuid('riesgo-' + u.ubicacion); u.ubicacion = u.riesgo; const conP = (u.georreferencia === 'punto' || u.georreferencia === 'punto_impreciso') && u.lat_mapa != null && u.composicion === 'Ubicación'; u.huellas = 0; if (!conP) return;
+      const ase = typeof u.asegurado === 'object' ? u.asegurado.nombre : u.asegurado, add = (i, nombre, tipo, w, h, ang, dx, dy, pisos) => { HUELLAS.push({ type: 'Feature', geometry: rect(u.lat_mapa, u.lng_mapa, w, h, ang, dx, dy), properties: { id: uuid('huella-' + u.riesgo + '-' + i), riesgo: u.riesgo, caso: u.caso, asegurado: ase, tipo_bien: u.tipo_bien, bien: u.bien, nombre, tipo, area_m2: Math.round(w * h), pisos, altura_m: Math.round(pisos * 3.2 * 10) / 10 } }); u.huellas++; };
+      if (u.caso === '60060') { add(1, 'Galpón 1', 'Edificación principal', 24, 20.5, 0, 0, 0, 1); add(2, 'Oficinas', 'Anexo', 11.8, 10, 0, 22, -4, 2); return; }
+      const n = 1 + Math.floor(rnd() * 2.6), ang = rnd() * Math.PI, nm = NOM[u.tipo_riesgo] || NOM.Servicios; let dx = 0;
+      for (let i = 0; i < n; i++) { const a = 60 + rnd() * (i ? 220 : 560), w = Math.sqrt(a * (1 + rnd())), h0 = a / w; add(i + 1, nm[i] || 'Anexo ' + i, i ? 'Anexo' : 'Edificación principal', w, h0, ang, dx * Math.cos(ang), dx * Math.sin(ang), 1 + Math.floor(rnd() * (i ? 2 : 4))); dx += w / 2 + 6 + rnd() * 6 + Math.sqrt(140); } }); }
+  const enCaja = (f, q) => { const r = f.geometry.coordinates[0]; let x = 0, y = 0; r.slice(0, -1).forEach(([a, b]) => { x += a; y += b; }); x /= r.length - 1; y /= r.length - 1; return x >= q.p_oeste && x <= q.p_este && y >= q.p_sur && y <= q.p_norte; };
+  const huellasDe = (q) => { const topeQ = Number(new URLSearchParams(W.location.search).get('htope')) || Number((((C.capasMapa || {}).huellas) || {}).max) || 800; let F = Array.isArray(q.p_riesgos) && q.p_riesgos.length ? HUELLAS.filter((f) => q.p_riesgos.indexOf(f.properties.riesgo) >= 0) : HUELLAS.filter((f) => enCaja(f, q)); const tope = Array.isArray(q.p_riesgos) && q.p_riesgos.length ? null : topeQ; if (tope && F.length > tope) F = F.slice(0, tope); return { type: 'FeatureCollection', tope, features: F }; };
   // RG-11b: en las escenas rg11b se acercan algunas ubicaciones con punto (grupos de 3 a 5 a menos de 170 m; en algunos, dos a menos de 12 m y dos en el mismo predio)
   // para que las reglas por radio, separación y predio tengan cúmulos; 12 ubicaciones quedan sin coberturas informadas.
   function acercar(L) { const rnd = semilla(311), usado = {}, M_LAT = 110574, mLng = (la) => 111320 * Math.cos(la * Math.PI / 180);
@@ -190,6 +216,7 @@
       if (n === 'cumulos_ubicaciones') return filas().then((L) => tarde({ data: L ? L.filter((u) => tiene(u, q.p_cobertura) && delBien(u, q.p_bien)) : [], error: null }));
       if (n === 'cumulos_resumen') return filas().then((L) => tarde({ data: L ? resumen(L, q.p_nivel, q.p_cobertura, q.p_bien) : [], error: null }));
       if (n === 'cumulos_por_regla') return filas().then((L) => tarde({ data: L ? porRegla(L, q.p_regla) : { ok: false, mensaje: 'Sin ubicaciones' }, error: null })); /* RG-11b */
+      if (n === 'cumulos_huellas') return filas().then(() => tarde({ data: huellasDe(q), error: null })); /* RG-13c · SQL 244 */
       if (n === 'cumulos_zonas_geojson') return geojson(q.p_capa).then((g) => tarde({ data: g, error: g ? null : { message: 'Sin límites para la capa ' + q.p_capa } }));
       return tarde({ data: null, error: { message: 'La base simulada no tiene ' + n } }); } };
 })();

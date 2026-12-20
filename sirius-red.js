@@ -1,4 +1,10 @@
-// SIRIUS · Red de inspectores (v1.1 · etapa R-3b · DEC-265 · 21/11/2026: Por zona y Por sucursal; v1.0 en R-3a · DEC-262). Menú «Red de inspectores» (operación del negocio, después de Agenda) para quien tiene
+// SIRIUS · Red de inspectores (v1.3 · etapa RG-14b · 19/12/2026: «Probar una dirección» sale del mapa: el campo va en la barra superior (Ciudad · campo con Buscar y Quitar ·
+//   Asignar inspectores; el resumen debajo) y el resultado, en la tarjeta «Dirección probada» fija arriba del panel (dirección, resultado con el estado de la zona, lo que
+//   ofrece el portal, Confirmación inmediata y Red, «Ver la zona» y «Quitar»; Probando…, error y «Confirma la dirección»). Sobre el mapa solo el zoom, la leyenda plegable y el
+//   punto con la etiqueta de su zona; al buscar, el mapa encuadra el punto y su zona. Bajo 1.200 px el panel va bajo el mapa. v1.2 · etapa RG-14a · 19/12/2026: en el mapa de Por zona el clic marca el punto de prueba en cualquier parte, también dentro de un área o de un
+//   círculo de zona (el clic sube al mapa: onPunto con las coordenadas); si cayó dentro de una zona, esa tarjeta se marca y, cuando llega la prueba (SiriusRed.lugar), manda la
+//   zona que da la prueba (o ninguna). El pin sigue eligiendo la zona sin marcar un punto. Dentro de las zonas, el mismo cursor que fuera y el texto «Zona X · clic para probar
+//   este punto». v1.1 · etapa R-3b · DEC-265 · 21/11/2026: Por zona y Por sucursal; v1.0 en R-3a · DEC-262). Menú «Red de inspectores» (operación del negocio, después de Agenda) para quien tiene
 // «Gestionar la red de inspectores» en la matriz (Administrador y Coordinador de inspecciones). Vistas: Por zona y Por sucursal (R-3b · DEC-265, con redLugar) y Por inspector (R-3a).
 // Una sola fuente: la cobertura, la operación, la jornada y los bloqueos de cada inspector se leen y se guardan solo aquí. Con la conexión: SIRIUS_CONEXION.red y
 // SIRIUS_CONEXION.redAccion(tipo, datos) → { ok, mensaje }; sin la conexión: SIRIUS_RED (datos-red.js), con redAccion simulada en la sesión (SIRIUS_RED.aplicar).
@@ -102,7 +108,7 @@
     const esc = props.escena || '';
     const [n, setN] = R().useState(0), refrescar = () => setN((x) => x + 1);
     R().useEffect(() => S.on(refrescar), []);
-    const [tab, setTab] = R().useState(/^redzona/.test(esc) ? 'zona' : /^redsucursal/.test(esc) ? 'sucursal' : 'inspector'); /* R-3b: escenas de Por zona y Por sucursal */
+    const [tab, setTab] = R().useState(/^redzona|^rg14a-zona/.test(esc) ? 'zona' : /^redsucursal/.test(esc) ? 'sucursal' : 'inspector'); /* R-3b: escenas de Por zona y Por sucursal */
     const [ciudad, setCiudad] = R().useState(() => { if (esc === 'redzonasinzonas') return '1801'; if (/^redzona/.test(esc)) return '1701'; const SU0 = W.SiriusUsuarios, u = SU0 && SU0.usuario ? SU0.usuario(props.usuario) : null, sc = u && (u.sucursal || (Array.isArray(u.sucursales) && u.sucursales[0])); return (sc && S.codSucursal(sc)) || '1701'; }); /* R-3b: la sucursal del usuario o Quito */
     const [q, setQ] = R().useState('');
     const [filtro, setFiltro] = R().useState(esc === 'redsincob' ? 'sincob' : 'todos');
@@ -288,13 +294,28 @@
   const personas = (L, red, vacio, k) => (arrL(L).length ? h('ul', { className: 'rdz-pers', 'data-rdz-lista': k }, arrL(L).map((x, j) => { const n = nomDe(x), ins = insDe(red, n), t = (x && x.tipo) || (ins && ins.tipo) || '';
     return h('li', { key: n + j, 'data-rdz-persona': n }, h('span', { className: 'rdz-pn' }, h('b', null, n), h('span', { className: 'rdz-pt' }, ' · ' + (t || '—') + (x && x.nivel === 'todas' ? ' · todas las sucursales' : ''))), h('span', { className: 'rdz-tags' }, etiquetas(catDe(x, red), n))); }))
     : h('p', { className: 'rdz-vacio' }, vacio));
+  const zonaIdDe = (zr) => (zr ? String(typeof zr === 'object' ? zr.id || '' : zr) : ''); /* RG-14b */
   const nombres = (L) => (arrL(L).length ? arrL(L).map(nomDe).join(', ') : 'nadie');
   let cssZ = false; const ponerCssZ = () => { if (cssZ || !W.document) return; cssZ = true; const s = document.createElement('style');
-    s.textContent = '.rdz-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:0 0 14px}.rdz-ciu{display:flex;align-items:center;gap:10px}.rdz-ciu select{width:auto;min-width:200px;height:42px}' +
+    s.textContent = '.rdz-barw{margin:0 0 14px;display:flex;flex-direction:column;gap:6px}.rdz-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}.rdz-resumen{margin:0;font-size:14px;color:var(--text-muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px}' +
+      '.rdz-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.rdz-q{position:relative;flex:1 1 320px;min-width:240px}.rdz-qin{width:100%;height:42px;padding-right:118px;box-sizing:border-box}' +
+      '.rdz-qacc{position:absolute;right:4px;top:4px;bottom:4px;display:flex;gap:2px;align-items:center}.rdz-qb{height:34px;padding:0 14px;border:1.5px solid var(--color-brand-strong,#0033A1);border-radius:8px;background:#fff;color:var(--color-brand-strong,#0033A1);font:700 14px var(--font-brand);cursor:pointer}.rdz-qb:hover{background:#EEF4FF}' +
+      '.rdz-qx{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;border-radius:50%;cursor:pointer;color:var(--text-muted)}.rdz-qx:hover{background:#EEF0F3;color:var(--text-strong)}' +
+      '.rdz-qb:focus-visible,.rdz-qx:focus-visible,.rdz-leyb:focus-visible,.rdz-pr-b:focus-visible{outline:2px solid var(--color-brand-strong,#0033A1);outline-offset:2px}' +
+      '.rdz-sugs{position:absolute;left:0;right:0;top:46px;z-index:1200;list-style:none;margin:0;padding:4px 0;background:#fff;border:1px solid var(--border-subtle);border-radius:8px;box-shadow:0 8px 24px rgba(1,30,65,.16);max-height:260px;overflow-y:auto}' +
+      '.rdz-prueba{position:sticky;top:0;z-index:3;background:#fff;border:2px solid var(--color-brand-strong,#0033A1);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 6px 14px rgba(1,30,65,.08)}' +
+      '.rdz-pr-tt{margin:0;font:700 13px var(--font-brand);letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}.rdz-pr-dir{font-size:14px;color:var(--text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.rdz-pr-cuerpo{display:flex;flex-direction:column;gap:8px;font-size:13.5px}.rdz-pr-res{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:16px;color:var(--text-strong)}.rdz-pr-res .rdi-pill{font-size:12px}' +
+      '.rdz-pr-msg{margin:0;color:var(--text-body);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rdz-pr-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rdz-pr-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.rdz-pr-ul li>*{display:inline-block}' +
+      '.rdz-pr-conf{border-radius:8px;padding:6px 10px;background:#FFF4D6;color:#7A4F0E;font-size:13px}.rdz-pr-acc{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}.rdz-pr-acc .rdi-link{font-size:14px}' +
+      '.rdz-ley .rdz-leyb{border:0;background:none;padding:0;display:inline-flex;align-items:center;gap:6px;font:700 12.5px var(--font-brand);color:var(--text-strong);cursor:pointer}.rdz-ley-c{display:flex;flex-direction:column;gap:4px;margin-top:4px}.rdz-ley-c span{display:flex;align-items:center;gap:6px}' +
+      '.rdz-etq{font:700 12.5px var(--font-brand);color:var(--text-strong);padding:3px 8px;border-radius:6px;box-shadow:0 1px 4px rgba(1,30,65,.25)}' +
+      '@media (max-width:1199px){.rdz-prueba{position:static}}' +
+      '.rdz-ciu{display:flex;align-items:center;gap:10px}.rdz-ciu select{width:auto;min-width:200px;height:42px}' +
       '.rdz-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,34%,460px);gap:18px;height:var(--rdz-alto,560px);min-height:460px}' +
-      '.rdz-map{position:relative;min-height:360px;border:1px solid var(--border-subtle);border-radius:16px;overflow:hidden;background:#E6ECF1}' +
+      '.rdz-map{position:relative;min-height:360px;border:1px solid var(--border-subtle);border-radius:16px;overflow:hidden;background:#E6ECF1}.rdz-map path.rdz-area{cursor:inherit}' /* RG-14a: dentro de las zonas, el mismo cursor que fuera */ +
       '.rdz-col{min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:2px 8px 2px 2px}.rdz-col::-webkit-scrollbar{width:10px}.rdz-col::-webkit-scrollbar-track{background:#EEF0F3;border-radius:6px}.rdz-col::-webkit-scrollbar-thumb{background:#8A94A3;border-radius:6px;border:2px solid #EEF0F3}' +
-      '@media (max-width:1099px){.rdz-grid{grid-template-columns:minmax(0,1fr);height:auto}.rdz-map{height:440px}.rdz-col{overflow:visible}}' +
+      '@media (max-width:1199px){.rdz-grid{grid-template-columns:minmax(0,1fr);height:auto}.rdz-map{height:440px}.rdz-col{overflow:visible}}' /* RG-14b: bajo 1.200 px el panel va bajo el mapa */ +
       '.rdz-sec{padding:18px 18px}.rdz-pers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}.rdz-pers li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;font-size:14.5px}' +
       '.rdz-pn{min-width:0;color:var(--text-strong)}.rdz-pt{color:var(--text-muted);font-size:13.5px}.rdz-tags{display:flex;flex-wrap:wrap;gap:4px}.rdz-tags .rdi-pill{font-size:12px;padding:2px 8px}.rdz-vacio{margin:0;font-size:14px;color:var(--text-muted)}' +
       '.rdz-nota{margin:10px 0 0;font-size:13px;color:var(--text-muted)}.rdz-zona{border:1px solid var(--border-subtle);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;background:#fff;scroll-margin:8px}.rdz-zona.sel{border-color:var(--color-brand-strong,#0033A1);box-shadow:0 0 0 2px var(--color-brand-strong,#0033A1)}' +
@@ -302,7 +323,7 @@
       '.rdz-dot{width:12px;height:12px;border-radius:50%;flex:0 0 auto;border:2px solid #fff;box-shadow:0 0 0 1px rgba(1,30,65,.35)}.rdz-cuenta{font-size:14px;font-weight:700;color:var(--text-strong)}.rdz-det{font-size:13px;color:var(--text-muted);line-height:1.45}.rdz-h5{margin:4px 0 2px;font:700 13px var(--font-brand);color:var(--text-strong)}' +
       '.rdz-flot{position:absolute;z-index:1000;background:#fff;border-radius:12px;box-shadow:0 4px 18px rgba(1,30,65,.22)}' +
       '.rdz-probar{left:12px;bottom:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}' +
-      '.rdz-ley{top:12px;right:12px;padding:8px 10px;font-size:12.5px;color:var(--text-strong);display:flex;flex-direction:column;gap:4px}.rdz-ley span{display:flex;align-items:center;gap:6px}' +
+      '.rdz-ley{top:12px;right:12px;padding:6px 10px;font-size:12.5px;color:var(--text-strong);display:flex;flex-direction:column;gap:4px}' +
       '.rdz-sug{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 10px;font:400 14px var(--font-brand);color:var(--text-strong);cursor:pointer}.rdz-sug[aria-selected="true"],.rdz-sug:hover{background:var(--cyan-100)}' +
       '.rdz-res{border-top:1px solid var(--border-subtle);padding-top:8px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}.rdz-res ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}' +
       '.rdz-tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}.rdz-tb th{text-align:left;font:700 13.5px var(--font-brand);color:var(--text-strong);padding:8px;border-bottom:1px solid var(--border-subtle);vertical-align:bottom}.rdz-tb td{padding:10px 8px;border-bottom:1px solid var(--border-subtle);vertical-align:top;overflow-wrap:anywhere;color:var(--text-body)}' +
@@ -317,23 +338,25 @@
 
   // Mapa de Por zona (SiriusMapa): círculo y punto por zona activa (o su área), color por estado (también en texto en las tarjetas), radio de la ciudad sin zonas, dirección probada.
   function MapaRed(p) {
-    const el = R().useRef(null), mm = R().useRef(null), fx = R().useRef(p), ciu = R().useRef(''); fx.current = p;
+    const el = R().useRef(null), mm = R().useRef(null), fx = R().useRef(p), ciu = R().useRef(''), zRef = R().useRef(null); fx.current = p; /* RG-14a: la zona del último clic en un área o un círculo */
     R().useEffect(() => { const M = W.SiriusMapa; if (!M || !W.L || !el.current) return undefined; const m = M.crear(el.current, { centro: [-0.205, -78.49], zoom: 11 }); mm.current = m; if (!m) return undefined;
-      m.map.on('click', (e) => { const f = fx.current; if (f.onPunto) f.onPunto([Math.round(e.latlng.lat * 1e5) / 1e5, Math.round(e.latlng.lng * 1e5) / 1e5]); });
+      m.map.on('click', (e) => { const f = fx.current, u = zRef.current, zc = u && u.ev === e.originalEvent ? u.id : ''; zRef.current = null; if (f.onPunto) f.onPunto([Math.round(e.latlng.lat * 1e5) / 1e5, Math.round(e.latlng.lng * 1e5) / 1e5], zc); }); /* RG-14a: también el clic dentro de un área o un círculo (sube al mapa con su zona) */
       let ro = null; if (W.ResizeObserver) { ro = new W.ResizeObserver(() => m.invalidar()); ro.observe(el.current); }
       fx.current.dibujar = true; return () => { if (ro) ro.disconnect(); m.destruir(); mm.current = null; ciu.current = ''; }; }, []);
     R().useEffect(() => { const m = mm.current, L = W.L, M = W.SiriusMapa, d = p.data; if (!m || !L || !M) return; m.capa.clearLayers(); if (!d) return;
       const zs = arrL(d.zonas), pts = [];
       zs.forEach((z) => { if (!Array.isArray(z.punto)) return; const col = colorZona(z), sel = z.id === p.zonaSel, est = z.alerta || 'Con inspectores propios', elegir = () => { if (fx.current.onZona) fx.current.onZona(z.id); };
-        if (Array.isArray(z.area) && z.area.length >= 3) { L.polygon(z.area, { color: col, weight: sel ? 3.5 : 2.5, fillColor: col, fillOpacity: sel ? 0.3 : 0.16, bubblingMouseEvents: false }).on('click', elegir).addTo(m.capa); z.area.forEach((q) => pts.push(q)); }
-        else L.circle(z.punto, { radius: Math.max(600, (Number(d.radio) || 10) * 100), color: col, weight: sel ? 3.5 : 2, fillColor: col, fillOpacity: sel ? 0.34 : 0.2, bubblingMouseEvents: false }).on('click', elegir).addTo(m.capa);
+        const zl = (l) => { l.on('click', (ev) => { zRef.current = { id: z.id, ev: ev.originalEvent }; }); l.bindTooltip('Zona ' + z.nombre + ' · clic para probar este punto', { sticky: true, direction: 'top', offset: [0, -8] }); return l; }; /* RG-14a: el clic sube al mapa (marca el punto); el pin elige la zona */
+        if (Array.isArray(z.area) && z.area.length >= 3) { zl(L.polygon(z.area, { color: col, weight: sel ? 3.5 : 2.5, fillColor: col, fillOpacity: sel ? 0.3 : 0.16, className: 'rdz-area' })).addTo(m.capa); z.area.forEach((q) => pts.push(q)); }
+        else zl(L.circle(z.punto, { radius: Math.max(600, (Number(d.radio) || 10) * 100), color: col, weight: sel ? 3.5 : 2, fillColor: col, fillOpacity: sel ? 0.34 : 0.2, className: 'rdz-area' })).addTo(m.capa);
         L.marker(z.punto, { icon: M.pin(col, z.nombre, sel), title: 'Zona ' + z.nombre + ' · ' + est, alt: 'Zona ' + z.nombre + ' · ' + est, keyboard: true, bubblingMouseEvents: false, zIndexOffset: sel ? 800 : 0 }).on('click', elegir).addTo(m.capa); pts.push(z.punto); });
       const Z0 = SZ(), c0 = (Z0 && Z0.centro(d.ciudad)) || pts[0] || [-1.5, -78.5]; let rc = null;
       if (!zs.length) rc = L.circle(c0, { radius: (Number(d.radio) || 10) * 1000, color: COLZ.punto, weight: 1.5, dashArray: '6 6', fillColor: COLZ.punto, fillOpacity: 0.04, interactive: false }).addTo(m.capa);
-      if (p.prueba && Array.isArray(p.prueba.p) && (!p.prueba.c || p.prueba.c === d.ciudad)) L.marker(p.prueba.p, { icon: M.pinCaso(), title: 'Dirección probada', alt: 'Dirección probada', interactive: false, keyboard: false, zIndexOffset: 900 }).addTo(m.capa);
-      if (ciu.current !== d.ciudad) { ciu.current = d.ciudad; m.invalidar(); try { if (pts.length > 1) m.map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [60, 50], paddingBottomRight: [60, 150], maxZoom: 12 }); else if (rc) m.map.fitBounds(rc.getBounds(), { paddingTopLeft: [24, 24], paddingBottomRight: [24, 120] }); /* abajo queda el panel «Probar una dirección» */ else m.map.setView(c0, 12); } catch (e) { /* nada */ } }
-    }, [p.data, p.zonaSel, p.prueba]);
+      if (p.prueba && Array.isArray(p.prueba.p) && (!p.prueba.c || p.prueba.c === d.ciudad)) { const mk = L.marker(p.prueba.p, { icon: M.pinCaso(), title: 'Dirección probada', alt: 'Dirección probada', interactive: false, keyboard: false, zIndexOffset: 900 }).addTo(m.capa); if (p.etq) mk.bindTooltip(p.etq, { permanent: true, direction: 'top', offset: [0, -42], className: 'rdz-etq' }).openTooltip(); } /* RG-14b: el punto con la etiqueta de su zona */
+      if (ciu.current !== d.ciudad) { ciu.current = d.ciudad; m.invalidar(); try { if (pts.length > 1) m.map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [60, 60], paddingBottomRight: [60, 40], maxZoom: 12 }); else if (rc) m.map.fitBounds(rc.getBounds(), { paddingTopLeft: [24, 40], paddingBottomRight: [24, 24] }); /* RG-14b: sin el panel flotante */ else m.map.setView(c0, 12); } catch (e) { /* nada */ } }
+    }, [p.data, p.zonaSel, p.prueba, p.etq]);
     R().useEffect(() => { const m = mm.current; if (m && p.prueba && Array.isArray(p.prueba.p) && p.prueba.centrar) { try { m.map.panTo(p.prueba.p); } catch (e) { /* nada */ } } }, [p.prueba]);
+    R().useEffect(() => { const m = mm.current, E = p.encuadre; if (!m || !E || !W.L) return; try { m.map.fitBounds(W.L.latLngBounds(E.P), { paddingTopLeft: [50, 90], paddingBottomRight: [50, 40], maxZoom: 14, animate: false }); } catch (e) { /* nada */ } }, [p.encuadre]); /* RG-14b */
     return h('div', { ref: el, 'data-rdz-leaflet': '', style: { position: 'absolute', inset: 0 } });
   }
 
@@ -345,7 +368,7 @@
     const [prueba, setPrueba] = R().useState(() => (esc === 'redzonaprobar' ? { t: 'Av. Amazonas N36-152 y Naciones Unidas', p: [-0.1765, -78.4845], c: '1701' } : esc === 'redzonaconfirmar' ? { t: 'Calle sin nombre, barrio La Esperanza', p: null, c: '1701' } : null));
     const [pq, setPq] = R().useState(prueba ? prueba.t : ''), [sugs, setSugs] = R().useState([]), [sugOpen, setSugOpen] = R().useState(false), [sugIdx, setSugIdx] = R().useState(-1);
     const [pr, setPr] = R().useState({ r: null, cargando: false, err: '' });
-    const [dlg, setDlg] = R().useState(null), [aviso, setAviso] = R().useState(null);
+    const [dlg, setDlg] = R().useState(null), [aviso, setAviso] = R().useState(null), [leyAb, setLeyAb] = R().useState(true), [encu, setEncu] = R().useState(null); /* RG-14b */
     const seq = R().useRef(0), pseq = R().useRef(0), sseq = R().useRef(0), auto = R().useRef(esc === 'redzonaasignar'), retRef = R().useRef(null), gridRef = R().useRef(null);
     const [alto, setAlto] = R().useState(0);
     R().useLayoutEffect(() => { const calc = () => { const g = gridRef.current; if (!g || !W.innerHeight) return; const a = Math.max(460, Math.round(W.innerHeight - Math.max(g.getBoundingClientRect().top, 8) - 16)); setAlto((x) => (Math.abs(x - a) > 1 ? a : x)); };
@@ -353,7 +376,9 @@
     R().useEffect(() => { const k = ++seq.current; setSt((x) => Object.assign({}, x, { cargando: true }));
       S.lugar({ vista: 'ciudad', ciudad }).then((r) => { if (k !== seq.current) return; if (r && r.ok) setSt({ data: r, cargando: false, err: '' }); else setSt((x) => ({ data: x.data && x.data.ciudad === ciudad ? x.data : null, cargando: false, err: (r && r.mensaje) || 'La base no devolvió la red de ' + ciudad + '.' })); }); }, [ciudad, p.n]);
     R().useEffect(() => { const k = ++pseq.current; if (!prueba) { setPr({ r: null, cargando: false, err: '' }); return; } setPr((x) => Object.assign({}, x, { cargando: true }));
-      S.lugar({ vista: 'probar', lugar: Object.assign({ ciudad: prueba.c || ciudad, direccion: prueba.t }, Array.isArray(prueba.p) ? { punto: prueba.p } : {}) }).then((r) => { if (k !== pseq.current) return; if (r && r.ok) setPr({ r, cargando: false, err: '' }); else setPr({ r: null, cargando: false, err: (r && r.mensaje) || 'La base no respondió.' }); }); }, [prueba, p.n]);
+      S.lugar({ vista: 'probar', lugar: Object.assign({ ciudad: prueba.c || ciudad, direccion: prueba.t }, Array.isArray(prueba.p) ? { punto: prueba.p } : {}) }).then((r) => { if (k !== pseq.current) return; if (r && r.ok) { setPr({ r, cargando: false, err: '' }); if (prueba.zClic) { const zr = r.lugar && r.lugar.zona, zid = zr ? String(typeof zr === 'object' ? zr.id || '' : zr) : ''; if (zid) { if (zid !== prueba.zClic) elegirZona(zid); } else setZonaSel(''); } /* RG-14a: manda la zona de la prueba */ if (prueba.centrar && Array.isArray(prueba.p)) { const zid2 = zonaIdDe(r.lugar && r.lugar.zona), dd = st.data, z = dd && zid2 ? arrL(dd.zonas).find((x) => x.id === zid2) : null, P = [prueba.p];
+          if (z && Array.isArray(z.area) && z.area.length >= 3) z.area.forEach((q) => P.push(q)); else if (z && Array.isArray(z.punto)) { const g = Math.max(600, (Number(dd.radio) || 10) * 100) / 111320; P.push([z.punto[0] - g, z.punto[1] - g], [z.punto[0] + g, z.punto[1] + g]); }
+          setEncu({ P, n: Date.now() }); } /* RG-14b: el punto y su zona a la vista */ } else setPr({ r: null, cargando: false, err: (r && r.mensaje) || 'La base no respondió.' }); }); }, [prueba, p.n]);
     const d = st.data && st.data.ciudad === ciudad ? st.data : null;
     const base = (o) => Object.assign({ ciudad: d.ciudad, ciudadNombre: d.ciudadNombre || d.ciudad, sucursal: d.sucursal || '', ciudadBase: { inmediata: d.inmediata, red: d.red, alerta: d.alerta } }, o);
     R().useEffect(() => { if (!auto.current || !d) return; auto.current = false; const z = arrL(d.zonas).find((x) => x.id === 'z1701-3') || arrL(d.zonas).find((x) => !arrL(x.propios).length); if (z) { setZonaSel(z.id); setDlg(base({ entrada: 'zona', zona: z, elegidos: ['Cristian Vaca', 'Luis Andrade'] })); } }, [d]);
@@ -368,40 +393,53 @@
     const opciones = S.ciudadesRed(); if (ciudad && !opciones.some((c) => c.cod === ciudad) && SZ() && SZ().ciudad(ciudad)) opciones.push(SZ().ciudad(ciudad));
     const nomCiu = (d && d.ciudadNombre) || ((SZ() && SZ().ciudad(ciudad)) || {}).nombre || ciudad;
     const rs = d ? (d.resumen || {}) : {}, nZon = d ? (rs.zonas != null ? rs.zonas : arrL(d.zonas).length) : 0, nIns = d ? (rs.inspectores != null ? rs.inspectores : 0) : 0;
-    const bar = h('div', { key: 'bar', className: 'rdz-bar', 'data-rdz-barra': '' },
+    // RG-14b: barra superior en una fila (Ciudad · «Probar una dirección» con Buscar y Quitar dentro · Asignar inspectores) y el resumen debajo, en texto discreto.
+    const icoX = h('svg', { width: 14, height: 14, viewBox: '0 0 14 14', 'aria-hidden': 'true' }, h('path', { d: 'M3 3l8 8M11 3l-8 8', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' }));
+    const campo = h('div', { key: 'q', className: 'rdz-q', role: 'search', 'aria-label': 'Probar una dirección', 'data-rdz-probar': '' },
+      h('label', { htmlFor: 'rdz-dir', className: 'rdz-sr' }, 'Probar una dirección (o clic en el mapa)'),
+      h('input', { id: 'rdz-dir', className: 'rdi-in rdz-qin', value: pq, autoComplete: 'off', placeholder: 'Probar una dirección (o clic en el mapa)', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': sugOpen && sugs.length ? 'true' : 'false', 'aria-controls': 'rdz-sugs', 'aria-activedescendant': sugOpen && sugIdx >= 0 ? 'rdz-sug-' + sugIdx : undefined,
+        onChange: (e) => { setPq(e.target.value); sugerir(e.target.value); }, onBlur: () => setTimeout(() => setSugOpen(false), 150),
+        onKeyDown: (e) => { const n = sugOpen ? sugs.length : 0; if (e.key === 'ArrowDown' && n) { e.preventDefault(); setSugIdx((sugIdx + 1) % n); } else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setSugIdx((sugIdx - 1 + n) % n); }
+          else if (e.key === 'Enter') { e.preventDefault(); if (n && sugIdx >= 0) elegirDir(sugs[sugIdx]); else buscarDir(); } else if (e.key === 'Escape' && sugOpen) { e.preventDefault(); e.stopPropagation(); setSugOpen(false); } } }),
+      h('div', { className: 'rdz-qacc' }, pq || prueba ? h('button', { type: 'button', className: 'rdz-qx', 'aria-label': 'Quitar la prueba', title: 'Quitar', onClick: quitarPrueba, 'data-rdz-quitar': '' }, icoX) : null,
+        h('button', { type: 'button', id: 'rdz-buscar', className: 'rdz-qb', onClick: buscarDir }, 'Buscar')),
+      sugOpen && sugs.length ? h('ul', { id: 'rdz-sugs', role: 'listbox', 'aria-label': 'Direcciones sugeridas', className: 'rdz-sugs' },
+        sugs.map((x, k) => h('li', { key: k, role: 'none' }, h('button', { type: 'button', role: 'option', id: 'rdz-sug-' + k, className: 'rdz-sug', tabIndex: -1, 'aria-selected': k === sugIdx ? 'true' : 'false', onMouseDown: (e) => { e.preventDefault(); elegirDir(x); } },
+          x.texto, h('span', { style: { color: 'var(--text-muted)', fontSize: 12.5 } }, ' · ' + (((SZ() && SZ().ciudad(x.ciudad)) || {}).nombre || x.ciudad)))))) : null);
+    const bar = h('div', { key: 'bar', className: 'rdz-barw' }, h('div', { className: 'rdz-bar', 'data-rdz-barra': '' },
       h('div', { className: 'rdz-ciu' }, h('label', { className: 'rdi-lbl', htmlFor: 'rdz-ciudad', style: { margin: 0 } }, 'Ciudad'),
         h('select', { id: 'rdz-ciudad', className: 'rdi-in', value: ciudad, onChange: (e) => { setZonaSel(''); setAviso(null); p.setCiudad(e.target.value); } }, opciones.map((c) => h('option', { key: c.cod, value: c.cod }, c.nombre)))),
-      h('p', { 'data-rdz-resumen': '', role: 'status', style: { flex: '1 1 300px', margin: 0, fontSize: 15, color: 'var(--text-strong)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 } },
+      campo,
+      puede && d ? boton({ variant: 'primary', id: 'rdz-asignar', onClick: (e) => abrir({ entrada: 'ciudad' }, e) }, 'Asignar inspectores') : null),
+      h('p', { 'data-rdz-resumen': '', role: 'status', className: 'rdz-resumen' },
         d ? [h('span', { key: 't' }, (nZon ? nZon + (nZon === 1 ? ' zona publicada' : ' zonas publicadas') : 'Sin zonas publicadas') + ' · ' + (nIns ? nInsp(nIns) + (nIns === 1 ? ' atiende ' : ' atienden ') : 'nadie atiende ') + nomCiu), d.alerta ? pill(d.alerta, tonoAl(d.alertaTipo), 'al') : null]
-          : st.cargando ? h('span', { style: { color: 'var(--text-muted)' } }, 'Cargando la red de ' + nomCiu + '…') : null),
-      puede && d ? boton({ variant: 'primary', id: 'rdz-asignar', onClick: (e) => abrir({ entrada: 'ciudad' }, e) }, 'Asignar inspectores') : null);
+          : st.cargando ? h('span', null, 'Cargando la red de ' + nomCiu + '…') : null));
     const avisos = [st.err ? avisoEl({ ok: false, t: st.err }, 'e') : null, avisoEl(aviso, 'a')];
-    // panel flotante «Probar una dirección»
-    const lst = (t, L, k) => h('div', { key: k, 'data-rdz-probar-lista': k }, h('div', { className: 'rdz-h5' }, t + ' (' + arrL(L).length + ')'), arrL(L).length ? h('ul', null, arrL(L).map((x, j) => h('li', { key: j }, h('b', null, nomDe(x)), h('span', { style: { color: 'var(--text-muted)' } }, ' · ' + ((x && x.tipo) || ((insDe(red, nomDe(x)) || {}).tipo) || '—'))))) : h('p', { className: 'rdz-vacio', style: { fontSize: 13 } }, 'Nadie'));
-    const res = pr.cargando ? h('p', { className: 'rdz-vacio', role: 'status' }, 'Calculando…') : pr.err ? h('p', { role: 'alert', 'data-rdz-probar-error': '', style: { margin: 0, fontSize: 13.5, color: '#A1261B' } }, pr.err)
-      : pr.r ? h('div', { className: 'rdz-res', role: 'status', 'data-rdz-probar-res': (pr.r.lugar && pr.r.lugar.zona && (pr.r.lugar.zona.id || pr.r.lugar.zona)) || pr.r.lugar && pr.r.lugar.estadoZona || '' },
-        h('div', { style: { fontWeight: 700, fontSize: 15, color: 'var(--text-strong)' } }, (pr.r.lugar && pr.r.lugar.texto) || ''), pr.r.mensaje ? h('div', { style: { color: 'var(--text-body)' } }, pr.r.mensaje) : null,
-        h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 } }, lst('Confirmación inmediata', pr.r.inmediata, 'inmediata'), lst('Red', pr.r.red, 'red')),
-        pr.r.redAmpliada ? h('div', { 'data-rdz-ampliada': '', style: { fontSize: 12.5, color: '#7A4F0E' } }, 'Red ampliada: con «zona por confirmar» nadie de la red atiende toda la ciudad o la sucursal, así que se ofrece a quienes atienden alguna zona.') : null)
-        : h('p', { className: 'rdz-vacio', style: { fontSize: 13 } }, 'Verás la zona y lo que ofrecerá el portal.');
-    const probar = h('div', { key: 'pro', className: 'rdz-flot rdz-probar', role: 'search', 'aria-label': 'Probar una dirección', 'data-rdz-probar': '' },
-      h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 } }, h('label', { htmlFor: 'rdz-dir', style: { font: '700 15px var(--font-brand)', color: 'var(--text-strong)' } }, 'Probar una dirección'),
-        prueba ? h('button', { type: 'button', className: 'rdi-link', style: { fontSize: 13.5 }, onClick: quitarPrueba, 'data-rdz-quitar': '' }, 'Quitar') : null),
-      sugOpen && sugs.length ? h('ul', { id: 'rdz-sugs', role: 'listbox', 'aria-label': 'Direcciones sugeridas', style: { listStyle: 'none', margin: 0, padding: '4px 0', border: '1px solid var(--border-subtle)', borderRadius: 8, maxHeight: 160, overflowY: 'auto' } },
-        sugs.map((x, k) => h('li', { key: k, role: 'none' }, h('button', { type: 'button', role: 'option', id: 'rdz-sug-' + k, className: 'rdz-sug', tabIndex: -1, 'aria-selected': k === sugIdx ? 'true' : 'false', onMouseDown: (e) => { e.preventDefault(); elegirDir(x); } },
-          x.texto, h('span', { style: { color: 'var(--text-muted)', fontSize: 12.5 } }, ' · ' + (((SZ() && SZ().ciudad(x.ciudad)) || {}).nombre || x.ciudad)))))) : null,
-      h('div', { style: { display: 'flex', gap: 6, alignItems: 'center' } },
-        h('input', { id: 'rdz-dir', className: 'rdi-in', style: { height: 40, fontSize: 14 }, value: pq, autoComplete: 'off', placeholder: 'Dirección (o clic en el mapa)', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': sugOpen ? 'true' : 'false', 'aria-controls': 'rdz-sugs', 'aria-activedescendant': sugOpen && sugIdx >= 0 ? 'rdz-sug-' + sugIdx : undefined,
-          onChange: (e) => { setPq(e.target.value); sugerir(e.target.value); }, onBlur: () => setTimeout(() => setSugOpen(false), 150),
-          onKeyDown: (e) => { const n = sugOpen ? sugs.length : 0; if (e.key === 'ArrowDown' && n) { e.preventDefault(); setSugIdx((sugIdx + 1) % n); } else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setSugIdx((sugIdx - 1 + n) % n); }
-            else if (e.key === 'Enter') { e.preventDefault(); if (n && sugIdx >= 0) elegirDir(sugs[sugIdx]); else buscarDir(); } else if (e.key === 'Escape' && sugOpen) { e.preventDefault(); e.stopPropagation(); setSugOpen(false); } } }),
-        boton({ variant: 'secondary', size: 'sm', id: 'rdz-buscar', onClick: buscarDir }, 'Buscar')),
-      res);
-    const ley = h('div', { key: 'ley', className: 'rdz-flot rdz-ley', role: 'note', 'aria-label': 'Leyenda del mapa', 'data-rdz-leyenda': '' },
-      [[COLZ.azul, 'Con inspectores propios'], [COLZ.ambar, 'Sin inspectores propios'], [COLZ.rojo, 'Sin inspectores']].map(([c, t]) => h('span', { key: t }, h('i', { className: 'rdz-dot', style: { background: c }, 'aria-hidden': 'true' }), t)),
-      h('span', null, h('svg', { width: 12, height: 16, viewBox: '0 0 30 40', 'aria-hidden': 'true' }, h('path', { d: 'M15 39s12-14 12-23A12 12 0 1 0 3 16c0 9 12 23 12 23Z', fill: COLZ.punto }), h('circle', { cx: 15, cy: 16, r: 5, fill: '#00AEEF' })), 'Dirección probada'));
+    // RG-14b: el resultado de la prueba va al panel (tarjeta «Dirección probada»); el mapa queda libre.
+    const lst = (t, L, k) => h('div', { key: k, 'data-rdz-probar-lista': k }, h('div', { className: 'rdz-h5' }, t + ' (' + arrL(L).length + ')'), arrL(L).length ? h('ul', { className: 'rdz-pr-ul' }, arrL(L).map((x, j) => h('li', { key: j }, h('b', null, nomDe(x)), h('span', { style: { color: 'var(--text-muted)' } }, ' · ' + ((x && x.tipo) || ((insDe(red, nomDe(x)) || {}).tipo) || '—'))))) : h('p', { className: 'rdz-vacio', style: { fontSize: 13 } }, 'Nadie'));
+    const zidR = pr.r && pr.r.lugar ? zonaIdDe(pr.r.lugar.zona) : '', zR = d && zidR ? arrL(d.zonas).find((z) => z.id === zidR) || null : null;
+    const confirmar = !!(pr.r && (pr.r.confirmar === true || (pr.r.lugar && pr.r.lugar.estadoZona === 'sinUbicar')));
+    const dirTxt = prueba ? (prueba.t === 'Punto marcado en el mapa' && Array.isArray(prueba.p) ? 'Punto marcado en el mapa · ' + prueba.p.map((x) => String(x).replace('.', ',')).join('; ') : prueba.t) : '';
+    const etq = prueba && pr.r && !pr.cargando ? (zR ? 'Zona ' + zR.nombre : zidR && pr.r.lugar.zona && pr.r.lugar.zona.nombre ? 'Zona ' + pr.r.lugar.zona.nombre : 'Sin zona') : '';
+    const tarjPrueba = prueba ? h('section', { key: 'prueba', className: 'rdz-prueba', 'aria-labelledby': 'rdz-pr-t', 'data-rdz-prueba': pr.cargando ? 'cargando' : pr.err ? 'error' : zidR || 'sin-zona' },
+      h('h3', { id: 'rdz-pr-t', className: 'rdz-pr-tt' }, 'Dirección probada'),
+      h('div', { className: 'rdz-pr-dir', title: dirTxt, 'data-rdz-pr-dir': '' }, dirTxt),
+      h('div', { role: 'status', 'aria-live': 'polite', className: 'rdz-pr-cuerpo' },
+        pr.cargando ? h('p', { className: 'rdz-vacio' }, 'Probando…') : pr.err ? h('p', { role: 'alert', 'data-rdz-probar-error': '', style: { margin: 0, fontSize: 13.5, color: '#A1261B' } }, pr.err)
+          : pr.r ? [h('div', { key: 'r', className: 'rdz-pr-res', 'data-rdz-probar-res': zidR || (pr.r.lugar && pr.r.lugar.estadoZona) || '' }, h('b', null, (pr.r.lugar && pr.r.lugar.texto) || ''), zR ? pill(zR.alerta || 'Con inspectores propios', zR.alerta ? tonoAl(zR.alertaTipo) : 'neutral', 'est') : null),
+            confirmar ? h('div', { key: 'c', className: 'rdz-pr-conf', 'data-rdz-confirma': '' }, h('b', null, 'Confirma la dirección'), ' · no se pudo ubicar: haz clic en el mapa donde está.') : null,
+            pr.r.mensaje ? h('p', { key: 'm', className: 'rdz-pr-msg', title: pr.r.mensaje }, pr.r.mensaje) : null,
+            h('div', { key: 'l', className: 'rdz-pr-cols' }, lst('Confirmación inmediata', pr.r.inmediata, 'inmediata'), lst('Red', pr.r.red, 'red')),
+            pr.r.redAmpliada ? h('div', { key: 'a', 'data-rdz-ampliada': '', style: { fontSize: 12.5, color: '#7A4F0E' } }, 'Red ampliada: con «zona por confirmar» nadie de la red atiende toda la ciudad o la sucursal, así que se ofrece a quienes atienden alguna zona.') : null] : null),
+      h('div', { className: 'rdz-pr-acc' }, zidR && zR ? h('button', { type: 'button', className: 'rdi-link rdz-pr-b', 'data-rdz-ver-zona': zidR, onClick: () => elegirZona(zidR) }, 'Ver la zona') : null,
+        h('button', { type: 'button', className: 'rdi-link rdz-pr-b', 'data-rdz-quitar-tarjeta': '', onClick: quitarPrueba }, 'Quitar'))) : null;
+    const ley = h('div', { key: 'ley', className: 'rdz-flot rdz-ley' + (leyAb ? '' : ' plegada'), 'data-rdz-leyenda': leyAb ? 'abierta' : 'plegada' },
+      h('button', { type: 'button', className: 'rdz-leyb', 'aria-expanded': leyAb ? 'true' : 'false', 'aria-controls': 'rdz-ley-c', onClick: () => setLeyAb(!leyAb), 'data-rdz-leyenda-btn': '' }, 'Leyenda', h('span', { 'aria-hidden': 'true' }, leyAb ? '▴' : '▾')),
+      leyAb ? h('div', { id: 'rdz-ley-c', role: 'note', 'aria-label': 'Leyenda del mapa', className: 'rdz-ley-c' },
+        [[COLZ.azul, 'Con inspectores propios'], [COLZ.ambar, 'Sin inspectores propios'], [COLZ.rojo, 'Sin inspectores']].map(([c, t]) => h('span', { key: t }, h('i', { className: 'rdz-dot', style: { background: c }, 'aria-hidden': 'true' }), t)),
+        h('span', null, h('svg', { width: 12, height: 16, viewBox: '0 0 30 40', 'aria-hidden': 'true' }, h('path', { d: 'M15 39s12-14 12-23A12 12 0 1 0 3 16c0 9 12 23 12 23Z', fill: COLZ.punto }), h('circle', { cx: 15, cy: 16, r: 5, fill: '#00AEEF' })), 'Dirección probada')) : null);
     const mapa = h('div', { key: 'map', className: 'rdz-map', role: 'region', 'aria-label': 'Mapa de ' + nomCiu + ': zonas y dirección probada', 'data-rdz-map': ciudad },
-      h(MapaRed, { data: d, zonaSel, prueba, onZona: elegirZona, onPunto: (pt) => { setPq(''); setSugOpen(false); setPrueba({ t: 'Punto marcado en el mapa', p: pt, c: ciudad }); } }), ley, probar);
+      h(MapaRed, { data: d, zonaSel, prueba, etq, encuadre: encu, onZona: elegirZona, onPunto: (pt, zc) => { setPq(''); setSugOpen(false); setPrueba({ t: 'Punto marcado en el mapa', p: pt, c: ciudad, zClic: zc || '' }); if (zc) elegirZona(zc); } }), ley);
     // columna derecha
     const sec = (k, titulo, acc, cuerpo) => h('section', { key: k, className: 'rdi-card rdz-sec', 'aria-labelledby': 'rdz-h-' + k, 'data-rdz-sec': k },
       h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 } }, h('h3', { id: 'rdz-h-' + k, className: 'rdi-h3', style: { fontSize: 17 } }, titulo), acc), cuerpo);
@@ -427,9 +465,9 @@
           h('div', { className: 'rdz-det' }, h('div', { 'data-rdz-inm': nombres(z.inmediata) }, 'Inmediata: ' + nombres(z.inmediata)), h('div', { 'data-rdz-red': nombres(z.red) }, 'Red: ' + nombres(z.red)), nC ? h('div', null, 'Solo Coordinación: ' + nombres(z.coordinacion)) : null),
           h('p', { className: 'rdz-nota', style: { marginTop: 0 } }, nomCiu + ' no tiene zonas publicadas: cualquier dirección de la ciudad cuenta como ciudad completa.'),
           puede ? h('div', null, boton({ size: 'sm', id: 'rdz-asignar-sinz', onClick: (e) => abrir({ entrada: 'ciudad' }, e) }, 'Asignar a toda la ciudad')) : null); };
-      col = h('div', { key: 'col', className: 'rdz-col', role: 'region', 'aria-label': 'Quién atiende ' + nomCiu, tabIndex: 0, 'data-rdz-col': '' }, toda, porSuc,
+      col = h('div', { key: 'col', className: 'rdz-col', role: 'region', 'aria-label': 'Quién atiende ' + nomCiu, tabIndex: 0, 'data-rdz-col': '' }, tarjPrueba, toda, porSuc,
         sec('zonas', zs.length ? 'Por zona' : 'Toda la ciudad', null, h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } }, zs.length ? zs.map(tarjeta) : sinZ())));
-    } else col = h('div', { key: 'col', className: 'rdz-col', 'data-rdz-col': '' }, h('div', { className: 'rdi-card', role: 'status', 'data-rdz-estado': st.cargando ? 'cargando' : 'vacio' }, st.cargando ? 'Cargando la red de ' + nomCiu + '…' : 'Sin datos de la red para ' + nomCiu + '. Elige otra ciudad o vuelve a intentar más tarde.'));
+    } else col = h('div', { key: 'col', className: 'rdz-col', 'data-rdz-col': '' }, tarjPrueba, h('div', { className: 'rdi-card', role: 'status', 'data-rdz-estado': st.cargando ? 'cargando' : 'vacio' }, st.cargando ? 'Cargando la red de ' + nomCiu + '…' : 'Sin datos de la red para ' + nomCiu + '. Elige otra ciudad o vuelve a intentar más tarde.'));
     const cerrar = () => { setDlg(null); const r0 = retRef.current; setTimeout(() => { if (r0 && r0.isConnected && r0.focus) r0.focus(); }, 60); };
     return h('div', { 'data-red-zona': ciudad }, bar, avisos, h('div', { className: 'rdz-grid', ref: gridRef, style: { '--rdz-alto': alto ? alto + 'px' : undefined } }, mapa, col),
       dlg ? h(AsignarLugar, { key: 'dlg', a: dlg, red, hoy, onClose: cerrar, onOk: (t) => { cerrar(); setAviso({ ok: true, t }); } }) : null);
