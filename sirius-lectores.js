@@ -3,7 +3,9 @@
 // IA-03 Lectura de documentos y sus variantes), quién lo lee (OCR del navegador con CNX-10, o IA con la función lectura-ia y CNX-01),
 // la instrucción para la IA, el análisis con hallazgos, los controles, los umbrales, la prioridad, el estado y la versión.
 // · window.SiriusLectoresLista({ lectores, motores, usos, fuente, puede, onAbrir(id), onNuevo() }): lista agrupada por motor.
-// · window.SiriusLectorEditor({ lector, nuevo, inicial, lectores, motores, usos, tipos, puede, onGuardar({ lector, motivo, resumen }), onVolver() }).
+// · window.SiriusLectorEditor({ lector, nuevo, inicial, lectores, motores, usos, tipos, puede, onGuardar({ lector, motivo, resumen }), onVolver(), estandar }).
+//   RG-9b · estandar { soloLectura, reinicio, reporte(r) }: Motores de IA pone la cabecera común (CabeceraVersion), la barra «Cambios sin publicar · N» y la ventana de publicación;
+//   el editor no muestra su encabezado ni su motivo, informa { hay, cambios, errores [{ k, t }], verN, guardar(motivo) } y queda de solo lectura con la razón si la versión no es un borrador.
 // · window.SiriusLectores = { CARAS…, carasDe, filaDe, llenadores, camposVigentes, validado, motorLectura, grupo, errores, usosDe, VALIDADO }: reglas que usan las dos piezas y las pruebas.
 // Reglas (DEC-313): los documentos nuevos se leen con IA. IA-5d (DEC-362 a 365): solo un lector del OCR del navegador queda en solo lectura; los 6 del vehículo
 // son de IA y se editan (instrucción, umbrales, prioridad, estado, controles y mapa), con sus datos fijos (los normaliza la base).
@@ -113,9 +115,11 @@
     h('label', { htmlFor: id, style: { fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, txt, o.req && !o.ro ? h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, ' *') : null), ctl,
     o.ayuda ? h('span', { id: id + '-a', style: { fontSize: 13, color: 'var(--text-muted)' } }, o.ayuda) : null, o.err ? h('span', { id: id + '-e', style: { fontSize: 13, color: 'var(--color-danger)' } }, o.err) : null); };
   const desc = (id, o) => [o.ayuda ? id + '-a' : '', o.err ? id + '-e' : ''].filter(Boolean).join(' ') || undefined;
-  const inp = (id, val, on, ro, o) => { o = o || {}; return h('input', Object.assign({ id, value: val == null ? '' : val, readOnly: !!ro, 'aria-invalid': o.err ? 'true' : undefined, 'aria-describedby': desc(id, o), 'aria-label': o.aria, onChange: (e) => { if (!ro) on(e.target.value); }, style: Object.assign({}, inS, ro ? roS : {}, o.style || {}) }, o.extra || {})); };
+  let RO_WHY = ''; /* RG-9b: la razón de solo lectura que pone Motores de IA (versión vigente) en cada control */
+  const roAttrs = (ro) => ro && RO_WHY ? { 'aria-disabled': 'true', title: RO_WHY, 'data-motivo': RO_WHY } : {};
+  const inp = (id, val, on, ro, o) => { o = o || {}; return h('input', Object.assign(roAttrs(ro), { id, value: val == null ? '' : val, readOnly: !!ro, 'aria-invalid': o.err ? 'true' : undefined, 'aria-describedby': desc(id, o), 'aria-label': o.aria, onChange: (e) => { if (!ro) on(e.target.value); }, style: Object.assign({}, inS, ro ? roS : {}, o.style || {}) }, o.extra || {})); };
   const sel = (id, val, opts, on, ro, o) => { o = o || {}; if (ro) { const x = opts.find((op) => op[0] === val); return inp(id, x ? x[1] : (val || '—'), () => {}, true, o); } return h('select', { id, value: val == null ? '' : val, 'aria-disabled': ro ? 'true' : undefined, 'aria-invalid': o.err ? 'true' : undefined, 'aria-describedby': desc(id, o), 'aria-label': o.aria, onChange: (e) => { if (!ro) on(e.target.value); }, style: Object.assign({}, inS, ro ? roS : {}, { cursor: ro ? 'default' : 'pointer' }, o.style || {}) }, opts.map(([v, l]) => h('option', { key: v, value: v }, l))); };
-  const area = (id, val, on, ro, o) => { o = o || {}; return h('textarea', { id, value: val == null ? '' : val, readOnly: !!ro, rows: o.rows || 6, 'aria-describedby': desc(id, o), onChange: (e) => { if (!ro) on(e.target.value); }, style: Object.assign({}, inS, ro ? roS : {}, { height: 'auto', padding: '10px 12px', lineHeight: 1.5, resize: 'vertical' }) }); };
+  const area = (id, val, on, ro, o) => { o = o || {}; return h('textarea', Object.assign(roAttrs(ro), { id, value: val == null ? '' : val, readOnly: !!ro, rows: o.rows || 6, 'aria-describedby': desc(id, o), onChange: (e) => { if (!ro) on(e.target.value); }, style: Object.assign({}, inS, ro ? roS : {}, { height: 'auto', padding: '10px 12px', lineHeight: 1.5, resize: 'vertical' }) })); };
   const caja = (id, on, label, change, ro) => h('label', { htmlFor: id, style: { display: 'inline-flex', alignItems: 'center', gap: 8, minHeight: 40, fontSize: 14, color: 'var(--text-strong)', cursor: ro ? 'default' : 'pointer' } },
     h('input', { id, type: 'checkbox', checked: !!on, readOnly: !!ro, 'aria-disabled': ro ? 'true' : undefined, onChange: () => { if (!ro) change(!on); }, style: { width: 18, height: 18, accentColor: 'var(--color-brand-dark, #00507A)' } }), label);
   const sec = (id, titulo, sub, ...hijos) => h('section', { 'aria-labelledby': id, style: { display: 'flex', flexDirection: 'column', gap: 12, padding: '20px 0', borderTop: '1px solid var(--border-subtle)' } },
@@ -158,7 +162,8 @@
   function SiriusLectorEditor(p) { const lab = (t, id, c, o) => lab0(t, id, c, Object.assign({ ro: roG.current }, o || {})), roG = R().useRef(false); const st = R().useState(() => clone(p.lector || p.inicial || nuevoLector())), d = st[0], setD = st[1], tr = R().useState(false), tried = tr[0], setTried = tr[1];
     const mt = R().useState(''), motivo = mt[0], setMotivo = mt[1], idT = R().useState(!!(p.lector || (p.inicial && p.inicial.id))), idTocado = idT[0], setIdT = idT[1], msg = R().useState(''), live = msg[0], setLive = msg[1];
     const ov = R().useState({}), otrosOv = ov[0], setOtrosOv = ov[1]; /* IA-5a: el mapa de otros lectores que cambia al elegir «Manda» */
-    const orig = p.lector || null, nuevo = !orig, val = validado(orig || d), sinPermiso = p.puede === false, ro = val || sinPermiso, roM = sinPermiso; roG.current = ro; const usos = usosDe(p.usos, d.id), tipos = (p.tipos && p.tipos.length ? p.tipos : TIPOS0);
+    const EST = p.estandar || null, estRO = !!(EST && EST.soloLectura); RO_WHY = estRO ? String(EST.soloLectura) : ''; /* RG-9b */
+    const orig = p.lector || null, nuevo = !orig, val = validado(orig || d), sinPermiso = p.puede === false, ro = val || sinPermiso || estRO, roM = sinPermiso || estRO; roG.current = ro; const usos = usosDe(p.usos, d.id), tipos = (p.tipos && p.tipos.length ? p.tipos : TIPOS0);
     const campos = camposDe(grupoDe(d)), labC = (k) => { const c = campos.find((x) => x.k === k) || camposVigentes().find((x) => x.k === k); return c ? c.l : k; };
     const efect = (p.lectores || []).filter((x) => !orig || x.id !== orig.id).map((x) => (otrosOv[x.id] ? Object.assign({}, x, { mapa: otrosOv[x.id] }) : x));
     const motores = (p.motores || []).filter((m) => /^IA-0[23](-|$)/.test(m.codigo)), motOpts = motores.map((m) => [m.codigo, m.codigo + ' · ' + m.nombre + (m.variante ? ' (' + m.variante + ')' : '')]);
@@ -180,9 +185,17 @@
       const det = detalle(), resumen = nuevo ? 'Creó el lector «' + out.nombre + '» (' + out.id + ') en ' + out.estado + ' con ' + out.datos.length + (out.datos.length === 1 ? ' dato' : ' datos') : 'Editó «' + out.nombre + '»: ' + (det.length ? det.join(' · ') : listaTxt(ch)) + ' · versión ' + orig.version + ' → ' + out.version;
       const otrosOut = otrosCambio.map((id) => ({ id, mapa: otrosOv[id] })); /* IA-5a: los lectores que bajan o suben de lugar en un campo; MotoresIA.dc.html los guarda en la misma publicación */
       if (p.onGuardar) p.onGuardar({ lector: out, motivo: motivo.trim(), resumen, nuevo, otros: otrosOut }); };
+    // RG-9b: con el estándar de Motores de IA, publicar llama a guardar con el motivo de la ventana; el borrador pasa a Vigente (salvo «Dado de baja»).
+    const gRef = R().useRef(null), fRef = R().useRef(''), rIni = R().useRef(EST ? EST.reinicio : 0);
+    gRef.current = (mot) => { if (roM || !hay || E.length) return false; const out = limpiar(d); out.version = verN; if (out.estado !== 'Dado de baja') out.estado = 'Vigente'; if (nuevo) Object.assign(out, { ejecutor: 'IA', funcion: 'lectura-ia', conexion: 'CNX-01', tipoLectura: 'ia', controlesHeredados: false });
+      const det = detalle(), resumen = nuevo ? 'Creó y publicó el lector «' + out.nombre + '» (' + out.id + ') con ' + out.datos.length + (out.datos.length === 1 ? ' dato' : ' datos') : 'Publicó «' + out.nombre + '»: ' + (det.length ? det.join(' · ') : listaTxt(ch)) + ' · versión ' + orig.version + ' → ' + out.version;
+      if (p.onGuardar) p.onGuardar({ lector: out, motivo: String(mot || '').trim(), resumen, nuevo, otros: otrosCambio.map((id) => ({ id, mapa: otrosOv[id] })) }); return true; };
+    R().useEffect(() => { if (!EST || !EST.reporte) return; const cam = !hay ? [] : nuevo ? ['Lector nuevo: ' + (d.nombre || 'sin nombre') + ' · ' + (d.datos || []).length + ' datos'] : (detalle().length ? detalle() : ch.map((x) => 'Cambia: ' + x)), r = { hay, cambios: cam, errores: E.map((e) => ({ k: e.k, t: e.m })), verN, guardar: (mot) => gRef.current(mot) };
+      const firma = JSON.stringify([r.hay, r.cambios, r.errores, r.verN]); if (firma === fRef.current) return; fRef.current = firma; EST.reporte(r); });
+    R().useEffect(() => { if (!EST || EST.reinicio === rIni.current) return; rIni.current = EST.reinicio; setD(clone(orig || p.inicial || nuevoLector())); setOtrosOv({}); setTried(false); setMotivo(''); setLive('Se descartaron los cambios sin publicar.'); }, [EST ? EST.reinicio : 0]);
     const E2 = tried ? E.concat(hay && !motivo.trim() && !roM ? [{ k: 'lc-motivo', m: 'Escribe el motivo del cambio.' }] : []) : [];
     const ir = (k) => { const el = document.getElementById(k); if (el) { el.focus(); try { el.scrollIntoView({ block: 'center' }); } catch (e) { /* nada */ } } };
-    const roTxt = sinPermiso ? 'Solo el Administrador edita los lectores' : val ? VALIDADO + ' (nombre, identificador y tipo). Las caras del documento y el mapa por defecto se editan aquí.' : '';
+    const roTxt = EST ? (val && !estRO ? VALIDADO + ' (nombre, identificador y tipo). Las caras del documento y el mapa por defecto se editan aquí.' : '') : sinPermiso ? 'Solo el Administrador edita los lectores' : val ? VALIDADO + ' (nombre, identificador y tipo). Las caras del documento y el mapa por defecto se editan aquí.' : '';
     const datos = d.datos || [], controles = d.controles || [], A = d.analisis || { instruccion: '', severidades: SEVS.slice() };
     const movDato = (i, k) => upd((n) => { const j = i + k; if (j < 0 || j >= n.datos.length) return; const t = n.datos[i]; n.datos[i] = n.datos[j]; n.datos[j] = t; setLive('Dato «' + (t.nombre || t.id) + '» movido al lugar ' + (j + 1) + ' de ' + n.datos.length); });
     const fechas = datos.filter((x) => x.tipo === 'fecha');
@@ -338,9 +351,9 @@
         lab('Motivo del cambio', 'lc-motivo', inp('lc-motivo', motivo, setMotivo, false, { err: tried && hay && !motivo.trim() ? 'Escribe el motivo del cambio.' : '' }), { req: true, err: tried && hay && !motivo.trim() ? 'Escribe el motivo del cambio.' : '', style: { flex: '1 1 360px' } }),
         btn(nuevo ? 'Crear lector' : 'Guardar', guardar, { id: 'lc-guardar2', primary: true })));
     return h('section', { 'data-screen-label': 'BO-24 Editor de lector', 'aria-labelledby': 'lc-t', style: { display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0, width: '100%', background: '#FFFFFF' } },
-      head, roTxt ? aviso('info', roTxt) : null, resumenErr,
+      EST ? null : head, roTxt ? aviso('info', roTxt) : null, EST ? null : resumenErr,
       h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '0 24px', minWidth: 0 } }, /* IA-5a: columna principal + columna derecha de 300 px */
-        h('div', { style: { flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column' } }, ident, tCaras, tMapa, tIns, tAna, tCtl, tUmb, pie), h('div', { style: { flex: '0 0 280px', maxWidth: '100%', paddingTop: 20, alignSelf: 'stretch' } }, aside)),
+        h('div', { style: { flex: '1 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column' } }, ident, tCaras, tMapa, tIns, tAna, tCtl, tUmb, EST ? null : pie), h('div', { style: { flex: '0 0 280px', maxWidth: '100%', paddingTop: 20, alignSelf: 'stretch' } }, aside)),
       h('p', { role: 'status', 'aria-live': 'polite', style: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', margin: 0 } }, live)); }
 
   window.SiriusLectoresLista = SiriusLectoresLista;

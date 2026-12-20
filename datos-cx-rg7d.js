@@ -4,14 +4,14 @@
 // No aplica y No consultado con su motivo (org y motivo; en una fila, _estados); los textos de IA-05 en respuestas.__textos.estados (Texto desactualizado u Omitido).
 // Fotos y documentos son evidencias del caso (los documentos con tipoArchivo «documento», sus páginas y los campos que se leyeron de ellos).
 // La calificación (veredicto), las garantías exigidas y las no exigidas (Ya cumple y Descartada, con su motivo) van en calificaciones y garantias, con la forma del contrato.
-// Solo para la escena: no cambia ninguna otra.
+// Solo para la escena (y para rg10b-casa y rg10b-industrial, RG-10b, que parten de este caso): no cambia ninguna otra.
 (function () {
   const W = window, A = W.SIRIUS_CX_AUTO; if (!A || !A.cxSim) return;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
-  if (esc0() !== 'rg7d-completo') return;
+  const ESC7 = ['rg7d-completo', 'rg10b-casa', 'rg10b-industrial'] /* RG-10b */; if (ESC7.indexOf(esc0()) < 0) return;
   const ID = '60081', RID = '60081-U1', sd = (x) => String(x == null ? '' : x), norm = (s) => sd(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(), cl = (x) => JSON.parse(JSON.stringify(x));
   const base = A.cxSim;
-  A.cxSim = function (escena) { const X = base.call(this, escena); if (esc0() !== 'rg7d-completo' || !X || !X.casos || !X.casos[0]) return X;
+  A.cxSim = function (escena) { const X = base.call(this, escena); if (ESC7.indexOf(esc0()) < 0 || !X || !X.casos || !X.casos[0]) return X;
     const P = W.SIRIUS_INFORMES_RG, V2 = W.SIRIUS_RG_V2; if (!P || !P.casos || !P.casos['20195'] || !V2) return X;
     const C0 = P.casos['20195'], I0 = C0.informe, EN = P.envio || {}, RED = P.redaccion || {}, F3 = P.f3 || {}, OBS = (P.observacionesFotos || {}).fotos || {};
     const c = X.casos[0], inf = ((X.informes || {})[ID] || [])[0]; if (!inf) return X;
@@ -64,7 +64,7 @@
       no('GAR-INC-07', 'Descartada', 'Propuesta del asistente: el plan de emergencia se pide como documento (DOC-01) y la brigada queda en la recomendación REC-02')]);
     // Calificación guardada con el modelo vigente (la misma que guardaría «Completar y enviar»).
     try { const SS = W.SiriusScoring, M = W.SIRIUS_MOTOR, B = W.SIRIUS_MODELOS_CALIFICACION, m0 = B && (B.modelos || []).find((x) => x && x.id === 'sv3');
-      if (SS && M && m0) { const x = SS.calcular(SS.formularioDe(inf), inf.respuestas, c, { m: M.vigente(m0), id: m0.id, nombre: m0.nombre, version: m0.vigenteVersion || m0.version || 1 }, 'final'); if (x) inf.respuestas.__scoring = SS.resumen(x, '2026-10-18T21:05:00-05:00'); } } catch (e) { /* sin modelo: la calificación en vivo */ }
+      if (SS && M && m0) { const x = SS.calcular(SS.formularioDe(inf), inf.respuestas, c, { m: M.vigente(m0), id: m0.id, nombre: m0.nombre, version: m0.vigenteVersion || m0.version || 1 }, 'final', SS.versionDe ? SS.versionDe(inf) : undefined /* RG-10b */); if (x) inf.respuestas.__scoring = SS.resumen(x, '2026-10-18T21:05:00-05:00'); } } catch (e) { /* sin modelo: la calificación en vivo */ }
     W.__RG7D = { valores: Object.keys(RS).length, sinClave, fotos: fotos.length, documentos: docs.length };
     return X; };
 })();

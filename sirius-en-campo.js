@@ -13,12 +13,14 @@
 // «Obligatorio» (req) no cambia: sigue mandando al completar el informe. Reglas por tipo en P y V: Grilla y Cálculo quedan en No sin poder cambiarse;
 // Foto solo Clave o No (la firma de quien atiende). Al guardar o publicar un formulario que use la captura, todos sus campos llevan campo { P, V, A }
 // (null sin valor); si ningún campo la trae, la base conserva la de la versión anterior.
+// v2.2 · RG-10b · SQL 231 (19/12/2026): la tabla recibe na { tipos, ver, mapa, heredado, cond, ro, roWhy, cuenta, enSeccion, onCambio(clave, lista) }: columna «No aplica en»
+//   (SiriusNoAplicaSelector, sirius-perfil-riesgo.js) y, con «Ver como» un tipo, las filas que no aplican atenuadas y el contador.
 // v2.1 · RG-8a · SQL 227 (18/12/2026): Presencial guarda también 'criterio' («Criterio del inspector», de «Quién lo llena») y, en las versiones con «Secuencia de la app»
 //   (versión.pasosApp), las grillas que no son de averías pueden ser Clave u Opcional (la app V8.7 las pide dentro de su sección). opciones(x, M, { grillas: true }).
 // v1.1 · FM-5 (05/12/2026): la tabla muestra bajo el nombre el «Mostrar si» del campo (SiriusVis.corto: «Se muestra si Extras tiene filas»).
 (function () {
   'use strict';
-  const W = window; if (W.SiriusEnCampo && W.SiriusEnCampo.__v >= 2.1) return;
+  const W = window; if (W.SiriusEnCampo && W.SiriusEnCampo.__v >= 2.2) return;
   const R = () => W.React, h = function () { return R().createElement.apply(null, arguments); };
   const MODS = [['P', 'Presencial'], ['V', 'Virtual guiada'], ['A', 'Autoinspección']];
   const SUB = { P: 'app del inspector', V: 'videollamada', A: 'cliente' };
@@ -105,21 +107,25 @@
     const visTxt = (x) => !x || !x.vis || !x.vis.k ? '' : W.SiriusVis && W.SiriusVis.corto ? W.SiriusVis.corto(x.vis, etq(x.vis.k)) : 'Se muestra si ' + etq(x.vis.k) + (x.vis.op === 'conFilas' ? ' tiene filas' : '');
     const noAplica = (x, k) => !!(x.by && x.by[k] === 'No aplica');
     const QS = p.quien ? W.SiriusQuienLlenaSelector : null; /* RG-8a: columna «Quién lo llena» (sirius-secuencia-app.js) */
-    const cab = h('tr', { style: { background: 'var(--table-row-hover)' } }, h('th', { scope: 'col', style: thSt }, 'Campo'), QS ? h('th', { scope: 'col', style: Object.assign({}, thSt, { width: 190 }) }, 'Quién lo llena') : null,
+    const NA = p.na && W.SiriusNoAplicaSelector ? p.na : null, NAS = NA ? W.SiriusNoAplicaSelector : null, naDe = (x) => !!(NA && NA.ver && NA.mapa && NA.mapa.campos[clave(x)]); /* RG-10b: columna «No aplica en» */
+    const cab = h('tr', { style: { background: 'var(--table-row-hover)' } }, h('th', { scope: 'col', style: thSt }, 'Campo'), QS ? h('th', { scope: 'col', style: Object.assign({}, thSt, { width: 190 }) }, 'Quién lo llena') : null, NA ? h('th', { scope: 'col', style: Object.assign({}, thSt, { width: 220 }) }, 'No aplica en') : null,
       mods.map((k) => h('th', { key: k, scope: 'col', style: Object.assign({}, thSt, { width: 118 }) },
         h('span', { style: { display: 'flex', flexDirection: 'column', gap: 1 } }, h('span', null, nomMod(k)), h('span', { style: { fontSize: 12, fontWeight: 400, color: 'var(--text-muted)' } }, SUB[k])))));
-    const filas = L.map((x) => { const on = p.sel === clave(x);
+    const filas = L.map((x) => { const on = p.sel === clave(x), na = naDe(x);
       const celdas = mods.map((k) => h('td', { key: k, 'data-en-campo-celda': k, style: { padding: '6px 8px', verticalAlign: 'top' } }, h(Selector, { campo: x, mod: k, ro: p.ro, roWhy: p.roWhy, onCambio: p.onCambio, forzarNo: noAplica(x, k), opc: p.opc }),
         corto(x, k) ? h('span', { style: { display: 'block', marginTop: 2, fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'normal' } }, corto(x, k)) : noAplica(x, k) ? h('span', { style: { display: 'block', marginTop: 2, fontSize: 12, color: 'var(--text-muted)' } }, 'no aplica en el informe') : null));
-      const nom = h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, h('span', { style: { fontWeight: 600, color: 'var(--text-strong)' } }, x.label || 'Sin etiqueta'),
+      const nom = h('span', { style: { display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 } }, h('span', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontWeight: 600, color: 'var(--text-strong)' } }, x.label || 'Sin etiqueta', W.SiriusGuiaOpciones && W.SiriusGuiaOpciones.tiene(x.optsAyuda) ? h('span', { 'data-en-campo-guia': '', title: 'Tiene guía de opciones: la app la muestra con «?»', style: { display: 'inline-flex', whiteSpace: 'nowrap' } }, (W.AseguradoraDelSurDesignSystem_4fbf29 || {}).Badge ? h(W.AseguradoraDelSurDesignSystem_4fbf29.Badge, { tone: 'brand' }, h('span', { style: { whiteSpace: 'nowrap' } }, 'Guía')) : 'Guía') : null /* RG-10a */),
         h('span', { style: { fontSize: 12, color: 'var(--text-muted)', overflowWrap: 'anywhere' } }, tipo(x) + ' · ', h('code', { style: { fontFamily: 'ui-monospace,Menlo,Consolas,monospace', fontSize: 12 } }, clave(x))),
-        visTxt(x) ? h('span', { 'data-en-campo-vis': '', style: { fontSize: 12, lineHeight: 1.4, color: 'var(--color-brand)' } }, visTxt(x)) : null);
-      return h('tr', { key: clave(x), 'data-en-campo-fila': clave(x), 'aria-selected': on ? 'true' : 'false', onClick: () => p.onAbrir && p.onAbrir(clave(x)), style: { background: on ? 'var(--color-brand-wash)' : '#FFFFFF', cursor: 'pointer', borderTop: '1px solid var(--border-subtle)' } },
-        h('td', { style: { padding: '8px', verticalAlign: 'top' } }, nom), QS ? h('td', { 'data-quien-celda': '', style: { padding: '6px 8px', verticalAlign: 'top' } }, h(QS, { campo: x, version: p.version, ro: p.ro, roWhy: p.roWhy, onCambio: p.onQuien })) : null, celdas); });
-    const tabla = h('table', { 'aria-labelledby': 'sec-tabla-t', style: { width: '100%', minWidth: 180 + mods.length * 118 + (QS ? 190 : 0), borderCollapse: 'collapse', fontSize: 14, color: 'var(--text-body)' } }, h('thead', null, cab), h('tbody', null, filas));
+        visTxt(x) ? h('span', { 'data-en-campo-vis': '', style: { fontSize: 12, lineHeight: 1.4, color: 'var(--color-brand)' } }, visTxt(x)) : null,
+        na ? h('span', { 'data-en-campo-na': NA.ver, style: { fontSize: 12, fontWeight: 700, lineHeight: 1.4, color: 'var(--text-muted)' } }, 'No aplica a ' + NA.ver + (NA.mapa.campos[clave(x)] === 'seccion' ? ' (por la sección)' : NA.mapa.campos[clave(x)] === 'condicion' ? ' (por la condición de la sección)' : '')) : null);
+      return h('tr', { key: clave(x), 'data-en-campo-fila': clave(x), 'data-na': na ? '1' : undefined, 'aria-selected': on ? 'true' : 'false', onClick: () => p.onAbrir && p.onAbrir(clave(x)), style: { background: on ? 'var(--color-brand-wash)' : na ? 'var(--neutral-100, #EEF1F5)' : '#FFFFFF', color: na ? 'var(--text-muted)' : undefined, cursor: 'pointer', borderTop: '1px solid var(--border-subtle)' } },
+        h('td', { style: { padding: '8px', verticalAlign: 'top' } }, nom), QS ? h('td', { 'data-quien-celda': '', style: { padding: '6px 8px', verticalAlign: 'top' } }, h(QS, { campo: x, version: p.version, ro: p.ro, roWhy: p.roWhy, onCambio: p.onQuien })) : null,
+        NA ? h('td', { 'data-no-aplica-celda': '', style: { padding: '6px 8px', verticalAlign: 'top', minWidth: 200 } }, h(NAS, { item: x, clave: clave(x), tipos: NA.tipos, heredado: NA.heredado, ro: NA.ro, roWhy: NA.roWhy, etiqueta: x.label || clave(x), onCambio: (Lx) => NA.onCambio && NA.onCambio(clave(x), Lx) })) : null, celdas); });
+    const tabla = h('table', { 'aria-labelledby': 'sec-tabla-t', style: { width: '100%', minWidth: 180 + mods.length * 118 + (QS ? 190 : 0) + (NA ? 220 : 0), borderCollapse: 'collapse', fontSize: 14, color: 'var(--text-body)' } }, h('thead', null, cab), h('tbody', null, filas));
     return h('div', { 'data-en-campo-tabla': '', style: { display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 } },
       h('h3', { id: 'sec-tabla-t', style: { margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--text-strong)' } }, 'Se pide durante la inspección'),
-      h(Resumen, { mods, todos: p.todos }), p.filtroTxt ? h('p', { 'data-en-campo-filtro': '', style: { margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--color-brand)' } }, p.filtroTxt) : null,
+      h(Resumen, { mods, todos: p.todos }), NA && NA.cuenta ? h('p', { 'data-en-campo-cuenta': NA.ver, role: 'status', style: { margin: 0, fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, NA.cuenta, NA.enSeccion ? h('span', { style: { display: 'block', fontSize: 12, fontWeight: 400, color: 'var(--text-muted)' } }, NA.enSeccion) : null) : null,
+      NA && NA.cond ? h('p', { 'data-en-campo-cond': '', style: { margin: 0, fontSize: 13, lineHeight: 1.45, color: 'var(--text-body)' } }, 'La sección tiene «Se incluye»: ' + NA.cond + '. Para los demás tipos no se muestra, además de lo que diga «No aplica en».') : null, p.filtroTxt ? h('p', { 'data-en-campo-filtro': '', style: { margin: 0, fontSize: 13, fontWeight: 600, color: 'var(--color-brand)' } }, p.filtroTxt) : null,
       h('div', { style: { overflowX: 'auto', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)' } }, tabla),
       p.nota ? h('p', { style: { margin: 0, fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' } }, p.nota) : null); }
   // Panel del campo (compatibilidad): un selector por modalidad con su ayuda.
@@ -154,6 +160,6 @@
       !mods.length ? h('span', { style: { fontSize: 13, color: 'var(--text-muted)' } }, 'El formulario no tiene modalidades activas.') : h('div', { style: { display: 'flex', flexDirection: 'column', minWidth: 0 } }, filas),
       h('span', { 'data-pm-nota': '', style: { fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' } }, (p.visTxt ? 'Mostrar si: ' + p.visTxt + ' · ' : '') + 'Quién completa el informe lo deciden las reglas de completado.')); }
 
-  W.SiriusEnCampo = { __v: 2.1, MODS, SUB, NOMBRE, opciones, porQueFijo, corto, esCriterio, esGrilla, esLigado, esAverias, fijoNo, valor, nombre, ayuda, informe, trae, usa, completo, normalizar, inicial, sembrar, cuenta, resumen, texto };
+  W.SiriusEnCampo = { __v: 2.2, MODS, SUB, NOMBRE, opciones, porQueFijo, corto, esCriterio, esGrilla, esLigado, esAverias, fijoNo, valor, nombre, ayuda, informe, trae, usa, completo, normalizar, inicial, sembrar, cuenta, resumen, texto };
   W.SiriusEnCampoSelector = Selector; W.SiriusEnCampoSegmentos = Segmentos; W.SiriusEnCampoResumen = Resumen; W.SiriusEnCampoTabla = Tabla; W.SiriusEnCampoPanel = Panel; W.SiriusEnCampoPorModalidad = PorModalidad;
 })();

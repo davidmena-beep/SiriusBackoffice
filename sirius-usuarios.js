@@ -76,6 +76,7 @@
     if (mod === 'agenda') return SU.puede(rol, 'agenda');
     if (mod === 'red') return SU.puede(rol, 'red'); // R-3a · DEC-262: «Gestionar la red de inspectores»
     if (mod === 'calificacion') return SU.puede(rol, 'calificacion');
+    if (mod === 'cumulos') return SU.puede(rol, 'calificacion'); // RG-11a: Cúmulos lo ven el Administrador y los roles internos que ven Calificación
     if (mod === 'garantias') return SU.puede(rol, 'garantias');
     if (mod === 'liquidaciones') return SU.puede(rol, 'liquidaciones');
     if (mod === 'reportes') return SU.puede(rol, 'reportes');

@@ -1,4 +1,6 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 19/12/2026 · CX-18 · SQL 235 (RG-12a): buscarDireccion por sirius-mapas v2.3 (accion 'buscar', en el servidor) en lugar de Nominatim desde el navegador;
+//   acepta { cerca, max } (el centro del mapa y el tope) y cada resultado trae tipo y puntaje.
 // 18/12/2026 · CX-17 · SQL 228-229 (bitácora de voz): cada evidencia de tipo «audio» trae voz (meta.voz: n, sección, paso, fila, segundos, quién habla, consentimiento)
 //   e ia (meta.ia: transcripción, resumen y propuestas de IA-08); sección y fila salen también de meta.voz.
 // 17/12/2026 · CX-16 · SQL 223-224 (RG-6a): el catálogo de ramos publicado (SIRIUS_CATALOGOS.ramos) vuelve a SIRIUS_EJEMPLO.ramos al cargar y al publicar,
@@ -876,23 +878,32 @@
   function geoTexto(x) { var a = x.address || {}, p = [[a.road, a.house_number].filter(Boolean).join(' '), a.neighbourhood || a.suburb || a.quarter, a.city || a.town || a.village || a.county].filter(Boolean);
     return p.length ? p.join(', ') : String(x.display_name || '').split(',').slice(0, 3).join(',').trim(); }
   function geoLocal(texto, cod) { var U = window.SiriusUbicacion; try { return U && typeof U.buscarLocal === 'function' ? U.buscarLocal(texto, cod) : []; } catch (e) { return []; } }
-  CX.buscarDireccion = function (texto, cod) { var q = String(texto || '').trim(); if (q.length < 3) return Promise.resolve([]);
+  // 19/12/2026 · CX-18 · SQL 235 (sirius-mapas v2.3): la búsqueda de direcciones va por el servidor (accion 'buscar': Esri «sin guardar» y, de respaldo,
+  //   OpenStreetMap), nunca desde el navegador. Nominatim no permite autocompletar desde el navegador; con la búsqueda en el servidor la llave de Esri
+  //   queda en Secrets. Misma forma de respuesta: [{ texto, ciudad, punto: [lat, lng], proveedor }]; CX.ultimaAtribucion dice de qué proveedor vino.
+  //   Letras mínimas: SIRIUS_MAPAS_BASE.busqueda.minCaracteres (4). Sin sesión o con error: la búsqueda local de SiriusUbicacion.
+  CX.ultimaAtribucion = '';
+  //   Tercer argumento opcional { cerca: [lat, lng] | { lat, lng }, max } (RG-12a: el centro del mapa y el tope de resultados).
+  CX.buscarDireccion = function (texto, cod, op) { var q = String(texto || '').trim(), B = (window.SIRIUS_MAPAS_BASE || {}).busqueda || {}, min = +B.minCaracteres || 4; op = op || {};
+    var cc = op.cerca, cer = Array.isArray(cc) && cc.length === 2 ? { lat: +cc[0], lng: +cc[1] } : (cc && isFinite(+cc.lat) && isFinite(+cc.lng) ? { lat: +cc.lat, lng: +cc.lng } : null), mx = +op.max || 0;
+    if (q.length < min) return Promise.resolve([]);
     var G = window.SIRIUS_GEOGRAFIA;
-    var clave = q.toLowerCase() + '|' + (cod || ''); if (GEO.cache[clave]) return Promise.resolve(GEO.cache[clave]);
+    var clave = q.toLowerCase() + '|' + (cod || '') + '|' + (cer ? cer.lat.toFixed(2) + ',' + cer.lng.toFixed(2) : '') + '|' + mx; if (GEO.cache[clave]) return Promise.resolve(GEO.cache[clave]);
     return new Promise(function (res) {
       if (GEO.pend) { clearTimeout(GEO.pend.t); GEO.pend.res(null); }
       var p = { res: res }; GEO.pend = p;
       p.t = setTimeout(function () { GEO.pend = null; GEO.ultimo = Date.now();
-        var ctr = G && G.centros && cod ? G.centros[cod] : null;   // G-2c4: la ciudad solo da preferencia (viewbox sin límite); la búsqueda es en todo el Ecuador
-        var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&countrycodes=ec&accept-language=es' +
-          (ctr ? '&bounded=0&viewbox=' + [ctr[1] - 0.35, ctr[0] + 0.35, ctr[1] + 0.35, ctr[0] - 0.35].join(',') : '') + '&q=' + encodeURIComponent(q + ', Ecuador');
-        fetch(url, { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : []; }).then(function (a) {
-          var out = (Array.isArray(a) ? a : []).map(function (x) { var ad = x.address || {};
-            return { texto: geoTexto(x), ciudad: geoCiudad([ad.city, ad.town, ad.municipality, ad.county, ad.village], cod), punto: [+(+x.lat).toFixed(6), +(+x.lon).toFixed(6)] }; })
+        var ctr = G && G.centros && cod ? G.centros[cod] : null;   // la ciudad solo da preferencia; la búsqueda es en todo el Ecuador
+        if (typeof CX.funcion !== 'function') { res(geoLocal(q, cod)); return; }
+        CX.funcion('sirius-mapas', { accion: 'buscar', texto: q, cerca: cer || (ctr ? { lat: ctr[0], lng: ctr[1] } : null) }).then(function (d) {
+          var out = (d && Array.isArray(d.resultados) ? d.resultados : []).map(function (x) { var partes = String(x.texto || '').split(',').map(function (t) { return t.trim(); });
+            return { texto: String(x.texto || ''), ciudad: geoCiudad(partes.slice(1), cod), punto: [+(+x.lat).toFixed(6), +(+x.lng).toFixed(6)], tipo: x.tipo || '', puntaje: x.puntaje != null ? x.puntaje : null, proveedor: d.proveedor || '' }; })
             .filter(function (x) { return isFinite(x.punto[0]) && isFinite(x.punto[1]); });
+          if (mx > 0) out = out.slice(0, mx);
+          CX.ultimaAtribucion = out.length ? (d.atribucion || '') : '';
           if (!out.length) out = geoLocal(q, cod); GEO.cache[clave] = out; res(out);
         }, function () { res(geoLocal(q, cod)); });
-      }, Math.max(450, 1100 - (Date.now() - GEO.ultimo)));
+      }, Math.max(300, 1100 - (Date.now() - GEO.ultimo)));
     }).then(function (r) { return r === null ? [] : r; });   // una búsqueda reemplazada por otra más nueva devuelve []
   };
   // 29/11/2026 · UB-1 (DEC-319): dirección, cantón y provincia de un punto (búsqueda inversa en OpenStreetMap), para la «Ubicación de la inspección».

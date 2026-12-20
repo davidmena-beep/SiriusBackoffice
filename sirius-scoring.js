@@ -1,4 +1,5 @@
-// SIRIUS · Calificación de un informe de Ramos Técnicos y Generales con el modelo vigente (v1.4 · RG-3f: valores.__filas —el _fila de cada posición de las listas— y crits[].filas
+// SIRIUS · Calificación de un informe de Ramos Técnicos y Generales con el modelo vigente (v1.5 · RG-10b · SQL 231: la versión del formulario del informe (ver) para «No aplica»
+//   por el tipo de riesgo: criterios «No aplica» fuera del denominador y módulos sin criterios que apliquen fuera de la calificación con su peso repartido; v1.4 · RG-3f: valores.__filas —el _fila de cada posición de las listas— y crits[].filas
 //   [{ fila, pts }] en el resumen: los puntos por fila del mismo cálculo de la tabla; v1.0 · etapa RG-3b · 13/12/2026; v1.1 · RG-3s: modo provisional y final, casosBase; v1.2 · RG-3t: formularioDe, el modelo por el formulario sin la versión; v1.3 · RG-3u: sin la modalidad).
 // SiriusScoring: el modelo vigente del formulario del informe (por su nombre o su nombreAnterior), los valores del informe para el motor (una lista por fila en las
 // secciones que se repiten; los Cálculo ya calculados), el giro desde el campo que usan las reglas «giros» del modelo, el resumen que se guarda en
@@ -20,6 +21,7 @@
   S.sinVersion = (t) => String(t == null ? '' : t).replace(/\s+v\d+(?:\.\d+)*$/i, '').trim(); /* solo « v» + número: un nombre que termine en una palabra con v (« vehículos») no se corta */
   // RG-3u: además, solo la parte antes del primer « · » (la modalidad: «… · Presencial»), la misma regla de cxInfForm en el Back-office.
   S.limpio = (t) => S.sinVersion(t).split(' · ')[0].trim();
+  S.versionDe = (inf) => { if (!inf) return null; if (inf.plantillaVersion != null && inf.plantillaVersion !== '') return inf.plantillaVersion; const m = /\s+v(\d+)$/i.exec(String(inf.plantilla || '').trim()); return m ? Number(m[1]) : null; }; /* RG-10b: el número de la versión del formulario del informe */
   S.formularioDe = (inf) => (inf ? S.limpio(inf.plantillaClave) || S.limpio(inf.plantilla) : '');
   S.nombres = (nombre) => { const out = [S.limpio(nombre)].filter(Boolean), F = ((W.SIRIUS_FORMULARIOS || {}).formularios || []).find((f) => f && out.length && (f.name === out[0] || f.nombreAnterior === out[0])), V2 = W.SIRIUS_RG_V2;
     if (F) [F.name, F.nombreAnterior].forEach((x) => { if (x && out.indexOf(x) < 0) out.push(x); });
@@ -51,8 +53,8 @@
   // Califica: { md, inf, r } (r: resultado del motor en modo provisional, con «Sin dato» donde falta).
   // modo: 'provisional' (mientras se llena el informe: un criterio sin dato no cuenta y su módulo se normaliza) o 'final' (al enviar, en la calificación y en el Simulador:
   //   cuenta 0 y el módulo no se normaliza). RG-3s.
-  S.calcular = (nombre, val, caso, md0, modo) => { const M = MO(), md = md0 || S.modeloDe(nombre); if (!M || !md || !md.m) return null;
-    const v = S.valores(val), kg = S.campoGiro(md.m, nombre), g = kg ? S.primero(v[kg]) : '', inf = { ramos: S.ramos(caso), giro: g == null ? '' : String(g), valores: v };
+  S.calcular = (nombre, val, caso, md0, modo, ver) => { const M = MO(), md = md0 || S.modeloDe(nombre); if (!M || !md || !md.m) return null;
+    const v = S.valores(val), kg = S.campoGiro(md.m, nombre), g = kg ? S.primero(v[kg]) : '', inf = { ramos: S.ramos(caso), giro: g == null ? '' : String(g), valores: v, version: ver == null ? null : ver /* RG-10b */ };
     const fin = modo === 'final', r = M.calc(md.m, inf, fin ? { final: true } : { preview: true }); if (!r || r.sinModelo) return null; return { md, inf, r, campoGiro: kg, modo: fin ? 'final' : 'provisional' }; };
 
   // ---------- Resumen (lo que se guarda en respuestas.__scoring) ----------
@@ -60,20 +62,20 @@
   // RG-3f: los puntos de cada fila del criterio (del mismo cálculo), con su _fila; solo para los campos de una sección que se repite.
   const filasDe = (x, k) => { const F = ((x.inf || {}).valores || {}).__filas || {}, kq = ((k.c || {}).campos || []).find((q) => F[q]); if (!kq || !Array.isArray(k.filas) || k.na || k.sinDato) return undefined; return k.filas.map((p, i) => ({ fila: F[kq][i], pts: r2(p) })).filter((z) => z.fila != null); };
   S.resumen = (x, cuando) => { if (!x || !x.r) return null; const M = MO(), md = x.md, m = md.m, r = x.r, T = (id) => ((M && M.catItem ? M.catItem(id) : null) || {}).titulo || id;
-    return { modelo: md.id, nombre: md.nombre, version: md.version, modo: x.modo || (r.provisional ? 'provisional' : 'final'), calculado: cuando || new Date().toISOString(), escala: { min: m.escala.min, max: m.escala.max, dec: m.escala.dec },
+    return Object.assign({ modelo: md.id, nombre: md.nombre, version: md.version, modo: x.modo || (r.provisional ? 'provisional' : 'final'), calculado: cuando || new Date().toISOString(), escala: { min: m.escala.min, max: m.escala.max, dec: m.escala.dec },
       total: r2(r.total), banda: banda(r.band), bandaFinal: banda(r.final),
-      mods: r.mods.map((z) => ({ id: z.id, nombre: z.nombre, pts: r2(z.pts), max: r2(z.max), pct: r2(z.pct), sinDato: !!z.sinDato, color: (z.band || {}).color || '' })),
-      crits: r.crits.map((k) => ({ id: k.c.id, nombre: k.c.nombre, mod: k.mod, pts: k.na ? null : r2(k.pts || 0), max: k.na ? null : r2(k.max || 0), valor: k.valor == null ? '' : String(k.valor), na: !!k.na, sinDato: !!k.sinDato, filas: filasDe(x, k) })),
+      mods: r.mods.map((z) => Object.assign({ id: z.id, nombre: z.nombre, pts: r2(z.pts), max: r2(z.max), pct: r2(z.pct), sinDato: !!z.sinDato, color: (z.band || {}).color || '' }, z.noAplica ? { noAplica: true, peso: r2(z.full) } : {})),
+      crits: r.crits.map((k) => Object.assign({ id: k.c.id, nombre: k.c.nombre, mod: k.mod, pts: k.na ? null : r2(k.pts || 0), max: k.na ? null : r2(k.max || 0), valor: k.valor == null ? '' : String(k.valor), na: !!k.na, sinDato: !!k.sinDato, filas: filasDe(x, k) }, k.noAplica ? { noAplica: true } : {})),
       severidad: r.fired.map((f) => ({ id: f.r.id, nombre: f.r.nombre, msg: f.msg || f.r.msg || '', efectos: cl(f.r.efectos || {}), tope: f.r.efectos && f.r.efectos.tope ? ((m.bandas || []).find((b) => b.id === f.r.efectos.banda) || {}).etiqueta || '' : '', detalle: f.detalle || '', efectosTxt: f.efectos || '',
         garantias: (r.garItems || []).filter((g) => g.reglaId === f.r.id).map((g) => ({ id: g.id, nombre: T(g.id), modulo: g.modulo || '' })) })),
-      sugerencia: (r.final || r.band || {}).resultado || '', nivel2: !!r.nivel2, sinDato: r.sinDato || 0, ramos: x.inf.ramos.slice(), giro: x.inf.giro || '' }; };
+      sugerencia: (r.final || r.band || {}).resultado || '', nivel2: !!r.nivel2, sinDato: r.sinDato || 0, ramos: x.inf.ramos.slice(), giro: x.inf.giro || '' }, r.noAplica ? { noAplica: cl(r.noAplica) } : {}) /* RG-10b: solo con el formulario adaptado */; };
   // Para el informe: recalcula solo si cambian los valores, el modelo o los ramos.
-  S.enInforme = (nombre, val, caso, prev) => { const md = S.modeloDe(nombre); if (!md) return null; const key = JSON.stringify([md.id, md.version, S.ramos(caso), val]);
-    if (prev && prev.key === key) return prev; const x = S.calcular(nombre, val, caso, md); if (!x) return null; const xf = S.calcular(nombre, val, caso, md, 'final');
+  S.enInforme = (nombre, val, caso, prev, ver) => { const md = S.modeloDe(nombre); if (!md) return null; const key = JSON.stringify([md.id, md.version, S.ramos(caso), val, ver == null ? null : ver]);
+    if (prev && prev.key === key) return prev; const x = S.calcular(nombre, val, caso, md, undefined, ver); if (!x) return null; const xf = S.calcular(nombre, val, caso, md, 'final', ver);
     return { key, md, s: S.resumen(x), sf: xf ? S.resumen(xf) : null }; }; /* RG-3s: s, provisional (bloque y «Guardar borrador»); sf, final («Completar y enviar») */
   // Para la pestaña Calificación: el guardado, la versión vigente y, con «Recalcular», el resultado con la vigente (sin guardar).
   S.guardadoDe = (respuestas) => { const x = respuestas && respuestas.__scoring; return x && typeof x === 'object' && x.modelo ? x : null; };
-  S.recalcular = (nombre, respuestas, caso) => { const x = S.calcular(nombre, respuestas, caso, null, 'final'); return x ? S.resumen(x) : null; };
+  S.recalcular = (nombre, respuestas, caso, ver) => { const x = S.calcular(nombre, respuestas, caso, null, 'final', ver); return x ? S.resumen(x) : null; };
   // RG-3s: casos de la base (SIRIUS_CONEXION activa) con un informe del formulario de la plantilla del modelo (o su nombreAnterior), con los valores como en RG-3b.
   //   Sin conexión, null: las pantallas siguen con los casos del prototipo.
   S.conectado = () => !!(W.SIRIUS_CONEXION && W.SIRIUS_CONEXION.activo === true);
@@ -111,13 +113,13 @@
       const tarjeta = (titulo, cuerpo, sub, k) => h('div', { key: k, style: { display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle, #F7F9FB)', minWidth: 0 } }, h('span', { style: MUT }, titulo), cuerpo, sub ? h('span', { style: MUT }, sub) : null);
       const bf = s.bandaFinal || s.banda || {}, cambia = s.bandaFinal && s.banda && s.bandaFinal.id !== s.banda.id;
       const mods = h('ul', { style: { listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 } }, (s.mods || []).map((z) => { const on = !!ab[z.id], cs = (s.crits || []).filter((k) => k.mod === z.id), pid = id + '-m-' + z.id, pct = Math.max(0, Math.min(100, z.pct || 0));
-        return h('li', { key: z.id, 'data-cal-mod': z.id, style: { border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', background: '#FFFFFF' } },
+        return h('li', { key: z.id, 'data-cal-mod': z.id, 'data-cal-mod-na': z.noAplica ? '1' : undefined, style: { border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', background: z.noAplica ? 'var(--surface-subtle, #F7F9FB)' : '#FFFFFF' } },
           h('button', { type: 'button', 'aria-expanded': on ? 'true' : 'false', 'aria-controls': pid, onClick: () => this.setState((st) => ({ abiertos: Object.assign({}, st.abiertos, { [z.id]: !on }) })),
             onFocus: (e) => { e.currentTarget.style.outline = '2px solid var(--color-brand)'; e.currentTarget.style.outlineOffset = '2px'; }, onBlur: (e) => { e.currentTarget.style.outline = 'none'; },
             style: { width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '6px 12px', alignItems: 'center', padding: '8px 12px', border: 'none', background: 'transparent', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-brand)' } },
             h('span', { style: { fontSize: 14, fontWeight: 700, color: 'var(--text-strong)' } }, (on ? '▾ ' : '▸ ') + z.id + ' · ' + z.nombre),
-            h('span', { style: { fontSize: 14, fontWeight: 700, color: 'var(--text-strong)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } }, z.sinDato ? 'Sin dato' : fmt(z.pts, 1) + ' de ' + fmt(z.max, 1), h('span', { style: Object.assign({}, MUT, { fontWeight: 400, marginLeft: 6 }) }, z.sinDato ? '' : fmt(z.pct, 1) + ' %')),
-            h('span', { 'aria-hidden': 'true', style: { gridColumn: '1 / -1', height: 8, borderRadius: 999, background: 'var(--neutral-200, #E3E8EF)', overflow: 'hidden' } }, h('span', { style: { display: 'block', width: (z.sinDato ? 0 : pct) + '%', height: '100%', background: z.color || 'var(--color-brand)' } }))),
+            h('span', { style: { fontSize: 14, fontWeight: 700, color: 'var(--text-strong)', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' } }, z.noAplica ? 'No aplica' : z.sinDato ? 'Sin dato' : fmt(z.pts, 1) + ' de ' + fmt(z.max, 1), h('span', { style: Object.assign({}, MUT, { fontWeight: 400, marginLeft: 6 }) }, z.noAplica ? 'peso ' + fmt(z.peso, 1) + ' repartido' : z.sinDato ? '' : fmt(z.pct, 1) + ' %')),
+            h('span', { 'aria-hidden': 'true', style: { gridColumn: '1 / -1', height: 8, borderRadius: 999, background: 'var(--neutral-200, #E3E8EF)', overflow: 'hidden' } }, h('span', { style: { display: 'block', width: (z.sinDato || z.noAplica ? 0 : pct) + '%', height: '100%', background: z.color || 'var(--color-brand)' } }))),
           on ? h('div', { id: pid, style: { padding: '0 12px 10px', overflowX: 'auto' } }, h('table', { style: { width: '100%', borderCollapse: 'collapse', fontSize: 13 } },
             h('thead', null, h('tr', null, ['Código', 'Criterio', 'Valor leído', 'Puntos'].map((t, i) => h('th', { key: t, scope: 'col', style: { textAlign: i === 3 ? 'right' : 'left', padding: '6px 8px', borderBottom: '1px solid var(--border-subtle)', fontSize: 12, fontWeight: 700, color: 'var(--text-muted)' } }, t)))),
             h('tbody', null, cs.map((k) => h('tr', { key: k.id, 'data-cal-crit': k.id }, h('td', { style: { padding: '6px 8px', fontWeight: 700, color: 'var(--text-strong)', verticalAlign: 'top', whiteSpace: 'nowrap' } }, k.id), h('td', { style: { padding: '6px 8px', color: 'var(--text-strong)', verticalAlign: 'top' } }, k.nombre),
@@ -132,7 +134,7 @@
         : h('p', { style: Object.assign({}, TXT, { margin: 0 }) }, 'Ninguna regla de severidad se dispara.');
       const cmp = d.comparar, comp = cmp && cmp.a && cmp.b ? (() => { const a = cmp.a, b = cmp.b, fila = (t, x, y, k) => h('tr', { key: k }, h('th', { scope: 'row', style: { textAlign: 'left', padding: '5px 8px', fontWeight: 600, color: 'var(--text-strong)' } }, t), h('td', { style: { padding: '5px 8px' } }, x), h('td', { style: { padding: '5px 8px', fontWeight: x !== y ? 700 : 400, color: x !== y ? 'var(--text-strong)' : 'var(--text-body)' } }, y));
         const rows = [fila('Total', fmt(a.total, dec), fmt(b.total, dec), 't'), fila('Banda', (a.banda || {}).etiqueta || '—', (b.banda || {}).etiqueta || '—', 'b'), fila('Banda final', (a.bandaFinal || {}).etiqueta || '—', (b.bandaFinal || {}).etiqueta || '—', 'bf'), fila('Criterio sugerido', a.sugerencia || '—', b.sugerencia || '—', 's')]
-          .concat((b.mods || []).map((z) => { const y = (a.mods || []).find((q) => q.id === z.id); const mt = (q) => (q.sinDato ? 'Sin dato' : fmt(q.pts, 1) + ' de ' + fmt(q.max, 1)); return fila(z.id + ' · ' + z.nombre, y ? mt(y) : '—', mt(z), 'm' + z.id); }))
+          .concat((b.mods || []).map((z) => { const y = (a.mods || []).find((q) => q.id === z.id); const mt = (q) => (q.noAplica ? 'No aplica' : q.sinDato ? 'Sin dato' : fmt(q.pts, 1) + ' de ' + fmt(q.max, 1)); return fila(z.id + ' · ' + z.nombre, y ? mt(y) : '—', mt(z), 'm' + z.id); }))
           .concat((b.crits || []).filter((k) => { const y = (a.crits || []).find((q) => q.id === k.id); return !y || ptsTxt(y, a.modo) !== ptsTxt(k, b.modo); }).map((k) => { const y = (a.crits || []).find((q) => q.id === k.id); return fila(k.id + ' · ' + k.nombre, y ? ptsTxt(y, a.modo) : '—', ptsTxt(k, b.modo), 'c' + k.id); }))
           .concat([fila('Severidad', (a.severidad || []).map((x) => x.nombre).join(' · ') || 'Ninguna', (b.severidad || []).map((x) => x.nombre).join(' · ') || 'Ninguna', 'sv')]);
         return h('div', { 'data-cal-comparar': '', role: 'region', 'aria-label': 'Comparación de versiones', style: { display: 'flex', flexDirection: 'column', gap: 6, padding: 12, border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: '#FFFFFF' } },
@@ -148,7 +150,7 @@
           tarjeta('Total (' + fmt((s.escala || {}).min, 0) + ' a ' + fmt((s.escala || {}).max, 0) + ')', h('strong', { 'data-cal-total': String(s.total), style: { fontSize: 28, lineHeight: 1.1, color: 'var(--text-strong)', fontVariantNumeric: 'tabular-nums' } }, fmt(s.total, dec)), null, 't'),
           tarjeta('Banda', h('span', { style: { display: 'flex', alignItems: 'center', gap: 8 } }, cuadro((s.banda || {}).color), h('strong', { 'data-cal-banda': (s.banda || {}).id || '', style: { fontSize: 18, color: 'var(--text-strong)' } }, (s.banda || {}).etiqueta || '—')), s.banda ? 'Rango ' + fmt(s.banda.desde, 0) + ' a ' + fmt(s.banda.hasta, 1) : null, 'b'),
           tarjeta('Resultado sugerido de la banda', h('strong', { style: { fontSize: 16, color: 'var(--text-strong)' } }, (s.banda || {}).resultado || '—'), null, 'r')),
-        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, h('h4', { style: H4 }, 'Módulos'), mods),
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, h('h4', { style: H4 }, 'Módulos'), S.notaNoAplica(s) ? h('p', { role: 'status', 'data-cal-noaplica': s.noAplica.tipo, style: Object.assign({}, TXT, { margin: 0, padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--cyan-50, #F0FAFE)' }) }, S.notaNoAplica(s)) : null, mods),
         h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6 } }, h('h4', { style: H4 }, 'Severidad · ' + (s.severidad || []).length), sev),
         h('div', { 'data-cal-sugerido': bf.resultado || '', style: { display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px', borderRadius: 'var(--radius-sm)', border: '1.5px solid var(--color-brand)', background: 'var(--cyan-50, #F0FAFE)' } },
           h('span', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } }, h('span', { style: { fontSize: 14, color: 'var(--text-strong)' } }, 'Criterio sugerido: '), h('strong', { style: { fontSize: 16, color: 'var(--text-strong)' } }, s.sugerencia || '—')),
@@ -156,6 +158,9 @@
         s.sinDato && d.avisoSinDato !== false ? h('p', { role: 'status', 'data-cal-sindato': String(s.sinDato), style: { margin: 0, padding: '8px 12px', borderRadius: 'var(--radius-sm)', background: 'var(--gold-100, #FDF3DC)', fontSize: 13, fontWeight: 700, color: 'var(--text-strong)' } }, S.avisoSinDato(s.sinDato, s.modo)) : null,
         d.pie ? h('p', { 'data-cal-pie': '', style: Object.assign({}, MUT, { margin: 0 }) }, d.pie) : null); }
   });
+  // RG-10b: «Formulario adaptado a <tipo>: n criterios no aplican (no suman ni restan) · el peso de C3 (15) se repartió entre los demás módulos».
+  S.notaNoAplica = (s) => { const N = s && s.noAplica; if (!N || !N.tipo) return ''; const nc = (N.criterios || []).length, ms = (s.mods || []).filter((z) => z.noAplica); if (!nc && !ms.length) return '';
+    return 'Formulario adaptado a ' + N.tipo + ': ' + (nc === 1 ? '1 criterio no aplica' : nc + ' criterios no aplican') + ' (no suman puntos, no cuentan como sin dato y salen del máximo de su módulo)' + (ms.length ? ' · ' + (ms.length === 1 ? 'el módulo ' : 'los módulos ') + ms.map((z) => z.id + ' · ' + z.nombre + ' (peso ' + fmt(z.peso, 1) + ')').join(', ') + (ms.length === 1 ? ' no aplica: su peso se repartió' : ' no aplican: su peso se repartió') + ' en proporción entre los demás' : '') + '.'; };
   S.avisoSinDato = (n, modo) => (modo === 'final' ? (n === 1 ? 'Hay 1 criterio sin dato: cuenta 0 en la calificación' : 'Hay ' + n + ' criterios sin dato: cuentan 0 en la calificación') : (n === 1 ? 'Provisional: 1 criterio sin dato no cuenta todavía' : 'Provisional: ' + n + ' criterios sin dato no cuentan todavía')); /* RG-3s */
   W.SiriusScoring = S;
   W.SiriusCalifResumen = function (p) { return p && p.datos && p.datos.s ? h(crear(), { datos: p.datos }) : null; };

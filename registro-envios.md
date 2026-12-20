@@ -4,6 +4,643 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 19/12/2026 · 19:53 — ENVÍO RG-11b · Cúmulos: por regla, terremoto SB 311 y archivo para el reasegurador
+
+Publiqué la versión 755 de SIRIUS. Los archivos subieron en la versión 754 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): Cúmulos suma tres pestañas: «Cúmulos por regla», «Terremoto · SB 311» y «Reasegurador (OED)».
+
+- Todo se lee de cumulos_por_regla, cumulos_resumen y cumulos_ubicaciones (SQL 236) y de SIRIUS_CUMULOS (reglas, sb311 y oed).
+- Cada pestaña aparece solo si la configuración la trae.
+- Los tres archivos se descargan en CSV con coma, UTF-8 con BOM y el corte y la cobertura en el nombre.
+
+### Mapa de impacto
+
+- **`sirius-cumulos.js` v1.1:**
+  - **Cúmulos por regla:**
+    - una tarjeta por regla de `SIRIUS_CUMULOS.reglas` con nombre, método y parámetro («Radio de 200 m», «Edificaciones a menos de 15 m», «Mismo predio», «Zona: capa …»), estado (Badge), coberturas, número de cúmulos y el mayor;
+    - `rpc('cumulos_por_regla', { p_regla })` por cada regla, al abrir la pestaña;
+    - la regla elegida muestra el mapa (las mismas capas base de «Mapa de exposición») con un círculo del radio de la regla o un marcador en el centro, numerado por valor; de lejos, un punto por cúmulo;
+    - la tabla N.º · Ubicaciones · Casos · Valor total · Predio o zona; un clic en un cúmulo (mapa o tabla) centra el mapa, marca sus ubicaciones y lista sus casos con el asegurado y el valor;
+    - sin cúmulos (por ejemplo «Capa por cargar» o «Inactiva»): el mensaje de la base, sin tabla;
+    - la nota «n ubicaciones no tienen coberturas informadas y entran en todas las reglas» con `sinCoberturas`.
+  - **Terremoto · SB 311:**
+    - `cumulos_resumen` con `sb311.agregacion` y `sb311.cobertura`;
+    - si ninguna ubicación tiene zona sísmica: el aviso «Capa sísmica por cargar: se muestra por provincia, de forma provisional» y la misma tabla por provincia (`sb311.nivelProvisional` si existe);
+    - Zona · Factor Z · Amenaza · Ubicaciones · Valor · PML, con total; factor Z y amenaza de `sb311.zonas` (si no, «—»); PML de `sb311.pml` (si no, «Por definir»);
+    - Badge con `sb311.estado` y «Descargar SB 311 (CSV)».
+  - **Reasegurador (OED):**
+    - la tabla de `oed.campos` (Campo OED · De SIRIUS · Ejemplo): un nombre de dato de la ubicación se toma de cumulos_ubicaciones; si no, es un valor fijo;
+    - la calidad de la georreferencia;
+    - «Descargar OED (CSV)»: una fila por ubicación con la cobertura elegida, columnas en el orden de `oed.campos`; Latitude y Longitude solo con georreferencia 'punto' o 'punto_impreciso' (las de `conPunto`);
+    - «Resumen por zona CRESTA (CSV)» de cumulos_resumen con nivel 'cresta'.
+  - **cumulos_resumen:** `participacion_pct` ya en % (sin convertir; bajo 1 % con dos decimales), `mayor_caso` en el detalle y la fila sin zona con codigo vacío al final.
+  - Los textos de antes (valorTotal, conPunto, cuantas) se leen de `reglas` si es un objeto (v3) o de `notas` si `reglas` es la lista (v4).
+- **`datos-cx-rg11a.js` v1.1 (solo escenas):**
+  - en las escenas rg11b, `SIRIUS_CUMULOS` v4: 5 reglas (radio 200 m, separación 15 m y mismo predio, activas; terremoto por zona sísmica «Capa por cargar»; terremoto en 500 m «Inactiva»), `sb311` con la tabla de zonas NEC y sin PML, y `oed.campos` con 18 campos;
+  - `cumulos_por_regla` simulado (radio, separación, predio y zona); en las escenas rg11b se acercan algunas ubicaciones para que haya cúmulos y 12 quedan sin coberturas;
+  - `cumulos_resumen` devuelve `participacion_pct` y la fila sin zona con codigo vacío (también en las escenas rg11a).
+- **`SIRIUS Back-office.dc.html`, `datos-cx-predio.js` y `datos-escenas.js`:** las tres escenas.
+
+### Verificación
+
+1. **`rg11b-reglas`:** 5 tarjetas con su estado:
+   - radio 200 m «Activo» · 27 cúmulos · mayor USD 31 mil;
+   - edificaciones contiguas «Activo» · 5;
+   - mismo predio «Activo» · 3;
+   - terremoto por zona sísmica «Capa por cargar»;
+   - terremoto 500 m «Inactiva».
+2. **Radio y primer cúmulo:** la tabla de 27 cúmulos; el clic en el 1 centra el mapa en el círculo de 200 m, marca sus 2 ubicaciones y lista los casos 70367 y 70017. El clic en el número 2 del mapa elige el cúmulo 2.
+   - La regla de terremoto por zona muestra el mensaje de la base, sin tabla, y la nota de las 12 ubicaciones sin coberturas.
+3. **`rg11b-sb311`:** el aviso de capa sísmica por cargar y la tabla por provincia: Pichincha 453 · USD 2.656.920 … Sin provincia al final; total 1.236 · USD 6.939.381. Factor Z «—» y PML «Por definir».
+4. **«Descargar SB 311 (CSV)»:** `SB-311-cumulo-de-terremoto_Terremoto_corte-2026-12-19_1730_provisional-por-provincia.csv`, con BOM, 11 zonas y el total 1236 · 6939381, igual que la tabla.
+5. **«Descargar OED (CSV)»:** `OED-Location_Terremoto_corte-2026-12-19_1730.csv`, con BOM y 18 columnas en el orden de `oed.campos`; 1.236 filas: 1.036 con Latitude y Longitude (las con punto) y 200 vacías (centro del cantón o sin ubicación).
+   - El resumen CRESTA (`Resumen-Zona-CRESTA_Terremoto_corte-2026-12-19_1730.csv`) trae 4 zonas y el total 100 %.
+6. **`rg11a-zona`:** Sin cantón al final (1,4 %). Con `participacion_pct`: 0,004 → «< 0,01 %», 0,48 → «0,48 %», 0,95 → «0,95 %», 34,57 → «34,6 %».
+7. **Sin cambios:** rg11a-mapa, rg10b-casa y rg2c-informe (ver Regresión).
+- **Revisión automática a 1280 y 1920 px:** sin superpuestos ni cortados en rg11b-reglas, rg11b-reglas&cumulo=1, rg11b-sb311, rg11b-oed y rg11a-zona.
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- Iguales a la versión anterior: rg11a-mapa, rg11a-zona, rg11a-cresta, rg10b-casa, rg2c-informe, rg4b-mapa, rg3c-tec, rg12a-editar, rg8a-campos, rg7c-v2, rg2b, rg6b y calcola.
+- Los seis PDF: Vehículos 407/114, Equipo 264/83 y Ramos Técnicos y Generales 651/89 (código RG-60081-U1-E477EAF3).
+
+### Diferencias y pendientes
+
+- **Conexión real:** no verificada desde aquí (SQL 236). La pantalla acepta `mayor` como número u objeto y `casos` o `riesgos` como lista.
+- **`SIRIUS_CUMULOS.reglas`:**
+  - En la v3 era un objeto con textos; el envío la describe como la lista de reglas.
+  - La pantalla acepta las dos formas. En las escenas, los textos de antes quedan en `notas`. Si la base los guarda en otra clave, hay que ajustarla.
+- **Textos del método:** «Radio de 200 m», «Edificaciones a menos de 15 m», «Mismo predio» y «Zona: capa …» se arman con el parámetro de la regla. Si la configuración trae `metodos { radio: 'Radio de {radioMetros} m', … }`, se usan esos.
+- **SB 311:**
+  - El formato vigente está por confirmar con la SCVS: el CSV trae Zona, Código, Factor Z, Amenaza, Ubicaciones, Valor, PML % y PML, y la fila de total.
+  - La tabla de zonas NEC de las escenas (I a VI) es de ejemplo.
+- **OED:** los valores van tal como los entrega la base (por ejemplo, las coberturas unidas con «;» y el tipo de riesgo en texto). Pasarlos a los códigos OED de ocupación y peligro queda para cuando reaseguro lo defina.
+- **Escenas:**
+  - los cúmulos por radio salen de las ubicaciones de ejemplo (27 en 200 m);
+  - las 12 ubicaciones sin coberturas no cuentan en los filtros por cobertura de las escenas rg11b (1.236 con Terremoto en vez de 1.248);
+  - ninguna fila de las maquetas baja de 1 %: el formato bajo 1 % se comprobó con valores de prueba.
+- **Maquetas B y C:** no están en el proyecto. Seguí la descripción del envío y el patrón de «Mapa de exposición» y «Por zona».
+
+### Escenas
+
+- `rg11b-reglas`: Cúmulos por regla con «Incendio · suma asegurada en un radio» elegida. `&regla=R-02` elige otra regla; `&cumulo=1` elige el primer cúmulo.
+- `rg11b-sb311`: Terremoto · SB 311 por provincia (provisional).
+- `rg11b-oed`: Reasegurador (OED) con las equivalencias. `&cobertura=` cambia la cobertura.
+
+### Tiempo
+
+Inicio 19:26 · fin 19:53 · 27 min.
+
+## 19/12/2026 · 19:25 — ENVÍO RG-12a · El punto del predio por GPS, buscando una dirección o marcándolo en el mapa (Back-office)
+
+Publiqué la versión 753 de SIRIUS. Los archivos subieron en la versión 752 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): el punto del predio ya no solo se arrastra.
+
+- En «Editar en el mapa» se busca una dirección, se marca con un clic o se toma el GPS del equipo.
+- La precisión sale del nivel del mapa y queda guardado cómo se obtuvo el punto (p.puntoDetalle).
+- Sin inspección, «Ubicar el predio» abre el mismo editor solo con el punto.
+- En Coordinación la dirección se busca solo con «Buscar» o Enter, y los resultados muestran el proveedor.
+
+### Mapa de impacto
+
+- **`sirius-mapa-predio.js` v1.10:**
+  - **«Editar en el mapa»**, con «Punto del predio» elegido, tiene tres acciones:
+    - «Buscar dirección»: campo y «Buscar» o Enter. Usa `SiriusUbicacion.buscarDireccion` cerca del centro del mapa y muestra hasta 6 resultados con la atribución. Al elegir uno, el mapa va ahí con `zoomBusqueda` y el punto queda para ajustar.
+    - «Marcar en el mapa»: un clic pone el punto y el punto se arrastra.
+    - «Usar mi ubicación»: el GPS del navegador, con la nota «Es la ubicación de este equipo: úsala solo si estás en el predio». La fuente es `fuentes.gps`, o `fuentes.red` si la precisión pasa de `app.redSiPrecisionMayor`.
+  - **Nivel del mapa a la vista:** bajo las acciones se ve el nivel actual y la precisión que tendría el punto. En ámbar si está bajo el mínimo.
+  - **«Guardar ubicación»** con un punto marcado o buscado:
+    - si el nivel es menor que `zoomMinimoParaMarcar`, pide acercar («Acercar al punto») y no guarda;
+    - precisión = metros por píxel del nivel × `toleranciaPx`;
+    - fuente = `puntoMarcado.fuentes[método]`;
+    - `p.puntoDetalle { metodo, busqueda, resultado { texto, lat, lng, tipo }, proveedor, zoom }`. Con GPS: `{ metodo: 'gps' }` y la precisión del GPS.
+  - **Sin inspección:** junto a «Aún sin inspección: punto confirmado por Coordinación» va «Ubicar el predio» (roles de `SIRIUS_PREDIO_REGLAS.editan`). Abre el editor sin lote, huellas ni clave y guarda con `predio_guardar_ubicacion` y el motivo.
+  - **«Predio y huellas»:** junto a «Precisión y fuente» va «Cómo se obtuvo el punto», de `properties.detalle` y `puntoMarcado.nombres`. Por ejemplo: «Dirección buscada y marcada en el mapa · "Remigio Crespo Cuenca"». Si viene `distanciaInspectorM`, añade «a n m de donde estaba el inspector», en ámbar si pasa `avisoDistanciaM`.
+  - **Sin `app.puntoMarcado`:** las tres acciones quedan deshabilitadas con el motivo, y mover el punto guarda como antes (Manual, sin precisión).
+  - El encuadre del mapa ya no se anima, para que quitar el mapa al volver a la captura no deje un error de Leaflet.
+- **`sirius-ubicacion.js` v1.2:**
+  - `buscarDireccion(texto, ciudad, { cerca, max })` → `{ ok, resultados [{ texto, ciudad, punto, tipo, puntaje }], atribucion, proveedor, mensaje }`:
+    - usa `SIRIUS_CONEXION.buscarDireccion` (CX-18) y acepta una lista o `{ resultados }`, con punto o con lat y lng;
+    - la atribución sale de la respuesta o de `CX.ultimaAtribucion`;
+    - sin conexión, usa el diccionario de prueba.
+  - Componentes compartidos `Campo` y `Resultados`: la búsqueda va solo con «Buscar» o Enter; la lista navega con flechas y la atribución va debajo.
+- **`sirius-coordinar.js` v1.8 (Coordinar visita › Lugar):**
+  - sin sugerencias al escribir;
+  - «Buscar» o Enter muestra la lista (hasta 6, cerca del centro del mapa) con «Búsqueda: …»;
+  - elegir uno ubica el punto como antes.
+- **`sirius-lugar.js` v1.2 («Lugar de la inspección», panel de Coordinación anterior y Nueva solicitud):** el mismo cambio. `buscarAlAbrir` sigue ubicando sola la dirección del riesgo.
+- **`datos-cx-predio.js` v1.13:**
+  - `app.puntoMarcado` como lo deja el SQL 235, en las escenas rg12a;
+  - `predio_guardar_ubicacion` guarda `p.puntoDetalle`, y `predio_de_caso` lo devuelve como `properties.detalle`;
+  - el primer punto deja «Predio ubicado en el mapa» en el Historial;
+  - el evento dice cómo se obtuvo el punto.
+- **`datos-cx-rg12a.js` (nuevo, solo en las escenas):** la búsqueda como sirius-mapas, con ejemplos de Cuenca y Quito y «Búsqueda: Esri». Cuenta las búsquedas que llegan a la base.
+- **`SIRIUS Back-office.dc.html`, `datos-cx-rg2b.js` v1.36, `datos-cx-fases.js` y `datos-escenas.js`:** las tres escenas.
+
+### Verificación
+
+1. **Enter → hasta 6 resultados con «Búsqueda: Esri»; escribir no busca.**
+   - Predio: escribir «Av. Amazonas Quito» no llamó a la base (1 → 1 búsqueda). Enter dio 6 resultados y «Búsqueda: Esri».
+   - Las flechas llevan a los resultados. Un texto sin resultados dice «Sin resultados para «…»».
+2. **Elegir el primero, arrastrar y guardar con motivo:**
+   - `fuente: 'Manual'` y `precision: 7,2` (nivel 18 en Cuenca, 12 px);
+   - `p.puntoDetalle { metodo: 'busqueda', busqueda: 'Remigio Crespo Cuenca', resultado { texto, lat, lng, tipo }, proveedor: 'Esri', zoom: 18 }`.
+3. **Nivel 14 y guardar:** «Acerca el mapa para marcar el punto: el nivel debe ser 16 o más (ahora es 14)…» con «Acercar al punto». No hubo llamada a `predio_guardar_ubicacion` y el editor sigue abierto.
+4. **«Predio y huellas»:** «Cómo se obtuvo el punto · Dirección buscada y marcada en el mapa · "Remigio Crespo Cuenca"», con «7 m · Manual».
+   - Antes de editar, el punto de la app muestra «Marcado en el mapa · a 212 m de donde estaba el inspector (± 6 m)» en ámbar (límite 150 m).
+   - En el Historial: «Ubicación del predio corregida en el mapa · … Dirección buscada y marcada en el mapa «Remigio Crespo Cuenca» · Manual ± 7 m…».
+5. **`rg12a-sininspeccion`:** «Ubicar el predio» abre «Ubicar el predio» sin «Qué editas» ni clave. «Marcar en el mapa» y un clic ponen el punto.
+   - Al guardar con motivo: Manual ± 7,2 m, `{ metodo: 'mapa', zoom: 18 }`, sin lote ni huellas.
+   - El aviso desaparece, «Cómo se obtuvo el punto: Marcado en el mapa», y el evento queda en el Historial.
+6. **`rg12a-coordinacion`:**
+   - con `?lenter=0`, escribir «Av. Amazonas» letra por letra no hizo ninguna búsqueda (0 llamadas) ni mostró lista;
+   - Enter: 1 llamada, 6 resultados de Quito y «Búsqueda: Esri» debajo;
+   - elegir el primero ubicó el punto (zona Norte calculada) con el resultado marcado.
+- **GPS:** con ± 8 m, «GPS» (`{ metodo: 'gps' }`); con ± 140 m, «Red» (redSiPrecisionMayor 100). La nota se ve al elegir la acción.
+7. **Sin cambios:** rg2c-informe, rg10b-casa y rg11a-mapa (ver Regresión).
+- **Revisión automática a 1280 y 1920 px:** sin superpuestos ni cortados en `rg12a-editar`, `rg12a-editar&editor=0` y `rg12a-sininspeccion`.
+  - En `rg12a-coordinacion`, los mismos avisos que ya tiene `lugarzoom` en la versión anterior (paneles ocultos de Coordinar visita). No los agrega esta etapa.
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- Iguales a la versión anterior:
+  - rg2c-informe, rg10b-casa, rg11a-mapa, rg4b-mapa, rg4b-editar, rg4m-guardar, rg3c-tec, rg8a-campos, rg7c-v2, rg10b-campos;
+  - rg2b, rg6c, dpdocs, rg7a-veh, rg6b, calcola, rg3b, lugarbuscar y lugarzoom.
+- Diferencias esperadas:
+  - rg4e-sininsp suma «Ubicar el predio»;
+  - nuevasinzonas cambia la ayuda de la dirección a «pulsa «Buscar» o Enter; elige un resultado…».
+- Los seis PDF: Vehículos 407/114, Equipo 264/83 y Ramos Técnicos y Generales 651/89 (código RG-60081-U1-E477EAF3).
+
+### Diferencias y pendientes
+
+- **Coordinación:** el «Lugar de la inspección» vigente está en Coordinar visita (`sirius-coordinar.js`), no en `sirius-lugar.js`. Cambié los dos para que ninguna pantalla busque mientras se escribe; `sirius-lugar.js` también lo usa la Nueva solicitud.
+- **Conexión real:** no verificada desde aquí.
+  - `SIRIUS_CONEXION.buscarDireccion` con CX-18 todavía no está en `sirius-conexion.js` (archivo protegido). Con ella, la pantalla le pasa `(texto, ciudad, { cerca })` y lee `ultimaAtribucion`.
+  - Sin ella, la búsqueda usa el diccionario de prueba y no muestra proveedor.
+- **Distancia al inspector:** el Back-office no la calcula ni la manda; la muestra cuando la trae `properties.detalle` (la dejará la app). `p.puntoDetalle` del Back-office lleva solo método, búsqueda, resultado, proveedor y zoom.
+- **Configuración:**
+  - `puntoMarcado.fuentes` se lee como `{ gps, red, mapa, busqueda }` y `nombres` como `{ gps, mapa, busqueda }`. Si la base usa otras claves, hay que ajustarlas.
+  - Si `fuentes.red` no viene, se guarda «Red» (el valor que acepta la base).
+  - El tope de 6 resultados sale de `puntoMarcado.maxResultados` si existe.
+- **Escenas:** `app.puntoMarcado` solo está en las escenas rg12a. En las demás escenas del predio, la base simulada todavía no lo trae y las tres acciones salen deshabilitadas con el motivo.
+
+### Escenas
+
+- `rg12a-editar`: el 60081 › Ubicación › «Editar en el mapa» con los resultados de «Remigio Crespo Cuenca», el primero elegido y el punto por ajustar.
+  - `&elegir=0`: solo los resultados;
+  - `&editor=0`: «Predio y huellas» con la distancia al inspector en ámbar.
+- `rg12a-sininspeccion`: el 60081 sin inspección, con «Ubicar el predio».
+- `rg12a-coordinacion`: Coordinar visita › Lugar de 50012; escribe «Av. Amazonas» y pulsa Enter. `&lenter=0` solo escribe.
+
+### Tiempo
+
+Inicio 18:41 · fin 19:25 · 44 min.
+
+## 19/12/2026 · 17:51 — ENVÍO RG-11a · Cúmulos: mapa de exposición real y totales por zona
+
+Publiqué la versión 751 de SIRIUS. Los archivos subieron en la versión 750 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): el menú tiene «Cúmulos», con dos pestañas: «Mapa de exposición» y «Por zona».
+
+- El mapa es real: Leaflet local con las capas base de sirius-mapas.
+- Las zonas van como coropleta y las ubicaciones con su forma según lugar_mapa.
+- La tabla por zona muestra el límite de cada zona.
+- Todo se lee de las funciones cumulos_ubicaciones, cumulos_resumen y cumulos_zonas_geojson y de la configuración SIRIUS_CUMULOS.
+
+### Mapa de impacto
+
+- **`sirius-cumulos.js` v1.0 (nuevo), `SiriusCumulos`:**
+  - **Datos:**
+    - `rpc('cumulos_ubicaciones', { p_cobertura })`, una vez con null para la lista de coberturas;
+    - `rpc('cumulos_resumen', { p_nivel, p_cobertura })`;
+    - `rpc('cumulos_zonas_geojson', { p_capa })`, una vez por capa;
+    - la configuración `SIRIUS_CUMULOS` o `configuracion.SIRIUS_CUMULOS`.
+    - Sin la configuración o sin conexión, la pantalla lo dice. Fuera de las escenas no hay datos de ejemplo.
+  - **Cabecera:**
+    - «Cúmulos» con el corte;
+    - indicadores: ubicaciones, valor expuesto de la cobertura, % con punto GPS, zona de mayor participación y alertas (zonas sobre un umbral);
+    - filtros «Cobertura» («Todas» envía p_cobertura null) y «Agrupar por» (los niveles de `agregacion`). «Zona sísmica (NEC)» queda deshabilitada con «Capa por cargar» mientras ninguna ubicación tenga zona_sismica.
+  - **Mapa de exposición:**
+    - Leaflet local con las capas base de `capasMapa.base`, pedidas a sirius-mapas por `SiriusPredio.capas` como el Mapa del predio; la llave de Esri va dentro de la url que entrega la base.
+    - Al abrir va `capasMapa.baseInicial`. Hay selector «Capa base» y la atribución de cada proveedor.
+    - Si las teselas no cargan, queda el fondo neutro con la nota «Mapa base no disponible en esta vista».
+    - Coropleta en 5 clases (cuantiles; colores como tokens del sistema de diseño) con leyenda de rangos.
+    - Ubicaciones en lat_mapa y lng_mapa: llenas si lugar_mapa es 'punto', huecas y punteadas si es 'canton'. El radio va según el valor.
+    - Por debajo de `agruparHastaZoom`, un círculo por zona con su total y sus ubicaciones; los círculos se apartan para no taparse.
+    - Clic en una zona (o la lista «Zona»): el detalle de la maqueta A con el aviso del límite.
+    - Tarjeta «Calidad de la georreferencia» con los niveles de `georreferencia`.
+    - Capas de amenaza de `capasMapa.amenazas`: solo las «Activo» se encienden, con su url, tipo y atribución de la configuración.
+  - **Por zona:**
+    - columnas Zona · CRESTA · Zona NEC · Ubicaciones · Con GPS · Valor · Mayor ubicación · Participación (barra) · Límite;
+    - el límite sale de `umbrales` del mismo nivel y cobertura, con su estado a la vista;
+    - la fila sin zona va al final con «Ver ubicaciones», que lista sus casos;
+    - fila de total y la nota de qué suma el valor;
+    - un clic (o Enter) en una fila abre el mapa centrado en esa zona.
+- **`SIRIUS Back-office.dc.html`:**
+  - «Cúmulos» en el menú, después de Calificación (antes de Garantías y de Administración), con su ícono;
+  - carga `sirius-cumulos.js` y `datos-cx-rg11a.js`;
+  - escenas `rg11a-mapa`, `rg11a-zona` y `rg11a-cresta`, como Administrador.
+- **`sirius-usuarios.js`:** «Cúmulos» lo ve quien ve Calificación.
+- **`datos-cx-rg11a.js` (nuevo), solo en las escenas:**
+  - `SIRIUS_CUMULOS` v3 como la deja el SQL 233;
+  - la base simulada `SIRIUS_CX_CUMULOS` con las tres funciones y las ubicaciones de las maquetas:
+    - 1.248 ubicaciones y USD 7,0 M; Quito 412 y USD 2,42 M, Guayaquil 286 y USD 1,64 M, Cuenca, Manta…;
+    - 24 sin cantón;
+    - repartidas con semilla fija dentro de su cantón.
+  - La CRESTA une las provincias de cada zona.
+- **`datos-zonas-ecuador.js` (nuevo, de David):** límites de provincias y cantones. Solo lo carga datos-cx-rg11a.js.
+- **`datos-cx-predio.js`:** las capas simuladas de sirius-mapas también en las escenas rg11a.
+- **`datos-escenas.js`:** área «Cúmulos» y las tres escenas.
+
+### Verificación
+
+1. **Menú:** como Administrador aparece «Cúmulos» después de Calificación y antes de Administración. Un rol sin Calificación (escena appinspector) no lo ve.
+2. **`rg11a-mapa`:**
+   - coropleta por cantón con la leyenda de 5 rangos;
+   - ubicaciones llenas (punto) y huecas punteadas (centro del cantón);
+   - con las teselas bloqueadas, la nota «Mapa base no disponible en esta vista».
+3. **Capa base «Imagen satelital · Esri»:** cambia la capa y la atribución pasa a «Imagen © Esri, Maxar, Earthstar Geographics». Con las teselas bloqueadas sigue la nota.
+4. **Quito:**
+   - el panel muestra 412 ubicaciones y USD 2,42 M;
+   - participación de 34,6 %;
+   - el aviso «Sobre el límite: 34,6 % de la cartera de Terremoto (límite 30 %)» con «Ejemplo · por definir con reaseguro».
+5. **`rg11a-cresta`:** 3 zonas en el mapa (Guayas, Pichincha y Resto del país), con Pichincha 38,3 % como mayor participación.
+6. **`rg11a-zona`:**
+   - Quito «Sobre el 30 %» y las demás «Dentro del límite»;
+   - «Sin cantón» al final con «Ver ubicaciones», que lista sus 24 casos;
+   - fila de total con 1.248 y USD 7.000.000, y la nota del valor.
+7. **Clic en Guayaquil:** se abre el mapa centrado en el cantón, con su detalle (USD 1,64 M).
+- **Revisión automática a 1280 y 1920 px:** sin superpuestos ni cortados en `rg11a-mapa`, `rg11a-mapa&zona=`, `rg11a-zona` y `rg11a-cresta`.
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- Iguales a la versión anterior:
+  - rg8a-campos, rg7c-v2, rg2c-informe, rg3c-tec, rg10b-casa, rg10b-campos;
+  - rg2b, rg6c, dpdocs, rg7a-veh, rg6b, rg4b-mapa, calcola y rg3b.
+- Los seis PDF: Vehículos 407/114, Equipo 264/83 y Ramos Técnicos y Generales 651/89.
+
+### Diferencias y pendientes
+
+- **8 · Back-office publicado con conexión:** no verificado desde aquí. La pantalla llama a las tres funciones del SQL 234 y a sirius-mapas con la conexión real.
+  - Los nombres de campo del resultado se leen con alias (p. ej. valor_total o total, canton_codigo o codigo_canton, con_punto o con_gps). Si la base usa otros, hay que ajustar los alias.
+- **Maquetas A y B:** no están en el proyecto. La pantalla sigue la descripción del envío y el patrón de Red de inspectores y del Mapa del predio.
+- **Datos de ejemplo:**
+  - Para los cantones que no nombra el envío, repartí valores para sumar 1.248 y USD 7,0 M.
+  - Ninguna ubicación trae zona sísmica: la columna «Zona NEC» muestra «—» y la agrupación está deshabilitada.
+  - Ninguna capa de amenaza está «Activo»: todas muestran su estado. El encendido con su url queda listo para cuando la configuración lo traiga.
+- **CRESTA en las escenas:** une las provincias sin disolver los bordes internos. Con la conexión, los límites los entrega la base.
+- **«Ver ubicaciones»:** lista los casos. Abrirlos desde ahí queda listo con `onCaso`, pero no lo conecté porque los casos de ejemplo no existen en el Back-office.
+
+### Escenas
+
+- `rg11a-mapa`: Cúmulos › Mapa de exposición, Terremoto, por cantón, con Quito elegido.
+  - `&zona=` sin zona (grupos por zona);
+  - `&nivel=` y `&cobertura=` cambian los filtros.
+- `rg11a-zona`: Por zona, por cantón, con Quito sobre el límite.
+- `rg11a-cresta`: el mapa por zona CRESTA.
+
+### Tiempo
+
+Inicio 17:25 · fin 17:51 · 26 min.
+
+## 19/12/2026 · 17:23 — ENVÍO RG-10b · El formulario, el informe y la calificación según el tipo de riesgo
+
+Publiqué la versión 749 de SIRIUS. Los archivos subieron en la versión 748 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): lo que agregó el SQL 231 ya se ve y se edita, y ya se usa en el informe:
+
+- `version.perfilRiesgo = { campo, nombre }`: el campo cuyo valor es el tipo de riesgo;
+- `noAplica: [tipos]` en secciones, campos y fotos.
+
+Formularios edita el perfil y «No aplica en». Completar el informe y el PDF dejan fuera lo que no aplica. La calificación marca «No aplica» y reparte el peso del módulo que no aplica. Todo se lee de la versión del formulario del informe.
+
+### Mapa de impacto
+
+- **`sirius-perfil-riesgo.js` v1.0 (nuevo):**
+  - `SiriusPerfilRiesgo` (perfil, candidatos, tipos, mapa, cuenta, fotoNA, cambios…):
+    - una sección que no aplica arrastra sus campos y fotos;
+    - una sección con «Se incluye» solo sobre el campo del perfil tampoco aplica a los demás tipos.
+  - Pregunta = campo que la app pide en Presencial (Clave, Opcional o Criterio del inspector).
+  - Componentes con el sistema de diseño (Button con `unavailableReason`, Checkbox, Badge, Alert): `SiriusPerfilRiesgoBloque`, `SiriusNoAplicaSelector`, `SiriusNoAplicaChips` y `SiriusPerfilAviso`.
+- **`Formularios.dc.html`:**
+  - Secuencia de la app: «Tipo de riesgo que adapta el formulario».
+    - Lista de los campos de Catálogo u Opción única de la versión, con «Quitar».
+    - Muestra los tipos y cuántas secciones, campos y fotos tienen «No aplica en».
+  - Campos: «No aplica en» en el panel del campo, en el de la sección y en cada foto de la sección (bloque nuevo «Fotos de la sección»). Usa el patrón de «Quién lo llena» y «Paso de la app».
+    - Lista vacía: se borra la clave.
+    - La condición «Se incluye» por el tipo se muestra junto a «No aplica en».
+  - Árbol: filtro «Ver como» (mismo patrón que «Quién lo llena») con el Badge «No aplica» y el contador «Casa habitación: n de 189 preguntas · n de 48 fotos».
+  - Solo el Borrador se edita (DEC-401). Cada cambio queda en el registro de la versión y en «Comparar versiones».
+  - Escena `rg10b-campos`.
+- **`sirius-en-campo.js` v2.2:** vista Tabla con la columna «No aplica en». Con «Ver como»: filas atenuadas con «No aplica a …», el contador y la condición de la sección.
+- **`SIRIUS Back-office.dc.html` (Completar el informe):**
+  - Con el tipo respondido no se muestran las secciones, campos, grillas, campos de fila ni fotos que no aplican.
+  - Lo que no aplica no cuenta para el avance ni para los pendientes; sus datos siguen en el informe.
+  - Aviso «Formulario adaptado a: Casa habitación · n preguntas no aplican · n fotos no aplican» con «Ver todo (solo lectura)».
+  - Si cambia el tipo, el formulario se adapta al momento.
+  - La calificación en vivo y «Recalcular» usan la versión del formulario del informe.
+  - Escenas `rg10b-campos`, `rg10b-casa` y `rg10b-industrial`.
+- **`motor-calificacion.js`:**
+  - Con `inf.version`, un criterio cuyos campos no aplican todos queda «No aplica»: sin puntos, no es «sin dato» y sale del máximo del módulo.
+  - Un módulo sin criterios que apliquen sale de la calificación y su peso se reparte en proporción entre los demás.
+  - Ese módulo no entra en «Módulo crítico» ni en las reglas por módulo.
+- **`sirius-scoring.js` v1.5:**
+  - `versionDe(inf)` y la versión en `calcular`, `enInforme` y `recalcular`.
+  - El bloque de calificación muestra «No aplica», el módulo «No aplica · peso n repartido» y una nota.
+  - Sin formulario adaptado, el resumen guardado queda igual que antes.
+- **`sirius-documentos-pdf-rg.js` v1.15:**
+  - No imprime lo que no aplica (sección, campo, valor de fila, foto). Un capítulo sin datos no sale, así que no quedan títulos vacíos.
+  - «Tipo de riesgo: …» en la portada del Informe técnico y del Resumen para el APS.
+  - Módulo «No aplica · peso repartido» sin barra y nota en «Calificación del riesgo».
+  - Textos nuevos en `datos-documentos-pdf-textos.js`: tipoRiesgo, moduloNoAplica y notaNoAplica.
+- **`sirius-cx-informe.js` v1.12:** `repVista` acepta `ctx.oculto(clave)`.
+- **`sirius-modo-completar.js`:** «Esta sección» y «Todas» del panel Evidencias ya no se recortan cuando el contador tiene dos cifras.
+- **Datos de escena:**
+  - `datos-cx-rg10b.js` (nuevo) carga el SQL 231 en la v2:
+    - perfil «Tipo de riesgo (giro)»;
+    - «Casa habitación» en 1 sección (Ocupación), 45 campos y 7 fotos;
+    - HORECA y Estación de servicios en la condición de «Combustibles e inflamables».
+  - `datos-cx-rg2b.js` v1.35, `datos-cx-rg7d.js`, `datos-cx-modelos.js` y `datos-escenas.js` registran las escenas.
+
+### Verificación
+
+1. Tabla: 51 campos tienen «Casa habitación» (45 propios y 6 por la sección Ocupación). En Protección contra incendios se ven los chips en ¿Tiene red hídrica?, Tipo de red, Reserva de agua y ¿Reserva exclusiva para incendios?.
+2. «Ver como: Casa habitación»:
+   - en el árbol, Ocupación y sus campos llevan «No aplica»;
+   - en la tabla, las 4 filas atenuadas;
+   - contador «Casa habitación: 123 de 189 preguntas · 35 de 48 fotos».
+3. Quitar «Casa habitación» de «¿Tiene red hídrica?»:
+   - el borrador queda sin la clave `noAplica`;
+   - el registro dice «No aplica en de «¿Tiene red hídrica?»: Casa habitación → ninguno»;
+   - el contador pasa a 124 de 189.
+   - Con la versión en estado Vigente, «Elegir tipos» queda `aria-disabled` con el motivo y el bloque de la sección también.
+4. `rg10b-casa` en Completar el informe:
+   - no están CIIU, red hídrica, brigadas ni Ocupación;
+   - aviso «Formulario adaptado a: Casa habitación · 66 preguntas no aplican · 13 fotos no aplican»;
+   - 14 secciones, «132 de 162 campos aplicables»; el panel Evidencias pasa de 46 a 40 fotos.
+   - «Ver todo» muestra 15 secciones en solo lectura con «No aplica a Casa habitación».
+   - Al cambiar el tipo a Industrial aparecen los campos con sus datos (CIIU G4759). Al volver a Casa habitación se ocultan y siguen en las respuestas.
+5. PDF Informe técnico de `rg10b-casa`:
+   - 18 páginas (el de Industrial tiene 21);
+   - portada «Caso 60081 · ubicación 1 de 1 · Tipo de riesgo: Casa habitación» (también en el Resumen para el APS);
+   - no salen los capítulos Ocupación, Combustibles e inflamables ni Almacenamiento, ni los campos que no aplican;
+   - ningún título vacío.
+6. Calificación de `rg10b-casa`:
+   - B.3, C.3, C.4 y C.7 a C.11 «No aplica a Casa habitación»;
+   - C3 · Protección de equipo electrónico «No aplica · peso 15 repartido»;
+   - total 62,3 con los demás módulos sin puntos perdidos (C1 14,6 de 20).
+7. `rg10b-industrial` (control):
+   - todo se muestra, sin aviso;
+   - total 56,8 con los mismos módulos que el caso de rg7d-completo (A 21,8 · B 16 · C1 8 · C2 12 · C3 7,5);
+   - el PDF de 21 páginas con Ocupación.
+- **Revisión automática a 1280 y 1920 px:** sin superpuestos ni cortados en `rg10b-campos`, `rg10b-campos&ftab=7`, `rg10b-casa`, `rg10b-casa&fpaso=dec` y `rg10b-industrial`.
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- Iguales a la versión anterior:
+  - rg8a-campos, rg7c-v2, rg2c-informe, rg3c-tec, rg9a-bitacora;
+  - rg10a-guia, rg10a-informe, rg2b, rg6c, dpdocs;
+  - rg7a-veh, rg7d-completo, rg3b y rg3s-final.
+- Los seis PDF: Vehículos 407/114, Equipo 264/83 y Ramos Técnicos y Generales 651/89 (rg3c-tec, 11 páginas, mismo código RG-60081-U1-E477EAF3).
+
+### Diferencias y pendientes
+
+- **Conteos:** los números del envío (51 campos, 7 fotos, «52 de 85 preguntas · 13 de 20 fotos») son de la v4 de la base. La v2 del prototipo tiene 248 campos, 189 preguntas de la app y 48 fotos.
+  - La escena carga 51 campos con «Casa habitación».
+  - Fotos: 7 propias más la de la sección Ocupación = 8.
+  - El contador da «123 de 189 preguntas · 35 de 48 fotos». También cuenta las secciones cuya condición «Se incluye» excluye el tipo (Procesos, Almacenamiento y Combustibles); sin ellas serían 51 campos y 8 fotos.
+- **Versión vigente:** la v1 vigente del prototipo es modular y no tiene perfil. El solo lectura se probó con la v2 marcada como Vigente en la prueba.
+- **Escenas del informe:** `rg10b-casa` y `rg10b-industrial` usan el 60081 con todas las secciones llenas (los valores de rg7d-completo) como «Informe por completar».
+  - La calificación se ve en vivo en «Criterio y decisión».
+  - No hay una calificación guardada en la pestaña Calificación (con un informe enviado, el resultado guardado ya trae «No aplica»).
+- **Textos redactados:** los textos de IA-05 (Observaciones, Resumen ejecutivo) del caso de prueba nombran brigadas y red hídrica porque son datos del informe, no campos.
+
+### Escenas
+
+- `rg10b-campos`: Ramos Técnicos y Generales v2 Borrador › Campos › Protección contra incendios (Tabla, «Ver como: Casa habitación»).
+  - `&ftab=7`: Secuencia de la app con el perfil.
+  - `&fsec=`, `&fcampo=`, `&fvista=tarjetas` y `&fver_como=` cambian la vista.
+- `rg10b-casa`: el 60081 con Casa habitación en Completar el informe.
+  - `&fpaso=dec`: la calificación.
+  - `&pdf=informe` o `&pdf=resumen`: la vista previa del PDF.
+- `rg10b-industrial`: el mismo caso con Industrial (control).
+
+### Tiempo
+
+Inicio 16:35 · fin 17:23 · 48 min.
+
+## 19/12/2026 · 00:42 — ENVÍO RG-10a · Guía de opciones de un campo en Formularios
+
+Publiqué la versión 747 de SIRIUS. Los archivos subieron en la versión 746 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): el dato «optsAyuda» que agregó el SQL 230 ya se edita en Formularios › Campos, con el bloque «Guía de opciones»:
+
+- una fila por opción con su texto (hasta 300 caracteres);
+- la «Nota general».
+
+La guía queda en el borrador y en la vigente se ve en solo lectura. La vista Tabla marca los campos con guía. Al completar el informe, el Back-office muestra «?» junto al nombre del campo y la descripción de la opción elegida, igual que la app V8.9.
+
+### Mapa de impacto
+
+- **`sirius-guia-opciones.js` v1.0 (nuevo):**
+  - `SiriusGuiaOpciones`:
+    - `tiene`, `texto` (de la opción elegida; varias en Opción múltiple), `nota`;
+    - `filas` (las opciones vigentes y, al final, las retiradas que tienen texto);
+    - `limpiar`: solo textos no vacíos, recortados a 300; devuelve undefined si todo queda vacío.
+  - `SiriusGuiaBoton`: «?» con `aria-expanded` y `aria-controls`.
+  - `SiriusGuiaTexto`: la descripción de la opción elegida y, con la guía abierta, todas las opciones y la nota general.
+- **`Formularios.dc.html`:**
+  - En el panel del campo (Opción única, Opción múltiple o Catálogo), dentro de «Opciones del catálogo» y con el mismo estilo de sus campos, va el bloque «Guía de opciones»:
+    - una fila por opción (la lista propia o la del catálogo vinculado), con contador «n / 300»;
+    - «Nota general» (`_nota`).
+  - Se guarda en `field.optsAyuda` del borrador:
+    - si todo queda vacío, se borra la clave;
+    - una clave de opción que ya no existe se conserva solo si tiene texto y se marca con el Badge «Opción retirada».
+  - En la versión Vigente o Histórica los textos quedan deshabilitados con la nota de solo lectura de la versión (DEC-401), como el resto del panel.
+  - El resumen de cambios de la versión suma «Guía de opciones».
+  - Escena `rg10a-guia`.
+- **`sirius-en-campo.js`:** en la vista Tabla, Badge «Guía» junto al nombre del campo.
+- **`SIRIUS Back-office.dc.html`** y **`sirius-seccion-rep.js` v1.7:** al completar el informe, «?» junto al nombre y la descripción de la opción elegida bajo el control, en los campos de la sección y en los de las secciones que se repiten. La guía se lee del campo publicado de la versión del informe (`cxCamposPub`).
+- **`datos-cx-rg10a.js` v1.0 (nuevo)**, **`datos-cx-rg2b.js` v1.34** y **`datos-escenas.js`:** escenas `rg10a-guia` y `rg10a-informe`. La guía de «Resistencia al fuego» vive en un solo lugar de la escena (`SIRIUS_GUIA_RG10A`).
+- No cambian `sirius-conexion.js` ni `index.html`.
+
+### Verificación
+
+1. **rg10a-guia** (Ramos Técnicos y Generales, versión 4 en borrador; la versión 3 es la vigente desde el 18/12/26): el campo «Resistencia al fuego» muestra «Guía de opciones» con los 5 textos (RF 120, RF 90, RF 60, RF 30 y Sin RF) y la nota general.
+2. **Cambio de «RF 60»:**
+   - Queda en `field.optsAyuda` de la versión 4 con el contador «116 / 300». La versión 3 sigue sin guía.
+   - En `&fver=3` (Vigente), los 6 textos están deshabilitados con «Solo lectura: la versión vigente no se edita; crea una versión nueva».
+3. **Vista Tabla** (`&fvista=tabla`): «Resistencia al fuego» tiene el indicador «Guía» (1 campo en la sección).
+4. **rg10a-informe** (60081 › Descripción constructiva › Galpón 1):
+   - al elegir «RF 90», bajo el campo aparece «Resisten 90 minutos: hormigón armado estándar…»;
+   - «?» abre la guía con las 5 opciones (RF 90 marcada «elegida») y la nota general.
+5. **Reglas de `limpiar`** (probadas con Node):
+   - con todo vacío devuelve undefined;
+   - conserva una opción retirada con texto y descarta una vacía;
+   - recorta a 300 caracteres.
+6. **Revisión a 1280 y 1920 px** (rg10a-guia, su vista Tabla, la versión 3 vigente y rg10a-informe): sin textos superpuestos ni cortados.
+
+### Regresión
+
+- **Seis documentos:**
+  - Vehículos: 407 y 114 textos, iguales;
+  - Equipo: 264 y 83, iguales;
+  - Informe técnico y Resumen para el APS de rg3c-tec: 651 y 89, iguales.
+- **Escenas iguales:** rg8a-campos (337), rg7c-v2 (60), rg2c-informe (110), rg9a-bitacora (140), rg2b (78), rg6c (93), dpdocs (54) y rg7a-veh (265).
+
+### Diferencias y pendientes
+
+- **Versiones de la escena:** el prototipo no tenía una versión 4. La escena arma las versiones como en la base (v1 Retirada, v2 Histórica, v3 Vigente, v4 Borrador) y pone la guía solo en la 4, como el SQL 230.
+- **Caso de prueba:** el informe del 60081 usa la versión 2 del formulario. En `rg10a-informe` la guía está en esa versión para poder probarla.
+- **Catálogo vinculado:** con un catálogo con muchas opciones, el bloque muestra una fila por cada una. No hay buscador ni paginación.
+- **Vista previa de Formularios:** no muestra la guía; está en el informe del Back-office y en la app.
+
+### Escenas
+
+- `rg10a-guia`: Ramos Técnicos y Generales v4 Borrador › Campos › Descripción constructiva › Resistencia al fuego.
+  - `&fver=3`: la versión vigente (solo lectura).
+  - `&fvista=tabla`: la vista Tabla.
+- `rg10a-informe`: el 60081 en Completar el informe › Descripción constructiva.
+
+### Tiempo
+
+Inicio 00:18 · fin 00:42 · 24 min.
+
+## 18/12/2026 · 23:50 — ENVÍO RG-9b · Motores de IA con un solo estándar de edición y publicación; Parámetros de la app de IA-08 con el Patrón de Administración
+
+Publiqué la versión 745 de SIRIUS. Los archivos subieron en la versión 744 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): todos los motores (IA-01 a IA-08, sus variantes y los lectores) se editan y publican igual que Formularios y Modelos:
+
+- cabecera común con el estado, la versión y «Historial de cambios»;
+- «Crear nueva versión» sobre la Vigente;
+- un borrador en el que todas las pestañas cambian al instante, sin motivo, con la barra «Cambios sin publicar · N»;
+- «Publicar» abre la ventana estándar con el resumen por pestaña, los requisitos con su enlace y el motivo (mínimo 10 caracteres).
+
+Los «Parámetros de la app» de IA-08 son una pestaña aparte con el Patrón de Administración: «Editar», interruptor al instante y «Publicar cambios» con el motivo.
+
+### Cómo se editaba antes y cómo se edita ahora
+
+| Motor | Antes | Ahora |
+|---|---|---|
+| IA-01, IA-02, IA-03, IA-05, IA-06, IA-02-VL, IA-03-VL | Instrucciones: «Editar» → motivo → «Guardar instrucciones», sin versión. Documentos base: cada alta, baja u «Obligatorio» se aplicaba al momento. Umbrales: «Guardar umbrales» o «Guardar radio» con motivo. General, Entradas y Salidas de solo lectura. «Publicar» propio con panel lateral (Ahora o Programada). | Cabecera común. La Vigente es de solo lectura con la razón en cada control. «Crear nueva versión» abre el borrador: General (alcance, activador, motivo de datos personales, controles), Entradas, Instrucciones, Documentos base, Salidas (reglas) y Umbrales se editan al instante. «Publicar» abre la ventana estándar. |
+| IA-04, IA-04-VL | Lo mismo; Instrucciones «No aplica». | Lo mismo; Instrucciones sigue en «Sin modelo de lenguaje». |
+| IA-07-VL | Guías por paso en SiriusPromptsPaso: «Editar» por paso → «Guardar» con motivo; subía la versión de cada guía. | Las guías y sus umbrales son parte del borrador del motor y se publican con él. |
+| IA-08 | SiriusVozInstruccion con versiones propias de la instrucción. El interruptor de SiriusVozParametros abría el motivo y solo se aplicaba con «Activar y publicar», fuera de «Editar». | La instrucción, el glosario y el idioma van en la versión del motor. «Parámetros de la app» es una pestaña propia, independiente de los requisitos del motor: «Editar» → el interruptor y los campos cambian al instante → «Publicar cambios» → ventana con el resumen y el motivo → nueva versión de SIRIUS_APP_INSPECTOR. |
+| Lectores | Encabezado propio con «Guardar · vN» y el motivo al pie. | La misma cabecera, barra y ventana. Un lector Vigente se cambia con «Crear nueva versión»; al publicar queda Vigente en la versión siguiente. |
+
+### Mapa de impacto
+
+- **`MotoresIA.dc.html`** (editor del motor):
+  - Usa `CabeceraVersion` (como Modelos):
+    - «Historial de cambios», «Dar de baja» (en el lugar de «Eliminar», con ventana y motivo);
+    - «Versiones (n)», «Comparar versiones» (cambios del borrador frente a la vigente);
+    - en borrador: «Guardar», «Descartar borrador» y «Publicar»;
+    - sin borrador: «Crear nueva versión».
+  - El selector «Versión» muestra la vigente (solo lectura) o el borrador.
+  - Lógica nueva:
+    - `cabMot`, `roMot` (razón de solo lectura);
+    - `editMot` (cambia al instante; marca la prueba como desactualizada si cambian instrucciones, documentos, salidas o umbrales);
+    - `cambiosMot` (cambios por pestaña frente a la versión vigente o a lo cargado);
+    - `revisarMot` (requisitos R1 a R5 con «Ir a <pestaña>», más errores de edición);
+    - `publicarMot` (la versión pasa a Vigente con fecha, persona y motivo, y la anterior a Histórica; con la conexión activa publica SIRIUS_DATOS_IA con SiriusPublicar y revierte si falla);
+    - `crearVersionMot`, `descartarCambiosMot`, `descartarBorradorMot`, `bajaMot`.
+  - Barra fija «Cambios sin publicar · N» con «Descartar» y «Publicar».
+  - «Falta N requisitos para publicar» abre la ventana en la lista de requisitos.
+  - Se retiran «Guardar instrucciones», «Guardar umbrales» y «Guardar radio» con motivo, y el panel lateral «Publicar» (escenas `NNpub`: ahora abren la ventana estándar).
+  - R5 exige que la prueba sea de la versión del borrador. «Ejecutar conjunto de prueba» la registra sobre el borrador cuando sus conexiones cumplen R1.
+  - Pestaña «Parámetros de la app» (solo IA-08; escena `08par` o `?ftab=par`).
+  - Lectores con la misma cabecera, barra y ventana (`lecCab`).
+  - Escena `rg9b-motores`.
+- **`CabeceraVersion.dc.html`** (solo agrega; Formularios, Modelos y Documento PDF no cambian):
+  - errores de la revisión como { t, ir, irL } con el enlace «Ir a …», que cierra la ventana y lleva al requisito;
+  - `publicar.motivoBloquea`: «Publicar versión N» queda `aria-disabled` con su motivo hasta escribir el mínimo;
+  - `abrir` acepta «publicar:<n>» para volver a abrir.
+- **`sirius-autoinspeccion.js`:** `SiriusPromptsPaso` con `prompts` y `onCambio` (guías y umbrales en el borrador; de solo lectura con su razón).
+- **`sirius-lectores.js`:** `SiriusLectorEditor` con `estandar`:
+  - sin encabezado ni motivo propios;
+  - informa cambios y errores;
+  - publica con el motivo de la ventana;
+  - solo lectura con `aria-disabled` y la razón en cada campo.
+- **`sirius-bitacora-voz.js` v1.1:**
+  - `SiriusVozParametros` con el Patrón de Administración:
+    - interruptor `role="switch"` y `aria-checked`; fuera de «Editar», `aria-disabled` con «Pulsa «Editar» para cambiar»;
+    - «Publicar cambios» no disponible sin cambios o con errores;
+    - ventana `SiriusModal` con el resumen («Bitácora de voz: inactiva → activa») y el motivo;
+    - si la base responde error, se revierte y se muestra el mensaje.
+  - Se retira `SiriusVozInstruccion`.
+- **`SIRIUS Back-office.dc.html`** y **`datos-escenas.js`:** escena `rg9b-motores`.
+- No cambian `sirius-conexion.js` ni `index.html`.
+
+### Verificación
+
+1. **rg9b-motores › IA-02 (versión 1 Vigente):**
+   - instrucción, umbrales y «Agregar documento» en solo lectura, con `aria-disabled` y el texto «La versión 1 está vigente y no se edita…»;
+   - «Crear nueva versión» deja «Versión 2 · Borrador» (selector: Versión 1 · Vigente / Versión 2 · Borrador).
+2. **Borrador:** al cambiar la instrucción y «Asignar desde» de 90 a 85, la barra dice «Cambios sin publicar · 2», sin pedir motivo.
+3. **Publicar:**
+   - resumen «2 cambios respecto de la versión 1 vigente: Instrucciones (1) · Umbrales (1)»;
+   - el requisito «R5 · Prueba ejecutada: Falta ejecutar la prueba» lleva a Prueba con «Ir a Prueba»;
+   - después de ejecutar el conjunto: 0 errores; «Publicar versión 2» queda `aria-disabled` vacío y con 9 caracteres, y disponible con 10 o más;
+   - al publicar: versión 2 Vigente (18/10/2026, Andrea Salazar, el motivo, 86 %) y versión 1 Histórica.
+4. **IA-08:**
+   - «Falta 1 requisito para publicar» abre la ventana con «R5 · Prueba ejecutada» y «Ir a Prueba», que cierra la ventana y abre la pestaña Prueba;
+   - Instrucciones muestra la instrucción, el glosario y el idioma es-EC en el borrador.
+5. **IA-08 › Parámetros de la app:**
+   - el interruptor está `aria-disabled` con «Pulsa «Editar» para cambiar» y no cambia;
+   - con «Editar» pasa a Activa al instante, sin ventana («Cambios sin publicar · 1»).
+6. **Publicar cambios:**
+   - ventana con «Bitácora de voz: inactiva → activa»; «Publicar» no disponible hasta 10 caracteres;
+   - al publicar, SIRIUS_APP_INSPECTOR.bitacoraVoz.activa = true y el historial dice «Parámetros de la app: Bitácora de voz: inactiva → activa · Motivo: …»;
+   - con la base respondiendo error (simulado): la duración vuelve a 120 s y se ve «La base rechazó la versión (prueba). Se revirtió: la configuración vigente no cambió.».
+7. **IA-07-VL:** las 19 guías por paso son editables en el borrador. Cambiar la guía y el umbral de «Frente» da «Cambios sin publicar · 2», y la ventana muestra «Guía del paso «Frente» modificada» y «Umbral del paso «Frente»: 85 % → 88 %».
+8. **Lectores (lectoresvehiculo, «Testigos del tablero» Vigente):**
+   - misma cabecera; campos de solo lectura con la razón;
+   - «Crear nueva versión» → versión 4 en borrador → cambio en la instrucción → «Cambios sin publicar · 1»;
+   - ventana «Publicar la versión 4 del lector…» con el cambio y el motivo; al publicar, el lector queda versión 4 Vigente.
+9. **Sin errores:** motorverifica, motoresvlumbrales, ia05ent, iacnx01, ia02pubdemo, ialecnuevo, lectoresmapa, rg9a-motor, rg6c y rg7c-v2.
+10. **Revisión a 1280 y 1920 px** (rg9b-motores con IA-02, IA-08 › Parámetros e IA-07-VL › Instrucciones, y lectoresvehiculo): sin textos superpuestos ni cortados.
+
+### Regresión
+
+- **Seis documentos:**
+  - Vehículos: 407 y 114 textos, iguales;
+  - Equipo: 264 y 83, iguales;
+  - Informe técnico y Resumen para el APS de rg3c-tec: 651 y 89, iguales.
+- **Escenas iguales:** rg6c (93), rg7c-v2 (60), dpdocs (54), rg6d-pdf (271), rg9a-bitacora (140), rg2c-informe (110), portalautoinsplugar (38) y rg7a-veh (265).
+- **cxnuevaveh:** solo cambia la hora del reloj real del navegador (23:42 → 23:43); no es una diferencia de la etapa.
+
+### Diferencias y pendientes
+
+- **R5 en la validación 3:** la ventana no deja publicar el borrador de IA-02 hasta ejecutar la prueba. Es la regla vigente: la prueba debe ser de esta versión del borrador, y un cambio en instrucciones o umbrales la desactualiza. En la escena se ejecuta el conjunto en Prueba y luego se publica.
+- **Barra «Cambios sin publicar»:** Formularios y Modelos no tienen una barra fija equivalente (Formularios dice «Cambios sin guardar» en la línea de datos). La barra es nueva en Motores de IA, con el Button del sistema de diseño.
+- **«Publicar versión N» no disponible hasta el motivo mínimo:** se activa solo para motores y lectores (`motivoBloquea`). Formularios y Modelos siguen pidiendo el motivo al pulsar.
+- **Publicación programada:** el panel lateral anterior permitía publicar «Programada». La ventana estándar publica al momento, como Formularios y Modelos. La escena `NNpubdemo` (demostración de la versión 2 de IA-02) ya no abre la ventana: la demostración es de solo lectura.
+- **Salidas:** en el borrador se editan las reglas de salida. Las claves de las salidas salen de la plantilla y de los lectores del motor (Motores de IA › Lectores); el mapa de IA-02 e IA-03 sigue de solo lectura en esta pestaña.
+- **Lectores:** el lector guarda solo su versión actual; «Versiones» y «Comparar versiones» quedan no disponibles, con su motivo. Las versiones anteriores están en el historial.
+- **Persistencia:**
+  - los motores se guardan en la sesión;
+  - con la conexión activa, publicar un motor publica SIRIUS_DATOS_IA con SiriusPublicar (como los lectores);
+  - los parámetros de la app publican SIRIUS_APP_INSPECTOR.
+
+### Escenas
+
+- `rg9b-motores`: IA-02 con la versión 1 Vigente.
+  - `&motor=IA-08`: IA-08 en borrador con «Falta 1 requisito».
+  - `&motor=IA-08&ftab=par`: sus Parámetros de la app.
+  - `&motor=IA-07-VL&ftab=ins`: las guías por paso en el borrador.
+- `lectoresvehiculo`: un lector Vigente con el mismo estándar.
+
+### Tiempo
+
+Inicio 23:12 · fin 23:50 · 38 min.
+
 ## 18/12/2026 · 21:44 — ENVÍO RG-9a · Bitácora de voz en el Back-office: notas del inspector con transcripción, resumen y propuestas de IA-08 (Gemini)
 
 Publiqué la versión 742 de SIRIUS. Los archivos subieron en la versión 741 y esta versión cierra el registro con el tiempo de la etapa.

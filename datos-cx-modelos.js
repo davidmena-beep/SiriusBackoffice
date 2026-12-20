@@ -11,7 +11,7 @@
 // · rg6c, rg6c-vig y rg6c-cmp (v1.5 · RG-6c): el mismo borrador v2 de rg5c2, para la cabecera común de Modelos de calificación.
 (function () {
   const W = window, E = W.SIRIUS_EJEMPLO; if (!E) return;
-  const esc = (() => { try { const e0 = new URLSearchParams(W.location.search).get('escena') || ''; return /^(rg7a-rg|rg7b-textos|rg7b-rg|rg7c-v2|rg7c-v3|rg7c-ver|rg7d-completo)$/.test(e0) ? 'rg3c-tec' : e0 === 'rg7d-60058' ? 'rg3f' : e0; /* RG-7a · RG-7b · RG-7c · RG-7d: como rg3c-tec (rg7d-60058, como rg3f) */ } catch (e) { return ''; } })();
+  const esc = (() => { try { const e0 = new URLSearchParams(W.location.search).get('escena') || ''; return /^(rg7a-rg|rg7b-textos|rg7b-rg|rg7c-v2|rg7c-v3|rg7c-ver|rg7d-completo|rg10b-casa|rg10b-industrial)$/.test(e0) ? 'rg3c-tec' : e0 === 'rg7d-60058' ? 'rg3f' : e0; /* RG-7a · RG-7b · RG-7c · RG-7d: como rg3c-tec (rg7d-60058, como rg3f) */ } catch (e) { return ''; } })();
   if (['rg3a', 'rg3a-sim', 'rg3b', 'rg3b-cal', 'rg3s', 'rg3s-final', 'rg3v', 'rg3c-tec', 'rg3c-aps', 'rg3c-sinref', 'rg3c-unbien', 'rg3f', 'rg5c2', 'rg6c', 'rg6c-vig', 'rg6c-cmp'].indexOf(esc) < 0) return; /* RG-6c: rg6c, rg6c-vig y rg6c-cmp, con el mismo borrador v2 */ /* RG-5c2: rg5c2, con el borrador v2 */ /* RG-3f: rg3f, con la regla de A.4 de producción */ /* RG-3e: rg3c-unbien (el modelo; el resultado es el de «Criterio y decisión») */ /* RG-3d: rg3c-sinref */ /* RG-3v: rg3v */ /* RG-3c: rg3c-tec y rg3c-aps */
   const cl = (x) => JSON.parse(JSON.stringify(x));
   if (!W.SIRIUS_MODELOS_CALIFICACION) W.SIRIUS_MODELOS_CALIFICACION = { version: 1, modelos: cl(E.modelosCalificacion || []), historial: cl(E.historialModelos || []), nota: 'SQL 201: modelos de calificación en la base (CX-11). Las pantallas los leen de aquí; publicar guarda el objeto completo.' };
@@ -33,5 +33,5 @@
   // El resultado guardado: lo calcula la escena con la v1 y en modo final, como lo haría «Completar y enviar».
   const A = W.SIRIUS_CX_AUTO; if (!A || !A.cxSim) return; const base = A.cxSim;
   A.cxSim = function (e) { const X = base.call(this, e); if (e !== esc || !X) return X; const c0 = X.casos && X.casos[0], inf = c0 && ((X.informes || {})[c0.id] || [])[0], SS = W.SiriusScoring, M = W.SIRIUS_MOTOR; if (!inf || !SS || !M) return X;
-    const x = SS.calcular(SS.formularioDe(inf), inf.respuestas, c0, { m: M.vigente(v1), id: v1.id, nombre: v1.nombre, version: 1 }, 'final'); if (x) inf.respuestas.__scoring = SS.resumen(x, '2026-12-13T15:10:00-05:00'); return X; };
+    const x = SS.calcular(SS.formularioDe(inf), inf.respuestas, c0, { m: M.vigente(v1), id: v1.id, nombre: v1.nombre, version: 1 }, 'final', SS.versionDe ? SS.versionDe(inf) : undefined /* RG-10b */); if (x) inf.respuestas.__scoring = SS.resumen(x, '2026-12-13T15:10:00-05:00'); return X; };
 })();

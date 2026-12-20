@@ -1,4 +1,6 @@
-// SIRIUS · PDF de Ramos Técnicos y Generales por secciones (v1.14 · etapa RG-9a · 18/12/2026: las notas de voz (tipoArchivo «audio», paso «voz@…») no entran en el registro fotográfico ni en los conteos;
+// SIRIUS · PDF de Ramos Técnicos y Generales por secciones (v1.15 · etapa RG-10b · SQL 231 · 19/12/2026: con el tipo de riesgo del informe (perfilRiesgo de la versión),
+//   lo que no aplica no se imprime —secciones, campos, valores de las filas y fotos— y no quedan títulos vacíos; «Tipo de riesgo: …» en la portada; módulos «No aplica · peso repartido»;
+//   v1.14 · etapa RG-9a · 18/12/2026: las notas de voz (tipoArchivo «audio», paso «voz@…») no entran en el registro fotográfico ni en los conteos;
 //   v1.13 · etapa RG-7d · 18/12/2026: «Capítulos del formulario» con el contenido del prototipo SAL-RG-01 leído de la
 //   versión del formulario: por sección, bloques en el orden del documento (datos en tablas «Tabla N · grupo» con todos los campos —«—», «No aplica» y «No consultado · motivo»—,
 //   lista de verificación con el resaltado por polaridad, observaciones con las reglas DEC-060, calificación del capítulo y sustento del mismo __scoring, documentos de respaldo
@@ -85,12 +87,17 @@
     if (RL.length === 1) return sd(RL[0].id); const q = norm(i0.riesgo); if (!q) return '';
     const r = RL.find((x) => [x.id, x.label, x.placa, x.detalle, x.descripcion, (RB.find((b) => sd(b.id) === sd(x.id)) || {}).descripcion].some((t) => t && norm(t) === q)); return r ? sd(r.id) : ''; }
   function preparar(o) {
-    const c = o.caso || {}, inf = o.informe || {}, val = o.val || {}, T = o.tpl || {}, X = W.SIRIUS_CONEXION || {}, SS = W.SiriusScoring;
+    const c = o.caso || {}, inf = o.informe || {}, val0 = o.val || {}, T = o.tpl || {}, X = W.SIRIUS_CONEXION || {}, SS = W.SiriusScoring;
     const form = SS && SS.formularioDe ? SS.formularioDe(inf) : '', fSecs = secsFormulario(form, inf), PCx = W.SiriusPredioConfig, _u = PCx && PCx.usar ? PCx.usar(form, inf && inf.plantillaVersion) : null /* RG-6g: linderos y áreas de la versión del formulario del informe */, md = SS && SS.modeloDe && form ? SS.modeloDe(form) : null, m = md && md.m ? md.m : null;
+    /* RG-10b · SQL 231: con el tipo de riesgo del informe (perfilRiesgo de la versión del formulario), lo que no aplica no se imprime: ni la sección, ni el campo, ni su valor
+       en una fila, ni la foto. Los datos siguen en el informe; aquí solo se dejan fuera. */
+    const vF = verFormulario(form, inf), PRx = W.SiriusPerfilRiesgo, perF = PRx && vF ? PRx.perfil(vF) : null, tipoR = perF ? PRx.tipoDe(vF, val0) : '', MNA = tipoR ? PRx.mapa(vF, tipoR) : null;
+    const val = MNA ? Object.keys(val0).reduce((o2, k) => { if (!MNA.campos[k]) o2[k] = val0[k]; return o2; }, {}) : val0, sinNA = (vs) => (MNA ? Object.keys(vs || {}).reduce((o2, k) => { if (!MNA.campos[k]) o2[k] = vs[k]; return o2; }, {}) : vs || {});
     const gu = SS && SS.guardadoDe ? SS.guardadoDe(inf.respuestas) : null, s = gu && gu.modo === 'final' ? gu : (o.scoring || gu || null);
     const repDe = (id) => { const sm = (T.secMeta || {})[id]; if (sm && sm.rep) return sm.rep; const f = fSecs.find((x) => x.id === id); return (f && f.rep) || null; };
     let secs = (T.secciones || []).map((x) => (Array.isArray(x) ? { id: x[0], label: x[1] } : { id: x.id, label: x.label || x.nombre })).map((x) => ({ id: x.id, label: x.label, campos: ((T.campos || {})[x.id] || []).slice(), rep: repDe(x.id) }));
     if (!secs.length) secs = fSecs.map((x) => ({ id: x.id, label: x.label, rep: x.rep || null, campos: (x.fields || []).map((f) => ({ k: f.key, l: f.label, t: f.type, unidad: f.unidad, opts: f.opts })) }));
+    if (MNA) secs = secs.filter((sc) => !MNA.secs[sc.id]).map((sc) => Object.assign({}, sc, { campos: sc.campos.filter((f) => !MNA.campos[f.k]) })); /* RG-10b */
     const fd = {}; secs.forEach((sc) => sc.campos.forEach((f) => { fd[f.k] = Object.assign({ sid: sc.id }, f); }));
     /* RG-7d: de la versión del formulario, lo que la plantilla del caso no trae: polaridad, origen, espejo (lee), si no se repite por fila y las columnas de la grilla */
     const secDef = {}; fSecs.forEach((sc) => { secDef[sc.id] = sc; (sc.fields || []).forEach((f) => { const x = fd[f.key]; if (!x) return; [['pol', f.pol], ['origen', f.origen], ['lee', f.lee], ['noRepite', f.noRepite], ['cols', f.cols], ['grupo', f.grupo], ['unidad', f.unidad], ['na', f.na]].forEach(([k, v]) => { if (x[k] === undefined && v !== undefined && v !== '') x[k] = v; }); }); });
@@ -102,9 +109,9 @@
     const CXI = W.SiriusCxInforme, cacheF = {};
     const filas = (sid) => { if (cacheF[sid]) return cacheF[sid]; const sc = secs.find((x) => x.id === sid), rep = sc && sc.rep; if (!rep) return (cacheF[sid] = []);
       let L = []; if (CXI && CXI.filasSeccion) { const r = CXI.filasSeccion(val, { id: sid, rep }); L = (r && r.filas) || []; } else L = (lista(val[sid]).length ? JSON.parse(sd(val[sid])) : []).map((o0) => ({ _fila: o0._fila, _nombre: o0._nombre, vals: o0 }));
-      return (cacheF[sid] = L.map((f, i) => ({ _fila: sd(f._fila), nombre: CXI && CXI.tituloFila ? CXI.tituloFila(rep, f, i) : (f._nombre || f._fila), vals: f.vals || {}, meta: f.meta || {} /* RG-4i: _areaOrigen */ }))); };
+      return (cacheF[sid] = L.map((f, i) => ({ _fila: sd(f._fila), nombre: CXI && CXI.tituloFila ? CXI.tituloFila(rep, f, i) : (f._nombre || f._fila), vals: sinNA(f.vals) /* RG-10b */, meta: f.meta || {} /* RG-4i: _areaOrigen */ }))); };
     // Fotos del caso (la base): número correlativo («Foto N»), sección y fila de la que son evidencia.
-    let nF = 0; const fotos = (o.evidencias || []).filter((x) => x && x.tipo !== 'video' && x.tipoArchivo !== 'video' && x.tipoArchivo !== 'documento' && x.tipoArchivo !== 'audio' && !/^voz@/.test(sd(x.paso)) /* RG-9a: las notas de voz no son fotos */ && (!x.riesgo || !rid || sd(x.riesgo) === rid)).map((x) => { nF++; const nom = x.nombre || x.titulo || mayus1(sd(x.paso || TXK('foto')).replace(/^rg_/, '').replace(/_/g, ' ')), g = Array.isArray(x.gps) ? x.gps : null;
+    let nF = 0; const fotos = (o.evidencias || []).filter((x) => x && x.tipo !== 'video' && x.tipoArchivo !== 'video' && x.tipoArchivo !== 'documento' && x.tipoArchivo !== 'audio' && !/^voz@/.test(sd(x.paso)) /* RG-9a: las notas de voz no son fotos */ && !(PRx && PRx.fotoNA(MNA, x)) /* RG-10b */ && (!x.riesgo || !rid || sd(x.riesgo) === rid)).map((x) => { nF++; const nom = x.nombre || x.titulo || mayus1(sd(x.paso || TXK('foto')).replace(/^rg_/, '').replace(/_/g, ' ')), g = Array.isArray(x.gps) ? x.gps : null;
       return { n: nF, F: TXK('fotoN', { n: nF }), nombre: nom, seccion: sd(x.seccion), fila: sd(x.fila || ''), portada: !!x.portada, url: x.url || '', ph: nom, at: x.hora ? fechaHora(x.hora) : '', gps: g,
         etq: sd(x.etiqueta || nom), obs: sd(x.observacion || x.obs || ''), fuente: sd(x.fuente || ''), canal: sd(x.canal || ''), estado: sd(x.estado || '') /* RG-7d */ }; });
     /* RG-7d: documentos del informe (Documentos de respaldo): nombre, páginas, campos que se leyeron de él y la sección */
@@ -113,7 +120,7 @@
     const ev = (c.visita || {}), calL = ((X.calificaciones || {})[c.id] || []).filter((x) => x && /asegurable/i.test(sd(x.veredicto)) && (!x.riesgoId || sd(x.riesgoId) === rid)), cal = calL.length ? calL[calL.length - 1] : null;
     const FL = W.SIRIUS_FLUJO || {}; let estado = sd((riesgo.riesgo_estado || {}).estado || riesgo.estado || c.estado); estado = (FL.alias || {})[estado] || estado;
     const veredicto = cal ? sd(cal.resultado || cal.veredicto) : sd((riesgo.riesgo_estado || {}).veredicto || '');
-    return { resp: inf.respuestas || {}, secDef, docs, c, inf, val, T, X, s, m, md, form, secs, fd, rid, riesgo, rb, filas, fotos, crits, critS, visita: ev, cal, estado, veredicto, usuario: o.usuario || '', ramos: (c.ramos && c.ramos.length ? c.ramos : [c.ramo]).filter(Boolean) };
+    return { tipoR: perF && tipoR ? { tipo: tipoR, nombre: perF.nombre } : null /* RG-10b */, resp: inf.respuestas || {}, secDef, docs, c, inf, val, T, X, s, m, md, form, secs, fd, rid, riesgo, rb, filas, fotos, crits, critS, visita: ev, cal, estado, veredicto, usuario: o.usuario || '', ramos: (c.ramos && c.ramos.length ? c.ramos : [c.ramo]).filter(Boolean) };
   }
   // Valor de un campo como se imprime: número con separadores y unidad, dinero con el formato de la compañía, listas con «, ».
   function txt(d, k, v0) { const f = d.fd[k] || {}, v = v0 !== undefined ? v0 : d.val[k]; if (vacio(v)) return ''; if (Array.isArray(v) || (typeof v === 'string' && /^\s*\[/.test(v))) { const L = lista(v); return L.some((x) => /^\{/.test(x)) ? '' : L.join(', '); }
@@ -205,9 +212,9 @@
   function modulos(L, Mo, x, y, w) { const K = V().K, d = L.doc, R = x + w; let yy = y + 5.4; const tl = L.lineasTxt(sd(Mo.titulo).toUpperCase(), w, 6.6, true).slice(0, 2); tl.forEach((t, i) => L.t(t, x, yy + i * 3, { s: 6.6, b: true, c: K.muted, cs: 0.25 })); L.reg(Mo.titulo, true); yy += tl.length * 3 + 3.4;
     const xb = x + 46, wb = Math.max(20, w - 46 - 22);
     Mo.mods.forEach((mo) => { L.t(mo.id + ' · ' + mo.nombre, x, yy, { s: 8.2, b: true, c: L.cp }); L.reg(mo.id + ' · ' + mo.nombre); L.t(mo.sub, x, yy + 3.4, { s: 6.4, c: mo.bajo ? K.bad : K.muted }); L.reg(mo.sub);
-      rr(L, xb, yy - 1.9, wb, 2.8, 1.4, K.soft); const fw = Math.max(0, Math.min(1, mo.pct / 100)) * wb; if (fw > 0.3) rr(L, xb, yy - 1.9, fw, 2.8, 1.4, mo.color || L.ca);
-      if (Mo.umbral != null) { const ux = xb + wb * Mo.umbral / 100; d.setDrawColor(K.bad); d.setLineWidth(0.35); d.setLineDashPattern([0.8, 0.6], 0); d.line(ux, yy - 3.6, ux, yy + 2.6); d.setLineDashPattern([], 0); }
-      const vt = mo.sinDato ? TXK('sinDato') : f1(mo.pts), mt = mo.sinDato ? '' : ' / ' + fP(mo.max); L.t(mt, R, yy + 0.6, { s: 7.6, c: K.muted, a: 'right' }); L.t(vt, R - L.w(mt, 7.6), yy + 0.6, { s: 8.2, b: true, c: mo.bajo ? K.bad : L.cp, a: 'right' }); L.reg(vt + mt);
+      if (!mo.noAplica) { rr(L, xb, yy - 1.9, wb, 2.8, 1.4, K.soft); const fw = Math.max(0, Math.min(1, mo.pct / 100)) * wb; if (fw > 0.3) rr(L, xb, yy - 1.9, fw, 2.8, 1.4, mo.color || L.ca); } /* RG-10b: un módulo que no aplica no lleva barra */
+      if (Mo.umbral != null && !mo.noAplica) { const ux = xb + wb * Mo.umbral / 100; d.setDrawColor(K.bad); d.setLineWidth(0.35); d.setLineDashPattern([0.8, 0.6], 0); d.line(ux, yy - 3.6, ux, yy + 2.6); d.setLineDashPattern([], 0); }
+      const vt = mo.noAplica ? TXK('noAplica') : mo.sinDato ? TXK('sinDato') : f1(mo.pts), mt = mo.sinDato || mo.noAplica ? '' : ' / ' + fP(mo.max); /* RG-10b */ L.t(mt, R, yy + 0.6, { s: 7.6, c: K.muted, a: 'right' }); L.t(vt, R - L.w(mt, 7.6), yy + 0.6, { s: 8.2, b: true, c: mo.bajo ? K.bad : L.cp, a: 'right' }); L.reg(vt + mt);
       yy += 8.6; });
     if (Mo.nota) { L.lineasTxt(Mo.nota, w, 6.4).forEach((t, i) => L.t(t, x, yy - 2 + i * 3, { s: 6.4, c: K.muted })); L.reg(Mo.nota, true); yy += L.lineasTxt(Mo.nota, w, 6.4).length * 3; }
     return yy - y; }
@@ -412,8 +419,8 @@
     const colV = insp && veredicto ? colorRes(K, veredicto) : K.selloPend;
     TXr = es.textos || null; /* RG-7b: de nuevo tras las esperas (otro documento pudo generarse entretanto) */ const PS = PC.sello || {}, PR = PC.resultado || {}; /* RG-7a: la Portada del documento */
     const P = { titulo: lineaTitulo(d, def, sP), asegurado: aseg, logoIzq: imIzq, logoDer: imDer, lema: lIzq && lIzq.tipo === 'Plataforma' ? (PC.lema || '') : '', derLineas: lDer && lDer.tipo === 'Compañía' ? [LL(PC.empresa, { EMPRESA: empresa.toUpperCase(), empresa }), LL(PC.linea, { empresa, ciudad, fecha: fechaDoc })] : [LL(PC.lineaSinCompania, { empresa, ciudad, fecha: fechaDoc })],
-      lineas: resumen ? [[T('caso', { caso: d.c.id }), d.val.rg_ubi_direccion, d.val.rg_ubi_canton, ins ? T('inspeccion', { fecha: ins }) : ''].filter((x) => !vacio(x)).join(' · ')]
-        : [[T('caso', { caso: d.c.id }), T('ubicacionDe', { i: ((d.c.riesgos || []).findIndex((r) => sd(r.id) === d.rid) + 1 || 1), n: Math.max(1, (d.c.riesgos || []).length) }), d.val.rg_gen_giro, ciiuTxt ? (ciiuCod ? T('ciiuOcupacion', { ocupacion: ciiuTxt, codigo: ciiuCod }) : ciiuTxt) : ''].filter((x) => !vacio(x)).join(' · '),
+      lineas: resumen ? [[T('caso', { caso: d.c.id }), d.tipoR ? T('tipoRiesgo', { tipo: d.tipoR.tipo }) : '' /* RG-10b */, d.val.rg_ubi_direccion, d.val.rg_ubi_canton, ins ? T('inspeccion', { fecha: ins }) : ''].filter((x) => !vacio(x)).join(' · ')]
+        : [[T('caso', { caso: d.c.id }), T('ubicacionDe', { i: ((d.c.riesgos || []).findIndex((r) => sd(r.id) === d.rid) + 1 || 1), n: Math.max(1, (d.c.riesgos || []).length) }), d.tipoR ? T('tipoRiesgo', { tipo: d.tipoR.tipo }) /* RG-10b */ : d.val.rg_gen_giro, ciiuTxt ? (ciiuCod ? T('ciiuOcupacion', { ocupacion: ciiuTxt, codigo: ciiuCod }) : ciiuTxt) : ''].filter((x) => !vacio(x)).join(' · '),
           [d.ramos.join(' + '), d.c.modalidad || d.visita.modalidad, d.visita.inspector ? T('inspecciono', { inspector: d.visita.inspector }) : ''].filter((x) => !vacio(x)).join(' · ')],
       sello: PS.mostrar === false ? null : { top: LL(PS.superior, { version: ver }), estado: insp ? sd(PS.inspeccionado) : sd((PS.estados || {})[estado] || sd(corto(estado)).toUpperCase()), ver: insp && veredicto ? veredicto.toUpperCase() : '', color: insp ? colV : K.selloPend } };
     const sumaN = leer(d.rb.suma), nEd = d.filas('rg_con').length, nBod = d.filas('rg_alm').length, sumaSub = [nEd ? plural(nEd, ...PLK('edificacion')) : '', nBod ? plural(nBod, ...PLK('bodega')) : ''].filter(Boolean).join(' · ');
@@ -434,7 +441,7 @@
     R.rgPortada = (s) => { bandaPortada(L, P); if (resumen) return; const M = L.M;
       if (d.s && s.medidor !== false) { const BD = bandasDe(d), U = umbralDe(d), bf = d.s.bandaFinal || d.s.banda || {}, bb = BD.B.find((b) => b.id === (d.s.banda || {}).id) || d.s.banda || {}, y0 = L.y;
         const Mo = { titulo: TXK('califPorModulo') + ' · ' + sd(d.s.nombre).toUpperCase() + ' v' + d.s.version, umbral: U ? U.v : null, nota: U ? sd(s.notaModulos || '').replace('{umbral}', fP(U.v)).replace('{regla}', U.regla) : '',
-          mods: (d.s.mods || []).map((mo) => { const nC = (d.s.crits || []).filter((k) => k.mod === mo.id).length, bajo = U && !mo.sinDato && mo.pct < U.v; return Object.assign({}, mo, { sub: plural(nC, ...PLK('criterio')) + (bajo ? ' · ' + TXK('bajoEl', { umbral: fP(U.v) }) : ''), bajo }); }) };
+          mods: (d.s.mods || []).map((mo) => { const nC = (d.s.crits || []).filter((k) => k.mod === mo.id).length, bajo = U && !mo.sinDato && !mo.noAplica && mo.pct < U.v; return Object.assign({}, mo, { sub: mo.noAplica ? TXK('moduloNoAplica', { peso: fP(mo.peso) }) /* RG-10b */ : plural(nC, ...PLK('criterio')) + (bajo ? ' · ' + TXK('bajoEl', { umbral: fP(U.v) }) : ''), bajo }); }) };
         const hM = 11.8 + Mo.mods.length * 8.6 + (Mo.nota ? L.lineasTxt(Mo.nota, L.CW - 84, 6.4).length * 3 : 0) - 1, hB = Math.max(50, hM + 2); rr(L, M, y0, L.CW, hB, 2.4, '#FFFFFF', K.line, 0.3);
         medidor(L, { bandas: BD.B, min: BD.min, max: BD.max, total: d.s.total, totalTxt: scoreTxt(d.s), banda: bb.etiqueta || bf.etiqueta || '', color: bb.color || bf.color || K.muted }, M + 3, y0 + 1); modulos(L, Mo, M + 80, y0 + 1, L.CW - 84); L.y = y0 + hB + 3; }
       const TT = tarjetasPortada(s); if (TT.length) { const hT = tarjetas(L, TT, L.y); L.y += hT + 5; }
@@ -442,11 +449,12 @@
         const mp = conMapa ? { lat, lng, txt: miles(lat, 6) + ' · ' + miles(lng, 6) } : mpCoord; subTit(L, I0.titulo || TXK('tituloIdentificacion'), 50); identificacion(L, { filas: fil, mapa: mp, predio }); estructurasPdf(L, predio, I0.estructuras, d); } /* RG-4c · RG-4i: con las filas del informe */
       const FP = fotosPortada(s.fotos); if (FP.length) { const asp = Number((s.fotos || {}).aspecto) || 1.6, hf = altoFotos(L, FP.slice(0, 3), 3, asp); subTit(L, s.fotos.titulo || TXK('tituloFotosPortada'), hf); galeria(L, FP, 3, asp); } };
     R.rgCalificacion = (s) => { if (!d.s) return; const U = umbralDe(d), modoF = d.s.modo === 'final', cm = (id) => d.crits.find((x) => x.id === id) || {};
-      const rows = []; (d.s.mods || []).forEach((mo) => { const bajo = U && !mo.sinDato && mo.pct < U.v; rows.push({ grupo: mo.id + ' · ' + mo.nombre, der: mo.sinDato ? TXK('sinDato') : f1(mo.pts) + ' / ' + fP(mo.max), derC: bajo ? K.bad : null });
+      const rows = []; (d.s.mods || []).forEach((mo) => { const bajo = U && !mo.sinDato && !mo.noAplica && mo.pct < U.v; rows.push({ grupo: mo.id + ' · ' + mo.nombre, der: mo.noAplica ? TXK('moduloNoAplica', { peso: fP(mo.peso) }) /* RG-10b */ : mo.sinDato ? TXK('sinDato') : f1(mo.pts) + ' / ' + fP(mo.max), derC: bajo ? K.bad : null });
         (d.s.crits || []).filter((k) => k.mod === mo.id).forEach((k) => { const cb = sd(cm(k.id).combina).replace(/\s*\((rg_[\w]+)\)/g, ''), que = k.nombre + (cb ? ' · ' + lc1(cb) : ''), dato = k.sinDato ? TXK('sinDato') : sinClaves(sd(k.valor).replace(/\s*\((rg_[\w]+)\)/g, '')) || RAYA; /* RG-7d: nunca claves internas */
           const pts = k.na ? TXK('noAplica') : k.sinDato ? (modoF ? TXK('sinDato') + ' · 0' : TXK('sinDato')) : fP(k.pts) + ' / ' + fP(k.max); rows.push({ celdas: [k.id, que, dato, [{ t: pts, b: !!k.sinDato, c: k.sinDato ? K.warn : K.ink }]] }); }); });
       capHecho(s.titulo || TXK('tituloCalificacion'), d.s.nombre + ' v' + d.s.version + ' · ' + (modoF ? TXK('calculadoCompletar') : TXK('provisional')) + (d.s.calculado ? ' · ' + soloFecha(d.s.calculado) : ''), 30);
       tablaG(L, [TXK('colCriterio'), TXK('colQueEvaluo'), TXK('colDatoInforme'), TXK('colPuntos')], [11, 30, 44, 15], rows, { der: [false, false, false, true] });
+      if (d.s.noAplica && d.s.noAplica.tipo && ((d.s.noAplica.criterios || []).length || (d.s.mods || []).some((mo) => mo.noAplica))) parrafo(L, TXK('notaNoAplica', { tipo: d.s.noAplica.tipo }), { s: 7 }); /* RG-10b */
       if (s.avisosSeveridad !== false) (d.s.severidad || []).forEach((r) => { const ef = r.efectos || {}; aviso(L, { t: r.nombre, msg: [r.detalle, r.msg].filter(Boolean).join(': '), tono: ef.tope || ef.nivel2 || ef.banda === 'cri' ? 'bad' : 'warn' }); }); };
     R.rgGarantias = (s) => { if (!G.length) return; capHecho(s.titulo || TXK('tituloGarantias'), TXK('delCatalogo') + ' · ' + plural(G.length, ...PLK('garantias')), 32); G.forEach((g) => garantia(L, g)); };
     R.rgDecision = (s) => { const ci = d.inf.criterioInspector || d.c.criterioInspector || null, dec = d.inf.decision || null, cal = d.cal, bf = d.s ? (d.s.bandaFinal || d.s.banda || {}) : {}, b0 = d.s ? (d.s.banda || {}) : {};

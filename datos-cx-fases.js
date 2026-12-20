@@ -52,6 +52,8 @@
     // SIRIUS_AGENDA.mapa.zoomPunto) y coordpaso (Inspector y horario con «Paso: 5 min», el de por defecto; ?fpaso=15 elige «Paso: 15 min» y suelta la tarjeta de
     // Diana Cárdenas a las 10:07: cae a las 10:00).
     lugarzoom: [false, () => ({ fase: 'lugar', riesgos: ['PRB1212'], lugar: { provincia: '17', ciudad: Q, direccion: '', referencia: '', punto: null, zona: null, estadoZona: '', lejos: false, origen: 'Coordinador' }, buscar: 'Av. Mariscal Sucre S12-45 y Ajaví' })],
+    // RG-12a: rg12a-coordinacion (fase Lugar de 50012 en Quito sin punto; datos-cx-rg12a.js escribe «Av. Amazonas» y pulsa Enter: los resultados con «Búsqueda: Esri»).
+    'rg12a-coordinacion': [false, () => ({ fase: 'lugar', riesgos: ['PRB1212'], lugar: { provincia: '17', ciudad: Q, direccion: '', referencia: '', punto: null, zona: null, estadoZona: '', lejos: false, origen: 'Coordinador' } })],
     coordpaso: [true, () => ({ fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], diaVista: 3, paso: qp('fpaso') ? { paso: +qp('fpaso'), soltar: '10:07', ins: 'Diana Cárdenas' } : { paso: null } })],
     coordfases: [true, () => { const f = qp('ffase'); return f === 'horario' ? { fase: 'horario', texto: SUR, riesgos: ['PRB1212', 'PR121A'], diaVista: 3 } : { fase: f === 'lugar' ? 'lugar' : 'contacto', riesgos: ['PRB1212', 'PR121A'] }; }],
     coordmodalidades: [false, () => (qp('fveh') === '3' ? { fase: 'contacto', riesgos: ['PRB1212', 'PR121A', 'PRB1213'] } : { fase: 'contacto', mod: 'Autoinspección', riesgos: ['PRB1212', 'PR121A'] })],

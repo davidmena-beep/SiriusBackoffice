@@ -8,6 +8,9 @@
 //   { sucursal del caso, ciudad, zonaId }); «Cubren la zona», «Cubren toda la ciudad o la sucursal» (también «Todas») y «Fuera de cobertura».
 // Uso: SiriusLugar.normalizar(l), calcular(l), desdeTexto(direccion, ciudad, referencia), ciudadDe(nombre | cod), texto(l) («Quito · Zona Norte»), estadoTxt(l),
 //   porConfirmar(l), cubre(inspector, sucursal, l), grupos(...), zoom() (etapa CO-3: SIRIUS_AGENDA.mapa → { punto, ciudad }), y el componente SiriusLugar.Editor({ lugar, onCambio, error, onBlurDir, ro, buscarAlAbrir }).
+// v1.2 · etapa RG-12a · 19/12/2026: la dirección se busca solo al pulsar «Buscar» o Enter (ya no hay sugerencias desde 3 letras mientras se escribe): los resultados
+//   (SiriusUbicacion.buscarDireccion, hasta 6, cerca del centro del mapa) quedan en una lista bajo el campo con la atribución del proveedor («Búsqueda: Esri») y elegir uno
+//   ubica el punto como antes; el campo y la lista son los compartidos (SiriusUbicacion.Campo y .Resultados). buscarAlAbrir sigue ubicando sola la dirección del riesgo.
 // v1.1 · etapa CO-3 · 10/12/2026: al centrar con un punto el mapa se acerca a SIRIUS_AGENDA.mapa.zoomPunto (nunca aleja); al cambiar de provincia o ciudad sin punto, zoomCiudad.
 (function () {
   'use strict';
@@ -111,17 +114,20 @@
     // Etapa P-6f-c · Nueva solicitud: sinZonas (quien solicita no ve zonas), opcional (la dirección se confirma en el contacto), buscador (provincia y cantón con búsqueda; el cantón se vacía al cambiar la provincia), etiquetaCiudad.
     const SZ = !!p.sinZonas, OPC = !!p.opcional, BUS = !!p.buscador, ETQ = p.etiquetaCiudad || 'Ciudad';
     const centroDe = (x) => { if (!S) return null; if (x.ciudad) return S.centro(x.ciudad); const c = x.provincia ? L.ciudadesDe(x.provincia)[0] : null; return c ? S.centro(c.cod) : null; };
-    const [st, setSt] = React.useState({ sugs: [], idx: -1, open: false, noUbica: !!p.noUbicada, buscando: false });
+    const [st, setSt] = React.useState({ res: null, sel: -1, noUbica: !!p.noUbicada, buscando: false, bq: '' }); /* RG-12a: los resultados de «Buscar» o Enter */
     const mapEl = React.useRef(null), mm = React.useRef(null), seq = React.useRef(0), cur = React.useRef(null), centrar = React.useRef(true), auto = React.useRef(false);
     const cambiar = (nl, o) => { const out = L.calcular(nl); cur.current = out; if (o && o.centrar) centrar.current = true; if (p.onCambio) p.onCambio(out); };
     cur.current = l; const fx = React.useRef({}); fx.current = { cambiar, ro };
-    // Búsqueda: con 3 letras o más; al elegir, se ubica el punto y puede cambiar la ciudad.
-    const elegir = (d) => { setSt((x) => Object.assign({}, x, { open: false, idx: -1, sugs: [], noUbica: !d.punto }));
+    // Búsqueda (RG-12a): solo con «Buscar» o Enter; al elegir un resultado, se ubica el punto y puede cambiar la ciudad. La lista queda con el elegido marcado.
+    const elegir = (d, i) => { setSt((x) => Object.assign({}, x, { sel: i != null ? i : -1, noUbica: !d.punto, buscando: false }));
       const ciudad = d.ciudad || l.ciudad; cambiar(Object.assign({}, l, { direccion: d.texto, ciudad, provincia: L.provDe(ciudad), punto: d.punto ? d.punto.slice() : null, zona: null, estadoZona: '', lejos: false, origen: d.punto ? 'Búsqueda' : l.origen }), { centrar: true }); };
+    // buscarAlAbrir (Ramos Generales no móviles): como antes, se ubica solo el primer resultado con punto.
     const buscar = (q0) => { const q = String(q0 != null ? q0 : l.direccion).trim(); if (!q || !U()) return Promise.resolve(); const k = ++seq.current; setSt((x) => Object.assign({}, x, { buscando: true }));
-      return U().buscar(q, l.ciudad).then((r) => { if (k !== seq.current) return; if (r.length && r[0].punto) elegir(r[0]); else { setSt((x) => Object.assign({}, x, { open: false, sugs: [], noUbica: true, buscando: false })); const c0 = cur.current || l; cambiar(Object.assign({}, c0, { direccion: q, punto: null, zona: null, estadoZona: '', lejos: false }), { centrar: true }); } }); };
-    const sugerir = (q) => { const k = ++seq.current; if (!U() || String(q).trim().length < 3) { setSt((x) => Object.assign({}, x, { sugs: [], open: false })); return; }
-      U().buscar(q, l.ciudad).then((r) => { if (k !== seq.current) return; setSt((x) => Object.assign({}, x, { sugs: r, idx: -1, open: r.length > 0 })); }); };
+      return U().buscar(q, l.ciudad).then((r) => { if (k !== seq.current) return; if (r.length && r[0].punto) elegir(r[0]); else { setSt((x) => Object.assign({}, x, { res: null, sel: -1, noUbica: true, buscando: false })); const c0 = cur.current || l; cambiar(Object.assign({}, c0, { direccion: q, punto: null, zona: null, estadoZona: '', lejos: false }), { centrar: true }); } }); };
+    // «Buscar» o Enter: la lista de resultados (hasta 6) cerca del centro del mapa, con la atribución.
+    const buscarLista = () => { const c0 = cur.current || l, q = String(c0.direccion || '').trim(), UU = U(); if (!q || !UU || !UU.buscarDireccion) return; const k = ++seq.current, m = mm.current, ce = m && m.map && m.map.getCenter ? m.map.getCenter() : null;
+      setSt((x) => Object.assign({}, x, { buscando: true, sel: -1, bq: q }));
+      UU.buscarDireccion(q, c0.ciudad, { cerca: ce ? { lat: r5(ce.lat), lng: r5(ce.lng) } : null }).then((r) => { if (k !== seq.current) return; setSt((x) => Object.assign({}, x, { res: r, sel: -1, buscando: false, noUbica: !!(r && r.ok !== false && !(r.resultados || []).length && !(cur.current || l).punto) })); }); };
     // Ramos Generales no móviles: si la dirección del riesgo no trae punto, se busca al abrir.
     React.useEffect(() => { if (p.buscarAlAbrir && !auto.current && !l.punto && l.direccion && !ro) { auto.current = true; buscar(l.direccion); } }, []);
     // Mapa: se crea una vez y se pinta en cada render.
@@ -143,23 +149,13 @@
       h('select', { id: idS, className: 'slug-in', value: val, disabled: ro, onChange: (e) => on(e.target.value), style: { padding: '0 10px' } }, opts.map((o) => h('option', { key: o.v, value: o.v }, o.l))));
     const cambiarProv = (pv) => { if (BUS && pv === l.provincia) return; const c = BUS ? null : L.ciudadesDe(pv)[0]; setSt((x) => Object.assign({}, x, { noUbica: false })); cambiar({ provincia: pv, ciudad: c ? c.cod : '', direccion: '', referencia: l.referencia, punto: null, origen: l.origen }, { centrar: true }); }; // con buscador, el cantón queda vacío hasta elegirlo
     const cambiarCiudad = (cd) => { if (BUS && cd === l.ciudad) return; setSt((x) => Object.assign({}, x, { noUbica: false })); cambiar({ provincia: l.provincia, ciudad: cd, direccion: '', referencia: l.referencia, punto: null, origen: l.origen }, { centrar: true }); };
-    const errId = id + '-dir-err', ayId = id + '-dir-ayuda';
-    const dirCampo = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, gridColumn: '1 / -1', position: 'relative' } },
-      h('label', { className: 'slug-lb', htmlFor: id + '-dir' }, 'Dirección ', OPC ? h('span', { style: { fontWeight: 400, color: 'var(--text-muted)' } }, '(opcional)') : h('span', { 'aria-hidden': 'true', style: { color: 'var(--color-danger)' } }, '*')),
-      h('div', { style: { display: 'flex', gap: 8 } },
-        h('input', { id: id + '-dir', className: 'slug-in', value: l.direccion, disabled: ro, autoComplete: 'off', placeholder: 'Calle principal, número y calle secundaria', role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': st.open ? 'true' : 'false', 'aria-controls': id + '-sugs',
-          'aria-activedescendant': st.open && st.idx >= 0 ? id + '-sug-' + st.idx : undefined, 'aria-invalid': p.error ? 'true' : undefined, 'aria-describedby': [ayId, p.error ? errId : ''].filter(Boolean).join(' '),
-          onChange: (e) => { const v = e.target.value; cambiar(Object.assign({}, cur.current || l, { direccion: v })); sugerir(v); },
-          onBlur: () => { setTimeout(() => setSt((x) => (x.open ? Object.assign({}, x, { open: false }) : x)), 150); if (p.onBlurDir) p.onBlurDir(); },
-          onKeyDown: (e) => { const n = st.open ? st.sugs.length : 0; if (e.key === 'ArrowDown' && n) { e.preventDefault(); setSt((x) => Object.assign({}, x, { idx: (x.idx + 1) % n })); } else if (e.key === 'ArrowUp' && n) { e.preventDefault(); setSt((x) => Object.assign({}, x, { idx: (x.idx - 1 + n) % n })); }
-            else if (e.key === 'Enter') { e.preventDefault(); if (n && st.idx >= 0) elegir(st.sugs[st.idx]); else buscar(); } else if (e.key === 'Escape' && st.open) { e.preventDefault(); e.stopPropagation(); setSt((x) => Object.assign({}, x, { open: false })); } } }),
-        ro ? null : h('button', { type: 'button', className: 'slug-mb', id: id + '-buscar', onClick: () => buscar(), style: { height: 44, flex: '0 0 auto' } }, 'Buscar')),
-      st.open && st.sugs.length ? h('ul', { id: id + '-sugs', role: 'listbox', 'aria-label': 'Direcciones sugeridas', style: { listStyle: 'none', margin: 0, padding: '4px 0', position: 'absolute', top: 74, left: 0, right: 90, zIndex: 1100, background: '#fff', borderRadius: 8, boxShadow: 'var(--shadow-modal, 0 8px 24px rgba(1,30,65,.2))', maxHeight: 220, overflowY: 'auto' } },
-        st.sugs.map((d, k) => h('li', { key: k, role: 'none' }, h('button', { type: 'button', role: 'option', id: id + '-sug-' + k, className: 'slug-sug', tabIndex: -1, 'aria-selected': k === st.idx ? 'true' : 'false', 'data-lugar-sug': d.texto, onMouseDown: (e) => { e.preventDefault(); elegir(d); } },
-          d.texto, h('span', { style: { color: 'var(--text-muted)', fontSize: 13 } }, ' · ' + L.ciudadNombre(d.ciudad)))))) : null,
-      h('span', { id: ayId, style: { fontSize: 13, color: 'var(--text-muted)' } }, OPC ? (p.conCasilla ? 'Escribe la dirección y elige una sugerencia o pulsa «Buscar»; también puedes marcar o arrastrar el punto en el mapa. Si aún no la tienes, desmarca la casilla.' : 'Si aún no la tienes, se confirma en el contacto. Si la tienes, escríbela y elige una sugerencia o pulsa «Buscar»; también puedes marcar o arrastrar el punto en el mapa.') : 'Escribe la dirección y elige una sugerencia o pulsa «Buscar»; también puedes marcar o arrastrar el punto en el mapa.'),
-      st.noUbica && !l.punto ? h('span', { role: 'alert', 'data-lugar-noubica': '', style: { fontSize: 13, fontWeight: 600, color: '#7A4F0E' } }, SZ ? 'No se pudo ubicar la dirección. Marca el punto en el mapa.' : 'No se pudo ubicar la dirección. Marca el punto en el mapa o elige la zona.') : null,
-      p.error ? h('span', { id: errId, role: 'alert', style: { fontSize: 13, color: 'var(--color-danger)' } }, p.error) : null);
+    const UU = U(), ayTxt = OPC ? (p.conCasilla ? 'Escribe la dirección y pulsa «Buscar» o Enter; elige un resultado o marca o arrastra el punto en el mapa. Si aún no la tienes, desmarca la casilla.' : 'Si aún no la tienes, se confirma en el contacto. Si la tienes, escríbela y pulsa «Buscar» o Enter; elige un resultado o marca o arrastra el punto en el mapa.') : 'Escribe la dirección y pulsa «Buscar» o Enter; elige un resultado o marca o arrastra el punto en el mapa.';
+    const dirCampo = h('div', { 'data-lugar-dir': '', style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, gridColumn: '1 / -1' } },
+      UU && UU.Campo ? h(UU.Campo, { id: id + '-dir', label: 'Dirección', requerido: !OPC, opcional: OPC, alto: 44, valor: l.direccion, ro, placeholder: 'Calle principal, número y calle secundaria', buscando: st.buscando, ayuda: ayTxt, error: p.error || '',
+        onValor: (v) => { if (st.res || st.sel >= 0) setSt((x) => Object.assign({}, x, { res: null, sel: -1 })); cambiar(Object.assign({}, cur.current || l, { direccion: v })); }, onBuscar: buscarLista, onBlur: () => { if (p.onBlurDir) p.onBlurDir(); },
+        onAbajo: () => (st.res && UU.enfocarResultado ? UU.enfocarResultado(id + '-res', Math.max(st.sel, 0)) : false) }) : null,
+      UU && UU.Resultados && (st.res || st.buscando) ? h(UU.Resultados, { id: id + '-res', r: st.res, buscando: st.buscando, sel: st.sel, texto: st.bq, onElegir: (d, i) => elegir(d, i), vacio: 'Sin resultados para «' + st.bq + '». Revisa lo escrito o marca el punto en el mapa.' }) : null,
+      st.noUbica && !l.punto && !(st.res && !(st.res.resultados || []).length) ? h('span', { role: 'alert', 'data-lugar-noubica': '', style: { fontSize: 13, fontWeight: 600, color: '#7A4F0E' } }, SZ ? 'No se pudo ubicar la dirección. Marca el punto en el mapa.' : 'No se pudo ubicar la dirección. Marca el punto en el mapa o elige la zona.') : null);
     const refCampo = h('div', { style: { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0, gridColumn: '1 / -1' } }, h('label', { className: 'slug-lb', htmlFor: id + '-ref' }, 'Referencia'),
       h('input', { id: id + '-ref', className: 'slug-in', value: l.referencia, disabled: ro, placeholder: 'Ej. Edificio Torre Azul, piso 3; portón verde', onChange: (e) => cambiar(Object.assign({}, cur.current || l, { referencia: e.target.value })) }));
     // Zona: nombre, estado, nota, «Cambiar la zona» y «Confirmar zona X».
