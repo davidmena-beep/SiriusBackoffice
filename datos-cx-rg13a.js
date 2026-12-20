@@ -1,4 +1,4 @@
-// SIRIUS · Zona sísmica NEC-15 de ejemplo para las escenas de la etapa RG-13a (v1.2 · RG-13c: también en rg13c-cumulos, rg13c-ficha y rg13c-reglas. v1.1 · RG-13b · 19/12/2026: también en rg13b-cumulos, rg13b-ficha, rg13b-reglas y
+// SIRIUS · Zona sísmica NEC-15 de ejemplo para las escenas de la etapa RG-13a (v1.3 · RG-13d: también en rg13d-cumulos, rg13d-lectura y rg13d-inspector. v1.2 · RG-13c: también en rg13c-cumulos, rg13c-ficha y rg13c-reglas. v1.1 · RG-13b · 19/12/2026: también en rg13b-cumulos, rg13b-ficha, rg13b-reglas y
 // rg13b-reportes. v1.0 · SQL 238 y 239 · 19/12/2026). Solo en rg13a-cumulos, rg13a-zona, rg13a-informe y las de rg13b. Con la conexión real, la zona sale de la base (capas 'nec_sismica' y 'nec_sismica_canton',
 // rpc('amenazas_de_caso', { p_caso })) y SIRIUS_NORMAS de configuracion; este archivo no se usa.
 // · W.SIRIUS_NEC_EJEMPLO: una zona NEC por provincia (y algún cantón aparte), aproximada para la demostración; no es la tabla 16 de la norma. La usan
@@ -11,7 +11,7 @@
   const W = window;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
   const qp = (k) => { try { return new URLSearchParams(W.location.search).get(k) || ''; } catch (e) { return ''; } };
-  const ESC = ['rg13a-cumulos', 'rg13a-zona', 'rg13a-informe', 'rg13b-cumulos', 'rg13b-ficha', 'rg13b-reglas', 'rg13b-reportes' /* RG-13b */, 'rg13c-cumulos', 'rg13c-ficha', 'rg13c-reglas' /* RG-13c */]; if (ESC.indexOf(esc0()) < 0) return;
+  const ESC = ['rg13a-cumulos', 'rg13a-zona', 'rg13a-informe', 'rg13b-cumulos', 'rg13b-ficha', 'rg13b-reglas', 'rg13b-reportes' /* RG-13b */, 'rg13c-cumulos', 'rg13c-ficha', 'rg13c-reglas' /* RG-13c */, 'rg13d-cumulos', 'rg13d-lectura', 'rg13d-inspector' /* RG-13d */]; if (ESC.indexOf(esc0()) < 0) return;
   // ---------- Zona NEC de ejemplo ----------
   const PROV = { '08': 'VI', 13: 'VI', 24: 'VI', '02': 'V', '04': 'V', '05': 'V', '06': 'V', '07': 'V', '09': 'V', 10: 'V', 12: 'V', 17: 'V', 18: 'V', 23: 'V', '03': 'IV', 11: 'IV', 14: 'III', 15: 'III', 16: 'III', 20: 'III', '01': 'II', 19: 'II', 21: 'II', 22: 'II' };
   const CANT = { 2202: 'I' }, Z = { I: 0.15, II: 0.25, III: 0.30, IV: 0.35, V: 0.40, VI: 0.50 }, PEL = { I: 'Intermedia', II: 'Alta', III: 'Alta', IV: 'Alta', V: 'Alta', VI: 'Muy alta' };

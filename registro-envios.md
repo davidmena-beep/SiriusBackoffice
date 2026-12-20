@@ -4,6 +4,100 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 20/12/2026 · 00:27 — ENVÍO RG-13d · Cúmulos: «Configurar límites» y «Ubicar» un bien sin lugar desde la pantalla
+
+Publiqué la versión 767 de SIRIUS. Los archivos subieron en la versión 766 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): en Cúmulos, el Administrador configura los límites desde la tarjeta «Límites» y cualquier rol interno con permiso marca el lugar de un bien sin punto desde «Ubicar» o desde su ficha.
+
+- Los límites se publican como una versión nueva de SIRIUS_CUMULOS, con motivo e historial.
+- Solo los límites «Activo» marcan zonas; los demás se muestran como «Por confirmar».
+- «Marcar lugar» es el flujo del Mapa del predio (RG-12a): GPS, búsqueda de la dirección o clic en el mapa, punto provisional que se arrastra y «Guardar este punto» (rpc `cumulos_fijar_lugar`, SQL 246).
+
+### Mapa de impacto
+
+- **`sirius-cumulos.js` v1.5:**
+  - **Tarjeta «Límites»:**
+    - el Administrador ve «Configurar límites»; los demás roles, «Ver límites» (la lista en solo lectura);
+    - con límites activos sobrepasados dice «n zonas sobre el límite» en rojo, con la zona y el límite debajo;
+    - sin límites activos: «Ningún límite activo» y, si los hay, «n límites por confirmar»; sin límites: «Sin límites configurados».
+  - **Panel «Límites de cúmulos»:**
+    - la lista con nombre, nivel, cobertura («Todas»), bien («Todos»), tipo y límite («30 %» o «USD 5.000.000») y la insignia del estado; «Agregar límite», «Editar» y «Quitar»;
+    - el formulario: Nombre · Nivel · Cobertura · Bien · Tipo · Límite · Estado. El límite debe ser mayor que 0 y, si es porcentaje, no pasar de 100;
+    - la vista previa en vivo: «Con este límite, hoy quedarían n zonas sobre el límite: …», o que no marca si el estado no es «Activo»;
+    - «Publicar» pide el motivo (mínimo 10 caracteres) y crea la versión nueva con su historial; «Descartar» vuelve a lo publicado.
+  - **Aplicación del límite:** el nivel es la agrupación, la cobertura es la del filtro (o vacía) y el bien es el del filtro (o vacío). «Participación» compara el porcentaje de la zona y «Valor», el total.
+    - El ranking, el detalle de la zona y la tabla muestran la barra y «Sobre el límite: X» en rojo.
+  - **«Marcar lugar»:**
+    - en la lista «Ubicar» y en la ficha de un bien sin lugar, solo cantón o con GPS de fotos;
+    - el panel tiene «Usar mi ubicación», la búsqueda de la dirección con resultados y «Marcar en el mapa» (el mapa se acerca al cantón del bien);
+    - el mapa toma el cursor de cruz, el clic deja el punto provisional que se arrastra, y la precisión sale de los metros por píxel y la tolerancia de `SIRIUS_PREDIO_REGLAS.app.puntoMarcado`;
+    - el motivo es opcional. «Guardar este punto» llama a `cumulos_fijar_lugar`; si sale bien, recarga, el bien aparece con su forma, la barra suma «Marcado» y se abre su ficha. Si no, muestra el mensaje de la base.
+  - **Ubicaciones:** además, «Abrir el Mapa del predio» (`onCaso(caso, 'predio')`).
+  - **Ficha:** con origen «Punto marcado en el Back-office», la insignia dice «Marcado · ±n m», con la fecha y quién lo marcó.
+  - **Encuadre inicial:** deja más espacio bajo la leyenda para que los círculos no queden debajo de ella.
+- **`datos-cx-rg11a.js` v1.5 (escenas rg13d):**
+  - SIRIUS_CUMULOS v11 con `umbrales` vacíos y `umbralesCatalogo` (tipos, estados y la nota);
+  - el tramo «Marcado» en los lugares;
+  - tres vehículos de Quito sin punto (72101, 72102 y 72103, datos de prueba);
+  - la rpc simulada `cumulos_fijar_lugar`.
+- **`datos-cx-rg13a.js` v1.3 y `datos-cx-predio.js`:** también en las escenas rg13d (zona NEC y `app.puntoMarcado`).
+- **`SIRIUS Back-office.dc.html`:**
+  - Cúmulos recibe `puede-limites` (solo el Administrador);
+  - escenas rg13d-cumulos (Administrador), rg13d-lectura (Suscriptor) y rg13d-inspector.
+- **`datos-escenas.js`:** las tres escenas.
+
+### Verificación
+
+1. **Administrador (`rg13d-cumulos`):** la tarjeta dice «Sin límites configurados | Configurar límites». En `rg13d-lectura` dice «Ver límites», con la lista en solo lectura y sin «Agregar límite».
+2. **Cantón · Terremoto · 30 % · Activo:** la vista previa dice «Con este límite, hoy quedaría 1 zona sobre el límite: Quito (36,5 %).». Con 120 % dice «Un porcentaje no puede pasar de 100.».
+3. **«Publicar» con motivo:** «Publicada la versión 12 de la configuración de cúmulos…». El historial tiene una entrada y la tarjeta dice «1 zona sobre el límite | Quito · 30 %» en rojo.
+4. **Ranking por Cantón con Terremoto:** Quito tiene «Sobre el límite: 30 %» en rojo, y lo mismo en la tabla y en el detalle de la zona.
+5. **Límite «Por confirmar con reaseguro»** (20 %, todas las coberturas): sale como «Por confirmar: …», no marca zonas y la vista previa lo dice. Versión 13.
+6. **Ubicar › 72101:**
+   - se buscó «Av. Amazonas y Naciones Unidas, Quito», se eligió el resultado, se arrastró el punto y se guardó;
+   - el vehículo queda en el mapa con su cuadrado, la barra dice «Marcado 1» y «Sin lugar» baja de 27 a 26;
+   - la ficha dice «Marcado · ±7 m» y «Marcado el 20/12/2026 por Andrea Salazar»;
+   - se envió el método «busqueda» con el detalle (búsqueda, proveedor, zoom y ajustado).
+7. **Clic en el mapa:**
+   - a nivel 18, el punto provisional queda con ±7,2 m;
+   - a nivel 15, la pantalla pide acercar hasta 16;
+   - a nivel 16, la precisión es de unos 29 m;
+   - arrastrar mueve el punto.
+8. **Ubicaciones en «Ubicar»:** muestran «Marcar lugar» y «Abrir el Mapa del predio»; los vehículos, «Marcar lugar» y «Abrir caso».
+9. **`rg13d-inspector`:** guardar responde «Tu rol no puede ubicar bienes».
+
+- **Sin errores de consola** en ninguna de las pruebas.
+- **Revisión automática a 1.100, 1.280 y 1.920 px:** sin superpuestos ni cortados en:
+  - rg13d-cumulos, rg13d-lectura, rg13d-cumulos con Terremoto y la zona 1701, rg13b-cumulos, rg13c-ficha y rg11a-mapa;
+  - el formulario, la lista con cambios, «Ubicar» y «Marcar lugar».
+- **Pruebas de las etapas RG-13b y RG-13c repetidas:** pasan, incluidos los 7 CSV de SB 311 y OED, iguales.
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- 13 escenas comparadas con la versión anterior: 8 iguales (rg13c-reglas, rg11b-reglas, rg14a-zona, zonas, rg13a-informe, rg3c-tec, rg2q y calcola). Cambian solo los textos de la tarjeta «Límites» (rg13b-cumulos, rg13b-ficha, rg13c-cumulos, rg13a-cumulos) y rg11a-mapa (el límite U-01 por confirmar ya no marca Quito), como pide la etapa
+- Los seis PDF: Vehículos 407/114, Equipo 264/83 y RG 651/89 (RG-60081-U1-E477EAF3), iguales.
+
+### Diferencias y pendientes
+
+- **Conexión real (SQL 246):** no verificada desde aquí.
+- **Publicar:** usa `SiriusPublicar` (acción `publicarConfiguracion`, como los otros editores).
+- **Solo «Activo» marca:** el límite de ejemplo U-01 («Ejemplo · por definir con reaseguro») de las escenas rg11a, rg13a, rg13b y rg13c ya no marca Quito. Se muestra «Por confirmar» o «Ningún límite activo».
+- **La tarjeta «Límites»:** cuenta las zonas sobre cualquier límite activo, cada una con su propio nivel, cobertura y bien, sin depender de la vista abierta.
+- **«Abrir el Mapa del predio»:** abre el caso con el destino 'predio'. Los casos de prueba de las escenas no están en los datos de ejemplo, así que se ve un aviso.
+- **El rol en la simulación:** el rechazo se prueba con la escena `rg13d-inspector`; con la conexión real decide la base.
+
+### Escenas
+
+- `rg13d-cumulos`: Administrador; «Configurar límites» y «Ubicar» (vehículos 72101, 72102 y 72103 sin lugar).
+- `rg13d-lectura`: Suscriptor; los límites en solo lectura.
+- `rg13d-inspector`: guardar un punto responde «Tu rol no puede ubicar bienes».
+
+### Tiempo
+
+Inicio 23:55 (19/12) · fin 00:27 (20/12) · 32 min.
+
 ## 19/12/2026 · 23:30 — ENVÍO RG-14b · Red de inspectores: «Probar una dirección» fuera del mapa (búsqueda arriba, resultado en el panel)
 
 Publiqué la versión 765 de SIRIUS. Los archivos subieron en la versión 764 y esta versión cierra el registro con el tiempo de la etapa.
