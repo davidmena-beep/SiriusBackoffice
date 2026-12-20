@@ -1,4 +1,5 @@
 // SIRIUS · conexión real de la prueba de concepto (fase P · P-6a) · reemplaza al archivo mínimo del artifact.
+// 19/12/2026 · CX-19 · SQL 241 (RG-13a): window.SIRIUS_NORMAS desde la base (las normas y su amenaza), para la zona sísmica del informe.
 // 19/12/2026 · CX-18 · SQL 235 (RG-12a): buscarDireccion por sirius-mapas v2.3 (accion 'buscar', en el servidor) en lugar de Nominatim desde el navegador;
 //   acepta { cerca, max } (el centro del mapa y el tope) y cada resultado trae tipo y puntaje.
 // 18/12/2026 · CX-17 · SQL 228-229 (bitácora de voz): cada evidencia de tipo «audio» trae voz (meta.voz: n, sección, paso, fila, segundos, quién habla, consentimiento)
@@ -174,7 +175,8 @@
   // 15/12/2026 · CX-13 · RG-4 (SQL 205 a 208): el mapa del predio lee de la base, sin archivo de datos propio, las reglas del predio (niveles, validaciones,
   //   roles que corrigen en el mapa y la sección de las huellas), los mapas base (uso y capa del PDF; las capas con su llave solo las entrega sirius-mapas)
   //   y los cúmulos. Sin ellas en la base quedan indefinidas, como antes.
-  ['SIRIUS_PREDIO_REGLAS', 'SIRIUS_MAPAS_BASE', 'SIRIUS_CUMULOS'].forEach(function (k) { vigilar(k); if (!Object.prototype.hasOwnProperty.call(ARCH, k)) ARCH[k] = undefined; });
+  // 19/12/2026 · CX-19 · SQL 241 (RG-13a): también las normas (SIRIUS_NORMAS: NEC-SE-DS con su amenaza y su texto), que el informe usa para proponer la zona sísmica.
+  ['SIRIUS_PREDIO_REGLAS', 'SIRIUS_MAPAS_BASE', 'SIRIUS_CUMULOS', 'SIRIUS_NORMAS'].forEach(function (k) { vigilar(k); if (!Object.prototype.hasOwnProperty.call(ARCH, k)) ARCH[k] = undefined; });
   // (SIRIUS_EJEMPLO y SIRIUS_MONITOR_EJEMPLO no se reemplazan: son datos de demostración; los casos salen de la base.
   //  Excepción: sus partes que publica Administración —plantillas (SIRIUS_FORMULARIOS) y catálogos (SIRIUS_CATALOGOS)— se aplican abajo.)
 

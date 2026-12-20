@@ -1,4 +1,12 @@
-// SIRIUS · Datos de ejemplo de Cúmulos para las escenas sin conexión (v1.1 · etapa RG-11b · SQL 236 · DEC-425 a DEC-430 · 19/12/2026: también en rg11b-reglas, rg11b-sb311
+// SIRIUS · Datos de ejemplo de Cúmulos para las escenas sin conexión (v1.3 · etapa RG-13b · SQL 240 · 19/12/2026: escenas rg13b-cumulos, rg13b-ficha, rg13b-reglas y
+//   rg13b-reportes con los datos de rg13a más el vehículo del caso 60007 (Ferretería El Tornillo, PCH7492 · KIA · SPORTAGE, en Ibarra, GPS de las fotos ±100 m; el asegurado
+//   llega como objeto { nombre, id } como en el SQL 240) y 7 ubicaciones de Ibarra a menos de 200 m; cada fila con asegurado_id, estado_caso y fecha_lugar; configuración
+//   con lugares (Predio, GPS de fotos, Solo cantón, Sin lugar), metodosLlano, nombreCorto de bienes y de la capa sísmica y sus colores; el caso 60007 entra en
+//   SIRIUS_EJEMPLO.casos para que «Abrir caso» lo abra. v1.2 · etapa RG-13a · SQL 238 y 239 · 19/12/2026: también en rg13a-cumulos y rg13a-zona, con
+//   SIRIUS_CUMULOS v7 (bienes Ubicaciones · Vehículos · Equipo y maquinaria con su marcador, reglas con bienes, la capa de amenaza 'nec_sismica' tipo geojson y «Zona sísmica
+//   NEC-15» en agregacion): cumulos_ubicaciones y cumulos_resumen con p_bien y todos los bienes (14 vehículos en el lugar de su inspección, la cargadora frontal en Shushufindi y
+//   la excavadora en El Coca, por cantón), composicion, tipo_bien, bien, direccion, origen_lugar, zona_sismica, factor_z y zona_sismica_fuente (la zona de ejemplo de
+//   SIRIUS_NEC_EJEMPLO, datos-cx-rg13a.js); cumulos_zonas_geojson('nec_sismica' | 'nec_sismica_canton') arma la capa sobre los límites de los cantones. v1.1 · etapa RG-11b · SQL 236 · DEC-425 a DEC-430 · 19/12/2026: también en rg11b-reglas, rg11b-sb311
 //   y rg11b-oed, con SIRIUS_CUMULOS v4 (reglas como lista de 5 reglas —3 con cúmulos—, los textos de antes en notas, sb311 y oed); cumulos_resumen devuelve participacion_pct
 //   (en %), mayor_caso y la fila sin zona con codigo vacío; cumulos_ubicaciones trae ubicacion y, en las escenas rg11b, predio y 12 ubicaciones sin coberturas; cumulos_por_regla
 //   arma los cúmulos por radio, separación o predio sobre las ubicaciones con punto (en las escenas rg11b se acercan algunas para que haya cúmulos) y, por zona, responde
@@ -13,8 +21,8 @@
 (function () {
   const W = window;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
-  const ESC = ['rg11a-mapa', 'rg11a-zona', 'rg11a-cresta', 'rg11b-reglas', 'rg11b-sb311', 'rg11b-oed' /* RG-11b */]; if (ESC.indexOf(esc0()) < 0) return;
-  const R11B = esc0().indexOf('rg11b-') === 0;
+  const ESC = ['rg11a-mapa', 'rg11a-zona', 'rg11a-cresta', 'rg11b-reglas', 'rg11b-sb311', 'rg11b-oed' /* RG-11b */, 'rg13a-cumulos', 'rg13a-zona' /* RG-13a */, 'rg13b-cumulos', 'rg13b-ficha', 'rg13b-reglas', 'rg13b-reportes' /* RG-13b */]; if (ESC.indexOf(esc0()) < 0) return;
+  const R13B = esc0().indexOf('rg13b-') === 0, R13 = esc0().indexOf('rg13a-') === 0 || R13B, R11B = esc0().indexOf('rg11b-') === 0 || R13;
   // ---------- Configuración (SQL 233 · configuracion.SIRIUS_CUMULOS v3) ----------
   W.SIRIUS_CUMULOS = W.SIRIUS_CUMULOS || {
     version: 3, __fecha: '2026-12-19T15:40', __por: 'Andrea Salazar',
@@ -57,6 +65,22 @@
       zonas: [{ codigo: 'I', factorZ: 0.15, amenaza: 'Intermedia' }, { codigo: 'II', factorZ: 0.25, amenaza: 'Alta' }, { codigo: 'III', factorZ: 0.30, amenaza: 'Alta' }, { codigo: 'IV', factorZ: 0.35, amenaza: 'Alta' }, { codigo: 'V', factorZ: 0.40, amenaza: 'Alta' }, { codigo: 'VI', factorZ: 0.50, amenaza: 'Muy alta' }] },
     oed: { nombre: 'Open Exposure Data (OED) · archivo de ubicaciones', campos: { PortNumber: 'ASUR-RG', AccNumber: 'caso', LocNumber: 'ubicacion', LocName: 'asegurado', CountryCode: 'EC', AreaCode: 'canton_codigo', GeogName1: 'cresta',
       Latitude: 'lat_mapa', Longitude: 'lng_mapa', LocPerilsCovered: 'coberturas', OccupancyCode: 'tipo_riesgo', NumberOfBuildings: 'estructuras', NumberOfStoreys: 'pisos', FloorArea: 'area', BuildingTIV: 'valor_edificio', ContentsTIV: 'valor_contenidos', BITIV: 'valor_lucro', LocCurrency: 'USD' } } }); }
+  // ---------- RG-13a · SQL 238 y 239: configuración v7 (bienes, reglas con bienes, amenaza sísmica NEC-15 como capa geojson) ----------
+  if (R13 && W.SIRIUS_CUMULOS && !W.SIRIUS_CUMULOS.bienes) { const K = W.SIRIUS_CUMULOS; Object.assign(K, { version: 7, __fecha: '2026-12-19T20:00',
+    filtros: Object.assign({}, K.filtros, { cobertura: '' }),
+    bienes: [{ composicion: 'Ubicación', nombre: 'Ubicaciones', incluir: true, marcador: 'circulo', textoLugar: 'Punto del predio' }, { composicion: 'Vehículo', nombre: 'Vehículos', incluir: true, marcador: 'cuadrado', textoLugar: 'Lugar de la inspección' }, { composicion: 'Equipo', nombre: 'Equipo y maquinaria', incluir: true, marcador: 'triangulo', textoLugar: 'Lugar de trabajo' }] });
+    K.agregacion = K.agregacion.map((a) => (a.id === 'zona_sismica' ? Object.assign({}, a, { nombre: 'Zona sísmica NEC-15', sinZona: 'Sin zona NEC' }) : a));
+    K.reglas.forEach((r) => { if (r.metodo === 'zona' && r.capa === 'zona_sismica') r.estado = 'Activo'; /* SQL 238: la capa ya está */ r.bienes = r.metodo === 'predio' ? ['Ubicación'] : r.coberturas.indexOf('Terremoto') >= 0 ? ['Ubicación', 'Vehículo', 'Equipo'] : ['Ubicación', 'Equipo']; });
+    K.capasMapa = Object.assign({}, K.capasMapa, { amenazas: [{ id: 'nec_sismica', nombre: 'Amenaza sísmica · NEC-15', fuente: 'NEC-SE-DS 2015', atribucion: 'NEC-SE-DS 2015', estado: 'Activo', tipo: 'geojson', rpc: 'cumulos_zonas_geojson', capa: 'nec_sismica', colorPor: 'zona', opacidad: 0.45 }].concat(K.capasMapa.amenazas.filter((a) => a.id !== 'sismica')) });
+    K.oed.campos = Object.assign({}, K.oed.campos, { LocUserDef1: 'tipo_bien' }); }
+  // ---------- RG-13b · SQL 240: lugares, textos en palabras simples, nombres cortos y colores de la capa sísmica ----------
+  if (R13B && W.SIRIUS_CUMULOS && !W.SIRIUS_CUMULOS.lugares) { const K = W.SIRIUS_CUMULOS; Object.assign(K, { version: 8, __fecha: '2026-12-19T20:50',
+    lugares: [{ id: 'predio', nombre: 'Predio', geo: ['punto', 'punto_impreciso'], composicion: ['Ubicación'], color: '--blue-900' }, { id: 'fotos', nombre: 'GPS de fotos', geo: ['punto', 'punto_impreciso'], color: '--cyan-500' },
+      { id: 'canton', nombre: 'Solo cantón', geo: ['canton'], color: '--neutral-400' }, { id: 'sin', nombre: 'Sin lugar', geo: ['sin'], color: '--gold-500', ubicar: true, ayuda: 'sin lugar en el mapa: corrige la dirección o la ciudad del caso' }],
+    metodosLlano: { radio: '{bienes} a menos de {radioMetros} m entre sí', separacion: 'Edificaciones a menos de {distanciaMetros} m una de otra', predio: '{bienes} en el mismo predio', zona: '{bienes} en la misma {capa}' } });
+    K.bienes = K.bienes.map((b) => Object.assign({}, b, { nombreCorto: b.composicion === 'Equipo' ? 'Equipos' : b.nombre }));
+    K.capasMapa = Object.assign({}, K.capasMapa, { amenazas: K.capasMapa.amenazas.map((a) => (a.id === 'nec_sismica' ? Object.assign({}, a, { nombreCorto: 'Sísmica NEC-15', colores: ['#F3EAD3', '#EFD9A7', '#E9BC7C', '#E29A63', '#D6744A', '#BB4A2E'] }) : a)) }); }
+  if (R13B && W.SIRIUS_EJEMPLO && Array.isArray(W.SIRIUS_EJEMPLO.casos) && !W.SIRIUS_EJEMPLO.casos.some((c) => c.id === '60007')) W.SIRIUS_EJEMPLO.casos.push({ id: '60007', orden: 'OE-2026-11407', ramo: 'Vehículos', broker: 'Broker Pacífico', asegurado: 'Ferretería El Tornillo', ident: '1090000007001', placa: 'PCH7492', bien: 'Placa PCH7492, KIA SPORTAGE', fecha: '2026-12-10', sucursal: 'Ibarra', backoffice: 'Verónica Lema', estado: 'Emitida', responsable: 'Marco Tapia', comercial: 'Santiago Ortiz' }); /* RG-13b */
   // ---------- Ubicaciones de las maquetas (cantón INEC · ubicaciones · valor total) ----------
   const EJ = { corte: '2026-12-19T17:30', cantones: [
     ['1701', 412, 2420000], ['0901', 286, 1640000], ['0101', 118, 610000], ['1308', 72, 405000], ['0916', 38, 300000], ['1705', 46, 260000], ['1801', 44, 210000],
@@ -93,7 +117,31 @@
           cresta: cr ? cr.codigo : null, cresta_nombre: cr ? cr.nombre : null, zona_sismica: EJ.nec, georreferencia: geo, precision: geo === 'punto' ? Math.round(5 + rnd() * 60) : geo === 'punto_impreciso' ? Math.round(120 + rnd() * 400) : null,
           estructuras: 1 + Math.floor(rnd() * 3), area: Math.round(150 + rnd() * 2400), pisos: 1 + Math.floor(rnd() * 6),
           lat_mapa: pt ? Math.round(pt[1] * 1e6) / 1e6 : null, lng_mapa: pt ? Math.round(pt[0] * 1e6) / 1e6 : null, lugar_mapa: geo === 'canton' ? 'canton' : pt ? 'punto' : null, ciudad_informada: f ? '' : 'Sin ciudad en la solicitud' }); } });
-    if (R11B) acercar(out); return out; }));
+    if (R11B) acercar(out); if (R13) conBienes(out); if (R13B) conFicha(out); return out; }));
+  // RG-13a: cada fila con composicion, tipo_bien, bien, direccion, origen_lugar y la zona NEC de ejemplo; más 14 vehículos (en el lugar de su inspección) y 2 equipos (por cantón).
+  function conBienes(L) { const N = W.SIRIUS_NEC_EJEMPLO, rnd = semilla(1303), zon = (u) => { const zz = N && u.canton_codigo ? N.zonaDe(u.canton_codigo) : null; u.zona_sismica = zz; u.factor_z = zz ? N.z(zz) : null; u.zona_sismica_fuente = zz ? N.fuente(u.canton) : null; };
+    L.forEach((u) => { Object.assign(u, { composicion: 'Ubicación', tipo_bien: u.tipo_riesgo, bien: u.asegurado + (u.canton ? ' · ' + u.canton : ''), direccion: u.canton ? 'Dirección de la solicitud, ' + u.canton : '', origen_lugar: u.georreferencia === 'punto' || u.georreferencia === 'punto_impreciso' ? 'Punto del predio (GPS de la inspección)' : u.georreferencia === 'canton' ? 'Centro del cantón (sin punto)' : 'Sin ubicación' }); zon(u); });
+    const ref = (cod) => L.find((u) => u.canton_codigo === cod && u.lat_mapa != null && u.georreferencia === 'punto') || L.find((u) => u.canton_codigo === cod);
+    const VEH = [['1701', 'PCH7492', 'KIA', 'SPORTAGE', 32500], ['1701', 'PBX1123', 'TOYOTA', 'FORTUNER', 48900], ['1701', 'PDA5510', 'CHEVROLET', 'D-MAX', 36400], ['1701', 'PCQ0871', 'HYUNDAI', 'TUCSON', 34100], ['0901', 'GSC7810', 'MAZDA', 'BT-50', 31800], ['0901', 'GTA2044', 'NISSAN', 'FRONTIER', 35600],
+      ['0901', 'GBP3398', 'TOYOTA', 'HILUX', 41200], ['1801', 'TBC4410', 'KIA', 'SORENTO', 39700], ['1801', 'TAA9035', 'CHEVROLET', 'SAIL', 15900], ['0101', 'ABH6620', 'VOLKSWAGEN', 'AMAROK', 44800], ['0101', 'AAC1180', 'RENAULT', 'DUSTER', 21900], ['1308', 'MBD2209', 'FORD', 'RANGER', 37300], ['1801', 'TCD5521', 'TOYOTA', 'RAV4', 38900], ['1705', 'PCN3307', 'SUZUKI', 'GRAND VITARA', 23600]];
+    let caso = 72001; VEH.forEach(([cod, placa, marca, modelo, v]) => { const r = ref(cod); if (!r) return; const d = 300 + rnd() * 2200, a = rnd() * 2 * Math.PI, la = r.lat_mapa + Math.sin(a) * d / 110574, ln = r.lng_mapa + Math.cos(a) * d / (111320 * Math.cos(r.lat_mapa * Math.PI / 180));
+      const u = { caso: String(caso), ubicacion: 'V-' + caso++ + '-1', asegurado: r.asegurado, tipo_riesgo: 'Vehículo liviano', coberturas: ['Todo riesgo vehicular', 'Terremoto'], valor_edificio: 0, valor_contenidos: 0, valor_lucro: 0, valor_total: v, provincia: r.provincia, provincia_codigo: r.provincia_codigo, canton: r.canton, canton_codigo: cod,
+        cresta: r.cresta, cresta_nombre: r.cresta_nombre, georreferencia: 'punto', precision: Math.round(4 + rnd() * 20), estructuras: null, area: null, pisos: null, lat_mapa: Math.round(la * 1e6) / 1e6, lng_mapa: Math.round(ln * 1e6) / 1e6, lugar_mapa: 'punto', ciudad_informada: '',
+        composicion: 'Vehículo', tipo_bien: 'Vehículo liviano', bien: placa + ' · ' + marca + ' · ' + modelo, direccion: 'Lugar de la inspección, ' + r.canton, origen_lugar: 'Lugar de la inspección (GPS de las fotos)' }; zon(u); L.push(u); });
+    [['2104', 'Cargadora frontal', 'CATERPILLAR 950GC · serie CAT0950GCX01', 186000], ['2201', 'Excavadora', 'CATERPILLAR 320 GX · serie CAT0320GXK11', 164000]].forEach(([cod, tipo, bien, v]) => { const Z0 = W.SIRIUS_ZONAS_EC, f = Z0 && Z0.canton.features.find((x) => x.properties.codigo === cod), p = Z0 && Z0.provincia.features.find((x) => x.properties.codigo === cod.slice(0, 2)), cr = crestaDe(cod.slice(0, 2)), ctr = f ? (() => { const b = caja(f.geometry); return [(b[1] + b[3]) / 2, (b[0] + b[2]) / 2]; })() : null;
+      const u = { caso: String(caso), ubicacion: 'E-' + caso++ + '-1', asegurado: cod === '2104' ? 'Constructora Oriental de prueba S.A.' : 'Servicios Petroleros de prueba S.A.', tipo_riesgo: tipo, coberturas: ['Equipo y maquinaria', 'Terremoto'], valor_edificio: 0, valor_contenidos: 0, valor_lucro: 0, valor_total: v, provincia: p ? p.properties.nombre : null, provincia_codigo: cod.slice(0, 2), canton: f ? f.properties.nombre : null, canton_codigo: cod,
+        cresta: cr ? cr.codigo : null, cresta_nombre: cr ? cr.nombre : null, georreferencia: 'canton', precision: null, estructuras: null, area: null, pisos: null, lat_mapa: ctr ? Math.round(ctr[0] * 1e6) / 1e6 : null, lng_mapa: ctr ? Math.round(ctr[1] * 1e6) / 1e6 : null, lugar_mapa: 'canton', ciudad_informada: '',
+        composicion: 'Equipo', tipo_bien: tipo, bien, direccion: 'Lugar de trabajo: ' + (f ? f.properties.nombre : ''), origen_lugar: 'Cantón del lugar de trabajo (sin GPS)' }; zon(u); L.push(u); }); }
+  // RG-13b · SQL 240: el vehículo del caso 60007 en Ibarra (el asegurado como objeto), 7 ubicaciones de Ibarra a menos de 200 m y, en cada fila, asegurado_id, estado_caso y fecha_lugar.
+  function conFicha(L) { const rnd = semilla(1313), ids = {}; let k = 4400; const M_LAT = 110574, mLng = (la) => 111320 * Math.cos(la * Math.PI / 180);
+    const ref = L.find((u) => u.canton_codigo === '1001' && u.georreferencia === 'punto' && u.composicion === 'Ubicación');
+    if (ref) { L.filter((u) => u.canton_codigo === '1001' && u.georreferencia === 'punto' && u !== ref).slice(0, 7).forEach((u, i) => { const d = 30 + i * 22, a = rnd() * 2 * Math.PI; u.lat_mapa = Math.round((ref.lat_mapa + Math.sin(a) * d / M_LAT) * 1e6) / 1e6; u.lng_mapa = Math.round((ref.lng_mapa + Math.cos(a) * d / mLng(ref.lat_mapa)) * 1e6) / 1e6; });
+      const u = { caso: '60007', ubicacion: 'V-60007-1', asegurado: { nombre: 'Ferretería El Tornillo', id: 'CLI-60007' }, tipo_riesgo: 'Vehículo liviano', coberturas: ['Todo riesgo', 'Terremoto', 'Robo'], valor_edificio: 0, valor_contenidos: 0, valor_lucro: 0, valor_total: 17000, provincia: ref.provincia, provincia_codigo: ref.provincia_codigo, canton: ref.canton, canton_codigo: '1001',
+        cresta: ref.cresta, cresta_nombre: ref.cresta_nombre, georreferencia: 'punto', precision: 100, estructuras: null, area: null, pisos: null, lat_mapa: Math.round((ref.lat_mapa + 60 / M_LAT) * 1e6) / 1e6, lng_mapa: ref.lng_mapa, lugar_mapa: 'punto', ciudad_informada: '',
+        composicion: 'Vehículo', tipo_bien: 'Vehículo', bien: 'PCH7492 · KIA · SPORTAGE', direccion: 'Lugar de la inspección, Ibarra', origen_lugar: 'Lugar de la inspección (GPS de las fotos)', fecha_lugar: '2026-12-14', estado_caso: 'Emitido',
+        zona_sismica: ref.zona_sismica, factor_z: ref.factor_z, zona_sismica_fuente: ref.zona_sismica_fuente }; L.push(u); }
+    L.forEach((u, i) => { const n = typeof u.asegurado === 'object' ? u.asegurado.nombre : u.asegurado; if (!ids[n]) ids[n] = 'CLI-' + (k++); u.asegurado_id = u.asegurado_id || (typeof u.asegurado === 'object' ? u.asegurado.id : ids[n]); u.estado_caso = u.estado_caso || (i % 23 === 7 ? 'En renovación' : 'Emitido');
+      if (!u.fecha_lugar && u.lat_mapa != null && u.georreferencia !== 'canton') u.fecha_lugar = '2026-' + String(9 + (i % 4)).padStart(2, '0') + '-' + String(1 + (i * 7) % 28).padStart(2, '0'); }); }
   // RG-11b: en las escenas rg11b se acercan algunas ubicaciones con punto (grupos de 3 a 5 a menos de 170 m; en algunos, dos a menos de 12 m y dos en el mismo predio)
   // para que las reglas por radio, separación y predio tengan cúmulos; 12 ubicaciones quedan sin coberturas informadas.
   function acercar(L) { const rnd = semilla(311), usado = {}, M_LAT = 110574, mLng = (la) => 111320 * Math.cos(la * Math.PI / 180);
@@ -105,14 +153,16 @@
       if (op.indexOf('pre') >= 0) { const u = G[G.length - 1]; u.lat_mapa = base.lat_mapa; u.lng_mapa = base.lng_mapa; base.predio = u.predio = 'PRD-00' + base.caso; } });
     L.filter((u, i) => u.canton_codigo && i % 97 === 13).slice(0, 12).forEach((u) => { u.coberturas = []; }); }
   const tiene = (u, cob) => !cob || (u.coberturas || []).indexOf(cob) >= 0;
-  const claveDe = { provincia: (u) => [u.provincia_codigo, u.provincia], canton: (u) => [u.canton_codigo, u.canton], cresta: (u) => [u.cresta, u.cresta_nombre], zona_sismica: (u) => [u.zona_sismica, u.zona_sismica] };
-  const resumen = (L, nivel, cob) => { const k = claveDe[nivel] || claveDe.canton, G = {}, F = L.filter((u) => tiene(u, cob)), tot = F.reduce((a, u) => a + u.valor_total, 0);
+  const delBien = (u, b) => { if (!b) return true; const B = (C.bienes || []).find((x) => x.composicion === b || x.nombre === b); return (u.composicion || 'Ubicación') === (B ? B.composicion : b); }; /* RG-13a: p_bien = composición o nombre del bien */
+  const claveDe = { provincia: (u) => [u.provincia_codigo, u.provincia], canton: (u) => [u.canton_codigo, u.canton], cresta: (u) => [u.cresta, u.cresta_nombre], zona_sismica: (u) => [u.zona_sismica, u.zona_sismica ? 'Zona ' + u.zona_sismica : null] };
+  const resumen = (L, nivel, cob, bien) => { const k = claveDe[nivel] || claveDe.canton, G = {}, F = L.filter((u) => tiene(u, cob) && delBien(u, bien)), tot = F.reduce((a, u) => a + u.valor_total, 0);
     F.forEach((u) => { const [c, n] = k(u), id = c || ''; const g = G[id] || (G[id] = { codigo: c || '' /* SQL 236: la fila sin zona con codigo vacío */, nombre: n || null, ubicaciones: 0, con_punto: 0, valor_total: 0, edificio: 0, contenidos: 0, lucro: 0, mayor_ubicacion: 0, mayor_caso: null });
       g.ubicaciones++; if ((NT.conPunto || []).indexOf(u.georreferencia) >= 0) g.con_punto++; g.valor_total += u.valor_total; g.edificio += u.valor_edificio; g.contenidos += u.valor_contenidos; g.lucro += u.valor_lucro; if (u.valor_total > g.mayor_ubicacion) { g.mayor_ubicacion = u.valor_total; g.mayor_caso = u.caso; } });
     return Object.keys(G).map((id) => Object.assign(G[id], { participacion_pct: tot ? Math.round(G[id].valor_total / tot * 10000) / 100 : 0 /* SQL 236: en % */ })).sort((a, b) => b.valor_total - a.valor_total); };
   const geojson = (capa) => cargarZonas().then((Z) => { if (!Z) return null; if (capa === 'provincia' || capa === 'canton') return Z[capa];
     if (capa === 'cresta') return { type: 'FeatureCollection', features: C.cresta.zonas.map((z) => { const P = Z.provincia.features.filter((f) => (z.resto ? !C.cresta.zonas.some((o) => (o.provincias || []).indexOf(f.properties.codigo) >= 0) : (z.provincias || []).indexOf(f.properties.codigo) >= 0));
       return { type: 'Feature', geometry: { type: 'MultiPolygon', coordinates: [].concat(...P.map((f) => anillos(f.geometry))) }, properties: { codigo: z.codigo, nombre: z.nombre } }; }) };
+    if ((capa === 'nec_sismica' || capa === 'nec_sismica_canton') && W.SIRIUS_NEC_EJEMPLO) { const N = W.SIRIUS_NEC_EJEMPLO; return { type: 'FeatureCollection', features: Z.canton.features.map((f) => { const zz = N.zonaDe(f.properties.codigo); return zz ? { type: 'Feature', geometry: f.geometry, properties: { codigo: f.properties.codigo, nombre: f.properties.nombre, zona: zz, z: N.z(zz), fuente: N.fuente(f.properties.nombre) } } : null; }).filter(Boolean) }; } /* RG-13a: de ejemplo, sobre los cantones (la base la entrega por parroquia) */
     return null; });
   // RG-11b · SQL 236: cumulos_por_regla(p_regla) sobre las ubicaciones con punto que tienen alguna cobertura de la regla (o ninguna informada: entran en todas).
   const distM = (a, b) => { const R = 6371008.8, r = Math.PI / 180, dLa = (b.lat_mapa - a.lat_mapa) * r, dLo = (b.lng_mapa - a.lng_mapa) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat_mapa * r) * Math.cos(b.lat_mapa * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -120,8 +170,11 @@
     if (!R) return { ok: false, mensaje: 'La regla ' + id + ' no existe' };
     const base = { ok: true, regla: R.id, estado: R.estado, cumulos: [], total: 0, mayor: 0, sinCoberturas: sinCob };
     if (R.estado === 'Inactiva') return Object.assign(base, { mensaje: 'La regla está inactiva: no se calcula. Actívala en la configuración de cúmulos para ver sus cúmulos.' });
+    if (R.metodo === 'zona' && R13 && R.capa === 'zona_sismica') { /* RG-13a: con la zona NEC de cada ubicación */ const G = {}; L.filter((u) => u.zona_sismica && (!Array.isArray(R.bienes) || R.bienes.indexOf(u.composicion || 'Ubicación') >= 0) && (!(u.coberturas || []).length || (R.coberturas || []).some((c) => u.coberturas.indexOf(c) >= 0))).forEach((u) => { (G[u.zona_sismica] = G[u.zona_sismica] || []).push(u); });
+      const cz = Object.keys(G).map((z) => { const m = G[z].filter((u) => u.lat_mapa != null); return { ubicaciones: G[z].length, casos: G[z].map((u) => u.caso).filter((x, i, a) => a.indexOf(x) === i), valor_total: G[z].reduce((a, u) => a + u.valor_total, 0), lat: m.length ? Math.round(m.reduce((a, u) => a + u.lat_mapa, 0) / m.length * 1e6) / 1e6 : null, lng: m.length ? Math.round(m.reduce((a, u) => a + u.lng_mapa, 0) / m.length * 1e6) / 1e6 : null, riesgos: G[z].map((u) => u.ubicacion), zona: 'Zona ' + z, nombre: 'Zona ' + z }; }).sort((a, b) => b.valor_total - a.valor_total).map((x, i) => Object.assign({ n: i + 1 }, x));
+      return Object.assign(base, { estado: 'Activo', cumulos: cz, total: cz.length, mayor: cz.length ? cz[0].valor_total : 0 }); }
     if (R.metodo === 'zona') return Object.assign(base, { estado: 'Capa por cargar', mensaje: 'La capa «' + R.capa + '» todavía no está cargada en la base: la regla se calcula cuando cada ubicación tenga su zona.' });
-    const P = L.filter((u) => (NT.conPunto || []).indexOf(u.georreferencia) >= 0 && u.lat_mapa != null && (!(u.coberturas || []).length || (R.coberturas || []).some((c) => u.coberturas.indexOf(c) >= 0)));
+    const P = L.filter((u) => (NT.conPunto || []).indexOf(u.georreferencia) >= 0 && u.lat_mapa != null && (!Array.isArray(R.bienes) || R.bienes.indexOf(u.composicion || 'Ubicación') >= 0) /* RG-13a */ && (!(u.coberturas || []).length || (R.coberturas || []).some((c) => u.coberturas.indexOf(c) >= 0)));
     let grupos = [];
     if (R.metodo === 'radio') { const lib = P.slice().sort((a, b) => b.valor_total - a.valor_total), hecho = {}; lib.forEach((u) => { if (hecho[u.ubicacion]) return; const M = lib.filter((v) => !hecho[v.ubicacion] && distM(u, v) <= R.radioMetros); if (M.length < 2) return; M.forEach((v) => { hecho[v.ubicacion] = 1; }); grupos.push({ m: M, c: u }); }); }
     else if (R.metodo === 'separacion') { const pa = P.map((u, i) => i), raiz = (i) => (pa[i] === i ? i : (pa[i] = raiz(pa[i]))); for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (Math.abs(P[i].lat_mapa - P[j].lat_mapa) < 0.001 && distM(P[i], P[j]) <= R.distanciaMetros) pa[raiz(i)] = raiz(j);
@@ -134,8 +187,8 @@
   const tarde = (x, ms) => new Promise((ok) => setTimeout(() => ok(x), ms || 60));
   W.SIRIUS_CX_CUMULOS = { simulada: true, corte: EJ.corte, llamadas: [],
     rpc(n, p) { this.llamadas.push({ rpc: n, p: JSON.parse(JSON.stringify(p || {})) }); const q = p || {};
-      if (n === 'cumulos_ubicaciones') return filas().then((L) => tarde({ data: L ? L.filter((u) => tiene(u, q.p_cobertura)) : [], error: null }));
-      if (n === 'cumulos_resumen') return filas().then((L) => tarde({ data: L ? resumen(L, q.p_nivel, q.p_cobertura) : [], error: null }));
+      if (n === 'cumulos_ubicaciones') return filas().then((L) => tarde({ data: L ? L.filter((u) => tiene(u, q.p_cobertura) && delBien(u, q.p_bien)) : [], error: null }));
+      if (n === 'cumulos_resumen') return filas().then((L) => tarde({ data: L ? resumen(L, q.p_nivel, q.p_cobertura, q.p_bien) : [], error: null }));
       if (n === 'cumulos_por_regla') return filas().then((L) => tarde({ data: L ? porRegla(L, q.p_regla) : { ok: false, mensaje: 'Sin ubicaciones' }, error: null })); /* RG-11b */
       if (n === 'cumulos_zonas_geojson') return geojson(q.p_capa).then((g) => tarde({ data: g, error: g ? null : { message: 'Sin límites para la capa ' + q.p_capa } }));
       return tarde({ data: null, error: { message: 'La base simulada no tiene ' + n } }); } };

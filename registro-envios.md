@@ -4,6 +4,225 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 19/12/2026 · 21:40 — ENVÍO RG-13b · Cúmulos: rediseño para el trabajo diario (tres vistas, buscador, ficha del bien con «Abrir caso»)
+
+Publiqué la versión 759 de SIRIUS. Los archivos subieron en la versión 758 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): Cúmulos se organiza para el trabajo diario.
+
+- Tres vistas: Exposición, Cúmulos por regla y Reportes.
+- Una barra de filtros con buscador y cuatro indicadores que llevan a la acción.
+- El mapa tiene el menú «Capas» dentro y un panel de 400 px con el ranking, la zona o la ficha del bien.
+- La ficha abre el caso con «Abrir caso».
+
+### Mapa de impacto
+
+- **`sirius-cumulos.js` v1.3:**
+  - **Vistas:** control segmentado arriba a la derecha (Exposición; Cúmulos por regla; Reportes · SB 311 y OED, si la configuración trae reglas, sb311 u oed). La vista, los filtros y lo elegido se guardan en la URL con `cu_vista`, `cu_bien`, `cu_cob`, `cu_agrupar`, `cu_zona`, `cu_ficha`, `cu_regla`, `cu_cumulo`, `cu_amenaza` y `cu_base`; al volver a Cúmulos se leen de ahí.
+  - **Barra de filtros (la misma en las tres vistas):**
+    - buscador sobre caso, asegurado, `asegurado_id` y bien, con hasta 8 resultados; elegir uno abre su ficha (si los filtros lo esconden, se limpian);
+    - «Bienes» segmentado con conteos, nombres y orden de `SIRIUS_CUMULOS.bienes` (`nombreCorto` si viene);
+    - Cobertura y Agrupar; «Limpiar filtros» solo con un filtro puesto;
+    - en Cúmulos por regla solo va el buscador, porque cada regla usa sus propias coberturas y bienes.
+  - **Indicadores:**
+    - Valor expuesto;
+    - Mayor concentración, con «Ver en el mapa»;
+    - Dónde están los bienes: barra apilada por `SIRIUS_CUMULOS.lugares` (georreferencia, texto en `origen_lugar` y composición; sin esa lista, un tramo por nivel de georreferencia), con «Ubicar» para los tramos marcados `ubicar`;
+    - Límites: «n zonas sobre el límite» en rojo, «Sin límites configurados» o «Sin límite para esta vista». «Configurar límites» solo aparece si la pantalla recibe `onLimites`; hoy ninguna pantalla edita los umbrales, así que no se ve.
+    - Se quitaron «% con punto GPS», «Alertas» y el panel «Calidad de la georreferencia».
+  - **Mapa:**
+    - menú «Capas · activa» dentro del mapa, arriba a la derecha, con radios de capa base e interruptores de amenaza; las capas no activas van atenuadas con su estado, y Esc cierra el menú. Se quitó la fila «Capas de amenaza» y la «Capa base» de afuera (también en el mapa de las reglas);
+    - leyenda compacta abajo a la izquierda: la escala de la capa activa (zonas con su factor Z, con los colores de la capa si los trae: `amenazas[].colores`) o los rangos de valor, y las formas (Ubicación, Vehículo, Equipo, Solo cantón);
+    - el texto de cada punto es «Caso N · asegurado · USD valor»; cada marcador tiene `aria-label`; clic en un punto abre su ficha;
+    - círculos por zona con «5,9 M» (un decimal) o «54 mil»;
+    - el encuadre inicial deja libre la leyenda y no se anima, para que la ficha mande.
+  - **Panel de 400 px (bajo el mapa bajo 1.200 px):**
+    - sin selección: ranking «Por agrupación» (Zona · Bienes · Valor · Participación con barra), clic o Enter en la fila elige la zona; total y «Descargar (CSV)». Reemplaza el selector «Zona»;
+    - con una zona: «← Todas las zonas», el factor y la amenaza si es sísmica, total por tipo de bien, Edificio, Contenidos y Lucro solo si pasan de 0, los 5 de mayor valor con «Abrir caso» y «Ver todos (n)»;
+    - ficha del bien: «← Zona V · n bienes», «Caso N · asegurado», «tipo_bien · bien», valor asegurado, coberturas, zona sísmica (chip, factor, amenaza, fuente), lugar (insignia con el origen y la precisión; el lugar y la fecha), estado del caso;
+    - «Participa en cúmulos»: cada regla activa que lo contiene, con su cúmulo, valor y bienes (`cumulos_por_regla`, una vez por regla, queda en memoria);
+    - «En el mismo lugar»: cuántos bienes hay a menos del radio de la primera regla por radio, con «Ver lista»;
+    - botones «Abrir caso» (`props.onCaso`), «Ver en Cúmulos por regla» (esa vista con su cúmulo desplegado) y «Cerrar»; anillo y texto en el mapa; Esc cierra.
+  - **Cúmulos por regla:** tarjetas compactas con el estado como insignia discreta, la regla en palabras simples (`descripcion` de la regla, `metodosLlano` o el texto por método) y una línea con coberturas y bienes. Clic o Enter en un cúmulo de la tabla lo despliega con sus bienes («Ver ficha» y «Abrir caso»).
+  - **Reportes:** SB 311 y OED, uno bajo el otro, cada uno con su vista previa y su descarga; los CSV no cambian.
+  - **Formatos:** «bienes» en lugar de «ubicaciones» cuando la configuración trae bienes; números alineados a la derecha.
+  - **Datos:** `normUb` acepta el asegurado como texto o como objeto (usa su nombre) y lee `asegurado_id`, `estado_caso` y `fecha_lugar`; el OED escribe el nombre del asegurado-objeto.
+- **`SIRIUS Back-office.dc.html`:**
+  - pasa `on-caso` a Cúmulos: abre el caso (con la conexión, si está en la base; en el ejemplo, si existe) y deja «Volver a Cúmulos» en la cabecera del caso; si el caso no está, avisa;
+  - escenas rg13b-cumulos, rg13b-ficha, rg13b-reglas y rg13b-reportes.
+- **`datos-cx-rg11a.js` v1.3 (solo escenas):**
+  - `SIRIUS_CUMULOS` v8 en rg13b: lugares, `metodosLlano`, `nombreCorto` de los bienes y de la capa sísmica, y sus colores;
+  - el vehículo del caso 60007 en Ibarra, con el asegurado como objeto `{ nombre, id }` (como el SQL 240);
+  - 7 ubicaciones de Ibarra a menos de 200 m;
+  - `asegurado_id`, `estado_caso` y `fecha_lugar` en cada fila;
+  - el caso 60007 en los casos de ejemplo.
+- **`datos-cx-rg13a.js` v1.1, `datos-cx-predio.js` y `datos-escenas.js`:** las escenas rg13b.
+
+### Verificación
+
+1. **`rg13b-cumulos`:** sin tocar nada se ven las tres vistas, los cuatro indicadores («USD 7,85 M · 1.265 bienes», «Zona V · 76,4 % · Ver en el mapa», la barra «Predio 1.046 · GPS de fotos 15 · Solo cantón 180 · Sin lugar 24 · Ubicar», Límites) y el mapa con «Por zona sísmica NEC-15» al lado (V, II, VI, IV y Sin zona NEC).
+2. **Buscar «60007»:** un resultado; Enter abre la ficha «Caso 60007 · Ferretería El Tornillo», «Vehículo · PCH7492 · KIA · SPORTAGE», USD 17.000, «Todo riesgo · Terremoto · Robo», chip V «Z 0,40 · Alta» con «NEC-SE-DS 2015 · Tabla 16: IBARRA», «GPS de las fotos · ±100 m», «Lugar de la inspección, 14/12/2026», «Emitido», «Terremoto · zona sísmica · Zona V», «8 bienes más a menos de 200 m».
+   - El mapa va al bien con su anillo y el texto «Caso 60007 · Ferretería El Tornillo · USD 17 mil»; el foco queda en el título de la ficha y la URL guarda `cu_ficha`.
+   - El asegurado llega como objeto y se ve su nombre.
+3. **«Abrir caso»:** abre el caso 60007. «Volver a Cúmulos» regresa con la ficha abierta.
+4. **Clic en otro bien del mapa:** abre su ficha con el anillo.
+5. **«Ubicar»:** lista los 24 bienes sin lugar, cada uno con «Abrir caso».
+6. **«Ver en el mapa»:** Zona V con «← Todas las zonas», «Ubicaciones · 972 · Vehículos · 12», Edificio, Contenidos y Lucro, los 5 de mayor valor y «Ver todos».
+7. **Capas:** el menú dentro del mapa tiene Calles e Imagen satelital, «Sísmica NEC-15» como interruptor y las otras tres atenuadas con su estado. Al apagarla, el botón dice «Capas · Calles» y la leyenda deja la escala. No quedan controles de capas fuera del mapa.
+8. **Fila «II» del ranking:** elige la zona II.
+9. **Reglas (`rg13b-reglas`):**
+   - las 5 tarjetas con la regla en palabras simples («Bienes a menos de 200 m entre sí»…);
+   - el cúmulo 1 desplegado con 8 bienes, «Ver ficha» y «Abrir caso»; clic o Enter despliega o pliega;
+   - «Abrir caso» de un caso que no está en el ejemplo avisa;
+   - «Ver ficha» lleva a Exposición con la ficha;
+   - desde la ficha del 60007, «Ver en Cúmulos por regla» abre R-04 con su cúmulo desplegado.
+10. **CSV iguales que antes (7 de 7, mismo nombre y mismo contenido):** SB 311 y OED/CRESTA de rg11b, y SB 311 y OED de rg13a, con y sin vehículos. En rg13b, el OED escribe «Ferretería El Tornillo» para el asegurado-objeto. El CSV del ranking sale por zona con factor Z, bienes, valor y participación.
+11. **Bajo 1.200 px (1.100):** los indicadores van en dos columnas y el panel debajo del mapa, sin superpuestos ni cortados.
+12. **Teclado:**
+    - Tab llega al buscador y del buscador a los resultados; Enter elige; Esc cierra la lista;
+    - las filas del ranking y de los cúmulos se eligen con Enter;
+    - Esc cierra la ficha;
+    - los marcadores tienen `aria-label` y los controles muestran el foco.
+- **Revisión automática a 1.100, 1.280 y 1.920 px:** sin superpuestos ni cortados en rg13b-cumulos, rg13b-ficha, rg13b-reglas, rg13b-reportes, con zona elegida, con vehículos por cantón, rg13a-cumulos, rg11a-mapa, rg11b-reglas y rg11b-oed. Se corrigió que los círculos de zona quedaban bajo la leyenda.
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- Iguales a la versión anterior: rg13a-informe, rg10b-casa, rg2c-informe, rg2q, rg4b-mapa, rg3c-tec, rg12a-editar, rg8a-campos, rg7c-v2, rg2b y calcola (sin errores). Cambian a propósito, por el rediseño: rg11a-mapa, rg11b-reglas y rg13a-cumulos.
+- Los seis PDF: IGUALES (Vehículos 407/114, Equipo 264/83 y RG 651/89, con el código RG-60081-U1-E477EAF3).
+
+### Diferencias y pendientes
+
+- **Conexión real:** no verificada desde aquí (SQL 240).
+- **Rediseño en todas las escenas de Cúmulos:** las escenas rg11a, rg11b y rg13a también usan el diseño nuevo. «Mapa de exposición» y «Por zona» quedan en Exposición (el detalle por zona va bajo el mapa); SB 311 y OED quedan en Reportes. Los textos de esas escenas cambian a propósito; los CSV son iguales.
+- **«Configurar límites»:** ninguna pantalla edita `SIRIUS_CUMULOS.umbrales`, así que el enlace no aparece. Aparece cuando la pantalla reciba `onLimites`.
+- **Lugares:** la barra «Dónde están los bienes» se arma con `SIRIUS_CUMULOS.lugares` si la base la trae (en las escenas rg13b sí). Si no, usa un tramo por nivel de georreferencia y «Ubicar» en el último.
+- **Abrir caso en el ejemplo:** solo el 60007 existe como caso en las escenas; los demás (70001 en adelante) avisan que no están en los datos de ejemplo. Con la conexión se abre cualquier caso de la base.
+- **Datos de ejemplo:** los números de las escenas no son los de la maqueta (70 bienes · USD 15,52 M). La maqueta muestra la cartera de la base; las escenas usan la cartera de ejemplo de rg13a (1.265 bienes).
+- **Barra de filtros:** con los conteos de la cartera de ejemplo no cabe en una línea a 1.280 ni a 1.440 px; pasa a una segunda línea sin cortes.
+- **«Mismo lugar»:** cuenta por la distancia entre los puntos del mapa, no por el predio.
+
+### Escenas
+
+- `rg13b-cumulos`: Cúmulos rediseñado como Suscriptora, agrupado por zona sísmica con la capa NEC-15 encendida. Los parámetros `cu_*` de la URL abren cualquier estado (por ejemplo `&cu_zona=V`, `&cu_bien=Vehículo`, `&cu_ficha=V-60007-1`).
+- `rg13b-ficha`: la ficha del 60007 abierta.
+- `rg13b-reglas`: Cúmulos por regla con el cúmulo 1 de R-01 desplegado.
+- `rg13b-reportes`: SB 311 y OED.
+
+### Tiempo
+
+Inicio 20:53 · fin 21:40 · 47 min.
+
+## 19/12/2026 · 20:50 — ENVÍO RG-13a · Cúmulos con vehículos y equipos, zona sísmica NEC en el mapa y en «Riesgos de la naturaleza»
+
+Publiqué la versión 757 de SIRIUS. Los archivos subieron en la versión 756 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): Cúmulos ahora cuenta todos los bienes.
+
+- El filtro «Bienes» se aplica en todas las pestañas.
+- Cada bien tiene su forma en el mapa, que también se distingue sin color.
+- La amenaza sísmica NEC-15 se pinta como capa geojson, con su leyenda.
+- La tabla por zona sísmica muestra el factor Z.
+- En el informe RG, «Zona sísmica (NEC-15)» se propone desde amenazas_de_caso con origen «Contexto externo».
+
+### Mapa de impacto
+
+- **`sirius-cumulos.js` v1.2:**
+  - **Filtro «Bienes»:**
+    - «Todos» más un elemento por cada `SIRIUS_CUMULOS.bienes` con `incluir`;
+    - va como `p_bien` a `cumulos_ubicaciones` y `cumulos_resumen` en todas las pestañas (mapa, por zona, SB 311, OED y el resumen CRESTA);
+    - por eso cambian con él los indicadores, «Totales», «Detalle de la zona» y «Calidad de la georreferencia»;
+    - al cambiarlo, el mapa se vuelve a encuadrar.
+  - **Marcadores:**
+    - la forma sale de `bienes[].marcador` según la `composicion` (círculo, cuadrado o triángulo); hueco y punteado si va por cantón;
+    - al pasar el cursor o al elegirlo se ve tipo_bien · bien, el caso, el valor y `origen_lugar`;
+    - la leyenda muestra las formas de los bienes que están en pantalla;
+    - con bienes, el encuadre deja libre el espacio de la leyenda.
+  - **Capas de amenaza `tipo: 'geojson'`:**
+    - pide `rpc(a.rpc, { p_capa: a.capa })` una sola vez y la guarda en memoria;
+    - pinta cada zona por `properties[a.colorPor]`, con el color de su orden en `sb311.zonas` sobre `capasMapa.zonas.colores` y opacidad `a.opacidad` (0,45 si no viene);
+    - va en su propio plano: sobre la coropleta y bajo las ubicaciones;
+    - el tooltip muestra «Zona V · Z 0,40 · Alta», el nombre y la fuente;
+    - la leyenda agrega las zonas, el rango del factor Z y la atribución «NEC-SE-DS 2015»;
+    - las capas con url siguen igual.
+  - **«Por zona»:** con «Agrupar por» igual a `sb311.agregacion` («Zona sísmica NEC-15»), la columna «Factor Z» de `sb311.zonas` va en lugar de «Zona NEC»; el detalle de la zona también la muestra.
+  - **«Cúmulos por regla»:** cada tarjeta dice qué bienes cuenta («Cuenta: Ubicaciones, Vehículos…») con los nombres de `SIRIUS_CUMULOS.bienes`; un cúmulo con muchos casos lista 60 y dice cuántos más.
+  - **CSV:**
+    - SB 311 lleva la columna «Tipo de bien» (el filtro) y el bien en el nombre del archivo;
+    - OED lleva el tipo de bien: si `oed.campos` no lo tiene, va como columna «Tipo de bien» al final.
+- **`SIRIUS Back-office.dc.html` (informe):**
+  - **Propuesta:** los campos cuya `fuente` está en `SIRIUS_NORMAS.fuentes` con una `amenaza` (NEC-SE-DS → sismica) se proponen al abrir el informe, si están vacíos y sin un propuesto anterior.
+    - Llama una vez por caso a `rpc('amenazas_de_caso', { p_caso })`.
+    - Usa la ubicación del informe (`riesgoId`); si no la encuentra y hay una sola, esa; si hay varias, la zona más alta, con el número de ubicaciones en el respaldo.
+    - Propone el texto de la opción del campo («Zona V»), con origen «Contexto externo», «Fuente: …» y «Respaldo: Z 0,40 · Alta · por punto» (o por cantón).
+  - **Sin `sismica`:** el campo queda vacío con «Sin zona NEC: ubicación sin punto ni cantón, o fuera del alcance de la tabla 16».
+  - **Si se cambia:** queda «Editado» con «Modificado por … · propuesto: Zona V»; al guardar va `{ valor, org: 'Back-office', propuesto, estado: 'Modificado' }` y no se vuelve a proponer.
+  - **Ayuda:** la del campo es el texto de su fuente en `SIRIUS_NORMAS` («NEC-SE-DS 2015 · tabla 16 por parroquia; el cantón toma el factor más alto»).
+  - Las escenas rg13a-cumulos (como Suscriptora), rg13a-zona y rg13a-informe.
+- **`sirius-cx-informe.js` v1.13:** la respuesta con org «Contexto externo» llega con su fuente y su respaldo; con `propuesto`, el valor cambiado conserva la nota.
+- **`datos-cx-rg11a.js` v1.2 y `datos-cx-rg13a.js` (nuevo), solo escenas:**
+  - `SIRIUS_CUMULOS` v7: bienes, reglas con bienes, la capa «Amenaza sísmica · NEC-15» y «Zona sísmica NEC-15»;
+  - 14 vehículos en el lugar de su inspección (GPS de las fotos), la cargadora frontal en Shushufindi y la excavadora en El Coca (por cantón);
+  - la zona NEC de ejemplo por provincia, `p_bien` y la capa `nec_sismica` sobre los límites de los cantones;
+  - `SIRIUS_NORMAS`, el campo «Zona sísmica (NEC-15)» como lo define la base y `amenazas_de_caso` simulado.
+- **`datos-cx-rg2b.js` v1.37, `datos-cx-predio.js` y `datos-escenas.js`:** las escenas.
+
+### Verificación
+
+1. **Bienes › Vehículos (`rg13a-cumulos&bien=Vehículo&zona=1701`):**
+   - el indicador muestra «Vehículos · 14»; los totales y la calidad, solo vehículos;
+   - en Quito, 4 cuadrados en el lugar de su inspección;
+   - el tooltip dice «Vehículo liviano · PBX1123 · TOYOTA · FORTUNER / Caso 72002 · USD 49 mil / Lugar de la inspección (GPS de las fotos)».
+2. **Bienes › Equipo y maquinaria:** 2 equipos; la cargadora frontal en Shushufindi, triángulo hueco en el centro del cantón, con «Cantón del lugar de trabajo (sin GPS)».
+3. **«Amenaza sísmica · NEC-15» encendida:** 221 zonas pintadas de I a VI y la leyenda con las zonas, «Factor Z 0,15 a 0,50» y «NEC-SE-DS 2015».
+4. **Cursor sobre una zona:** «Zona IV · Z 0,35 · Alta / Calvas / NEC-SE-DS 2015 · Tabla 16: CALVAS».
+5. **«Zona sísmica NEC-15» (`rg13a-zona`):** Zona V 0,40 · USD 5.939.700 · 76,2 %; Zona II 0,25; Zona VI 0,50; Zona IV 0,35; «Sin zona NEC» al final.
+6. **Reglas:** cada tarjeta dice qué cuenta («Cuenta: Ubicaciones, Equipo y maquinaria», «Cuenta: Ubicaciones», «Cuenta: Ubicaciones, Vehículos, Equipo y maquinaria»).
+7. **`rg13a-informe` (el 60081 en Ambato):**
+   - «Zona sísmica (NEC-15)» con «Zona V» propuesta y el chip «Contexto externo»;
+   - «Fuente: NEC-SE-DS 2015 · Tabla 16: AMBATO» y «Respaldo: Z 0,40 · Alta · por punto»;
+   - la ayuda es la de `SIRIUS_NORMAS`;
+   - una sola llamada a `amenazas_de_caso`.
+   - Con `&amz=nula`: vacío con la nota «Sin zona NEC…». Con `&amz=varias`: «Zona VI» con «la más alta de 3 ubicaciones».
+8. **Cambiar a «Zona IV»:** «Editado» y «Modificado por Daniela Ruiz · propuesto: Zona V». «Guardar borrador» envía `{ valor: 'Zona IV', org: 'Back-office', propuesto: 'Zona V', estado: 'Modificado' }`.
+   - Leída de vuelta, la respuesta queda «Editado» con la nota, y la propuesta no se repite (comprobado con `SiriusCxInforme.spec`).
+9. **Como antes:** capas con url, filtro «Cobertura» y CSV (ver Regresión). En v7, los CSV de SB 311 y OED traen el tipo de bien («Vehículos» y LocUserDef1 = tipo_bien).
+- **Revisión automática a 1280 y 1920 px:**
+  - sin superpuestos ni cortados en rg13a-cumulos, con la amenaza, con equipo y en rg13a-zona;
+  - en rg13a-informe, el mismo aviso de «Observaciones de los riesgos de la naturaleza» que ya tiene la versión anterior (rg9a-bitacora&sec=rg_nat a 1280).
+- **Archivos protegidos:** `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- Iguales a la versión anterior: rg11a-mapa, rg11a-zona, rg11b-reglas, rg11b-sb311, rg11b-oed, rg10b-casa, rg2c-informe, rg2q, rg4b-mapa, rg3c-tec, rg12a-editar, rg8a-campos, rg7c-v2, rg2b y calcola.
+- Los seis PDF: Vehículos 407/114, Equipo 264/83 y Ramos Técnicos y Generales 651/89 (código RG-60081-U1-E477EAF3).
+
+### Diferencias y pendientes
+
+- **Conexión real:** no verificada desde aquí (SQL 238 y 239).
+- **Capa `nec_sismica` en las escenas:** la escena la arma sobre los límites de los cantones con una zona por provincia; no es la tabla 16 de la norma. Con la conexión, la base la entrega por parroquia.
+- **Informe:** el envío nombra el campo `rg_nat_zona_sismica`, pero la pantalla no lo fija en el código. Propone en los campos cuya `fuente` (de la base) está en `SIRIUS_NORMAS.fuentes` con la `amenaza` que respalda.
+  - En las escenas, la fuente NEC-SE-DS trae `amenaza: 'sismica'` y el campo `fuente: 'NEC-SE-DS'`.
+  - Si la base usa otras claves, hay que ajustar estas dos.
+- **Sección que se repite por ubicación:** en el formulario v2, «Zona sísmica (NEC-15)» es «no se repite» dentro de «Riesgos de la naturaleza» y cada informe es de una ubicación. Por eso se propone la de esa ubicación o, si hay varias, la más alta. Proponer fila por fila en una sección que se repite por ubicación queda para cuando haya un formulario así.
+- **«Factor Z» en «Por zona»:** va en lugar de «Zona NEC», que en ese nivel repetía la zona.
+- **Guardado en las escenas:** la base simulada del informe no conserva la respuesta guardada. Lo verifiqué con lo que se envía y con la lectura de esa respuesta.
+- **Datos de ejemplo:** los vehículos y equipos son de ejemplo (casos 72001 a 72016). En las escenas rg13a, la cobertura empieza en «Todas» para que se vean todos los bienes.
+
+### Escenas
+
+- `rg13a-cumulos`: Cúmulos como Suscriptora.
+  - `&bien=Vehículo&zona=1701`: los vehículos de Quito;
+  - `&bien=Equipo&zona=2104`: la cargadora frontal;
+  - `&amenaza=nec_sismica`: la capa NEC-15 encendida;
+  - `&tab=reglas|sb311|oed`: otra pestaña.
+- `rg13a-zona`: por zona sísmica NEC-15 con el factor Z.
+- `rg13a-informe`: el 60081 en Ambato, «Riesgos de la naturaleza». `&amz=nula|canton|varias` cambia la respuesta.
+
+### Tiempo
+
+Inicio 20:08 · fin 20:50 · 42 min.
+
 ## 19/12/2026 · 19:53 — ENVÍO RG-11b · Cúmulos: por regla, terremoto SB 311 y archivo para el reasegurador
 
 Publiqué la versión 755 de SIRIUS. Los archivos subieron en la versión 754 y esta versión cierra el registro con el tiempo de la etapa.
