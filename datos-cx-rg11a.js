@@ -1,4 +1,5 @@
-// SIRIUS · Datos de ejemplo de Cúmulos para las escenas sin conexión (v1.5 · etapa RG-13d · SQL 246 · 20/12/2026: escenas rg13d-cumulos (Administrador), rg13d-lectura
+// SIRIUS · Datos de ejemplo de Cúmulos para las escenas sin conexión (v1.6 · etapa RG-13e · SQL 248: también en rg13e-reportes y rg13e-lectura, con los datos de
+//   rg13d; la PML la simula datos-cx-rg13e.js. v1.5 · etapa RG-13d · SQL 246 · 20/12/2026: escenas rg13d-cumulos (Administrador), rg13d-lectura
 //   (Suscriptor) y rg13d-inspector (la base responde como a un Inspector) con los datos de rg13c más SIRIUS_CUMULOS v11 (umbrales vacíos con el formato nuevo,
 //   umbralesCatalogo, el tramo «Marcado» en lugares, bienes con lugar y mapaPredio), 3 vehículos sin lugar en Quito y rpc('cumulos_fijar_lugar', { p }) simulado.
 //   v1.4 · etapa RG-13c · SQL 244 · 19/12/2026: escenas rg13c-cumulos, rg13c-ficha y rg13c-reglas con
@@ -27,8 +28,8 @@
 (function () {
   const W = window;
   const esc0 = () => { try { return new URLSearchParams(W.location.search).get('escena') || ''; } catch (e) { return ''; } };
-  const ESC = ['rg11a-mapa', 'rg11a-zona', 'rg11a-cresta', 'rg11b-reglas', 'rg11b-sb311', 'rg11b-oed' /* RG-11b */, 'rg13a-cumulos', 'rg13a-zona' /* RG-13a */, 'rg13b-cumulos', 'rg13b-ficha', 'rg13b-reglas', 'rg13b-reportes' /* RG-13b */, 'rg13c-cumulos', 'rg13c-ficha', 'rg13c-reglas' /* RG-13c */, 'rg13d-cumulos', 'rg13d-lectura', 'rg13d-inspector' /* RG-13d */]; if (ESC.indexOf(esc0()) < 0) return;
-  const R13D = esc0().indexOf('rg13d-') === 0, R13C = esc0().indexOf('rg13c-') === 0 || R13D, R13B = esc0().indexOf('rg13b-') === 0 || R13C, R13 = esc0().indexOf('rg13a-') === 0 || R13B, R11B = esc0().indexOf('rg11b-') === 0 || R13;
+  const ESC = ['rg11a-mapa', 'rg11a-zona', 'rg11a-cresta', 'rg11b-reglas', 'rg11b-sb311', 'rg11b-oed' /* RG-11b */, 'rg13a-cumulos', 'rg13a-zona' /* RG-13a */, 'rg13b-cumulos', 'rg13b-ficha', 'rg13b-reglas', 'rg13b-reportes' /* RG-13b */, 'rg13c-cumulos', 'rg13c-ficha', 'rg13c-reglas' /* RG-13c */, 'rg13d-cumulos', 'rg13d-lectura', 'rg13d-inspector' /* RG-13d */, 'rg13e-reportes', 'rg13e-lectura' /* RG-13e */]; if (ESC.indexOf(esc0()) < 0) return;
+  const R13D = esc0().indexOf('rg13d-') === 0 || esc0().indexOf('rg13e-') === 0 /* RG-13e: los datos de rg13d */, R13C = esc0().indexOf('rg13c-') === 0 || R13D, R13B = esc0().indexOf('rg13b-') === 0 || R13C, R13 = esc0().indexOf('rg13a-') === 0 || R13B, R11B = esc0().indexOf('rg11b-') === 0 || R13;
   // ---------- Configuración (SQL 233 · configuracion.SIRIUS_CUMULOS v3) ----------
   W.SIRIUS_CUMULOS = W.SIRIUS_CUMULOS || {
     version: 3, __fecha: '2026-12-19T15:40', __por: 'Andrea Salazar',

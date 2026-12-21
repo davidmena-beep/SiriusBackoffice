@@ -4,6 +4,307 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 20/12/2026 · 22:11 — ENVÍO RG-8b · Formularios › «Secuencia de la app»: tablero de pasos, detalle del paso y vista previa sincronizada
+
+Publiqué la versión 773 de SIRIUS. Los archivos subieron en la versión 772 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): la pestaña «Secuencia de la app» deja la tabla de chips y pasa a tres zonas:
+
+- a la izquierda, los pasos;
+- al centro, el detalle del paso elegido, con sus secciones y «Quién lo llena» de cada campo;
+- a la derecha, la vista previa del celular, que acompaña lo que se edita.
+
+Arriba van el resumen y un buscador. Los datos (versión.pasosApp y sección.paso), revisar() y cambios() no cambian.
+
+### Mapa de impacto
+
+- **`sirius-secuencia-app.js` v2.0 (SiriusSecuenciaAppTab):**
+  - **Stepper:**
+    - cada paso muestra número, nombre, tipo con ícono y «n secciones · n obligatorios · n fotos»;
+    - el paso elegido va resaltado y lleva sus avisos («No tiene secciones», «No tiene nombre»);
+    - cada paso recibe secciones arrastradas; Alt + ↑/↓ sobre un paso cambia su orden;
+    - arriba, «Secciones sin paso» en ámbar con «Asignar a…», solo si hay alguna;
+    - al final, «Agregar paso» con el nombre en el momento; se agrega antes del cierre, de tipo secciones.
+  - **Detalle del paso:**
+    - nombre editable, tipo, y «Subir», «Bajar» y «Quitar» con sus reglas: un solo mapa y un solo linderos, y el cierre siempre al final; lo que no se puede hacer dice por qué;
+    - los pasos de mapa, linderos y cierre dicen qué hace la app (los textos de la vista previa);
+    - cada sección es una fila: nombre, «Quién lo llena» resumido (obligatorios · opcionales · fotos · Back-office o automático), «Mover a…», asa para arrastrar, y ▲▼ y Alt + ↑/↓ para su orden en el paso;
+    - la fila se despliega con sus campos y el selector «Quién lo llena», el mismo del panel del campo.
+  - **Vista previa:**
+    - muestra el paso elegido, y al pasar sobre una sección la resalta en la maqueta;
+    - sus botones «Paso anterior», «Paso siguiente» e «Índice» también cambian el paso del stepper;
+    - a 1.280 px o menos se pliega en «Vista previa», que abre un panel lateral (se cierra con Esc).
+  - **Resumen y buscador:**
+    - «6 pasos · 83 obligatorios · 106 opcionales · 48 fotos · 59 los completa el Back-office o se llenan solos»;
+    - el buscador de secciones o campos (con flechas y Enter) lleva al paso, resalta la sección y, si es un campo, la despliega.
+  - **Solo lectura:** se ven el stepper, el detalle y los campos; no hay asas, «Mover a…», botones de los pasos ni «Agregar paso».
+- **`Formularios.dc.html`:**
+  - la pestaña recibe `on-quien` (el mismo cambio que el panel del campo, con su línea en el registro);
+  - en las versiones con secuencia, «Comparar versiones» y el resumen de la publicación agregan «Quién lo llena: X → Y» por campo.
+- **`datos-escenas.js`:** la escena rg8a-secuencia describe la pestaña nueva.
+
+### Verificación
+
+1. **Abrir (`rg8a-secuencia`, 1.440 px):** el stepper con los 6 pasos y sus cantidades, el detalle del paso 1 y la vista previa del paso 1. El resumen dice «6 pasos · 83 obligatorios · 106 opcionales · 48 fotos · 59 los completa el Back-office o se llenan solos».
+2. **«Qué hay en el predio»:** el detalle muestra «Descripción constructiva» y la vista previa va al paso 2. Al pasar sobre la sección, la maqueta la resalta.
+3. **«Paredes» a «Inspector · opcional»** (en «Descripción constructiva»):
+   - el paso 2 pasa a 9 obligatorios;
+   - el resumen pasa a 82 obligatorios · 107 opcionales;
+   - el historial dice «Quién lo llena «Paredes»: Inspector · obligatorio → Inspector · opcional».
+4. **«Mover a…» › 6 con «Sistema de bombas»:** el paso 5 queda con 13 secciones y el 6 con 3; el detalle y la vista previa del paso 6 muestran la sección agregada.
+5. **Arrastrar «Sistema eléctrico» sobre el paso 2 del stepper:** se mueve, y el registro dice «(arrastrada)».
+6. **«Quitar» un paso de secciones:**
+   - sus secciones aparecen en «Secciones sin paso», en ámbar;
+   - el aviso dice que no se puede publicar, y en «Publicar» el botón queda bloqueado con «no tiene un paso que exista»;
+   - con «Asignar a…» la bandeja se vacía.
+7. **Buscador «bombas»:** lleva al paso 6 y resalta «Sistema de bombas».
+8. **Versión vigente:**
+   - en la v2 vigente de `rg15a-formulario` se ve en solo lectura con «Crear nueva versión»: 6 pasos, sin asas, «Mover a…», botones ni «Agregar paso», y el selector «Quién lo llena» deshabilitado;
+   - la v1 de `rg8a-vig`, por módulos, sigue con su aviso.
+9. **1.280 px:** la vista previa se pliega en «Vista previa», que abre el panel; Esc lo cierra.
+10. **«Comparar versiones» v2 → v3 (`rg15a-formulario`):** lista «Quién lo llena: Inspector · obligatorio → Inspector · opcional» en «Paredes», el cambio de paso de «Sistema de bombas» (5 → 6 · Cierre y envío) y el nombre del paso 4.
+
+- **«Agregar paso»:** «Seguridad y vigilancia» queda como paso 5, antes del cierre, y se elige.
+- **Revisión automática a 1.100, 1.280 y 1.920 px:** sin superpuestos ni cortados. Se revisaron al abrir, con el paso 2 desplegado, el paso 5 (14 secciones), con secciones sin paso y paso nuevo, el panel de la vista previa y la versión vigente. Solo se marca la lista del buscador, que se despliega sobre el detalle.
+- **Sin errores de consola.** Archivos protegidos: `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- 15 escenas comparadas con la versión anterior: 13 iguales (rg8a-campos, rg10b-campos, rg10a-guia, rg2a, rg2p, formpubgrilla, historialmixto, rg15a-formulario, rg13a-informe, rg2q, rg3c-tec, calcola y zonas). Cambian, como pide la etapa, rg8a-secuencia (la pestaña nueva) y rg8a-vig (el texto de la cabecera de la pestaña)
+- Los seis PDF: Vehículos 407/114, Equipo 264/83 y RG 651/89 (RG-60081-U1-E477EAF3), iguales.
+
+### Diferencias y pendientes
+
+- **Secciones en los pasos de mapa, linderos y cierre:** el SQL 227 deja secciones en esos pasos (Ubicación, Linderos, Estimación de pérdidas y Conclusiones). Por eso esos pasos muestran «Qué hace la app en este paso» y también sus secciones, para poder verlas y moverlas.
+- **«Mover a…»:** ofrece todos los demás pasos, no solo los de secciones. La escena lleva «Sistema de bombas» al paso 6, que es el cierre.
+- **Alt + ↑/↓:** sobre una sección cambia su orden dentro del paso (el orden de las secciones de la versión); sobre un paso del stepper, el orden de los pasos. Para llevar una sección a otro paso está «Mover a…».
+- **Fotos:** el resumen cuenta 48 fotos (las de las secciones, como en RG-8a), no 40 como dice el envío.
+- **Escenas:** no se agregaron escenas nuevas. Se usan rg8a-secuencia, rg8a-vig y rg15a-formulario (v2 vigente y v3 borrador).
+
+### Escenas
+
+- `rg8a-secuencia`: Ramos Técnicos y Generales v2 borrador › Secuencia de la app.
+- `rg15a-formulario` › pestaña «Secuencia de la app»: v3 borrador frente a la v2 vigente (comparar) y la v2 en solo lectura.
+- `rg8a-vig`: la v1 vigente (por módulos).
+
+### Tiempo
+
+Inicio 21:46 · fin 22:11 · 25 min.
+
+## 20/12/2026 · 20:54 — ENVÍO RG-13e · Cúmulos: PML por terremoto y el editor de sus supuestos
+
+Publiqué la versión 771 de SIRIUS. Los archivos subieron en la versión 770 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): Cúmulos › «Reportes · PML, SB 311 y OED» abre con «PML por terremoto».
+
+- Muestra la PML del escenario, todas las zonas a la vez, los bienes sin intensidad y los de clase por defecto, la tabla por zona y la de bienes.
+- «Supuestos de la PML» muestra todo SIRIUS_PML; el Administrador lo edita con vista previa y lo publica con motivo.
+- «Terremoto · SB 311» toma la PML del escenario principal.
+
+### Mapa de impacto
+
+- **`sirius-pml.js` v1.0 (nuevo):**
+  - **Sección «PML por terremoto»** (`cumulos_pml` con `p_escenario`, `p_cobertura` y `p_bien`):
+    - el escenario sale de SIRIUS_PML (el principal por defecto; `?cu_pml=<id>` lo guarda);
+    - la cobertura es la del filtro de la pantalla (Terremoto si es «Todas») y también aplica el filtro «Bienes»;
+    - la insignia del estado de la configuración va en ámbar mientras diga «por validar».
+  - **Cuatro tarjetas:**
+    - «PML · {escenario}» con la zona, el % de la zona y el % de la cartera;
+    - «Todas las zonas a la vez», con su nota de cota superior;
+    - «Sin intensidad» (n bienes · USD) con «Ver»: la lista con el motivo, «Marcar lugar» (abre el panel de RG-13d en Exposición) y «Abrir caso»;
+    - «Clase por defecto» con «Ver»: el origen de la clase y «Abrir caso».
+  - **«Por zona»:** ordenada por pérdida; la zona de la PML va resaltada con la insignia «PML». Un clic filtra la tabla de bienes (los que cuentan en esa zona) y se quita con la ×.
+  - **«Bienes»:**
+    - caso · asegurado · bien · zona sísmica · PGA · clase (con su origen debajo) · daño % · valor · deducible · pérdida;
+    - se ordena por cualquier columna y se busca; muestra de a 25 filas;
+    - un clic abre la ficha del bien en Cúmulos;
+    - al pasar sobre la PGA (o con el foco) se ve «Z 0,40 × curva Quito (2 km) × Fa 1,20 = 0,48 g» (en 2.500 años, con el factor de la curva).
+  - **«Por zona (CSV)» y «Por bien (CSV)»:** llevan el escenario, el estado de la configuración y el corte en el nombre.
+  - **Panel lateral «Supuestos de la PML»:**
+    - todo SIRIUS_PML en lectura para los roles internos;
+    - el Administrador edita los escenarios (nombre, periodo, principal);
+    - la intensidad (usar suelo, suelo por defecto A–E, distancia máxima a la curva);
+    - las clases (puntos PGA → daño %, agregar y quitar, con su curva);
+    - la asignación (texto del informe → clase, clase por defecto, año de corte, variantes antiguas y clase por tipo de bien);
+    - los componentes, las condiciones (deducible %, mínimo, coaseguro %), el evento (agregación) y el estado;
+    - una PGA fuera de orden, un daño fuera de 0–100 % o una clase inexistente no dejan publicar y se avisa en el punto y en el pie;
+    - la vista previa recalcula en pantalla sobre los bienes que devolvió la base;
+    - «Publicar» pide el motivo (10 caracteres o más) y publica SIRIUS_PML versión + 1 con SiriusPublicar, con una línea en el historial; la sección se recalcula.
+  - **`W.SiriusPml.motor`:** los pasos por bien (clase, daño interpolado, pérdida bruta por componente, deducible y coaseguro) y el resumen por zona del evento.
+- **`sirius-cumulos.js` v1.6:**
+  - con SIRIUS_PML, la vista se llama «Reportes · PML, SB 311 y OED» y empieza con la PML;
+  - «Terremoto · SB 311» toma `cumulos_pml` del escenario principal: la pérdida de los bienes de cada fila, la PML en el total y la línea «PML (Sismo de diseño · 475 años): USD … · Pichincha» con la misma insignia;
+  - sin SIRIUS_PML, todo queda como antes.
+- **`datos-cx-rg13e.js` v1.0 (nuevo):** SIRIUS_PML v1 «Referencia de la asesoría · por validar con reaseguro» y la base simulada de `cumulos_pml`:
+  - Z × curva de ejemplo de la ciudad más cercana × Fa de la NEC;
+  - estructura y año de ejemplo por caso;
+  - sin intensidad: sin cantón, sin lugar o a más de 120 km de una curva.
+- **`datos-cx-rg11a.js`, `datos-cx-rg13a.js`, `datos-cx-predio.js`, `SIRIUS Back-office.dc.html` y `datos-escenas.js`:** las escenas rg13e-reportes y rg13e-lectura.
+
+### Verificación
+
+1. **Cúmulos › Reportes (`rg13e-reportes`):** «PML por terremoto» es la primera sección, con la insignia ámbar «Referencia de la asesoría · por validar con reaseguro» y las cuatro tarjetas:
+   - «PML · Sismo de diseño · 475 años: USD 399 mil · Pichincha · 12,2 % de la zona · 4,8 % de la cartera»;
+   - todas las zonas, USD 793 mil;
+   - sin intensidad, 29 bienes · USD 495 mil;
+   - clase por defecto, 117 bienes.
+2. **2.500 años:** la PML sube a USD 707 mil (Pichincha · 21,6 % de la zona · 8,5 % de la cartera) y cambian las dos tablas.
+3. **Clic en Pichincha:** la tabla de bienes queda con sus 464 bienes, con el filtro «Zona: Pichincha».
+4. **PGA:** «Z 0,40 × curva Quito (2 km) × Fa 1,20 = 0,48 g»; en 2.500 años, «… curva Quito (2 km) 1,55 × Fa 1,20 = 0,74 g».
+5. **«Sin intensidad › Ver»:**
+   - los 29 bienes muestran su motivo: sin zona sísmica, sin lugar en el mapa o a más de 120 km de una curva;
+   - cada uno tiene «Marcar lugar» y «Abrir caso»; «Marcar lugar» abre el panel de RG-13d en Exposición;
+   - «Clase por defecto › Ver» muestra los 117 con su origen y «Abrir caso».
+6. **Supuestos (Administrador), coaseguro 10 %:**
+   - la vista previa sube la PML a USD 449 mil (vigente USD 399 mil);
+   - «Publicar» con «Prueba de supuestos con reaseguro» crea la versión 2, con el historial «Condiciones»;
+   - la sección se recalcula a USD 449 mil.
+7. **Suscriptor (`rg13e-lectura`):** el panel queda en solo lectura, sin campos ni «Publicar».
+8. **PGA fuera de orden** (Hormigón armado, punto 3 en 0,15): «La PGA debe ir en orden creciente (punto 3).» en la clase y en el pie; el campo queda marcado y «Publicar» no se puede usar aunque haya motivo.
+9. **CSV:** «PML-terremoto_por-zona_Sismo-de-diseno-475-anos_Referencia-de-la-asesoria-por-validar-con-reaseguro_corte-2026-12-19_1730.csv» y el «por-bien» con 1.269 bienes.
+10. **«Terremoto · SB 311»:** «PML (Sismo de diseño · 475 años): USD 399 mil · Pichincha» con la insignia ámbar, «PML USD 399 mil» en el total y la PML de cada zona sísmica (Zona V: 10,7 % · USD 685 mil).
+
+- **Revisión automática a 1.100, 1.280 y 1.920 px:** sin superpuestos ni cortados en:
+  - la sección (475 y 2.500 años, con zona elegida), las dos listas y la vista en solo lectura;
+  - el panel por dentro, recorriéndolo (edición, con aviso y lectura).
+- **Lo que la revisión marca y no es un error:** solo el globo de la PGA, que se dibuja sobre la tabla, y el panel lateral, que cubre la pantalla con su velo.
+- **Sin errores de consola.** Archivos protegidos: `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- 15 escenas comparadas con la versión anterior, todas iguales: rg11b-sb311, rg11b-oed, rg13b-reportes, rg13d-cumulos, rg13d-lectura, rg13a-cumulos, rg13b-ficha, rg13c-cumulos, rg11a-mapa, rg15a-normas, rg13a-informe, rg2q, rg3c-tec, zonas y calcola (sin SIRIUS_PML, Reportes y SB 311 quedan como antes). Los 7 CSV de SB 311, OED y CRESTA, iguales. Las 12 pruebas de RG-13d siguen pasando
+- Los seis PDF: Vehículos 407/114, Equipo 264/83 y RG 651/89 (RG-60081-U1-E477EAF3), iguales.
+
+### Diferencias y pendientes
+
+- **Conexión real (SQL 248):** no verificada desde aquí.
+- **Cifras de la escena:** la escena del envío dice «USD 488 mil · 15,9 % de la zona · 11,7 % de la cartera». Con los datos de ejemplo (todas las ubicaciones tienen Terremoto, USD 8,26 M) y los supuestos de ejemplo de la simulación da USD 399 mil · 12,2 % · 4,8 %. Las cifras reales saldrán de la base y de su SIRIUS_PML.
+- **Datos que la base debería devolver para la vista previa:** además de lo listado, cada bien trae `composicion`, `valor_edificio`, `valor_contenidos`, `valor_lucro`, `curvaFactor` y `zonas` (sus códigos por provincia, cantón, CRESTA y zona sísmica). Sin ellos, la vista previa usa el valor total y la zona de la lista de Cúmulos.
+- **Vista previa:** los cambios de suelo y de escenarios cambian la PGA, que calcula la base. Se avisan y se aplican al publicar.
+- **SB 311:** la tabla va por zona sísmica y el evento por provincia. Cada fila muestra la pérdida de sus bienes en el escenario principal, y el total muestra la PML del evento.
+- **«Marcar lugar»** aparece en todos los bienes sin intensidad que se pueden ubicar, también en los que están lejos de una curva (marcar el punto no acerca la curva).
+- **«Por zona»:** el filtro de zona muestra los bienes que cuentan en la zona (con intensidad). Los sin intensidad están en su lista.
+
+### Escenas
+
+- `rg13e-reportes`: Administrador; PML, listas, supuestos y publicación (`&cu_pml=2500` abre en 2.500 años).
+- `rg13e-lectura`: Suscriptor; supuestos en solo lectura.
+
+### Tiempo
+
+Inicio 20:20 · fin 20:54 · 34 min.
+
+## 20/12/2026 · 13:00 — ENVÍO RG-15a · Administración › «Normas y amenazas» (cargar, revisar y publicar una versión de la NEC) y el selector «Norma» en Formularios
+
+Publiqué la versión 769 de SIRIUS. Los archivos subieron en la versión 768 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): la NEC-SE-DS ya no necesita SQL para cambiar de versión ni para marcar la fuente de un campo.
+
+- Administración › «Normas y amenazas» muestra cada norma con sus versiones y su historial de cargas.
+- El Administrador carga un CSV, lo valida contra las parroquias (sin cambiar nada en la base) y publica la versión con su motivo; los demás roles internos consultan.
+- En Formularios, un campo de «Contexto externo» elige la «Norma que respalda el campo».
+
+### Mapa de impacto
+
+- **`sirius-normas.js` v1.0 (nuevo):**
+  - **Tarjeta por fuente** de `normas_versiones`:
+    - nombre, insignia «Vigente 2015», amenaza que respalda y su texto;
+    - «Versiones» (versión · filas de la tabla · lecturas del mapa · estado) con «Descargar CSV» en cada una (`normas_filas`);
+    - «Historial de cargas» (versión · archivo · estado · fecha · motivo).
+  - **«Cargar versión nueva»** (solo el Administrador):
+    - versión obligatoria (no puede repetir una publicada) y archivo CSV;
+    - el archivo se lee en el navegador: separador ; o , (se detecta), UTF-8 con o sin BOM, coma o punto decimal, encabezados con o sin tildes y en cualquier orden;
+    - si falta una columna obligatoria, lo dice antes de validar;
+    - bajo el archivo se ve lo leído («515 filas leídas · separador «;» · decimales con coma · UTF-8 con BOM»).
+  - **«Validar»** (`normas_validar`): no cambia la versión vigente; deja la carga «Validada» en el historial.
+  - **Informe:**
+    - seis indicadores: filas, cruzadas por parroquia (verde), solo cantón (ámbar), sin cruce, factor fuera de la tabla y duplicados (rojo, porque bloquean);
+    - «Frente a la versión 2015: suben · bajan · nuevas · ya no están», con la tabla de cambios (parroquia · cantón · antes → después, con flecha y color);
+    - la lista de problemas (n.º de fila · texto · motivo).
+  - **Publicable:** «Publicar» pide el motivo (10 caracteres o más) y llama a `normas_publicar`. Al terminar muestra «Publicada: n filas · n lecturas del mapa heredadas · n parroquias con zona» y recarga.
+  - **No publicable:** «Corrige el archivo y vuelve a validar», con «Descargar problemas (CSV)».
+  - **CSV de descarga:** POBLACIÓN;PARROQUIA;CANTÓN;PROVINCIA;Z;COD_CANTON;COD_PARROQUIA;ORIGEN;CONFIANZA, con UTF-8 BOM, punto y coma y coma decimal. Se puede volver a cargar.
+- **`datos-cx-rg15a.js` v1.0 (nuevo):**
+  - base simulada de las cuatro rpc en las escenas rg15a;
+  - parroquias de ejemplo armadas con los cantones del INEC (1.040);
+  - NEC-SE-DS 2015 con 515 filas de la tabla y 16 lecturas del mapa;
+  - en rg15a-formulario, Ramos Técnicos y Generales con la v2 vigente y la v3 en borrador.
+- **`sirius-form-rep.js` v1.2 (Formularios › Datos para la calificación):** con origen «Contexto externo», el texto libre «Fuente» se cambia por «Norma que respalda el campo»:
+  - las opciones son «Ninguna» y las fuentes de SIRIUS_NORMAS, como «NEC-SE-DS · Cargas sísmicas»;
+  - la norma se guarda en «fuente»;
+  - debajo se ve «Ayuda que verá el informe» con el texto de la norma;
+  - solo se edita en un borrador.
+- **`Formularios.dc.html`:** «Comparar versiones», el resumen de «Publicar» y la revisión de la versión listan «Norma que respalda el campo: ninguna → NEC-SE-DS».
+- **`SIRIUS Back-office.dc.html` y `sirius-usuarios.js`:**
+  - la opción «Normas y amenazas» en Administración, después de «Mapas y capas»;
+  - la ven los roles internos (los que ven Calificación o la configuración);
+  - solo el Administrador tiene «Cargar versión nueva».
+- **`datos-cx-rg13a.js` v1.4:** SIRIUS_NORMAS con la versión vigente, el título, las zonas de la tabla y los nombres de las amenazas. La fuente del informe usa la vigente («NEC-SE-DS 2026 · Tabla 16: AMBATO» con `&nver=2026`).
+- **`datos-cx-rg2b.js` y `datos-escenas.js`:** las escenas.
+
+### Verificación
+
+1. **Administrador (`rg15a-normas`):** la NEC-SE-DS con «Vigente 2015», la versión 2015 (515 filas de la tabla · 16 lecturas del mapa · Vigente) y la carga inicial en el historial.
+2. **«Descargar CSV» de la 2015:** «NEC-SE-DS_2015.csv», con BOM, el encabezado del punto 4, 515 filas, punto y coma y coma decimal (Cuenca «0,25»).
+3. **Versión «2026» con ese CSV y Cuenca en 0,30:**
+   - lo leído dice «515 filas leídas · separador «;» · decimales con coma · UTF-8 con BOM»;
+   - el informe da 515 filas y 515 cruzadas por parroquia, sin problemas;
+   - «Frente a la versión 2015: suben 1 · bajan 0 · nuevas 0 · ya no están 0», con «CUENCA · CUENCA · 0,25 → 0,30 ↑ sube»;
+   - el historial suma la carga «Validada».
+4. **Con una fila inventada:**
+   - «Sin cruce 1» y en problemas la fila 517 con «Sin cruce»;
+   - no aparece «Publicar»;
+   - sale «Corrige el archivo y vuelve a validar», y «Descargar problemas (CSV)» baja la fila con su motivo.
+5. **«Publicar» con «Actualización de prueba de la tabla 16»:**
+   - sin motivo de 10 caracteres el botón no publica;
+   - publicado: «Publicada: 515 filas · 16 lecturas del mapa heredadas · 1.040 parroquias con zona»;
+   - la 2026 queda vigente y la 2015, histórica;
+   - el historial muestra la carga publicada con su motivo y las validadas sin publicar como «Descartada».
+6. **Suscriptor (`rg15a-lectura`):**
+   - solo lectura, sin «Cargar versión nueva»; «Descargar CSV» sí;
+   - la base simulada también rechaza validar con otro rol;
+   - la opción del menú la ven el Administrador y el Suscriptor, no el Inspector ni el Cliente.
+7. **Formularios (`rg15a-formulario`):**
+   - «Zona sísmica (NEC-15)», con origen «Contexto externo», muestra «Norma que respalda el campo» en «Ninguna»;
+   - al elegir «NEC-SE-DS · Cargas sísmicas» se ve el texto de la norma y «Publicar» lista «Norma que respalda el campo: ninguna → NEC-SE-DS» frente a la v2, en el resumen y en la revisión de la versión (1 cambio);
+   - en la v2 vigente el selector es de solo lectura.
+8. **Informe RG (`rg13a-informe&nver=2026`):** «Riesgos de la naturaleza» sigue proponiendo la Zona V con «Fuente: NEC-SE-DS 2026 · Tabla 16: AMBATO».
+
+- **Lectura del CSV:** se probaron el separador «,» con punto decimal y la coma entre comillas, encabezados sin tildes y en otro orden, «TEXTO ORIGINAL» y el aviso «Faltan columnas: Z».
+- **Revisión automática a 1.100, 1.280 y 1.920 px:** sin superpuestos ni cortados en Normas y amenazas, en cada uno de estos estados:
+  - al abrir y con el panel vacío;
+  - no publicable, y con el informe y el motivo;
+  - publicada y en solo lectura.
+- **Panel del campo:** el bloque nuevo no se superpone. La revisión marca encabezados fijos del panel sobre lo que queda debajo al desplazarlo; eso mismo pasa en la versión anterior.
+- **Sin errores de consola.** Archivos protegidos: `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- 18 escenas comparadas con la versión anterior, todas iguales: rg10b-campos, rg10a-guia, rg2a, rg2p, rg8a-campos, formpubgrilla, historialmixto, usuarios, rg13a-informe, rg13a-cumulos, rg11a-mapa, rg13d-cumulos, rg2q, rg3c-tec, zonas, rg6g-mapas, rg14a-zona y calcola. Las 12 pruebas de RG-13d siguen pasando
+- Los seis PDF: Vehículos 407/114, Equipo 264/83 y RG 651/89 (RG-60081-U1-E477EAF3), iguales.
+
+### Diferencias y pendientes
+
+- **Conexión real (SQL 247):** no verificada desde aquí. La base debe aceptar en las filas el campo `fila` (la línea del archivo), que el informe usa como «n.º de fila».
+- **Revisión de la versión en la base:** `formularioValidar` (SQL 151) también debería listar el cambio de la norma. Aquí lo lista la revisión del navegador.
+- **Cargas sin publicar:** al publicar, la base simulada deja como «Descartada» las otras cargas validadas sin publicar. La base real decide su estado.
+- **Datos de ejemplo:**
+  - las parroquias rurales de la simulación tienen nombres genéricos y el factor Z sale de la provincia; no es la tabla 16 de la norma;
+  - el CSV descargado trae solo las filas de la tabla, no las lecturas del mapa, que se heredan al publicar.
+- **Formularios:** con origen «Contexto externo», el selector reemplaza el texto libre «Fuente», porque los dos guardan en el mismo campo. Si un campo tenía un texto que no es una norma, se conserva como «(texto anterior, no es una norma)».
+- **Menú:** las opciones de Administración no tienen ícono propio en el menú; «Normas y amenazas» usa el mismo estilo que las demás.
+
+### Escenas
+
+- `rg15a-normas`: Administrador; descarga, carga, validación y publicación.
+- `rg15a-lectura`: Suscriptor; solo lectura.
+- `rg15a-formulario`: Formularios › Ramos Técnicos y Generales v3 Borrador › «Zona sísmica (NEC-15)».
+- `rg13a-informe&nver=2026`: el informe con la versión 2026 vigente.
+
+### Tiempo
+
+Inicio 12:14 · fin 13:00 · 46 min.
+
 ## 20/12/2026 · 00:27 — ENVÍO RG-13d · Cúmulos: «Configurar límites» y «Ubicar» un bien sin lugar desde la pantalla
 
 Publiqué la versión 767 de SIRIUS. Los archivos subieron en la versión 766 y esta versión cierra el registro con el tiempo de la etapa.

@@ -1,5 +1,5 @@
 // SIRIUS · Formularios: secciones que se repiten, «Se incluye», Grupo, «No se repite» y «Datos para la calificación» (v1.0 · etapa RG-2a · DEC-240 a DEC-244 · SQL 194 · maqueta A;
-//   v1.1 · RG-2p · SQL 199: SiriusFormDatoSolicitud, «Dato de la solicitud» de «Cómo se llena» = Solicitud).
+//   v1.1 · RG-2p · SQL 199: SiriusFormDatoSolicitud, «Dato de la solicitud» de «Cómo se llena» = Solicitud; v1.2 · RG-15a · SQL 247: «Norma que respalda el campo»).
 // Tres piezas que Formularios pinta con x-import; todo llega en «datos» y los cambios vuelven por datos.on (Formularios los guarda en la versión abierta con su historial):
 //   · SiriusFormSecRep (Propiedades de la sección): «Se repite» No · Filas fijas · Libre y «Se incluye» Siempre · Con condición.
 //       Filas fijas: chips que se agregan, renombran (el código se crea al agregar y no cambia), quitan y ordenan (arrastre y Alt+↑/↓); «Nombre de cada fila» (etiqueta).
@@ -8,6 +8,8 @@
 //       el texto (incluye.texto) se genera.
 //   · SiriusFormCampoRep (Propiedades del campo › General): «Grupo» con sugerencias, «No se repite» (solo en una sección que se repite) y, en un Espejo, «Lee de» con enlace.
 //   · SiriusFormCalif (bloque «Datos para la calificación»): na y aplica, pol, factor, alias, ia, unidad, origen y fuente.
+//       v1.2 · RG-15a · SQL 247: con origen «Contexto externo», «Norma que respalda el campo» (d.normas: { id, label, texto } de SIRIUS_NORMAS, más «Ninguna»)
+//       guarda el id de la norma en «fuente» y muestra su texto como la ayuda que verá el informe; con otro origen sigue el texto libre «Fuente».
 // Ninguna regla por nombre de formulario, sección ni campo. Componentes del sistema de diseño: Badge, Button, Switch y Checkbox. No toca React al cargar (HF-1).
 (function () {
   const W = window;
@@ -160,10 +162,17 @@
       txt('alias', 'Alias para motores', { spellCheck: false, placeholder: 'Sin alias', style: Object.assign(inp(ro), { fontFamily: 'ui-monospace,Menlo,monospace', fontSize: 13 }) }),
       d.esEsp ? h('div', { 'data-fp-cal': 'ia' }, DS.Switch ? h(DS.Switch, { checked: false, label: 'Elegible para IA', unavailableReason: 'Un espejo no tiene valor propio', onChange: () => {} }) : null) : sw('ia', 'Elegible para IA'),
       d.iaAyuda && !d.esEsp ? h('span', { style: Object.assign({}, AYU, { marginTop: -6 }) }, d.iaAyuda) : null,
-      h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10 } },
-        campo(id + '-org', 'Origen', h('select', { id: id + '-org', value: d.origen || '', disabled: ro, onChange: (e) => set({ origen: e.target.value }), onFocus: foco, onBlur: sinFoco, style: inp(ro) },
-          [h('option', { key: '', value: '' }, 'Sin origen')].concat((d.origenes || []).concat(d.origen && (d.origenes || []).indexOf(d.origen) < 0 ? [d.origen] : []).map((o) => h('option', { key: o, value: o }, o))))),
-        txt('fuente', 'Fuente', { placeholder: 'Sin fuente' }))); }
+      (() => { const org = campo(id + '-org', 'Origen', h('select', { id: id + '-org', value: d.origen || '', disabled: ro, onChange: (e) => set({ origen: e.target.value }), onFocus: foco, onBlur: sinFoco, style: inp(ro) },
+          [h('option', { key: '', value: '' }, 'Sin origen')].concat((d.origenes || []).concat(d.origen && (d.origenes || []).indexOf(d.origen) < 0 ? [d.origen] : []).map((o) => h('option', { key: o, value: o }, o)))));
+        if (d.origen !== (d.origenExterno || 'Contexto externo')) return h('div', { style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10 } }, org, txt('fuente', 'Fuente', { placeholder: 'Sin fuente' }));
+        /* RG-15a: la norma que respalda el campo (SIRIUS_NORMAS) en lugar del texto libre */
+        const L = Array.isArray(d.normas) ? d.normas : [], cur = d.fuente == null ? '' : String(d.fuente), n = L.find((x) => x && x.id === cur), otra = cur && !n, nId = id + '-norma';
+        return h('div', { 'data-fp-norma-bloque': '', style: { display: 'flex', flexDirection: 'column', gap: 12 } }, org,
+          campo(nId, 'Norma que respalda el campo', h('select', { id: nId, value: cur, disabled: ro, 'data-fp-norma': cur, onChange: (e) => set({ fuente: e.target.value }), onFocus: foco, onBlur: sinFoco, style: inp(ro) },
+            [h('option', { key: '', value: '' }, 'Ninguna')].concat(L.map((x) => h('option', { key: x.id, value: x.id }, x.label || x.id))).concat(otra ? [h('option', { key: '__otra', value: cur }, cur + ' (texto anterior, no es una norma)')] : [])),
+            L.length ? 'Guarda la norma en la fuente del campo; las versiones se cargan en Administración › Normas y amenazas.' : 'No hay normas cargadas en Administración › Normas y amenazas.'),
+          n ? h('div', { 'data-fp-norma-texto': '', style: { display: 'flex', flexDirection: 'column', gap: 4, padding: '10px 12px', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-sm)', background: 'var(--surface-subtle, #F7F9FC)' } },
+            h('span', { style: Object.assign({}, AYU, { fontWeight: 700 }) }, 'Ayuda que verá el informe'), h('span', { style: { fontSize: 14, lineHeight: 1.45, color: 'var(--text-body)', overflowWrap: 'anywhere' } }, n.texto || n.label || n.id)) : null); })()); }
 
   // ---------- RG-2p · SQL 199: «Dato de la solicitud» (llenado.dato) en «Cómo se llena» = Solicitud ----------
   // datos: { lista: ['caso.asegurado.provincia', …], prefijos, nota, sinDato, sugerencias, ro, roWhy, on(lista) }. Se agrega con el texto (prefijo + dato), se quita y se ordena (↑ ↓ o Alt+↑/↓).

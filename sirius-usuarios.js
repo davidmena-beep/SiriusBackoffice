@@ -84,6 +84,7 @@
     // por defecto); sin permisos de configuración se ve solo esa pestaña.
     var monV = SU.puede(rol, 'monitor');
     if (mod === 'administracion' && (child === 'calidadubicacion' || child === 'mapascapas' || child === 'mapapredio')) return true; /* RG-6g: «Mapa del predio y app» se reparte en Calidad de ubicación y Mapas y capas */ // RG-6b: Mapa del predio y app la ven todos los roles, como Ciudades y zonas (solo el Administrador edita; los demás, de solo lectura con su razón)
+    if (mod === 'administracion' && child === 'normas') return SU.puede(rol, 'calificacion') || SU.puede(rol, 'config'); // RG-15a · SQL 247: Normas y amenazas la consultan los roles internos (los que ven Calificación o la configuración); solo el Administrador carga y publica
     if (mod === 'administracion' && child === 'zonas') return true; // etapa G-2a · DEC-221: Ciudades y zonas la ven todos los roles (solo el Administrador edita)
     if (mod === 'administracion' && child === 'flujo' && monV) return true;
     if (mod === 'administracion' && !child && monV) return true;
