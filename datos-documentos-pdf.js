@@ -27,7 +27,7 @@
 // Bases: Vehículos (diseño nuevo de SIRIUS a partir de SIAERP, Eurosurvey y el formulario físico antiguo) y Ramos Generales
 // (el diseño vigente del bloque S, expresado en este modelo sin cambiar su resultado).
 window.SIRIUS_DOCUMENTOS_PDF = {
-  version: '1.9', vigencia: 'Provisional',
+  version: '1.15', vigencia: 'Provisional',
 
   // ---------- Principios del diseño de SIRIUS (DEC-125) ----------
   principios: [

@@ -4,6 +4,178 @@ Respuestas finales completas de cada envío, la más reciente primero. Fecha = r
 
 ---
 
+## 21/12/2026 · 13:10 — ENVÍO RG-16a · Flujos y SLA: el Back-office usa el motor de flujo de la base (botones del caso, transiciones, SLA y auditoría)
+
+Publiqué la versión 777 de SIRIUS. Los archivos subieron en la versión 776 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): con el SQL 250, los botones del caso salen del motor de flujo de la base (caso_acciones) y se ejecutan con caso_transicion; el responsable y el SLA salen del caso de la base en la cabecera y en la Bandeja; Flujo y SLA dice qué versión del motor está en ejecución, edita «Cómo se ejecuta» en el borrador y tiene la pestaña «Auditoría».
+
+### Mapa de impacto
+
+- **`sirius-flujo-ejecucion.js` v1.0 (nuevo):** API de las tres rpc (conexión real o base simulada), textos de «Cómo se ejecuta» y de la regla, botón principal, SLA con `casos.sla_vence`, diálogo de la transición, Auditoría y el control «Cómo se ejecuta» del editor.
+- **`datos-flujo-motor.js` v1.4:** `SIRIUS_FLUJO_MOTOR.ejecucion` (SQL 250): modos, pantallas, acciones delegadas, `minimoMotivo` 10, catálogo de motivos, regla `diasDesde` (T21: 30 días después de «Cancelado»), regla del botón principal, roles de la auditoría y la tabla `transiciones` T01–T27.
+- **`SIRIUS Back-office.dc.html`:**
+  - **Cabecera del caso (con el motor de la base):**
+    - los botones salen de `caso_acciones` y se piden al abrir el caso y después de cada acción;
+    - un solo botón principal (la primera acción que avanza el flujo: no va a un estado transversal ni a «Cancelado», y no pide motivo) y las demás en «Más acciones», que ahora dice su nombre;
+    - «Motor» y «Delega» abren el diálogo; «Pantalla» lleva a la pantalla que ya existe; «App» aparece deshabilitado con «Lo hace el inspector en la app».
+  - **Chip «Responsable: nombre · rol»** en la cabecera, y «Responsable actual» con el rol en la cabecera expandida.
+  - **SLA:** el Badge sale de `casos.sla_vence` con las reglas de siempre (por vencer en `SIRIUS_FLUJO.porVencerHoras`), y su ayuda dice «En este estado desde …».
+  - **Bandeja:** el responsable con su rol; la pestaña «SLA vencido» y el orden por SLA usan `sla_vence` en todos los estados.
+  - **Diálogo de la transición:** `fxConfirmar` llama a `caso_transicion`; con `ok`, recarga el caso, vuelve a pedir los botones y avisa; sin `ok`, el diálogo muestra el mensaje de la base tal cual.
+  - **Sin cambios:** agendar, calificar, completar y cancelar desde Coordinación siguen igual; la cabecera ya no los duplica. Sin el motor en la base, la cabecera y la Bandeja siguen como antes.
+- **`sirius-flujo-motor.js`:**
+  - columna «Cómo se ejecuta» en la tabla de Transiciones (en el borrador, el modo y su dato se eligen en la celda);
+  - el panel › Durante trae el mismo control con la regla «Hasta N días después de …»;
+  - al publicar el flujo se publica también `SIRIUS_FLUJO_MOTOR` con la tabla `ejecucion` y la versión del motor + 1.
+- **`Flujo.dc.html`:** aviso «En ejecución en la base: versión N del motor»; pestaña «Auditoría» (`flujo_auditar`); `ir.tab`.
+- **`datos-cx-rg16a.js` v1.0 (nuevo):** la base simulada del SQL 250 en las escenas rg16a.
+- **`datos-escenas.js`:** las 8 escenas rg16a.
+
+### Verificación
+
+1. **50066 en «Pendiente calificación», como Administrador (`rg16a-caso`):** «Grabar calificación» es el botón principal; «Devolver» y «Requerir evaluación de suscripción» están en «Más acciones». Chip «Responsable: Daniela Ruiz · Ejecutivo de inspecciones»; el SLA dice «… · En este estado desde 16/10/26 · 10:00».
+2. **«Devolver» sin motivo:** la base responde «Escribe el motivo (mínimo 10 caracteres)», que el diálogo muestra tal cual.
+3. **«Devolver» con «Faltan fotos del tablero eléctrico» y «Tableros rotulados y accesibles» (buscado con «tablero»):**
+   - el caso pasa a «Devuelto al inspector»;
+   - chip «Responsable: Mauricio Endara · Inspector»;
+   - SLA nuevo (16 h hábiles de «Corrección del informe»), en el estado desde el 18/10/26 · 20:30;
+   - en el historial: «Devolver (T11) · Pendiente calificación → Devuelto al inspector · Motivo: … · Campos señalados: Tableros rotulados y accesibles», y «Tarea creada: Corregir los campos señalados del informe»;
+   - los botones se vuelven a pedir.
+4. **50161 de Vehículos en «Pendiente calificación»:** «Más acciones» trae «Devolver» y no «Requerir evaluación de suscripción».
+5. **50162 «En coordinación»:**
+   - «Agendar» es el principal y lleva a Coordinación con su acción;
+   - «Cancelar por coordinación» abre el diálogo con «Delega en «Cancelar la solicitud»» y el catálogo de motivos; sin elegir uno, la base lo pide;
+   - con «El cliente desiste de la póliza» el caso queda «Cancelado» (sin SLA), su visita queda «Cancelada» y el historial dice «Solicitud cancelada (acción «Cancelar la solicitud») · 1 visita cancelada».
+6. **50163, cancelado hace 41 días:** «Reaperturar» (en «Más acciones») muestra «Antes de continuar: … · Hasta 30 días después de «Cancelado»», y la base responde «… solo se puede hasta 30 días después de «Cancelado»: el caso está en «Cancelado» desde el 07/09/26 · 11:20 (hace 41 días).».
+7. **Como Inspector (`rg16a-inspector`), el 50066:** sin «Grabar calificación», «Dictaminar», «Devolver» ni «Requerir…»; «Más acciones» solo trae «Ver bitácora».
+8. **Bandeja (`rg16a-bandeja`):**
+   - «SLA vencido» trae el 50164 (Agendado) y el 50165 (en suscripción), que vencieron según `sla_vence`;
+   - el orden por SLA sigue `sla_vence`;
+   - cada responsable con su rol, y «Sin responsable» en los que no tienen.
+9. **Flujo y SLA (`rg16a-flujo`):**
+   - antes de publicar: «En ejecución en la base: versión 7 del motor»;
+   - en el borrador v3 de Vehículos, T14 pasa de «Pantalla «Calificación»» a «Motor», y el resumen de la publicación lo lista («Cómo se ejecuta T14: Motor»);
+   - después de publicar con motivo: «versión 8 del motor», y la base guarda T14 en modo motor;
+   - en el 50161, «Grabar calificación» ya abre el diálogo de la transición.
+10. **Auditoría (`rg16a-auditoria`):** «SLA vencido» (50164, 50165), «Sin responsable» (50166) y «Responsable sin el rol del estado» (50167), cada uno con «Abrir caso» (abre el caso).
+
+- **Pantallas:** «Grabar calificación» (modo pantalla) lleva a la pestaña Calificación; «Agendar», a Coordinación.
+- **Revisión automática a 1.100, 1.280 y 1.920 px:** sin superpuestos ni cortados en la cabecera (expandida y compacta), «Más acciones», los diálogos de «Devolver» (con el error) y de «Cancelar por coordinación», la Bandeja, el aviso del motor, la tabla de Transiciones, el panel › Durante y la Auditoría.
+- **Sin errores de consola.** Archivos protegidos: `sirius-conexion.js` e `index.html` sin cambios.
+- **Los seis PDF:** idénticos (Vehículos 407/114 textos, Equipo 264/83, Ramos Generales 651/89, código RG-60081-U1-E477EAF3).
+
+### Regresión
+
+- 16 escenas con reg3 (texto antes y después): 13 iguales (flujo, flujoeditor, flujopublicar, flujodurante2, colacalconsistente, rg2q, rg3c-tec, calcola, rg13a-informe, rg15a-formulario, rg8a-secuencia, historialmixto y coordunvehiculo) y 3 con la diferencia esperada: flujos (la etiqueta «Datos v1.4»), flujotabla (la columna «Cómo se ejecuta» con sus selectores en el borrador) y flujodurante (el control «Cómo se ejecuta» en el panel › Durante).
+
+### Diferencias y pendientes
+
+- **Cuándo se usa el motor de la base:** con la conexión real (con `rpc`) o con la base simulada de las escenas rg16a. Sin conexión, la cabecera, la Bandeja y Flujo y SLA siguen como antes; el aviso de demostración de Flujo y SLA ya no sale con el motor en la base.
+- **Botón principal:** «la primera acción que avanza el flujo» quedó como regla en `ejecucion.principal`: no avanzan las que van a un estado transversal o a «Cancelado» o «No emitida», ni las que piden motivo. Si ninguna avanza (por ejemplo, un caso cancelado), no hay principal y todo va en «Más acciones».
+- **«Cómo se ejecuta»:** es una sola tabla para todos los flujos (`ejecucion.transiciones`, como la deja el SQL 250). Se edita en el borrador de cualquier flujo y vale para esa transición en todos; el control lo dice. La regla de plazo se edita en el panel › Durante.
+- **Validaciones:** el diálogo no valida por su cuenta (motivo, catálogo y campos los valida la base y se muestra su mensaje), salvo el mínimo, que se indica junto al motivo.
+- **Bandeja:** el responsable y su rol van en la columna «Responsable» (nombre y, debajo, el rol), no como un chip.
+- **Versión del motor:** se lee de la base simulada (`versionMotor`), de la última publicación o de `configuracion.SIRIUS_FLUJO_MOTOR.version`. En la base real hay que confirmar dónde la devuelve el SQL 250.
+- **Campos a señalar:** en Ramos Generales salen del formulario v2 (`SIRIUS_RG_V2`); en los demás, del formulario publicado o, si no está, de las respuestas del informe.
+- **Conexión real:** no verificada desde aquí.
+
+### Escenas
+
+- `rg16a-caso`, `rg16a-veh`, `rg16a-coord`, `rg16a-reap`, `rg16a-inspector`, `rg16a-bandeja`, `rg16a-flujo` y `rg16a-auditoria` (con la conexión simulada).
+
+### Tiempo
+
+Inicio 12:07 · fin 13:10 · 63 min.
+
+## 21/12/2026 · 12:02 — ENVÍO RG-8c · Formularios › «Secuencia de la app»: restablecer la recomendada, arreglos con un clic y conteos que llevan a Campos
+
+Publiqué la versión 775 de SIRIUS. Los archivos subieron en la versión 774 y esta versión cierra el registro con el tiempo de la etapa.
+
+Resumen (registro): en «Secuencia de la app», cada aviso que no deja publicar trae su arreglo con un clic, en la pestaña y en el resumen de la publicación, y se puede deshacer.
+
+- «⋯ › Restablecer la secuencia recomendada» muestra la diferencia antes de aplicarla.
+- Los conteos llevan a Campos ya filtrado.
+- datos-documentos-pdf.js tiene la versión interna correcta.
+
+### Mapa de impacto
+
+- **`sirius-secuencia-app.js` v3.0:**
+  - `problemas()` da cada aviso de `revisar()` con su clase, y `revisar()` sigue dando los mismos textos.
+  - `arreglos()` y `arreglar()` dan los arreglos de cada aviso (solo en borrador):
+    - «Convertir el paso N en Cierre» (si tiene secciones, siguen en él) o «Agregar un paso Cierre al final»;
+    - «Llevar las secciones sin paso a…» (los pasos de secciones; las mueve todas), en el aviso y en la bandeja;
+    - «Agregar el paso Mapa/Linderos», en su lugar según la recomendada (después del paso que lo precede, o antes del siguiente, o antes del cierre), con las secciones que la recomendada le asigna y estaban sin paso;
+    - «Dejar uno» (menú «Conservar N · …»; las secciones de los que se quitan pasan al conservado);
+    - «Quitar el paso» para un paso de secciones vacío;
+    - «Escribir el nombre», que elige el paso y enfoca su nombre.
+  - Cada arreglo entra en el registro de la versión y se deshace con «Deshacer» en el aviso de Formularios (se restauran los pasos y el paso de cada sección).
+  - **«⋯» en el stepper (solo en borrador) › «Restablecer la secuencia recomendada»:**
+    - toma `formulario.pasosAppRecomendados` o, si no está, la de la versión vigente;
+    - el diálogo muestra la diferencia con `cambios()` (pasos y secciones) y las secciones que quedan sin paso;
+    - al confirmar la aplica y la anota en el registro.
+  - **Conteos como enlaces** (resumen, stepper, cabecera del detalle y cada sección): obligatorios, opcionales, de criterio, fotos y Back-office o automáticos llevan a Campos filtrado; se subrayan al pasar el cursor.
+  - **«Quitar» un paso:** se puede quitar cualquier paso, también el Cierre, el Mapa o los Linderos; el aviso trae el arreglo.
+  - **Al volver de Campos:** la pestaña vuelve al paso que estaba elegido.
+- **`Formularios.dc.html`:**
+  - los mismos arreglos en «Corrige antes de publicar» (botones y menús junto a cada aviso), con «Deshacer»;
+  - Campos recibe el filtro: «Quién lo llena» (también «Back-office o automático») y las secciones del paso, o toda la versión. Muestra «Desde la Secuencia de la app: «10 obligatorios» · paso 2 · Qué hay en el predio · 10 campos» con «Quitar filtro» y «Volver a la secuencia».
+- **`datos-cx-rg2b.js` v1.39:** Ramos Técnicos y Generales trae `pasosAppRecomendados` (los pasos del SQL 227 con sus secciones).
+- **`datos-documentos-pdf.js`:** `version` pasa de «1.9» a «1.15», como en el inventario y el registro. Sin cambios de contenido.
+
+### Verificación
+
+1. **Quitar el paso Cierre (`rg8a-secuencia`):** el aviso «el último paso debe ser de tipo cierre (hoy es «5 · Secciones del predio y de los ramos»…)» trae «Convertir el paso 5 en Cierre» y «Agregar un paso Cierre al final».
+2. **«Convertir el paso 5 en Cierre»:**
+   - el aviso desaparece y el registro dice «el paso 5 · Secciones del predio y de los ramos pasa a tipo cierre (antes secciones)»;
+   - «Deshacer» lo revierte: vuelve el aviso y el registro anota «deshizo».
+3. **«Llevar las secciones sin paso a…» › 1:** las dos secciones (Estimación de pérdidas y Conclusiones) pasan al paso 1.
+4. **«⋯ › Restablecer la secuencia recomendada»:**
+   - el diálogo muestra los 11 cambios (pasos y secciones);
+   - al confirmar, los pasos, el paso de cada sección y el resumen quedan como al abrir, sin avisos, y queda en el registro.
+5. **«10 obligatorios» del paso 2:**
+   - Campos queda filtrado: «10 campos con «Inspector · obligatorio» en 1 sección», con el aviso «Desde la Secuencia de la app…»;
+   - «Volver a la secuencia» regresa al paso 2.
+6. **«59 los completa el Back-office o se llenan solos» del resumen:** Campos queda filtrado de toda la versión (59 campos en 19 secciones), y «Quitar filtro» lo quita.
+7. **Versión vigente (la v2 de `rg15a-formulario`):** solo lectura, sin arreglos ni «⋯». Los conteos sí llevan a Campos.
+8. **Los seis PDF:** Vehículos 407/114, Equipo 264/83 y RG 651/89 (RG-60081-U1-E477EAF3), idénticos a la versión anterior.
+
+- **Los demás arreglos:**
+  - «Agregar el paso Mapa» lo pone en el paso 3, con «Ubicación» de vuelta;
+  - «Dejar uno» (conservar el paso 3) deja un solo mapa, y el que se quita le pasa sus secciones;
+  - «Quitar el paso» quita un paso vacío;
+  - «Escribir el nombre» elige el paso y enfoca su nombre.
+- **En «Corrige antes de publicar»:** aparecen «Convertir…», «Agregar un paso Cierre al final» y «Llevar las secciones sin paso a…», y al pulsar «Agregar un paso Cierre al final» ese aviso desaparece.
+- **Pruebas de RG-8b:** siguen pasando.
+- **Revisión automática a 1.100, 1.280 y 1.920 px:** sin superpuestos ni cortados en los avisos con arreglos, la bandeja, el diálogo de «Restablecer» y el filtro de Campos. Lo único que se marca:
+  - el menú «⋯», que se despliega sobre la bandeja;
+  - en el modal de publicación, «Cambios con motivo registrado», que ya se marcaba antes y es texto en línea.
+- **Sin errores de consola.** Archivos protegidos: `sirius-conexion.js` e `index.html` sin cambios.
+
+### Regresión
+
+- 16 escenas comparadas con la versión anterior: 15 iguales (rg8a-campos, rg8a-vig, rg10b-campos, rg10a-guia, rg2a, rg2p, formpubgrilla, historialmixto, rg15a-formulario, rg7a-rg, rg7c-v2, rg13a-informe, rg2q, rg3c-tec y calcola). Cambia rg8a-secuencia, como pide la etapa: «Pasos», «⋯», los conteos de la cabecera del detalle y «Back-office o automáticos»
+
+### Diferencias y pendientes
+
+- **N en «Convertir el paso N en Cierre»:** la escena dice «paso 6». Al quitar el Cierre de una secuencia de 6 pasos quedan 5, así que el botón dice «Convertir el paso 5 en Cierre»: N es siempre el último paso que queda.
+- **«Quitar» cualquier paso:** en RG-8b no se podía quitar el único Mapa, los Linderos ni el Cierre. Ahora se puede, porque la escena lo pide, y el aviso trae el arreglo. «Subir» y «Bajar» siguen sin mover el Cierre del final.
+- **Lugar del Mapa o los Linderos que se agregan:** sale de la recomendada (el paso que lo precede o el que lo sigue). Si la recomendada no lo tiene, va antes del cierre. No se busca la sección «Ubicación» por su nombre.
+- **«Agregar un paso Cierre al final»:** también trae de vuelta las secciones que la recomendada asigna al cierre y estaban sin paso.
+- **Recomendada en estas escenas:** la de `pasosAppRecomendados` del formulario. En la base real, si el formulario no la trae, se usa la de la versión vigente.
+- **«n fotos»:** lleva a Campos con las secciones que piden fotos, sin filtro de «Quién lo llena», porque las fotos se configuran en cada sección.
+- **«Deshacer»:** usa el aviso de Formularios (desaparece en unos segundos o al cerrarlo).
+- **Conexión real:** no verificada desde aquí.
+
+### Escenas
+
+- `rg8a-secuencia`: el borrador de Ramos Técnicos y Generales › Secuencia de la app.
+- `rg15a-formulario` › Secuencia de la app con la v2 vigente: solo lectura.
+
+### Tiempo
+
+Inicio 11:39 · fin 12:02 · 23 min.
+
 ## 20/12/2026 · 22:11 — ENVÍO RG-8b · Formularios › «Secuencia de la app»: tablero de pasos, detalle del paso y vista previa sincronizada
 
 Publiqué la versión 773 de SIRIUS. Los archivos subieron en la versión 772 y esta versión cierra el registro con el tiempo de la etapa.

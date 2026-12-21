@@ -1,4 +1,7 @@
-// SIRIUS · Motor de flujo parametrizable (v1.3 · provisional · etapa C2-3 · 08/11/2026) · DEC-145
+// SIRIUS · Motor de flujo parametrizable (v1.4 · etapa RG-16a · SQL 250 · 21/12/2026) · DEC-145
+// v1.4 (etapa RG-16a · SQL 250): «ejecucion» dice cómo la base ejecuta cada transición desde el back-office: rpc('caso_acciones') arma los botones del caso
+// y rpc('caso_transicion') la ejecuta (modo «motor»: la base cambia estado, responsable y SLA; «delega»: la base llama a una acción que ya existe; «pantalla»:
+// el botón lleva a la pantalla que ya la hace; «sistema»: evento automático sin botón). Mínimo del motivo, regla de plazo, botón principal y auditoría salen de aquí.
 // v1.3 (etapa C2-3 · DEC-180): versión 2 publicada de Vehículos, Ramos Generales · Ubicación y Equipo y maquinaria con el estado «Informe por completar»
 // (desdeVersion: 2) y las transiciones T23 a T27. Los casos activos siguen la versión con la que nacieron (v1); los nuevos usan la v2. El borrador de ejemplo pasa a la v3.
 // v1.2 (etapa 10b-c, corrección de datos en la v1 de los tres flujos): T05 también sale de «En curso»: si el enlace vence con la autoinspección a medias, el caso pasa a «Enlace caducado» y conserva lo cargado.
@@ -11,7 +14,7 @@
 // bandeja compartida se activa por estado.
 (function () { const PUB = { at: '2026-10-12T08:30', por: 'Andrea Salazar', motivo: 'DEC-180: completar el informe después de la visita y rol Control de calidad de la agencia', cambios: ['Agregó el estado «Informe por completar» (24 h hábiles, alerta al 80 %)', 'Agregó las transiciones T23 a T27'] };
 window.SIRIUS_FLUJO_MOTOR = {
-  version: '1.3', vigencia: 'Provisional',
+  version: '1.4', vigencia: 'Provisional',
   // Plazo propio de un estado propio (etapa 13): horas hábiles del calendario de SIRIUS_FLUJO, contadas desde que el caso entra al estado.
   slaPropio: { minimo: 1, maximo: 240, regla: 'Un estado propio con etapa de SLA lleva su plazo en horas hábiles (entero de 1 a 240); sin etapa no lleva plazo. El Badge de la Bandeja, el Inicio y el Monitor lo calculan igual que el de los estados originales: con el calendario hábil, desde la entrada al estado.' },
   resolucion: 'El flujo de un caso se elige por ramo, luego por composición y luego por grupo de ramo (igual que SLA, niveles y honorarios).',
@@ -111,6 +114,46 @@ window.SIRIUS_FLUJO_MOTOR = {
     'Un estado propio con etapa de SLA tiene plazo en horas hábiles (1 a 240); sin etapa no lleva plazo.',
     'Los errores impiden publicar y aparecen también en el Centro de conflictos.',
   ],
+  // ---------- Etapa RG-16a · SQL 250: cómo se ejecuta cada transición en la base ----------
+  // transiciones[id] = { modo, pantalla?, accion?, tarea?, regla? }; sin entrada vale porDefecto (las automáticas, «sistema»). Una sola tabla para todos los flujos:
+  // se edita en el borrador de un flujo (Administración › Flujo y SLA › Flujos › Transiciones) y se publica con el flujo (SIRIUS_FLUJO_MOTOR versión + 1, con motivo).
+  ejecucion: {
+    nota: 'La base ejecuta las transiciones con esta tabla: caso_acciones devuelve los botones del caso para el rol y caso_transicion valida estado, flujo, rol, motivo, campos y reglas antes de cambiar el estado, el responsable y el SLA, y deja la línea en el historial.',
+    minimoMotivo: 10,
+    modos: [
+      { id: 'motor', nombre: 'Motor', nota: 'La base cambia el estado, el responsable y el SLA, y registra el historial y la tarea' },
+      { id: 'delega', nombre: 'Delega', nota: 'La base llama a una acción que ya existe (con su lógica) y deja la transición en el historial', dato: 'accion' },
+      { id: 'pantalla', nombre: 'Pantalla', nota: 'El botón lleva a la pantalla que ya hace la acción; la transición ocurre allí', dato: 'pantalla' },
+      { id: 'sistema', nombre: 'Sistema', nota: 'Evento automático: no tiene botón en el caso' },
+    ],
+    pantallas: [
+      { id: 'nuevaSolicitud', nombre: 'Nueva solicitud' }, { id: 'coordinacion', nombre: 'Coordinación' }, { id: 'agendar', nombre: 'Coordinación › Agendar' },
+      { id: 'app', nombre: 'App del inspector', nota: 'Lo hace el inspector en la app' }, { id: 'informe', nombre: 'Informe' }, { id: 'calificacion', nombre: 'Calificación' }, { id: 'emision', nombre: 'Orden de emisión' },
+    ],
+    acciones: [
+      { id: 'cancelarSolicitud', nombre: 'Cancelar la solicitud', nota: 'Cancela también sus visitas' },
+      { id: 'reenviarEnlace', nombre: 'Reenviar el enlace', nota: 'Enlace nuevo; invalida el anterior' },
+      { id: 'devolverCoordinacion', nombre: 'Devolver a coordinación', nota: 'Libera las visitas del caso' },
+    ],
+    // Motivo de catálogo: cuando el requisito de motivo de la transición dice «catálogo», el diálogo ofrece el catálogo (Catálogos › Motivos de cancelación) y lo envía en p_datos.motivoCatalogo.
+    catalogoMotivos: { clave: 'motivosCancelacion', nombre: 'Motivos de cancelación' },
+    reglas: [{ tipo: 'diasDesde', nombre: 'Hasta N días después de un estado', nota: 'Cuenta días calendario desde que el caso entró a ese estado' }],
+    // Botón principal del caso: la primera acción que avanza el flujo. No avanzan las que van a un estado transversal o a uno de «destinos», ni las que piden motivo.
+    principal: { nota: 'El botón principal es la primera acción que avanza el flujo; las demás van en «Más acciones».', noAvanzan: { tiposDestino: ['transversal'], destinos: ['Cancelado', 'No emitida'], conMotivo: true } },
+    auditoria: { roles: ['Administrador', 'Coordinador de inspecciones', 'Ejecutivo de inspecciones'], nota: 'flujo_auditar revisa los casos activos: SLA vencido, sin responsable, estado que no está en su versión del flujo y responsable sin el rol del estado.' },
+    transiciones: {
+      T01: { modo: 'pantalla', pantalla: 'nuevaSolicitud' }, T02: { modo: 'pantalla', pantalla: 'coordinacion' }, T03: { modo: 'pantalla', pantalla: 'agendar' }, T04: { modo: 'pantalla', pantalla: 'agendar' },
+      T05: { modo: 'sistema', tarea: 'Reenviar el enlace o cambiar de modalidad' }, T06: { modo: 'delega', accion: 'reenviarEnlace' }, T07: { modo: 'pantalla', pantalla: 'coordinacion' },
+      T08: { modo: 'pantalla', pantalla: 'app' }, T09: { modo: 'pantalla', pantalla: 'informe' }, T10: { modo: 'pantalla', pantalla: 'app' },
+      T11: { modo: 'motor', tarea: 'Corregir los campos señalados del informe' }, T12: { modo: 'pantalla', pantalla: 'informe' }, T13: { modo: 'motor' },
+      T14: { modo: 'pantalla', pantalla: 'calificacion' }, T15: { modo: 'pantalla', pantalla: 'calificacion' }, T16: { modo: 'pantalla', pantalla: 'emision' },
+      T17: { modo: 'sistema' }, T18: { modo: 'sistema' }, T19: { modo: 'delega', accion: 'cancelarSolicitud' }, T20: { modo: 'sistema' },
+      T21: { modo: 'motor', regla: { tipo: 'diasDesde', dias: 30, estado: 'Cancelado' } },
+      T23: { modo: 'pantalla', pantalla: 'app' }, T24: { modo: 'pantalla', pantalla: 'informe' }, T25: { modo: 'pantalla', pantalla: 'informe' },
+      T26: { modo: 'motor', tarea: 'Corregir el informe según el Control de calidad' }, T27: { modo: 'pantalla', pantalla: 'informe' },
+    },
+    porDefecto: { modo: 'motor' },
+  },
   editor: { forma: 'Tablas de estados y transiciones, con diagrama generado automáticamente (solo lectura) que se actualiza al editar', backlog: 'Editor visual con arrastre: después de 16f (backlog del plan, fase D)' },
 };
 })();
